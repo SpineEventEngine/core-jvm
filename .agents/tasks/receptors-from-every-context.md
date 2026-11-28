@@ -96,6 +96,9 @@ A context asks the integration broker for every event type its receptors take.
   `EventDispatcher`/`EventDispatcherDelegate` default their origin methods to all the event
   classes, so reactors, commanders, and the repositories of aggregates and process managers
   no longer override them (and may now override `externalEventClasses()` to opt out).
+- Owner (2026-11-28, later): `EventDispatcherDelegate` loses `domesticEvents()`, `externalEvents()`,
+  and `dispatchesExternalEvents()`; `DelegatingEventDispatcher` uses the `EventDispatcher` defaults.
+  Commanders, like projections, always take the events of every context.
 
 ## Steps
 

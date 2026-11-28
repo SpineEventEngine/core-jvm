@@ -70,8 +70,8 @@ A receptor of an event type that other contexts post too now gets their events. 
 a subscriber that logs System events, such as `HandlerFailedUnexpectedly`, in each context now
 logs the events of the System contexts of all the contexts. If a dispatcher must see only
 the events of its own context, make it take no events from other contexts. Event subscribers,
-event reactors, commanders, the repositories of aggregates and process managers, and dispatchers
-of your own can do it:
+event reactors, the repositories of aggregates and process managers, and dispatchers of your
+own can do it:
 
 ```kotlin
 internal class FailureLog : AbstractEventSubscriber() {
@@ -83,8 +83,9 @@ internal class FailureLog : AbstractEventSubscriber() {
 }
 ```
 
-A projection always takes the events of every context. If it must follow only the events of
-its own context, give those events a type of their own, which other contexts do not post.
+A projection or a commander always takes the events of every context. If it must follow only
+the events of its own context, give those events a type of their own, which other contexts do
+not post.
 
 ## 3. Route the events of third-party contexts
 

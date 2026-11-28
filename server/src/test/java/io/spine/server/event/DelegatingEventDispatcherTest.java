@@ -1,39 +1,28 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.event;
 
 import com.google.common.testing.NullPointerTester;
-import io.spine.server.event.given.DelegatingEventDispatcherTestEnv.DomesticEventDispatcherDelegate;
-import io.spine.server.event.given.DelegatingEventDispatcherTestEnv.ExternalEventDispatcherDelegate;
+import io.spine.server.event.given.DelegatingEventDispatcherTestEnv.TeamCreatedDelegate;
+import io.spine.server.type.EventClass;
+import io.spine.test.event.EvTeamCreated;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.google.common.truth.Truth.assertThat;
 import static io.spine.testing.DisplayNames.NOT_ACCEPT_NULLS;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @DisplayName("`DelegatingEventDispatcher` should")
 class DelegatingEventDispatcherTest {
@@ -42,14 +31,19 @@ class DelegatingEventDispatcherTest {
     @DisplayName(NOT_ACCEPT_NULLS)
     void passNullToleranceCheck() {
         new NullPointerTester()
-                .setDefault(EventDispatcherDelegate.class, new ExternalEventDispatcherDelegate())
+                .setDefault(EventDispatcherDelegate.class, new TeamCreatedDelegate())
                 .testAllPublicStaticMethods(DelegatingEventDispatcher.class);
     }
 
     @Test
-    @DisplayName("obtain no external dispatcher if dispatches not external events")
-    void noExternalEvents() {
-        EventDispatcherDelegate dispatcher = new DomesticEventDispatcherDelegate();
-        assertFalse(dispatcher.dispatchesExternalEvents());
+    @DisplayName("take the events of its delegate from its own and from other Bounded Contexts")
+    void eventsOfEveryOrigin() {
+        var dispatcher = DelegatingEventDispatcher.of(new TeamCreatedDelegate());
+        var events = EventClass.setOf(EvTeamCreated.class);
+
+        assertThat(dispatcher.domesticEventClasses())
+                .isEqualTo(events);
+        assertThat(dispatcher.externalEventClasses())
+                .isEqualTo(events);
     }
 }
