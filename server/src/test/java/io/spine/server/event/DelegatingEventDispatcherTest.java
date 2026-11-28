@@ -46,4 +46,34 @@ class DelegatingEventDispatcherTest {
         assertThat(dispatcher.externalEventClasses())
                 .isEqualTo(events);
     }
+
+    @Test
+    @DisplayName("expose its delegate")
+    void exposeDelegate() {
+        var delegate = new TeamCreatedDelegate();
+        var dispatcher = DelegatingEventDispatcher.of(delegate);
+
+        assertThat(dispatcher.delegate())
+                .isSameInstanceAs(delegate);
+    }
+
+    @Test
+    @DisplayName("name the class of its delegate in its string form")
+    void nameDelegateClass() {
+        var dispatcher = DelegatingEventDispatcher.of(new TeamCreatedDelegate());
+
+        assertThat(dispatcher.toString())
+                .contains(TeamCreatedDelegate.class.getName());
+    }
+
+    @Test
+    @DisplayName("let its delegate tell its identity and whether it dispatches events")
+    void delegateIdentity() {
+        var delegate = new TeamCreatedDelegate();
+
+        assertThat(delegate.identity())
+                .containsExactly(delegate.toString());
+        assertThat(delegate.dispatchesEvents())
+                .isTrue();
+    }
 }

@@ -116,6 +116,25 @@ internal class EventsOfEveryContextSpec {
     }
 
     @Test
+    fun `from other contexts no more, after the probe that took them is removed`() {
+        val probed = ReportSubscriber()
+        app = newApplication(
+            singleTenantContext(RECEIVING) {},
+            singleTenantContext(SENDING) {}
+        )
+        val receiving = app.context(RECEIVING)
+        receiving.install(DispatcherProbe(probed))
+        val beforeRemoval = newReport()
+        post(beforeRemoval, app.context(SENDING))
+        receiving.removeProbe()
+        val afterRemoval = newReport()
+
+        post(afterRemoval, app.context(SENDING))
+
+        probed.reports shouldContainExactly listOf(beforeRemoval)
+    }
+
+    @Test
     fun `from other contexts, after a dispatcher that was never registered is unregistered`() {
         val subscriber = ReportSubscriber()
         app = newApplication(
