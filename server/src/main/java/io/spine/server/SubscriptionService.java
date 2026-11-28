@@ -334,6 +334,12 @@ public final class SubscriptionService
          * serves, a topic with a tenant is also refused unless the tenant is registered in
          * the application.
          *
+         * <p>The tenant is checked by the contexts that serve the entity types first. So if
+         * the topic also has a target of an event type, and its tenancy fits no context,
+         * the context that serves the entity type of a target records the refusal. The first
+         * context of the application records it only if no context serves the entity type of
+         * a target.
+         *
          * <p>A topic that violates the constraints of its Protobuf type, for example, one
          * without an ID, is refused with
          * {@link io.spine.core.ErrorCase#INVALID_REQUEST INVALID_REQUEST}. The constraints are
@@ -545,6 +551,12 @@ public final class SubscriptionService
          * type and its tenancy fits no context. If the topic has a target of an event type, or
          * of a type that no context serves, a subscription whose topic has a tenant is also
          * refused unless the tenant is registered in the application.
+         *
+         * <p>The tenant is checked by the contexts that serve the entity types first. So if
+         * the topic also has a target of an event type, and its tenancy fits no context,
+         * the context that serves the entity type of a target records the refusal. The first
+         * context of the application records it only if no context serves the entity type of
+         * a target.
          *
          * <p>A subscription that violates the constraints of its Protobuf type, for example,
          * one without an ID, is refused with

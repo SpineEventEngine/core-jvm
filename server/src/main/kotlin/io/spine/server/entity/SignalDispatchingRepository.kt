@@ -189,9 +189,12 @@ protected constructor() :
     /**
      * Records the failure to route the signal, as the parent class does, and posts
      * the rejection if the signal is a command and the cause is a rejection.
+     *
+     * An overriding method must call this one, so that the rejection is still posted.
      */
     @Internal
-    final override fun onRoutingFailed(envelope: SignalEnvelope<*, *, *>, cause: Throwable) {
+    @OverridingMethodsMustInvokeSuper
+    override fun onRoutingFailed(envelope: SignalEnvelope<*, *, *>, cause: Throwable) {
         super.onRoutingFailed(envelope, cause)
         postIfCommandRejected(envelope, cause)
     }

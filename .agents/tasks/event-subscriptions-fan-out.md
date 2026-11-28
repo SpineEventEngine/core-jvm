@@ -168,3 +168,11 @@ the type last. Issue #1728 ("Proposal" section is the scope). Breaking: public A
   `TopicTenantNotExpected` tests compare the recorded ID and actor with the topic. The Javadoc
   of both `serveNoContext()` methods names the Protobuf constraints behind `INVALID_REQUEST`,
   checked after the tenancy.
+- 2026-11-28 — merged `master` with #1749 (`7c99c846014`): one import line of
+  `SubscriptionRecord` (kept both), version kept at `.820`, reports unchanged. Full `build
+  dokkaGenerate`: `:server:test` 2760 tests, 0 failed; #1749's specs pass with fan-out.
+- 2026-11-28 — armiol's second review: a topic with an entity target and a misfitting event
+  target is recorded by the context that serves the entity type (it checks the tenant
+  first), not by the first context; documented in both `serveNoContext()` methods and in
+  `refuseMisfit()`, pinned by two fan-out cases. The shared `onRoutingFailed()` of
+  `SignalDispatchingRepository` is open again, marked `@OverridingMethodsMustInvokeSuper`.
