@@ -70,8 +70,8 @@ A receptor of an event type that other contexts post too now gets their events. 
 a subscriber that logs System events, such as `HandlerFailedUnexpectedly`, in each context now
 logs the events of the System contexts of all the contexts. If a dispatcher must see only
 the events of its own context, make it take no events from other contexts. Event subscribers,
-event reactors, the repositories of aggregates and process managers, and dispatchers of your
-own can do it:
+event reactors, commanders, the repositories of aggregates and process managers, and dispatchers
+of your own can do it:
 
 ```kotlin
 internal class FailureLog : AbstractEventSubscriber() {
