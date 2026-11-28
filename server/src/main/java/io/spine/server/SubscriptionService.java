@@ -102,8 +102,14 @@ import static java.lang.String.format;
  * the type. A target of an event type is served by every Bounded Context of the application
  * whose tenancy fits the topic: by the multi-tenant contexts for a topic with a tenant, and by
  * the single-tenant contexts for a topic without one. Each such context streams the events
- * of the type posted in it. A topic with a target of an event type is refused if no context
- * fits it.
+ * of the type posted in it, but not the events that came to it from other contexts, so
+ * the subscriber gets each event once. A topic with a target of an event type is refused if
+ * no context fits it.
+ *
+ * <p>The events that a {@link io.spine.server.integration.ThirdPartyContext ThirdPartyContext}
+ * emits reach no subscriber. They are input for the Bounded Contexts that take them, and
+ * the subscriber gets what these contexts make of them: the events they post in reaction, and
+ * the states of their entities.
  *
  * <p>The targets of a topic may be served by different Bounded Contexts. The service then
  * keeps the subscription in each of them, streams the updates of all of them to the client

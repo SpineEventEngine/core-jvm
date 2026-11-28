@@ -28,7 +28,6 @@ import io.spine.server.BoundedContext
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.Closeable
 import io.spine.server.event.EventFactory
-import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.EventEnvelope
 import io.spine.util.Preconditions2.checkNotEmptyOrBlank
 
@@ -50,6 +49,13 @@ import io.spine.util.Preconditions2.checkNotEmptyOrBlank
  * }
  * calendar.emittedEvent(event, actor)
  * ```
+ *
+ * The events that a `ThirdPartyContext` emits go only to the Bounded Contexts that take them.
+ * Client subscriptions to their types get none of them, and an event that no Bounded Context
+ * takes goes nowhere. This is by design. An event of a third-party system is a fact of that
+ * system, not of the application. It is input for the Bounded Contexts that take it, which turn
+ * it into their own events and the states of their entities. A client subscribes to those, and
+ * so sees what the application made of the event.
  *
  * Note that a `ThirdPartyContext` sends a request for external messages to other contexts.
  * The `ThirdPartyContext` never consumes external messages itself, but requires the other
@@ -126,8 +132,9 @@ public class ThirdPartyContext private constructor(
     /**
      * Emits an event from the third-party system.
      *
-     * Delivers the event to the active client subscriptions to its type. If another Context
-     * needs the event, posts it to that Context.
+     * If another Context needs the event, posts it to that Context. Does nothing if
+     * no Context needs it. Client subscriptions do not get the event, as
+     * the [class documentation][ThirdPartyContext] explains.
      *
      * The caller is required to supply the tenant ID via the `ActorContext.tenant_id` if
      * this Context is multi-tenant.
@@ -142,21 +149,18 @@ public class ThirdPartyContext private constructor(
         val context = context()
         checkTenant(context, actorContext, eventMessage)
         val eventFactory = EventFactory.forImport(actorContext, producerId)
-        val event = EventEnvelope.of(eventFactory.createEvent(eventMessage))
+        val event = eventFactory.createEvent(eventMessage)
         context.internalAccess()
             .broker()
-            .publish(event)
-        // The stand passes the event to the subscriptions, as for an event posted to the bus.
-        // The event is not posted to the bus, so that this Context does not store it.
-        TenantAwareRunner.with(actorContext.tenantId)
-            .run { context.stand().eventListener().accept(event) }
+            .publish(EventEnvelope.of(event))
     }
 
     /**
      * Emits an event from the third-party system.
      *
-     * Delivers the event to the active client subscriptions to its type. If another Context
-     * needs the event, posts it to that Context.
+     * If another Context needs the event, posts it to that Context. Does nothing if
+     * no Context needs it. Client subscriptions do not get the event, as
+     * the [class documentation][ThirdPartyContext] explains.
      *
      * This overload may only be used for single-tenant third-party contexts. If this Context is
      * multi-tenant, this method throws an exception.

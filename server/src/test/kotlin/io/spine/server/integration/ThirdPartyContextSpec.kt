@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test
  * Checks closing a [ThirdPartyContext], and giving it the context that its application built.
  *
  * Supplements `ThirdPartyContextTest`, which checks emitting events, and
- * `ThirdPartyContextSubscriptionSpec`, which checks passing them to client subscriptions.
+ * `ThirdPartyContextSubscriptionSpec`, which checks that client subscriptions do not get them.
  */
 @DisplayName("`ThirdPartyContext` should")
 internal class ThirdPartyContextSpec {
