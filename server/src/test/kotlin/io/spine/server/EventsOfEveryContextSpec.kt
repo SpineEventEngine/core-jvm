@@ -14,6 +14,7 @@
 
 package io.spine.server
 
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.spine.core.Subscribe
@@ -112,6 +113,44 @@ internal class EventsOfEveryContextSpec {
         post(other, app.context(SENDING))
 
         subscriber.reports shouldContainExactly listOf(other)
+    }
+
+    @Test
+    fun `from other contexts, after a dispatcher that was never registered is unregistered`() {
+        val subscriber = ReportSubscriber()
+        app = newApplication(
+            singleTenantContext(RECEIVING) { addEventDispatcher(subscriber) },
+            singleTenantContext(SENDING) {}
+        )
+        app.context(RECEIVING)
+            .internalAccess()
+            .broker()
+            .unregister(ReportSubscriber())
+        val other = newReport()
+
+        post(other, app.context(SENDING))
+
+        subscriber.reports shouldContainExactly listOf(other)
+    }
+
+    @Test
+    fun `but not those that came from another context and are passed to the broker again`() {
+        val subscriber = ReportSubscriber()
+        app = newApplication(
+            singleTenantContext(RECEIVING) { addEventDispatcher(subscriber) },
+            singleTenantContext(SENDING) {}
+        )
+        val event = events.createEvent(newReport())
+        val received = event.toBuilder()
+            .setContext(event.context.toBuilder().setExternal(true))
+            .build()
+
+        app.context(SENDING)
+            .internalAccess()
+            .broker()
+            .publish(EventEnvelope.of(received))
+
+        subscriber.reports.shouldBeEmpty()
     }
 
     @Test
