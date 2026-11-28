@@ -14,8 +14,8 @@
 
 package io.spine.server.integration;
 
-import com.google.common.collect.ConcurrentHashMultiset;
-import com.google.common.collect.Multiset;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.SetMultimap;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.transport.ChannelId;
@@ -38,12 +38,14 @@ final class EventsExchange extends AbstractExchange {
     private final BusAdapter bus;
 
     /**
-     * Counts the registered dispatchers that take the events of each class from other contexts.
+     * The registered dispatchers that take the events of each class from other contexts.
      *
      * <p>All such dispatchers of a class share one observer of the channel of the class.
-     * So, the observer is removed only when the last of them is unregistered.
+     * The observer is removed only when the last of them is unregistered.
+     *
+     * <p>Guarded by this exchange.
      */
-    private final Multiset<EventClass> registrations = ConcurrentHashMultiset.create();
+    private final SetMultimap<EventClass, EventDispatcher> registrations = HashMultimap.create();
 
     /**
      * Creates a new exchange that uses the passed link.
@@ -82,10 +84,10 @@ final class EventsExchange extends AbstractExchange {
      * @param dispatcher
      *         the dispatcher to register
      */
-    void register(EventDispatcher dispatcher) {
+    synchronized void register(EventDispatcher dispatcher) {
         Iterable<EventClass> receivedTypes = dispatcher.externalEventClasses();
         for (var cls : receivedTypes) {
-            registrations.add(cls);
+            registrations.put(cls, dispatcher);
             var channelId = toChannelId(cls);
             var subscriber = subscriber(channelId);
             var observer = observerFor(cls);
@@ -98,16 +100,17 @@ final class EventsExchange extends AbstractExchange {
      * {@code external} events via this exchange.
      *
      * <p>Keeps observing the events of a class while other registered dispatchers take them.
+     * Does nothing for a class for which the dispatcher is not registered.
      *
      * @param dispatcher
      *         the dispatcher to unregister
      */
-    void unregister(EventDispatcher dispatcher) {
+    synchronized void unregister(EventDispatcher dispatcher) {
         Iterable<EventClass> externalEvents = dispatcher.externalEventClasses();
         for (var cls : externalEvents) {
-            var countBefore = registrations.remove(cls, 1);
-            var othersRemain = countBefore > 1;
-            if (othersRemain) {
+            var wasRegistered = registrations.remove(cls, dispatcher);
+            var othersRemain = registrations.containsKey(cls);
+            if (!wasRegistered || othersRemain) {
                 continue;
             }
             var channelId = toChannelId(cls);

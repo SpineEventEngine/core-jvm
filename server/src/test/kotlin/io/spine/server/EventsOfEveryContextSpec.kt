@@ -160,8 +160,12 @@ internal class EventsOfEveryContextSpec {
      */
     private class DispatcherProbe(private val dispatcher: EventDispatcher) : BoundedContext.Probe {
 
-        private val commands = Listener<CommandEnvelope> { }
-        private val events = Listener<EventEnvelope> { }
+        /*
+         * The listeners are kept in fields, so that `removeProbe()` removes from the buses
+         * the same instances that `install()` added.
+         */
+        private val noOpCommands = Listener<CommandEnvelope> { }
+        private val noOpEvents = Listener<EventEnvelope> { }
         private var context: BoundedContext? = null
 
         override fun registerWith(context: BoundedContext) {
@@ -171,12 +175,13 @@ internal class EventsOfEveryContextSpec {
         override fun isRegistered(): Boolean = context != null
 
         override fun unregister() {
+            super.unregister()
             context = null
         }
 
-        override fun commandListener(): Listener<CommandEnvelope> = commands
+        override fun commandListener(): Listener<CommandEnvelope> = noOpCommands
 
-        override fun eventListener(): Listener<EventEnvelope> = events
+        override fun eventListener(): Listener<EventEnvelope> = noOpEvents
 
         override fun eventDispatchers(): Set<EventDispatcher> = setOf(dispatcher)
     }

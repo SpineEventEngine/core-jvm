@@ -66,8 +66,9 @@ void on(Organization organization) { … }
 
 A receptor of an event type that other contexts post too now gets their events. For example,
 a subscriber that logs System events, such as `HandlerFailedUnexpectedly`, in each context now
-logs the events of the System contexts of all the contexts. If a dispatcher must see only
-the events of its own context, make it take no events from other contexts:
+logs the events of the System contexts of all the contexts. If a subscriber, or an
+`EventDispatcher` of your own, must see only the events of its own context, make it take no
+events from other contexts:
 
 ```kotlin
 internal class FailureLog : AbstractEventSubscriber() {
@@ -79,12 +80,18 @@ internal class FailureLog : AbstractEventSubscriber() {
 }
 ```
 
+Event reactors and the repositories of entities always take the events of every context.
+If a reaction must follow only the events of its own context, give those events a type of
+their own, which other contexts do not post.
+
 ## 3. Route the events of third-party contexts
 
 A receptor now gets the events that a `ThirdPartyContext` emits, even when its own context posts
 the event type too. Unless told otherwise, the repositories of aggregates and projections route
 an event by its producer ID. The producer of an event of a third-party context is that context,
-not an entity, so route such event types by a field of the event:
+not an entity, so route such event types by a field of the event. The repositories of process
+managers route an event by its first field; check that this field identifies the process for
+the events of other contexts too.
 
 ```java
 @Override
@@ -111,8 +118,9 @@ The origin of a receptor is no longer an attribute of its method. Replace the ca
    for more event types, and a context publishes the events of a type that it takes too.
 2. **Check the receptors of shared event types.** Find the event types that more than one
    context posts, including the System events and the events of third-party contexts. Their
-   receptors now get the events of every context. Make a dispatcher that must not get them take
-   no events from other contexts, as shown in [section 2](#2-watch-only-your-own-context-where-you-need-to).
+   receptors now get the events of every context. Change the receptors that must not get them,
+   as shown in [section 2](#2-watch-only-your-own-context-where-you-need-to).
 3. **Expect more traffic through the broker.** A context now asks for every event type that its
    receptors take. Other contexts publish only the events they actually post, so the traffic
-   grows only where several contexts post one event type.
+   grows wherever one context posts an event type that the receptors of another context take
+   without `@External`.

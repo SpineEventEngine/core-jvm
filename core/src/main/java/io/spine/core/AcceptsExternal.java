@@ -25,7 +25,7 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  * Marks a receptor annotation that may accept external messages.
  *
  * @deprecated Every receptor takes the events of its type no matter which
- *         Bounded Context posts them, so the marker has no meaning.
+ *         Bounded Context posts them, so the marker has no meaning; remove it.
  */
 @Deprecated
 @Retention(SOURCE)
