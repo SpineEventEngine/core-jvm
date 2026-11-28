@@ -427,6 +427,11 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * as one that does not fit it, and the request is answered with
      * {@link ErrorCase#TENANT_ERROR TENANT_ERROR}. An application always has a context.
      *
+     * <p>A caller that knows which contexts serve the request checks the tenant in them
+     * first, with {@link #admitted(BoundedContext, Object, StreamObserver) admitted()}.
+     * A context that does not fit then records the refusal itself, and this method is not
+     * called.
+     *
      * @throws IllegalStateException
      *         if this delegate passes such requests to the contexts instead of recording them
      * @see #fittingContexts(Object)

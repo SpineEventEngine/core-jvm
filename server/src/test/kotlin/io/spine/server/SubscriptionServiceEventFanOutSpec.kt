@@ -25,6 +25,7 @@ import io.spine.base.CommandMessage
 import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Subscriptions
+import io.spine.client.Targets.allOf
 import io.spine.client.Topic
 import io.spine.core.Ack
 import io.spine.core.ErrorCase.TENANT_ERROR
@@ -35,6 +36,7 @@ import io.spine.grpc.MemoizingObserver
 import io.spine.grpc.StreamObservers.memoizingObserver
 import io.spine.protobuf.AnyPacker.unpack
 import io.spine.server.aggregate.given.repo.RejectingRepository
+import io.spine.server.given.ExternalReports
 import io.spine.server.given.ReportOnProjectCreated
 import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.UndeclaredRejector
@@ -43,6 +45,7 @@ import io.spine.server.tenant.TenantAwareRunner
 import io.spine.system.server.event.SubscriptionTenantNotExpected
 import io.spine.system.server.event.TopicTenantNotExpected
 import io.spine.system.server.event.TopicTenantNotSpecified
+import io.spine.test.aggregate.AggProject
 import io.spine.test.aggregate.ProjectId
 import io.spine.test.aggregate.command.aggStartProjectWithChildren
 import io.spine.test.aggregate.rejection.Rejections.AggCannotStartArchivedProject
@@ -94,11 +97,19 @@ internal class SubscriptionServiceEventFanOutSpec {
         private lateinit var service: SubscriptionService
         private lateinit var subscription: Subscription
 
+        /**
+         * Makes the reacting context receive the reports that the sending context posts.
+         */
+        private val external = ExternalReports()
+
         @BeforeEach
         fun createSubscription() {
             val app = newApplication(
                 singleTenantContext(SENDING) { addAssignee(Given.ReportSender()) },
-                singleTenantContext(REACTING) { addEventDispatcher(ReportOnProjectCreated()) }
+                singleTenantContext(REACTING) {
+                    addEventDispatcher(ReportOnProjectCreated())
+                    addEventDispatcher(external)
+                }
             )
             sending = app.context(SENDING)
             reacting = app.context(REACTING)
@@ -124,6 +135,19 @@ internal class SubscriptionServiceEventFanOutSpec {
             updates.error.shouldBeNull()
             updates.isCompleted shouldBe false
             updates.events() shouldContainExactly listOf(fromSending, fromReacting)
+        }
+
+        @Test
+        fun `deliver an event once, though another context receives it as external`() {
+            val updates = activate(service, subscription)
+            val event = reportEvent(withoutTenant)
+
+            sending.eventBus().post(event)
+
+            val report = unpack(event.message, ReportSent::class.java)
+            external.reports shouldContainExactly listOf(report)
+            updates.error.shouldBeNull()
+            updates.events() shouldContainExactly listOf(event)
         }
 
         @Test
@@ -277,6 +301,61 @@ internal class SubscriptionServiceEventFanOutSpec {
     }
 
     /**
+     * The context that serves the entity type of a target checks the tenant before the event
+     * targets are matched with the contexts, so it records the misfit, though it is not
+     * the first context of the application.
+     */
+    @Nested inner class
+    `record the misfit of a topic with an entity target in the context that serves it` {
+
+        private val first = RequestEventMonitor()
+        private val serving = RequestEventMonitor()
+        private lateinit var service: SubscriptionService
+
+        @BeforeEach
+        fun createService() {
+            val app = newApplication(
+                singleTenantContext(SENDING) { addEventDispatcher(first) },
+                singleTenantContext(SERVING) {
+                    add(Given.ProjectAggregateRepository())
+                    addEventDispatcher(serving)
+                }
+            )
+            service = SubscriptionService.of(app)
+        }
+
+        @Test
+        fun `when subscribing`() {
+            val topic = tasksAndProjects(withTenant)
+
+            subscribeFailing(service, topic).errorCase() shouldBe TENANT_ERROR
+
+            serving.single<TopicTenantNotExpected>().id shouldBe topic.id
+            first.events.shouldBeEmpty()
+        }
+
+        @Test
+        fun `when activating`() {
+            val subscription = Subscriptions.from(tasksAndProjects(withTenant))
+
+            val updates = activate(service, subscription)
+
+            updates.error.shouldNotBeNull().errorCase() shouldBe TENANT_ERROR
+            serving.single<SubscriptionTenantNotExpected>().id shouldBe subscription.id
+            first.events.shouldBeEmpty()
+        }
+
+        /**
+         * Creates a topic of an event type that no context declares, and of the projects,
+         * which the [SERVING] context serves.
+         */
+        private fun tasksAndProjects(requests: TestActorRequestFactory): Topic =
+            requests.topic().forTargets(
+                listOf(allOf(CTaskCreated::class.java), allOf(AggProject::class.java))
+            )
+    }
+
+    /**
      * Builds an application of the given contexts, which is closed after the test.
      */
     private fun newApplication(vararg builders: BoundedContextBuilder): Application =
@@ -376,6 +455,12 @@ internal class SubscriptionServiceEventFanOutSpec {
         const val REACTING = "EventFanOutReacting"
         const val DECLARING = "EventFanOutDeclaring"
         const val UNDECLARING = "EventFanOutUndeclaring"
+
+        /**
+         * The name of the context that serves the projects, which follows [SENDING] in
+         * the natural order of contexts.
+         */
+        const val SERVING = "EventFanOutServing"
     }
 }
 

@@ -143,7 +143,9 @@ abstract class UpdateHandler implements WithLogging {
         try {
             callback.accept(update);
         } catch (Throwable t) {
-            logger().atError().withCause(t).log();
+            logger().atError().withCause(t).log(() -> format(
+                    "Unable to deliver an update of the subscription `%s` to its callback.",
+                    subscription.getId().getValue()));
         }
     }
 

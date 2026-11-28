@@ -154,3 +154,25 @@ the type last. Issue #1728 ("Proposal" section is the scope). Breaking: public A
   is `private` now. Command-side removal: targeted `:server:test` 1002 tests, 0 failed.
 - 2026-11-27 — owner: `SubscriptionServiceUnservedTopicSpec` renamed (`git mv`) to
   `SubscriptionServiceEventHoldersSpec`: no event topic is unserved any more.
+- 2026-11-27 — owner: the type parameter of produced message classes dropped from the receptor
+  model (`Receptor`, `AbstractReceptor`, `CommandReceptor`, `EventReceptor`, `RejectionHandler`,
+  `ReceptorMap`, `EventReceivingClassDelegate`, `CommandHandlingClass`,
+  `AbstractCommandHandlingClass`) and from every use; `EmptyClass` stays (`EnvelopeWithOrigin`).
+- 2026-11-27 — `codecov/project` −0.057% vs the 0.05% threshold: coverage moves between runs
+  (the `Activate`/`Cancel` race of `ClientEndToEndTest`, random `RoverBot` moves). Five
+  deterministic cases added to the multi-target, error-case and tenant specs (`20ee406dd46`).
+- 2026-11-28 — armiol's review: the two-single-tenant-contexts setup gets an `@External`
+  subscriber of `ReportSent` (`ExternalReports`), and a new case checks that the broker
+  delivers the report to it while the client still gets one update; dropping the
+  `isExternal()` filter of `EventTap` fails it and the exact-list case. Both
+  `TopicTenantNotExpected` tests compare the recorded ID and actor with the topic. The Javadoc
+  of both `serveNoContext()` methods names the Protobuf constraints behind `INVALID_REQUEST`,
+  checked after the tenancy.
+- 2026-11-28 — merged `master` with #1749 (`7c99c846014`): one import line of
+  `SubscriptionRecord` (kept both), version kept at `.820`, reports unchanged. Full `build
+  dokkaGenerate`: `:server:test` 2760 tests, 0 failed; #1749's specs pass with fan-out.
+- 2026-11-28 — armiol's second review: a topic with an entity target and a misfitting event
+  target is recorded by the context that serves the entity type (it checks the tenant
+  first), not by the first context; documented in both `serveNoContext()` methods and in
+  `refuseMisfit()`, pinned by two fan-out cases. The shared `onRoutingFailed()` of
+  `SignalDispatchingRepository` is open again, marked `@OverridingMethodsMustInvokeSuper`.
