@@ -39,6 +39,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import static com.google.common.truth.Truth.assertThat;
 import static io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass;
 import static io.spine.testing.server.Assertions.assertCommandClassesExactly;
 import static io.spine.testing.server.Assertions.assertEventClassesExactly;
@@ -87,7 +88,6 @@ class ProcessManagerClassTest {
                     PmProjectCreated.class,
                     PmTaskAdded.class,
                     PmProjectStarted.class,
-                    // External events
                     PmQuizStarted.class,
                     PmQuestionAnswered.class,
                     // Reactions with commands
@@ -100,14 +100,12 @@ class ProcessManagerClassTest {
         }
 
         @Test
-        @DisplayName("external events on which the process manager reacts")
-        void externalEvents() {
-            assertEventClassesExactly(
-                    processManagerClass.externalEvents(),
-
-                    PmQuizStarted.class,
-                    PmQuestionAnswered.class
-            );
+        @DisplayName("the same events from its own and from other Bounded Contexts")
+        void eventsOfEveryOrigin() {
+            assertThat(processManagerClass.domesticEvents())
+                    .isEqualTo(processManagerClass.events());
+            assertThat(processManagerClass.externalEvents())
+                    .isEqualTo(processManagerClass.events());
         }
     }
 }

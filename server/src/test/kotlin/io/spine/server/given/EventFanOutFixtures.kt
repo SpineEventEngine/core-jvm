@@ -14,7 +14,6 @@
 
 package io.spine.server.given
 
-import io.spine.core.External
 import io.spine.core.Subscribe
 import io.spine.server.command.AbstractAssignee
 import io.spine.server.command.Assign
@@ -42,23 +41,23 @@ internal class ReportOnProjectCreated : AbstractEventReactor() {
 }
 
 /**
- * Remembers the [ReportSent] events that reach its context from other contexts.
+ * Remembers the [ReportSent] events that reach its context.
  *
- * Subscribing to the external events makes the broker deliver the reports that other contexts
- * post to the event bus of the context of this subscriber.
+ * A receptor takes the events of its type from every context, so the broker delivers
+ * the reports that other contexts post to the event bus of the context of this subscriber.
  */
 internal class ExternalReports : AbstractEventSubscriber() {
 
     private val received = mutableListOf<ReportSent>()
 
     /**
-     * The reports that came from other contexts, in the order of receiving.
+     * The received reports, in the order of receiving.
      */
     val reports: List<ReportSent>
         get() = received.toList()
 
     @Subscribe
-    internal fun on(@External event: ReportSent) {
+    internal fun on(event: ReportSent) {
         received.add(event)
     }
 }

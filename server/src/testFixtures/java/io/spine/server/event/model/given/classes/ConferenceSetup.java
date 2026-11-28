@@ -17,7 +17,6 @@ package io.spine.server.event.model.given.classes;
 import com.google.protobuf.Any;
 import io.spine.base.Identifier;
 import io.spine.core.EventContext;
-import io.spine.core.External;
 import io.spine.core.Version;
 import io.spine.core.Versions;
 import io.spine.server.event.EventReactor;
@@ -41,7 +40,7 @@ public class ConferenceSetup implements EventReactor {
     private static final Any id = Identifier.pack(ConferenceSetup.class.getName());
 
     @React // Just pretend that the event is external.
-    SpeakersInvited invitationPolicy(@External ConferenceAnnounced event) {
+    SpeakersInvited invitationPolicy(ConferenceAnnounced event) {
         var speakerSubmissionDeadline = event.getDate().toJavaTime().plusWeeks(3);
         return SpeakersInvited.newBuilder()
                 .setConference(event.getConference())

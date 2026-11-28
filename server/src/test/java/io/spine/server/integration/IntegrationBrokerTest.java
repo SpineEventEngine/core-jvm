@@ -29,7 +29,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static io.spine.server.integration.given.broker.IntegrationBrokerTestEnv.billingBc;
 import static io.spine.server.integration.given.broker.IntegrationBrokerTestEnv.photosBc;
 import static io.spine.server.integration.given.broker.IntegrationBrokerTestEnv.photosBcAndSubscribedBillingBc;
 import static io.spine.server.integration.given.broker.IntegrationBrokerTestEnv.subscribedBillingBc;
@@ -59,8 +58,21 @@ class IntegrationBrokerTest {
     @DisplayName("dispatch events")
     class DispatchEvents {
 
+        @Test
+        @DisplayName("from a BC to its own receptors, once")
+        void toOwnReceptors() {
+            try (var photosBcAndBillingBc = photosBcAndSubscribedBillingBc(transport)) {
+                photosBcAndBillingBc.receivesCommand(UploadPhotos.generate());
+
+                photosBcAndBillingBc.assertEvent(PhotosUploaded.class);
+                photosBcAndBillingBc.assertEvents()
+                                    .withType(CreditsHeld.class)
+                                    .hasSize(1);
+            }
+        }
+
         @Nested
-        @DisplayName("from a BC to subscribers of external events in")
+        @DisplayName("from a BC to receptors in")
         class FromOneBc {
 
             @Test
@@ -138,39 +150,6 @@ class IntegrationBrokerTest {
                     subscribedBillingBc.assertEvent(CreditsHeld.class);
                     subscribedPhotosBc.assertEvent(PhotosProcessed.class);
                 }
-            }
-        }
-    }
-
-    @Nested
-    @DisplayName("avoid dispatching events from a BC to subscribers of")
-    class AvoidDispatchingEventsToSubscribers {
-
-        @Test
-        @DisplayName("internal events in another BC")
-        void ofInternalEventsInAnotherBc() {
-            try (var projectsBc = photosBc(transport);
-                 var billingBc = billingBc(transport)
-            ) {
-                projectsBc.receivesCommand(UploadPhotos.generate());
-
-                projectsBc.assertEvent(PhotosUploaded.class);
-                billingBc.assertEvents()
-                         .isEmpty();
-            }
-        }
-
-        @Test
-        @DisplayName("external events in the same BC")
-        void ofExternalEventInTheSameBc() {
-            try (var photosBcAndBillingBc = photosBcAndSubscribedBillingBc(transport)) {
-
-                photosBcAndBillingBc.receivesCommand(UploadPhotos.generate());
-                photosBcAndBillingBc.assertEvent(PhotosUploaded.class);
-
-                photosBcAndBillingBc.assertEvents()
-                                    .withType(CreditsHeld.class)
-                                    .isEmpty();
             }
         }
     }

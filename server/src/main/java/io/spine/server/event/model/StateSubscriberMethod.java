@@ -45,20 +45,31 @@ public final class StateSubscriberMethod extends SubscriberMethod implements Wit
 
     private static final FieldPath ENTITY_TYPE_URL = Field.parse("entity.type_url").path();
 
-    private final BoundedContextName contextOfSubscriber;
     private final Class<? extends EntityState<?>> stateType;
+    private final boolean external;
 
     StateSubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
         super(checkNotFiltered(method, "state subscriber"), parameterSpec);
-        this.contextOfSubscriber = contextOf(method.getDeclaringClass());
         this.stateType = firstParamType(rawMethod());
-        checkExternal();
+        var contextOfSubscriber = contextOf(method.getDeclaringClass());
+        var contextOfState = contextOf(stateType);
+        this.external = !contextOfState.equals(contextOfSubscriber);
     }
 
-    private void checkExternal() {
-        var originContext = contextOf(stateType());
-        var external = !originContext.equals(contextOfSubscriber);
-        ensureExternalMatch(external);
+    /**
+     * Tells if the entity state type belongs to a Bounded Context other than
+     * the one of the subscriber.
+     *
+     * <p>Unlike events, which any Bounded Context may post, an entity state type has
+     * one serving context. The method takes both contexts from the {@link BoundedContext}
+     * annotations of the packages of the subscriber class and of the state type.
+     *
+     * <p>A subscriber to the state of another context receives the updates of the state through
+     * the integration broker. A subscriber to the state of its own context receives them from
+     * the System context of its own context.
+     */
+    public boolean isExternal() {
+        return external;
     }
 
     /**

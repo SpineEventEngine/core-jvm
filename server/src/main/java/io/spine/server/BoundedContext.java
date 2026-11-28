@@ -358,9 +358,9 @@ public abstract class BoundedContext
     /**
      * Registers the passed event dispatcher with the buses of this context.
      *
-     * <p>If the given instance dispatches domestic events, registers it with the {@code EventBus}
-     * and with the read side of the System context. If the given instance dispatches external
-     * events, registers it with the {@code IntegrationBroker}. If it is
+     * <p>If the given instance dispatches events, registers it with the {@code EventBus}
+     * and with the read side of the System context. If it takes the events of other contexts,
+     * registers it with the {@code IntegrationBroker}. If it is
      * a {@link CommandDispatcherDelegate} as well, registers it with the {@code CommandBus}.
      */
     private void registerWithBuses(EventDispatcher dispatcher) {
@@ -370,7 +370,7 @@ public abstract class BoundedContext
             var systemReadSide = systemClient().readSide();
             systemReadSide.register(dispatcher);
         }
-        if (dispatcher.dispatchesExternalEvents()) {
+        if (takesExternalEvents(dispatcher)) {
             broker.register(dispatcher);
         }
         if (dispatcher instanceof CommandDispatcherDelegate commandDispatcher) {
@@ -381,8 +381,8 @@ public abstract class BoundedContext
     /**
      * Unregisters the passed event dispatcher from the buses of this context.
      *
-     * <p>If the given instance dispatches domestic events, unregisters it from
-     * the {@code EventBus}. If the given instance dispatches external events, unregisters it from
+     * <p>If the given instance dispatches events, unregisters it from the {@code EventBus}.
+     * If it takes the events of other contexts, unregisters it from
      * the {@code IntegrationBroker}.
      *
      * @see #registerEventDispatcher(EventDispatcher)
@@ -397,12 +397,25 @@ public abstract class BoundedContext
             var systemReadSide = systemClient().readSide();
             systemReadSide.unregister(dispatcher);
         }
-        if (dispatcher.dispatchesExternalEvents()) {
+        if (takesExternalEvents(dispatcher)) {
             broker.unregister(dispatcher);
         }
         if (dispatcher instanceof CommandDispatcherDelegate commandDispatcher) {
             unregisterCommandDispatcher(commandDispatcher);
         }
+    }
+
+    /**
+     * Tells if the passed dispatcher takes the events of other Bounded Contexts through
+     * the integration broker.
+     *
+     * <p>A System context never asks the broker for events. The System contexts of other
+     * domain contexts post the events of the same types, and the repositories of a System
+     * context must see only the events of its own domain context.
+     */
+    @SuppressWarnings("ClassReferencesSubclass") // See the Javadoc.
+    private boolean takesExternalEvents(EventDispatcher dispatcher) {
+        return dispatcher.dispatchesExternalEvents() && !(this instanceof SystemContext);
     }
 
     /**

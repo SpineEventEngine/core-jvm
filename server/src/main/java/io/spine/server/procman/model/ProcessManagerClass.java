@@ -87,19 +87,6 @@ public final class ProcessManagerClass<P extends ProcessManager<?, ?, ?>>
     }
 
     @Override
-    public ImmutableSet<EventClass> domesticEvents() {
-        var result =
-                union(reactorDelegate.domesticEvents(), commanderDelegate.domesticEvents());
-        return result.immutableCopy();
-    }
-
-    @Override
-    public ImmutableSet<EventClass> externalEvents() {
-        var result = union(reactorDelegate.externalEvents(), commanderDelegate.externalEvents());
-        return result.immutableCopy();
-    }
-
-    @Override
     public Optional<EventReactorMethod> reactorOf(EventEnvelope event) {
         return reactorDelegate.reactorOf(event);
     }

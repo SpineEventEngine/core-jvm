@@ -20,6 +20,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.errorprone.annotations.CanIgnoreReturnValue
 import com.google.protobuf.Any
 import com.google.protobuf.Message
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.spine.base.CommandMessage
@@ -53,6 +54,7 @@ import io.spine.server.procman.given.pm.QuizProcess
 import io.spine.server.procman.given.pm.QuizStatsView
 import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.type.CommandEnvelope
+import io.spine.server.type.EventClass
 import io.spine.server.type.EventEnvelope
 import io.spine.server.type.given.GivenEvent
 import io.spine.test.procman.ElephantProcess
@@ -74,7 +76,6 @@ import io.spine.test.procman.quiz.event.PmQuizStarted
 import io.spine.testdata.Sample.messageOfType
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
-import io.spine.testing.server.Assertions.assertEventClassesExactly
 import io.spine.testing.server.EventSubject
 import io.spine.testing.server.TestEventFactory
 import io.spine.testing.server.blackbox.BlackBox
@@ -455,14 +456,12 @@ internal class ProcessManagerSpec {
     `in its class, expose` {
 
         @Test
-        fun `handled external event classes`() {
+        fun `the same event classes for events of its own and of other contexts`() {
             val pmClass = asProcessManagerClass(LastSignalMemo::class.java)
-            val externalEvents = pmClass.externalEvents()
-            assertEventClassesExactly(
-                externalEvents,
-                PmQuizStarted::class.java,
-                PmQuestionAnswered::class.java
-            )
+            pmClass.events() shouldContainAll
+                    EventClass.setOf(PmQuizStarted::class.java, PmQuestionAnswered::class.java)
+            pmClass.domesticEvents() shouldBe pmClass.events()
+            pmClass.externalEvents() shouldBe pmClass.events()
         }
     }
 

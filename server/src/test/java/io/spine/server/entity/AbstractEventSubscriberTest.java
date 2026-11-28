@@ -28,12 +28,9 @@ import io.spine.server.given.groups.Group;
 import io.spine.server.given.groups.GroupId;
 import io.spine.server.given.groups.HiddenEntitySubscriber;
 import io.spine.server.given.groups.TestSubscriber;
-import io.spine.server.given.groups.WronglyDomesticSubscriber;
-import io.spine.server.given.groups.WronglyExternalSubscriber;
 import io.spine.server.given.organizations.Organization;
 import io.spine.server.given.organizations.OrganizationId;
 import io.spine.server.model.ModelError;
-import io.spine.server.model.SignalOriginMismatchError;
 import io.spine.server.type.given.GivenEvent;
 import io.spine.system.server.SystemBoundedContexts;
 import io.spine.system.server.event.EntityStateChanged;
@@ -134,18 +131,6 @@ class AbstractEventSubscriberTest {
                 .hasValue(newState);
         assertThat(subscriber.domestic())
                 .isEmpty();
-    }
-
-    @Test
-    @DisplayName("fail to subscribe to external events without `external = true`")
-    void failIfNotExternal() {
-        assertThrows(SignalOriginMismatchError.class, WronglyDomesticSubscriber::new);
-    }
-
-    @Test
-    @DisplayName("fail to subscribe to domestic events without `external = false`")
-    void failIfNotDomestic() {
-        assertThrows(SignalOriginMismatchError.class, WronglyExternalSubscriber::new);
     }
 
     @Test

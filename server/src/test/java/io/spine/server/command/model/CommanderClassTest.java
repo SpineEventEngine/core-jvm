@@ -28,6 +28,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import static com.google.common.truth.Truth.assertThat;
 import static io.spine.server.command.model.CommanderClass.asCommanderClass;
 import static io.spine.testing.server.Assertions.assertCommandClassesExactly;
 import static io.spine.testing.server.Assertions.assertEventClassesExactly;
@@ -57,22 +58,22 @@ class CommanderClassTest {
         }
 
         @Test
-        @DisplayName("events (including external) in response to which the commander produces commands")
-        void domesticEvents() {
+        @DisplayName("events in response to which the commander produces commands")
+        void events() {
             assertEventClassesExactly(commanderClass.events(),
                                       SigProjectCreated.class,
                                       SigProjectStopped.class,
-                                      // External events
                                       SigTaskDeleted.class,
                                       SigTaskMoved.class);
         }
 
         @Test
-        @DisplayName("external events in response to which the commander produces commands")
-        void externalEvents() {
-            assertEventClassesExactly(commanderClass.externalEvents(),
-                                      SigTaskDeleted.class,
-                                      SigTaskMoved.class);
+        @DisplayName("the same events from its own and from other Bounded Contexts")
+        void eventsOfEveryOrigin() {
+            assertThat(commanderClass.domesticEvents())
+                    .isEqualTo(commanderClass.events());
+            assertThat(commanderClass.externalEvents())
+                    .isEqualTo(commanderClass.events());
         }
     }
 }

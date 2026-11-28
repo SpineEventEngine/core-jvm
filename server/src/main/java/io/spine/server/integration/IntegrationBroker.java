@@ -64,14 +64,13 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  *
  * <p><b>Sample Usage</b>
  *
- * <p>Bounded Context "Projects" has a projection with an event receptor that is subscribed to an
- * external event as follows:
+ * <p>Bounded Context "Projects" has a projection with an event receptor:
  * <pre>
  * {@code
  * public class ProjectListView extends Projection<...>  {
  *
  *     {@literal @}Subscribe
- *      public void on(@External UserDeleted event) {
+ *      public void on(UserDeleted event) {
  *          // Remove the projects that belong to this user.
  *          // ...
  *      }
@@ -79,8 +78,9 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  *  }
  * </pre>
  *
- * <p>Upon a registration of the corresponding repository for this projection in the context,
- * the broker associated with that context is informed that one more external event is needed.
+ * <p>A receptor takes the events of its type no matter which Bounded Context posts them.
+ * So, upon a registration of the corresponding repository for this projection in the context,
+ * the broker associated with that context is informed that one more event type is needed.
  * It sends out an updated {@code ExternalEventsWanted} saying that {@code UserDeleted}
  * events are needed too.
  *
@@ -94,14 +94,16 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  * its {@code IntegrationBroker}.
  *
  * <p>The integration broker on the "Projects" side will receive the {@code UserDeleted}
- * external message. The event will be dispatched to the external event receptor of the projection.
+ * external message. The event will be dispatched to the receptor of the projection.
  *
- * <p><b>Limitations</b>
+ * <p><b>Several producers</b>
  *
- * <p>An event type may be consumed by many Contexts but produced only by a single Context. This
- * means that each given event type belongs only to one Context. The ownership of an event type may
- * be changed between the versions of a system, but may not be changed while events are travelling
- * between the Contexts.
+ * <p>Several Contexts may post the events of one type, and a receptor gets the events of
+ * all of them. The broker never publishes an event that came from another Context, so
+ * the events do not travel back and forth between the Contexts.
+ *
+ * <p>A System context never asks the broker for events, as its repositories must see only
+ * the events of its own domain context.
  */
 @Internal
 public final class IntegrationBroker implements ContextAware, Closeable {

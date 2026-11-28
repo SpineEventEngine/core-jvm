@@ -15,7 +15,6 @@
 package io.spine.server.async.given
 
 import io.spine.base.Identifier
-import io.spine.core.External
 import io.spine.core.Subscribe
 import io.spine.server.command.AbstractAssignee
 import io.spine.server.command.Assign
@@ -116,7 +115,7 @@ internal class ShipmentVerifier(private val acme: RemoteService) : AsyncEventRea
 internal class ExternalShipmentVerifier(private val acme: RemoteService) : AsyncEventReactor() {
 
     @React
-    internal fun on(@External event: ShipmentReserved): ShipmentVerified {
+    internal fun on(event: ShipmentReserved): ShipmentVerified {
         acme.call()
         return shipmentVerified { order = event.order }
     }

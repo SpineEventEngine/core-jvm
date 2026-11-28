@@ -69,22 +69,6 @@ public class AggregateClass<A extends Aggregate<?, ?, ?>>
         return delegate.events();
     }
 
-    /**
-     * Obtains the set of <em>external</em> event classes on which this aggregate class reacts.
-     */
-    @Override
-    public final ImmutableSet<EventClass> externalEvents() {
-        return delegate.externalEvents();
-    }
-
-    /**
-     * Obtains the set of <em>domestic</em> event classes on which this aggregate class reacts.
-     */
-    @Override
-    public final ImmutableSet<EventClass> domesticEvents() {
-        return delegate.domesticEvents();
-    }
-
     @Override
     public final Optional<EventReactorMethod> reactorOf(EventEnvelope event) {
         return delegate.reactorOf(event);

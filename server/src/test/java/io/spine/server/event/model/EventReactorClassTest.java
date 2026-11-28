@@ -42,7 +42,7 @@ class EventReactorClassTest {
     class MessageClasses {
 
         @Test
-        @DisplayName("events (including external) to which instances of this class react")
+        @DisplayName("events to which instances of this class react")
         void events() {
             assertEventClassesExactly(reactorClass.events(),
                                       ConferenceAnnounced.class,
@@ -50,17 +50,12 @@ class EventReactorClassTest {
         }
 
         @Test
-        @DisplayName("domestic events to which instances of this class react")
-        void domesticEvents() {
-            assertEventClassesExactly(reactorClass.domesticEvents(),
-                                      SpeakerJoined.class);
-        }
-
-        @Test
-        @DisplayName("external events to which instances of this class react")
-        void externalEvents() {
-            assertEventClassesExactly(reactorClass.externalEvents(),
-                                      ConferenceAnnounced.class);
+        @DisplayName("the same events from its own and from other Bounded Contexts")
+        void eventsOfEveryOrigin() {
+            assertThat(reactorClass.domesticEvents())
+                    .isEqualTo(reactorClass.events());
+            assertThat(reactorClass.externalEvents())
+                    .isEqualTo(reactorClass.events());
         }
     }
 

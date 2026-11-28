@@ -1,31 +1,21 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.integration;
 
+import com.google.common.collect.ConcurrentHashMultiset;
+import com.google.common.collect.Multiset;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.transport.ChannelId;
@@ -38,7 +28,7 @@ import static io.spine.server.transport.MessageChannel.channelIdFor;
  * Sends and receives the {@code external} domain events.
  *
  * <p>Publishes the domain events of the parent Bounded Context to those Bounded Contexts that
- * requested them for their {@code external} subscribers.
+ * requested them for their receptors.
  *
  * <p>Receives the domain events from other Bounded Contexts and posts them to the domestic
  * bus treating them as {@code external}.
@@ -46,6 +36,14 @@ import static io.spine.server.transport.MessageChannel.channelIdFor;
 final class EventsExchange extends AbstractExchange {
 
     private final BusAdapter bus;
+
+    /**
+     * Counts the registered dispatchers that take the events of each class from other contexts.
+     *
+     * <p>All such dispatchers of a class share one observer of the channel of the class.
+     * So, the observer is removed only when the last of them is unregistered.
+     */
+    private final Multiset<EventClass> registrations = ConcurrentHashMultiset.create();
 
     /**
      * Creates a new exchange that uses the passed link.
@@ -58,21 +56,23 @@ final class EventsExchange extends AbstractExchange {
     /**
      * Publishes the given event via this exchange.
      *
-     * <p>Does nothing for events, which by chance, were passed into this method, being originated
-     * from other Bounded Contexts.
+     * <p>Does nothing for an event that came from another Bounded Context, so that events do
+     * not travel back and forth between the contexts. A context may take the events of a type
+     * that it posts too, so the subscribed types alone cannot tell whether an event came
+     * from elsewhere.
      *
      * @param event
      *         event to publish
      */
     void publish(EventEnvelope event) {
-        var channelId = toChannelId(event.messageClass());
-        var wantedByOthers = !subscriptionChannels().contains(channelId);
-        if (wantedByOthers) {
-            var outerObject = event.outerObject();
-            var msg = ExternalMessages.of(outerObject, context());
-            var publisher = publisher(channelId);
-            publisher.publish(AnyPacker.pack(event.id()), msg);
+        if (event.isExternal()) {
+            return;
         }
+        var channelId = toChannelId(event.messageClass());
+        var outerObject = event.outerObject();
+        var msg = ExternalMessages.of(outerObject, context());
+        var publisher = publisher(channelId);
+        publisher.publish(AnyPacker.pack(event.id()), msg);
     }
 
     /**
@@ -85,6 +85,7 @@ final class EventsExchange extends AbstractExchange {
     void register(EventDispatcher dispatcher) {
         Iterable<EventClass> receivedTypes = dispatcher.externalEventClasses();
         for (var cls : receivedTypes) {
+            registrations.add(cls);
             var channelId = toChannelId(cls);
             var subscriber = subscriber(channelId);
             var observer = observerFor(cls);
@@ -96,12 +97,19 @@ final class EventsExchange extends AbstractExchange {
      * Unregisters a local dispatcher in case it should no longer receive its
      * {@code external} events via this exchange.
      *
+     * <p>Keeps observing the events of a class while other registered dispatchers take them.
+     *
      * @param dispatcher
      *         the dispatcher to unregister
      */
     void unregister(EventDispatcher dispatcher) {
         Iterable<EventClass> externalEvents = dispatcher.externalEventClasses();
         for (var cls : externalEvents) {
+            var countBefore = registrations.remove(cls, 1);
+            var othersRemain = countBefore > 1;
+            if (othersRemain) {
+                continue;
+            }
             var channelId = toChannelId(cls);
             var subscriber = subscriber(channelId);
             var observer = observerFor(cls);

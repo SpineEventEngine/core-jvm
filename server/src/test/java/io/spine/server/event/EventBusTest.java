@@ -37,7 +37,6 @@ import io.spine.test.event.Task;
 import io.spine.test.event.TaskId;
 import io.spine.testdata.Sample;
 import io.spine.testing.SlowTest;
-import io.spine.testing.logging.mute.MuteLogging;
 import io.spine.testing.server.TestEventFactory;
 import io.spine.validation.Validated;
 import org.junit.jupiter.api.AfterEach;
@@ -396,9 +395,9 @@ class EventBusTest {
     }
 
     @Test
-    @DisplayName("not dispatch domestic event to external handler")
-    @MuteLogging
-    void domesticEventToExternalMethod() {
+    @DisplayName("dispatch a domestic event to a handler marked with deprecated `@External`")
+    void domesticEventToDeprecatedExternalMethod() {
+        EBExternalTaskAddedSubscriber.taskAddedEvent = null;
         var subscriber = new EBExternalTaskAddedSubscriber();
         eventBus.register(subscriber);
 
@@ -415,7 +414,7 @@ class EventBusTest {
                 .build();
         var event = eventFactory.createEvent(eventMessage);
         eventBus.post(event, StreamObservers.noOpObserver());
-        assertThat(EBExternalTaskAddedSubscriber.taskAddedEvent).isNull();
+        assertThat(EBExternalTaskAddedSubscriber.taskAddedEvent).isEqualTo(eventMessage);
     }
 
     /**

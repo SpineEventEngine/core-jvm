@@ -32,7 +32,6 @@ import io.spine.annotation.Internal
 import io.spine.base.EventMessage
 import io.spine.core.BoundedContextName
 import io.spine.core.BoundedContextNames
-import io.spine.core.External
 import io.spine.logging.Level.Companion.DEBUG
 import io.spine.logging.toJavaLogging
 import io.spine.option.EntityOption.Visibility.FULL
@@ -618,10 +617,10 @@ private class StubReaction2: Reaction<SomethingElseHappened>() {
 }
 
 /**
- * A policy that reacts to an external event.
+ * A policy that reacts to an event of the System context.
  */
 private class StubReaction3: Reaction<ConstraintViolated>() {
     @React
-    override fun whenever(@External event: ConstraintViolated): Iterable<EventMessage> = setOf()
+    override fun whenever(event: ConstraintViolated): Iterable<EventMessage> = setOf()
 
 }

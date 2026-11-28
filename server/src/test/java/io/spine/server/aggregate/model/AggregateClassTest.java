@@ -25,6 +25,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import static com.google.common.truth.Truth.assertThat;
 import static io.spine.server.aggregate.model.AggregateClass.asAggregateClass;
 import static io.spine.testing.server.Assertions.assertCommandClassesExactly;
 import static io.spine.testing.server.Assertions.assertEventClassesExactly;
@@ -61,12 +62,12 @@ class AggregateClassTest {
         }
 
         @Test
-        @DisplayName("external events (including rejections) on which the aggregate reacts")
-        void externalEventClasses() {
-            assertEventClassesExactly(aggregateClass.externalEvents(),
-                                      EmissionTestStarted.class,
-                                      EmissionTestStopped.class,
-                                      Rejections.CannotStartEmissionTest.class);
+        @DisplayName("the same events from its own and from other Bounded Contexts")
+        void eventClassesOfEveryOrigin() {
+            assertThat(aggregateClass.domesticEvents())
+                    .isEqualTo(aggregateClass.events());
+            assertThat(aggregateClass.externalEvents())
+                    .isEqualTo(aggregateClass.events());
         }
     }
 }
