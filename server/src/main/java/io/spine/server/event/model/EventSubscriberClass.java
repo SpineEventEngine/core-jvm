@@ -66,12 +66,24 @@ public final class EventSubscriberClass<S extends EventSubscriber> extends Model
         return delegate.events();
     }
 
-    @Override
+    /**
+     * Obtains the event classes that instances of this class take from their own
+     * Bounded Context.
+     *
+     * <p>These are all the {@linkplain #events() events}, except the updates of the entity
+     * states that the class takes only from other contexts.
+     */
     public ImmutableSet<EventClass> domesticEvents() {
         return delegate.domesticEvents();
     }
 
-    @Override
+    /**
+     * Obtains the event classes that instances of this class take from other
+     * Bounded Contexts.
+     *
+     * <p>These are all the {@linkplain #events() events}, except the updates of the entity
+     * states that the class takes only from its own context.
+     */
     public ImmutableSet<EventClass> externalEvents() {
         return delegate.externalEvents();
     }

@@ -34,7 +34,9 @@ the framework works out from the `@BoundedContext` annotations, as before.
 | `SignalOriginMismatchError`, `ExternalCommandReceiverMethodError` | thrown when the origin does not match `@External` | **removed** |
 | `Attribute`, `Receptor.attributes()`, `Receptor.discoverAttributes()`, `AbstractReceptor.attributeSuppliers()` | public | **removed** |
 | `Receptor.isExternal()`, `isDomestic()`, `ensureExternalMatch()` | public | **removed**; `StateSubscriberMethod.isExternal()` stays |
-| `domesticEvents()` and `externalEvents()` of `EventReceiverClass` | the events of the receptors of each origin | all the events, except the updates of entity states |
+| `domesticEvents()` and `externalEvents()` of `EventReceiverClass`, `AggregateClass`, `ProcessManagerClass`, `EventReactorClass`, `CommanderClass` | the events of the receptors of each origin | **removed**; use `events()` |
+| `domesticEvents()` and `externalEvents()` of `EventSubscriberClass` and `ProjectionClass` | the events of the receptors of each origin | all the events, except the updates of entity states |
+| `domesticEventClasses()` and `externalEventClasses()` of `EventDispatcher` | abstract | default to all the event classes of the dispatcher |
 
 ## 1. Remove `@External`
 
@@ -66,9 +68,10 @@ void on(Organization organization) { … }
 
 A receptor of an event type that other contexts post too now gets their events. For example,
 a subscriber that logs System events, such as `HandlerFailedUnexpectedly`, in each context now
-logs the events of the System contexts of all the contexts. If a subscriber, or an
-`EventDispatcher` of your own, must see only the events of its own context, make it take no
-events from other contexts:
+logs the events of the System contexts of all the contexts. If a dispatcher must see only
+the events of its own context, make it take no events from other contexts. Event subscribers,
+event reactors, the repositories of aggregates and process managers, and dispatchers of your
+own can do it:
 
 ```kotlin
 internal class FailureLog : AbstractEventSubscriber() {
@@ -80,9 +83,8 @@ internal class FailureLog : AbstractEventSubscriber() {
 }
 ```
 
-Event reactors and the repositories of entities always take the events of every context.
-If a reaction must follow only the events of its own context, give those events a type of
-their own, which other contexts do not post.
+A projection always takes the events of every context. If it must follow only the events of
+its own context, give those events a type of their own, which other contexts do not post.
 
 ## 3. Route the events of third-party contexts
 
@@ -109,6 +111,8 @@ The origin of a receptor is no longer an attribute of its method. Replace the ca
 - `receptor.isExternal()` of a state subscriber: `((StateSubscriberMethod) receptor).isExternal()`.
 - `receptor.isExternal()` of any other receptor: no replacement; it takes events of every origin.
 - `receptor.attributes()`: no replacement; `@External` was the only attribute.
+- `domesticEvents()` or `externalEvents()` of a model class of aggregates, process managers,
+  event reactors, or commanders: `events()`.
 - A `catch` of `SignalOriginMismatchError` or `ExternalCommandReceiverMethodError`: remove it;
   nothing throws them.
 

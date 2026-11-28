@@ -91,6 +91,11 @@ A context asks the integration broker for every event type its receptors take.
   `EventsOfEveryContextSpec` fails; without the `EventsExchange` publish fix, the
   several-producers case fails; without the registration count, the probe case fails.
 - Migration guide: `docs/migration/receptors-take-events-from-every-context.md`.
+- Owner (2026-11-28): `EventReceiverClass` keeps only `events()`; the origin sets stay on
+  `EventSubscriberClass` and `ProjectionClass` (state subscriptions), and
+  `EventDispatcher`/`EventDispatcherDelegate` default their origin methods to all the event
+  classes, so reactors, commanders, and the repositories of aggregates and process managers
+  no longer override them (and may now override `externalEventClasses()` to opt out).
 
 ## Steps
 

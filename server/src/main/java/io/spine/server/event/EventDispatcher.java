@@ -35,15 +35,21 @@ public interface EventDispatcher
     /**
      * Obtains classes of the events that this dispatcher takes from other Bounded Contexts.
      *
-     * <p>A dispatcher of receptors takes the events of their types from every context.
+     * <p>By default, a dispatcher takes the events of all its classes from every context.
      * A dispatcher that must see only the events of its own context returns an empty set.
      */
-    ImmutableSet<EventClass> externalEventClasses();
+    default ImmutableSet<EventClass> externalEventClasses() {
+        return eventClasses();
+    }
 
     /**
      * Obtains classes of the events that this dispatcher takes from its own Bounded Context.
+     *
+     * <p>By default, these are all the classes of the events of this dispatcher.
      */
-    ImmutableSet<EventClass> domesticEventClasses();
+    default ImmutableSet<EventClass> domesticEventClasses() {
+        return eventClasses();
+    }
 
     /**
      * Verifies if this instance dispatches at least one event.

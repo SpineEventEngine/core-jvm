@@ -28,7 +28,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static com.google.common.truth.Truth.assertThat;
 import static io.spine.server.command.model.CommanderClass.asCommanderClass;
 import static io.spine.testing.server.Assertions.assertCommandClassesExactly;
 import static io.spine.testing.server.Assertions.assertEventClassesExactly;
@@ -65,15 +64,6 @@ class CommanderClassTest {
                                       SigProjectStopped.class,
                                       SigTaskDeleted.class,
                                       SigTaskMoved.class);
-        }
-
-        @Test
-        @DisplayName("the same events from its own and from other Bounded Contexts")
-        void eventsOfEveryOrigin() {
-            assertThat(commanderClass.domesticEvents())
-                    .isEqualTo(commanderClass.events());
-            assertThat(commanderClass.externalEvents())
-                    .isEqualTo(commanderClass.events());
         }
     }
 }

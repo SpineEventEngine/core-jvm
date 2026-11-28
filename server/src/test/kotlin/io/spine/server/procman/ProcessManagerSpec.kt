@@ -20,7 +20,6 @@ import com.google.common.truth.Truth.assertThat
 import com.google.errorprone.annotations.CanIgnoreReturnValue
 import com.google.protobuf.Any
 import com.google.protobuf.Message
-import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.spine.base.CommandMessage
@@ -52,9 +51,7 @@ import io.spine.server.procman.given.pm.QuizGiven.newQuizId
 import io.spine.server.procman.given.pm.QuizGiven.startQuiz
 import io.spine.server.procman.given.pm.QuizProcess
 import io.spine.server.procman.given.pm.QuizStatsView
-import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.type.CommandEnvelope
-import io.spine.server.type.EventClass
 import io.spine.server.type.EventEnvelope
 import io.spine.server.type.given.GivenEvent
 import io.spine.test.procman.ElephantProcess
@@ -449,19 +446,6 @@ internal class ProcessManagerSpec {
                 .hasSize(1)
             assertEvents.withType(PmQuestionAnswered::class.java)
                 .hasSize(numQuestions)
-        }
-    }
-
-    @Nested internal inner class
-    `in its class, expose` {
-
-        @Test
-        fun `the same event classes for events of its own and of other contexts`() {
-            val pmClass = asProcessManagerClass(LastSignalMemo::class.java)
-            pmClass.events() shouldContainAll
-                    EventClass.setOf(PmQuizStarted::class.java, PmQuestionAnswered::class.java)
-            pmClass.domesticEvents() shouldBe pmClass.events()
-            pmClass.externalEvents() shouldBe pmClass.events()
         }
     }
 

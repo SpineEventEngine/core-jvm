@@ -20,8 +20,7 @@ import io.spine.server.type.EventClass;
 /**
  * Describes a class of objects that receive events.
  *
- * <p>A receiver takes the events of its types no matter which Bounded Context posts them:
- * from its own context (“domestic” events) or from another one (“external” events).
+ * <p>A receiver takes the events of its types no matter which Bounded Context posts them.
  * The only exception is a subscription to an entity state, which takes the updates of
  * the state from the one context that serves the entity.
  */
@@ -31,25 +30,4 @@ public interface EventReceiverClass {
      * Obtains a set of event classes that this class receives.
      */
     ImmutableSet<EventClass> events();
-
-    /**
-     * Obtains a set of event classes that this class receives from its own Bounded Context.
-     *
-     * <p>The default implementation returns all {@linkplain #events() events}.
-     */
-    default ImmutableSet<EventClass> domesticEvents() {
-        return events();
-    }
-
-    /**
-     * Obtains a set of event classes that this class receives from other Bounded Contexts.
-     *
-     * <p>External events are those that are delivered to the {@code BoundedContext}
-     * to which this class belongs from outside.
-     *
-     * <p>The default implementation returns all {@linkplain #events() events}.
-     */
-    default ImmutableSet<EventClass> externalEvents() {
-        return events();
-    }
 }

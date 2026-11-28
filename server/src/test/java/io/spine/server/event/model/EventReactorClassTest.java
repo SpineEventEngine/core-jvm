@@ -48,15 +48,6 @@ class EventReactorClassTest {
                                       ConferenceAnnounced.class,
                                       SpeakerJoined.class);
         }
-
-        @Test
-        @DisplayName("the same events from its own and from other Bounded Contexts")
-        void eventsOfEveryOrigin() {
-            assertThat(reactorClass.domesticEvents())
-                    .isEqualTo(reactorClass.events());
-            assertThat(reactorClass.externalEvents())
-                    .isEqualTo(reactorClass.events());
-        }
     }
 
     @Test
