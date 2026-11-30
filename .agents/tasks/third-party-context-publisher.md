@@ -9,7 +9,9 @@ started: 2026-11-30
 ## Goal
 
 A `ThirdPartyContext` becomes a light event publisher that the `Application` keeps apart from
-its Bounded Contexts. Issue #1755. Stacked on PR #1754 (`claude/remove-external-1748`, `.830`).
+its Bounded Contexts. Issue #1755. Built on PR #1754 (`.830`), which was merged into `master`
+with a merge commit whose second parent is the base of this branch, so the PR targets `master`
+with no merge.
 
 ## Context
 
@@ -63,3 +65,9 @@ its Bounded Contexts. Issue #1755. Stacked on PR #1754 (`claude/remove-external-
 - Focused run (`ApplicationSpec`, `ThirdParty*`, `DuplicateContextNameSpec`,
   `BoundedContextBuilderSpec`, `StateUpdatesOfEveryContextSpec`, `IntegrationBrokerTest`,
   `SubscriptionService*`): 193 tests, all green.
+- `./config/pull` rolled `Base` back from `.466` to `.465`; restored, so nothing to commit.
+- The owner: never say a third-party context "has no model"; name what it lacks.
+- Kotlin review: `ThirdPartyPublisher` guards publishing (read) and closing (write) with
+  a `ReentrantReadWriteLock`, so closing waits for the events being published and no channel
+  is opened on a closed hub (`ThirdPartyPublisherSpec`). Not taken: rolling back built contexts
+  when attaching a third-party context fails; that race existed before, and needs a detach.
