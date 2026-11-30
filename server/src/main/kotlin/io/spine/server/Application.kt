@@ -67,8 +67,8 @@ import io.spine.util.withSuppressed
  * A [ThirdPartyContext] added to the builder emits the events of an external system into
  * the contexts of the application. It serves no requests, so it is not one of the [contexts],
  * and the services of the application do not see it. Its name is the producer of its events,
- * so the [Builder] checks it with the names of the contexts. An application of third-party
- * contexts alone is refused: it needs at least one Bounded Context.
+ * so the [Builder] checks its name against the names of the contexts. An application of
+ * third-party contexts alone is refused: it needs at least one Bounded Context.
  *
  * ## Closing
  *
@@ -361,7 +361,7 @@ public class Application private constructor(
          * Before building any context, checks that no two contexts have one name, or the name
          * of the System context of another one, that no two contexts serve one entity
          * state type, and that no two contexts handle commands of one type. The names of
-         * the third-party contexts are checked with the names of the Bounded Contexts. If
+         * the third-party contexts are checked against the names of the Bounded Contexts. If
          * building a context fails, closes the contexts built before it.
          *
          * Once the Bounded Contexts are built, attaches the third-party contexts to

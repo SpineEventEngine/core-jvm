@@ -76,8 +76,8 @@ internal class ContextRegistry(contexts: List<BoundedContext>) {
  *
  * The names of the third-party contexts are checked as the names of the domain contexts are.
  * A third-party context has no System context, yet its name reserves the name of one:
- * the integration broker of a context named so would take the third-party context for its
- * domain context, and skip its events.
+ * the integration broker of a context with that name would take the third-party context for
+ * its domain context, and skip its events.
  *
  * @param builders The builders of the domain contexts.
  * @param thirdParty The names of the third-party contexts.

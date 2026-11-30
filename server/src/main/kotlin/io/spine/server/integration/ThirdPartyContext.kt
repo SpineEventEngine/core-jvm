@@ -23,21 +23,21 @@ import io.spine.core.BoundedContextNames.newName
 import io.spine.core.UserId
 import io.spine.core.actorContext
 import io.spine.protobuf.AnyPacker.pack
-import io.spine.server.Application
 import io.spine.server.Closeable
 import io.spine.server.event.EventFactory
 import io.spine.server.transport.TransportFactory
 import io.spine.util.Preconditions2.checkNotEmptyOrBlank
 
 /**
- * An external non-Spine based upstream system.
+ * An external non-Spine-based upstream system.
  *
- * `ThirdPartyContext` represents an external system in an [Application]. Events that occur in
- * the external system are converted into domain events, and passed to the Bounded Contexts of
- * the application that take them.
+ * `ThirdPartyContext` represents an external system in an
+ * [Application][io.spine.server.Application]. Events that occur in the external system are
+ * converted into domain events, and passed to the Bounded Contexts of the application that
+ * take them.
  *
- * A `ThirdPartyContext` is [added][Application.Builder.add] to an application, and can emit
- * events once the application is built:
+ * A `ThirdPartyContext` is [added][io.spine.server.Application.Builder.add] to an application,
+ * and can emit events once the application is built:
  * ```
  * val calendar = ThirdPartyContext.singleTenant("Calendar")
  * val application = application {
@@ -56,9 +56,9 @@ import io.spine.util.Preconditions2.checkNotEmptyOrBlank
  * so sees what the application made of the event.
  *
  * A `ThirdPartyContext` serves no commands, queries, or subscriptions, so it is not one of
- * the [Bounded Contexts][Application.contexts] of its application. It publishes the events
- * it emits with the transport of the application. Its name is the producer of these events,
- * so it must differ from the names of the other contexts of the application.
+ * the [Bounded Contexts][io.spine.server.Application.contexts] of its application. It publishes
+ * the events it emits through the transport of the application. Its name is the producer of
+ * these events, so it must differ from the names of the other contexts of the application.
  *
  * The application [closes][close] the `ThirdPartyContext`, if it is still open, when
  * the application is closed.
@@ -86,8 +86,8 @@ public class ThirdPartyContext private constructor(
     private var publisher: ThirdPartyPublisher? = null
 
     /**
-     * Tells if an [Application] has [attached][attach] this third-party context to
-     * its transport.
+     * Tells if an [Application][io.spine.server.Application] has [attached][attach] this
+     * third-party context to its transport.
      *
      * A third-party context belongs to the application that attached it.
      */
@@ -96,9 +96,9 @@ public class ThirdPartyContext private constructor(
         get() = publisher != null
 
     /**
-     * Makes this third-party context publish the events it emits with the given transport.
+     * Makes this third-party context publish the events it emits through the given transport.
      *
-     * The [Application] calls this method when it is built.
+     * The [Application][io.spine.server.Application] calls this method when it is built.
      *
      * @param transport The transport of the application.
      * @throws IllegalStateException If the context is already attached.
@@ -219,8 +219,8 @@ public class ThirdPartyContext private constructor(
         /**
          * Creates a new single-tenant instance of `ThirdPartyContext` with the given name.
          *
-         * The context can emit events once the [Application] to which it is
-         * [added][Application.Builder.add] is built.
+         * The context can emit events once the [Application][io.spine.server.Application]
+         * to which it is [added][io.spine.server.Application.Builder.add] is built.
          *
          * @param name The name of the context representing a part of
          *   a third-party system.
@@ -232,8 +232,8 @@ public class ThirdPartyContext private constructor(
         /**
          * Creates a new multi-tenant instance of `ThirdPartyContext` with the given name.
          *
-         * The context can emit events once the [Application] to which it is
-         * [added][Application.Builder.add] is built.
+         * The context can emit events once the [Application][io.spine.server.Application]
+         * to which it is [added][io.spine.server.Application.Builder.add] is built.
          *
          * @param name The name of the context representing a part of
          *   a third-party system.
