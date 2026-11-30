@@ -46,8 +46,8 @@ import static io.spine.protobuf.AnyPacker.pack;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("`AbstractEventSubscriber` should")
-class AbstractEventSubscriberTest {
+@DisplayName("`AbstractSubscriber` should")
+class AbstractSubscriberTest {
 
     private TestSubscriber subscriber;
     private Application application;

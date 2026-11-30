@@ -16,7 +16,6 @@ package io.spine.server.event;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.bus.MulticastDispatcher;
-import io.spine.server.entity.model.StateClass;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 
@@ -34,28 +33,10 @@ public interface EventDispatcher
     }
 
     /**
-     * Obtains the entity states whose updates this dispatcher takes.
-     *
-     * <p>A dispatcher takes the updates of a state from the Bounded Context that serves
-     * the entity, whichever context it is. The updates come as {@code EntityStateChanged}
-     * events, so the {@linkplain #eventClasses() event classes} of such a dispatcher
-     * include {@code EntityStateChanged}.
-     *
-     * <p>A dispatcher that takes {@code EntityStateChanged} events as such, and no states,
-     * gets the updates of all the entities of every context.
-     *
-     * <p>By default, the set is empty.
-     */
-    default ImmutableSet<StateClass<?>> stateClasses() {
-        return ImmutableSet.of();
-    }
-
-    /**
      * Tells if this dispatcher takes the events that come from other Bounded Contexts.
      *
      * <p>By default, a dispatcher takes the events of its classes no matter which context
-     * posts them, and the updates of its {@linkplain #stateClasses() states} from the context
-     * that serves the entity. A dispatcher that must see only what happens in its own context
+     * posts them. A dispatcher that must see only what happens in its own context
      * returns {@code false}.
      */
     default boolean takesEventsOfOtherContexts() {

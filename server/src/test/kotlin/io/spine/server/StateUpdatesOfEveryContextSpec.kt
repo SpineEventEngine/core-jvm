@@ -29,7 +29,7 @@ import io.spine.core.messageId
 import io.spine.protobuf.AnyPacker.pack
 import io.spine.protobuf.AnyPacker.unpack
 import io.spine.server.bus.Listener
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.given.DispatcherProbe
 import io.spine.server.given.context
 import io.spine.server.given.groups.Group
@@ -321,7 +321,7 @@ internal class StateUpdatesOfEveryContextSpec {
      */
     private class OrganizationSubscriber(
         private val takesEventsOfOtherContexts: Boolean = true
-    ) : AbstractEventSubscriber() {
+    ) : AbstractSubscriber() {
 
         private val received = mutableListOf<Organization>()
 
@@ -342,7 +342,7 @@ internal class StateUpdatesOfEveryContextSpec {
     /**
      * Remembers the new states of all the updates it receives.
      */
-    private class UpdateWatcher : AbstractEventSubscriber() {
+    private class UpdateWatcher : AbstractSubscriber() {
 
         private val received = mutableListOf<Message>()
 
@@ -362,7 +362,7 @@ internal class StateUpdatesOfEveryContextSpec {
      * Subscribes to the states of the organizations, and takes the other updates
      * as events.
      */
-    private class MixedSubscriber : AbstractEventSubscriber() {
+    private class MixedSubscriber : AbstractSubscriber() {
 
         private val receivedOrganizations = mutableListOf<Organization>()
         private val receivedOther = mutableListOf<Message>()

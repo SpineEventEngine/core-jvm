@@ -21,7 +21,7 @@ import io.spine.base.EventMessage
 import io.spine.core.EventContext
 import io.spine.core.Subscribe
 import io.spine.core.TenantId
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.system.server.event.CommandPostingFailed
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryTenantNotExpected
@@ -46,7 +46,7 @@ import io.spine.system.server.event.UnsupportedTopicReceived
  * a test can tell which context recorded a problem.
  */
 @Suppress("TooManyFunctions") // One subscriber method per event type.
-internal class RequestEventMonitor : AbstractEventSubscriber() {
+internal class RequestEventMonitor : AbstractSubscriber() {
 
     private val received = mutableListOf<Pair<EventMessage, EventContext>>()
 

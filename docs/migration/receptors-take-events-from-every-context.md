@@ -47,9 +47,9 @@ the entity publishes them. Nothing reads `@BoundedContext` any more.
 | `domesticEvents()` and `externalEvents()` of `EventReceiverClass`, `AggregateClass`, `ProcessManagerClass`, `EventReactorClass`, `CommanderClass` | the events of the receptors of each origin | **removed**; use `events()` |
 | `domesticEvents()` and `externalEvents()` of `EventSubscriberClass` and `ProjectionClass` | the events of the receptors of each origin | **removed**; use `events()` |
 | `domesticStates()` and `externalStates()` of `StateSubscribingClass` and `ProjectionClass` | the states of the subscribers of each origin | **removed**; use `states()`, which `EventSubscriberClass` has too |
-| `domesticEventClasses()` and `externalEventClasses()` of `EventDispatcher` | abstract | **removed**; see `takesEventsOfOtherContexts()` and `stateClasses()` |
+| `domesticEventClasses()` and `externalEventClasses()` of `EventDispatcher` | abstract | **removed**; see `takesEventsOfOtherContexts()` |
 | `EventDispatcher.takesEventsOfOtherContexts()` | — | **new**; `true` unless a dispatcher must see only its own context |
-| `EventDispatcher.stateClasses()` | — | **new**; the entity states whose updates the dispatcher takes |
+| `AbstractEventSubscriber` | the base class of event subscribers | **renamed** to `AbstractSubscriber`, the base of the subscribers to events and to entity states |
 
 ## 1. Remove `@External` and `@BoundedContext`
 
@@ -101,7 +101,7 @@ event reactors, the repositories of aggregates, process managers, and projection
 dispatchers of your own can do it:
 
 ```kotlin
-internal class FailureLog : AbstractEventSubscriber() {
+internal class FailureLog : AbstractSubscriber() {
 
     override fun takesEventsOfOtherContexts(): Boolean = false
 
@@ -132,7 +132,10 @@ protected void setupEventRouting(EventRouting<DocumentId> routing) {
 }
 ```
 
-## 4. Stop reading the removed model API
+## 4. Update the renamed and removed API
+
+`AbstractEventSubscriber` is now `AbstractSubscriber`, as it subscribes to entity states too.
+Rename it in the `extends` clauses and imports of your subscribers.
 
 The origin of a receptor is no longer an attribute of its method. Replace the calls:
 

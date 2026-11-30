@@ -37,7 +37,7 @@ import io.spine.server.delivery.event.HistoryFullyRecalled
 import io.spine.server.delivery.event.LiveEventsPickedUp
 import io.spine.server.delivery.event.ShardProcessed
 import io.spine.server.delivery.event.ShardProcessingRequested
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.EventStore
 import io.spine.server.event.EventStreamQuery
 import io.spine.server.singleTenantContext
@@ -139,7 +139,7 @@ internal class CatchUpEventsIgTest : AbstractCatchUpIgTest() {
     /**
      * Remembers the IDs of the completed catch-ups.
      */
-    private class CompletionSubscriber : AbstractEventSubscriber() {
+    private class CompletionSubscriber : AbstractSubscriber() {
 
         val completed = mutableListOf<CatchUpId>()
 

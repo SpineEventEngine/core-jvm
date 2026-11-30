@@ -23,7 +23,7 @@ A context asks the integration broker for every event type its receptors take.
 - Today `ExternalAttribute` reads `@External` off the first parameter. Model classes split their
   event classes into domestic and external sets (`EventReceivingClassDelegate`,
   `EventReactorClass`, `CommanderClass`, `ProcessManagerClass`). Repositories and
-  `AbstractEventSubscriber`/`AbstractEventReactor`/`AbstractCommander` return those sets
+  `AbstractSubscriber`/`AbstractEventReactor`/`AbstractCommander` return those sets
   from `EventDispatcher.domesticEventClasses()`/`externalEventClasses()`.
   `EventDispatcherRegistry.attributeFilter()` sends an external event only to dispatchers that
   list its class as external, a domestic one only to those that list it as domestic.
@@ -142,6 +142,14 @@ it is built, so a subscriber declares the states it wants, and the serving conte
   channel, so it gets every update of every context.
 - `@BoundedContext` deprecated (no effect); `BoundedContextNames.contextOf()` removed;
   `core` no longer depends on `reflect`; fixtures and the System `package-info` drop it.
+- Owner (2026-11-30, later): `stateClasses()` moved off `EventDispatcher` into the internal
+  `StateUpdateDispatcher` (Kotlin), implemented by the only dispatchers that can take states:
+  `AbstractSubscriber` and `ProjectionRepository` (process managers cannot subscribe to states).
+  `AbstractEventSubscriber` renamed to `AbstractSubscriber` (no other 2.x repo uses it).
+- Copilot found a duplicate: a context with a state subscriber and a separate receptor of
+  `EntityStateChanged` observed both channels. `EventsExchange` now observes only the plain
+  channel while such a receptor is registered; `IntegrationBroker.unregister()` re-announces
+  the wanted types.
 - `StateUpdatesOfEveryContextSpec`; mutation-checked: a publisher passing every update, asking
   for the plain channel, and dropping the per-channel tracking each fail a case.
 

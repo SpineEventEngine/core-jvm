@@ -18,7 +18,7 @@ import io.spine.core.Subscribe
 import io.spine.server.command.AbstractAssignee
 import io.spine.server.command.Assign
 import io.spine.server.event.AbstractEventReactor
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.React
 import io.spine.test.aggregate.ProjectId
 import io.spine.test.aggregate.event.AggProjectCreated
@@ -46,7 +46,7 @@ internal class ReportOnProjectCreated : AbstractEventReactor() {
  * A receptor takes the events of its type from every context, so the broker delivers
  * the reports that other contexts post to the event bus of the context of this subscriber.
  */
-internal class ExternalReports : AbstractEventSubscriber() {
+internal class ExternalReports : AbstractSubscriber() {
 
     private val received = mutableListOf<ReportSent>()
 

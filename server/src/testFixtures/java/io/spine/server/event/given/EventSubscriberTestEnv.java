@@ -16,7 +16,7 @@ package io.spine.server.event.given;
 
 import io.spine.core.EventContext;
 import io.spine.core.Subscribe;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.test.event.FailRequested;
 import io.spine.test.event.ProjectCreated;
 import io.spine.test.event.ProjectStarted;
@@ -29,7 +29,7 @@ public final class EventSubscriberTestEnv {
     }
 
     /** The subscriber that throws exception from the subscriber method. */
-    public static class FailingSubscriber extends AbstractEventSubscriber {
+    public static class FailingSubscriber extends AbstractSubscriber {
 
         private boolean methodCalled = false;
 

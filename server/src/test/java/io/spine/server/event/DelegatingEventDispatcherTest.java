@@ -44,8 +44,6 @@ class DelegatingEventDispatcherTest {
                 .isEqualTo(EventClass.setOf(EvTeamCreated.class));
         assertThat(dispatcher.takesEventsOfOtherContexts())
                 .isTrue();
-        assertThat(dispatcher.stateClasses())
-                .isEmpty();
     }
 
     @Test

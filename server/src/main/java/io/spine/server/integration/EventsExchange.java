@@ -22,6 +22,7 @@ import io.spine.base.EntityState;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventDispatcher;
+import io.spine.server.event.StateUpdateDispatcher;
 import io.spine.server.transport.ChannelId;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
@@ -199,7 +200,9 @@ final class EventsExchange extends AbstractExchange {
      * the entities on the channel of the event.
      */
     private static ImmutableSet<Class<? extends Message>> channelTypes(EventDispatcher dispatcher) {
-        var states = dispatcher.stateClasses();
+        var states = dispatcher instanceof StateUpdateDispatcher stateDispatcher
+                     ? stateDispatcher.stateClasses()
+                     : ImmutableSet.<StateClass<?>>of();
         var takesStates = !states.isEmpty();
         ImmutableSet.Builder<Class<? extends Message>> result = ImmutableSet.builder();
         for (var cls : dispatcher.eventClasses()) {

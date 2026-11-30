@@ -15,7 +15,7 @@
 package io.spine.server.given.groups;
 
 import io.spine.core.Subscribe;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.given.organizations.Organization;
 
 import java.util.Optional;
@@ -23,7 +23,7 @@ import java.util.Optional;
 /**
  * A test entity state subscriber.
  */
-public final class TestSubscriber extends AbstractEventSubscriber {
+public final class TestSubscriber extends AbstractSubscriber {
 
     private Group domestic;
     private Organization external;

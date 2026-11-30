@@ -17,7 +17,7 @@ package io.spine.testing.server.blackbox.probe;
 import com.google.common.collect.ImmutableSet;
 import io.spine.annotation.VisibleForTesting;
 import io.spine.server.dispatch.DispatchOutcome;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.HandlerFailedUnexpectedly;
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * depending upon the current context exception tolerance.
  */
 public final class FailedHandlerGuard
-        extends AbstractEventSubscriber
+        extends AbstractSubscriber
         implements DiagnosticLogging {
 
     private HandlerFailureTolerance tolerance = HandlerFailureTolerance.RAISE_AND_FAIL;

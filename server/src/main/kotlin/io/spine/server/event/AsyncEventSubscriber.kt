@@ -24,11 +24,11 @@ import io.spine.server.type.EventEnvelope
  * that dispatches them.
  *
  * Use this class when handling an event takes long, for example, because the subscriber
- * uploads a document to an external archive. With an [AbstractEventSubscriber],
+ * uploads a document to an external archive. With an [AbstractSubscriber],
  * whoever posts the event waits for the subscriber.
  *
  * A subscribing method of an asynchronous subscriber is declared the same way as in
- * an `AbstractEventSubscriber`, and may wait for as long as it needs. In Kotlin:
+ * an `AbstractSubscriber`, and may wait for as long as it needs. In Kotlin:
  *
  * ```kotlin
  * class DocumentArchiver : AsyncEventSubscriber() {
@@ -67,7 +67,7 @@ import io.spine.server.type.EventEnvelope
  *
  * @see io.spine.server.BoundedContextBuilder.setAsyncExecution
  */
-public abstract class AsyncEventSubscriber : AbstractEventSubscriber() {
+public abstract class AsyncEventSubscriber : AbstractSubscriber() {
 
     private val async = AsyncDispatch()
 

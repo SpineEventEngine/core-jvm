@@ -19,7 +19,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.spine.core.Subscribe
 import io.spine.server.event.AbstractEventReactor
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.Just
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
@@ -215,7 +215,7 @@ internal class EventsOfEveryContextSpec {
     /**
      * Remembers the reports it receives.
      */
-    private class ReportSubscriber : AbstractEventSubscriber() {
+    private class ReportSubscriber : AbstractSubscriber() {
 
         private val received = mutableListOf<ReportSent>()
 

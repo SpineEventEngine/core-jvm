@@ -16,7 +16,7 @@ package io.spine.server.event.given.bus;
 
 import io.spine.core.External;
 import io.spine.core.Subscribe;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.test.event.EBTaskAdded;
 
 /**
@@ -24,7 +24,7 @@ import io.spine.test.event.EBTaskAdded;
  * annotation.
  */
 @SuppressWarnings("deprecation") // Checks that the deprecated annotation has no effect.
-public class EBExternalTaskAddedSubscriber extends AbstractEventSubscriber {
+public class EBExternalTaskAddedSubscriber extends AbstractSubscriber {
 
     @SuppressWarnings({"PublicField", "StaticNonFinalField"}) // making it available for inspection.
     public static EBTaskAdded taskAddedEvent = null;

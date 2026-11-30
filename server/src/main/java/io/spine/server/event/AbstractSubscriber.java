@@ -45,7 +45,11 @@ import static io.spine.util.Suppliers2.memoize;
 import static java.lang.String.format;
 
 /**
- * The abstract base for objects that can be subscribed to receive events from {@link EventBus}.
+ * The abstract base for objects that subscribe to events and to the updates of entity states.
+ *
+ * <p>An event subscriber method takes an event, and a state subscriber method takes
+ * an entity state; see {@link io.spine.core.Subscribe}. Instances receive the events from
+ * {@link EventBus}.
  *
  * <p>Objects may also receive events via {@link EventDispatcher}s that can be
  * registered with {@code EventBus}.
@@ -53,8 +57,8 @@ import static java.lang.String.format;
  * @see EventBus#register(MessageDispatcher)
  * @see io.spine.core.Subscribe
  */
-public abstract class AbstractEventSubscriber
-        implements EventDispatcher, EventSubscriber, ContextAware, WithLogging {
+public abstract class AbstractSubscriber
+        implements StateUpdateDispatcher, EventSubscriber, ContextAware, WithLogging {
 
     /** Model class for this subscriber. */
     private final EventSubscriberClass<?> thisClass = asEventSubscriberClass(getClass());

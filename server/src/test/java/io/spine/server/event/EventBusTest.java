@@ -102,7 +102,7 @@ class EventBusTest {
 
         // Pass just String instance.
         assertThrows(IllegalArgumentException.class,
-                     () -> eventBus.register(new AbstractEventSubscriber() {}));
+                     () -> eventBus.register(new AbstractSubscriber() {}));
     }
 
     @Nested
@@ -112,8 +112,8 @@ class EventBusTest {
         @Test
         @DisplayName("event subscriber")
         void eventSubscriber() {
-            AbstractEventSubscriber subscriberOne = new RememberingSubscriber();
-            AbstractEventSubscriber subscriberTwo = new RememberingSubscriber();
+            AbstractSubscriber subscriberOne = new RememberingSubscriber();
+            AbstractSubscriber subscriberTwo = new RememberingSubscriber();
 
             eventBus.register(subscriberOne);
             eventBus.register(subscriberTwo);
@@ -146,8 +146,8 @@ class EventBusTest {
         @Test
         @DisplayName("event subscriber")
         void eventSubscriber() {
-            AbstractEventSubscriber subscriberOne = new RememberingSubscriber();
-            AbstractEventSubscriber subscriberTwo = new RememberingSubscriber();
+            AbstractSubscriber subscriberOne = new RememberingSubscriber();
+            AbstractSubscriber subscriberTwo = new RememberingSubscriber();
             eventBus.register(subscriberOne);
             eventBus.register(subscriberTwo);
             var eventClass = EventClass.from(ProjectCreated.class);

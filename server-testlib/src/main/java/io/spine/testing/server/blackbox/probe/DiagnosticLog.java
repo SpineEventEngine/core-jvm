@@ -16,7 +16,7 @@ package io.spine.testing.server.blackbox.probe;
 
 import io.spine.base.Identifier;
 import io.spine.core.Subscribe;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.system.server.CannotDispatchDuplicateCommand;
 import io.spine.system.server.CannotDispatchDuplicateEvent;
 import io.spine.system.server.ConstraintViolated;
@@ -29,7 +29,7 @@ import io.spine.system.server.RoutingFailed;
  * with a meaningful message.
  */
 final class DiagnosticLog
-        extends AbstractEventSubscriber
+        extends AbstractSubscriber
         implements DiagnosticLogging {
 
     private static final DiagnosticLog instance = new DiagnosticLog();

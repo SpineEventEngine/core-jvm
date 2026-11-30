@@ -20,7 +20,7 @@ import io.spine.base.EventMessage;
 import io.spine.core.Subscribe;
 import io.spine.server.BoundedContext;
 import io.spine.server.BoundedContextBuilder;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.event.EventBus;
 import io.spine.testing.server.TestEventFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -119,7 +119,7 @@ class DefaultSystemReadSideTest {
      *
      * <p>Memoizes the last received event and reports it on {@link #lastEvent()} calls.
      */
-    private static final class ProjectCreatedSubscriber extends AbstractEventSubscriber {
+    private static final class ProjectCreatedSubscriber extends AbstractSubscriber {
 
         private EventMessage lastEvent;
 

@@ -37,6 +37,7 @@ import io.spine.server.entity.EventDispatchingRepository
 import io.spine.server.entity.model.StateClass
 import io.spine.server.entity.storage.EntityRecordStorage
 import io.spine.server.event.EventStore
+import io.spine.server.event.StateUpdateDispatcher
 import io.spine.server.projection.model.ProjectionClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import io.spine.server.route.EventRouting
@@ -86,7 +87,7 @@ import io.spine.util.Exceptions.newIllegalStateException
 public abstract class ProjectionRepository<I : Any,
                                            P : Projection<I, S, *>,
                                            S : ProjectionState<I>> :
-    EventDispatchingRepository<I, P, S>() {
+    EventDispatchingRepository<I, P, S>(), StateUpdateDispatcher {
 
     private lateinit var catchUpStarter: CatchUpStarter<I>
 
