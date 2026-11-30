@@ -64,7 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * <p>In order to use this type in this manner, one should override
  * {@link #storageFactory()} to return the desired {@code StorageFactory} implementation.
  *
- * {@code StgProjectStorage} used in these tests delegates all of its actions to the underlying
+ * <p>{@code StgProjectStorage} used in these tests delegates all of its actions to the underlying
  * {@code RecordStorage}, which in turn is produced by that {@code StorageFactory}.
  * Therefore, all tests will run against the desired storage engine.
  */
