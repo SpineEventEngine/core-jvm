@@ -86,7 +86,7 @@ public final class EventDispatcherRegistry
      *         and {@linkplain EventDispatcher dispatchers} in which the dispatching is not allowed
      */
     @Override
-    protected final BiPredicate<EventEnvelope, EventDispatcher> attributeFilter() {
+    protected BiPredicate<EventEnvelope, EventDispatcher> attributeFilter() {
         return (envelope, dispatcher) ->
                 !envelope.isExternal() || takesFromOtherContext(envelope, dispatcher);
     }
