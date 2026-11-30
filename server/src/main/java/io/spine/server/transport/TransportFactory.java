@@ -21,8 +21,9 @@ import io.spine.server.Closeable;
  * A factory for creating channel-based transport for {@code Message} inter-exchange between the
  * current deployment component and other application parts.
  *
- * <p>Inspired by <a href="http://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html">
- * Publish-Subscriber Channel pattern.</a>
+ * <p>Inspired by the
+ * <a href="https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html">
+ * Publish-Subscribe Channel</a> pattern.
  */
 @SPI
 public interface TransportFactory extends Closeable {
