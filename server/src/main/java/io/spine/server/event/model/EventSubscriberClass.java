@@ -15,6 +15,8 @@
 package io.spine.server.event.model;
 
 import com.google.common.collect.ImmutableSet;
+import io.spine.server.entity.model.StateClass;
+import io.spine.server.entity.model.StateSubscribingClass;
 import io.spine.server.event.EventSubscriber;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
@@ -32,7 +34,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  *         the type of event subscribers
  */
 public final class EventSubscriberClass<S extends EventSubscriber> extends ModelClass<S>
-    implements EventReceiverClass, SubscribingClass {
+    implements EventReceiverClass, SubscribingClass, StateSubscribingClass {
 
     /**
      * Associates an {@code EventSubscriberClass} with a Java class of event subscribers.
@@ -67,13 +69,8 @@ public final class EventSubscriberClass<S extends EventSubscriber> extends Model
     }
 
     @Override
-    public ImmutableSet<EventClass> domesticEvents() {
-        return delegate.domesticEvents();
-    }
-
-    @Override
-    public ImmutableSet<EventClass> externalEvents() {
-        return delegate.externalEvents();
+    public ImmutableSet<StateClass<?>> states() {
+        return delegate.states();
     }
 
     @Override

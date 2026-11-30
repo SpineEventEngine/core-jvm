@@ -40,7 +40,7 @@ import io.spine.server.aggregate.given.history.FailingHistoryFactory
 import io.spine.server.aggregate.given.history.HistoryReadingAggregate
 import io.spine.server.aggregate.given.history.StateHistoryTestRepository
 import io.spine.server.application
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.entity.EntityRecord
 import io.spine.server.serverEnvironment
 import io.spine.server.tenant.TenantAwareRunner
@@ -428,7 +428,7 @@ internal class AggregateRepositoryStateHistorySpec {
  * Counts the [AggProjectCreated][io.spine.test.aggregate.event.AggProjectCreated]
  * events reaching the event bus.
  */
-private class CreatedProjectsObserver : AbstractEventSubscriber() {
+private class CreatedProjectsObserver : AbstractSubscriber() {
 
     var seen: Int = 0
         private set

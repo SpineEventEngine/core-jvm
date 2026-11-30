@@ -32,6 +32,7 @@ import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.testing.core.given.GivenTenantId;
 import io.spine.testing.core.given.GivenUserId;
 import io.spine.testing.server.TestApplications;
+import io.spine.time.Now;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,8 +129,8 @@ class ThirdPartyContextTest {
     }
 
     @Test
-    @DisplayName("deliver to external reactors")
-    void externalReactor() {
+    @DisplayName("deliver to reactors")
+    void reactor() {
         var johnDoe = GivenUserId.newUuid();
         var importEvent = OpenOfficeDocumentUploaded.newBuilder()
                 .setId(DocumentId.generate())
@@ -145,21 +146,27 @@ class ThirdPartyContextTest {
     }
 
     @Test
-    @DisplayName("not deliver to domestic reactors")
-    void domesticReactor() {
+    @DisplayName("deliver to reactors of an event type that the receiving context posts too")
+    void reactorOfTypePostedByReceivingContext() {
         var johnDoe = GivenUserId.newUuid();
         var importEvent = DocumentImported.newBuilder()
                 .setId(DocumentId.generate())
+                .setOwner(johnDoe)
                 .setText("Annual report")
+                .setWhenUploaded(Now.get().asLocalDateTime())
                 .build();
         postForSingleTenant(johnDoe, importEvent);
         var foundDoc = documentRepository.find(importEvent.getId());
-        assertThat(foundDoc).isEmpty();
+        assertThat(foundDoc).isPresent();
+        assertThat(foundDoc.get()
+                           .state()
+                           .getText())
+                .isEqualTo(importEvent.getText());
     }
 
     @Test
-    @DisplayName("and deliver to external subscribers")
-    void externalSubscriber() {
+    @DisplayName("and deliver to subscribers")
+    void subscriber() {
         var johnDoe = GivenUserId.newUuid();
         var requests = new TestActorRequestFactory(johnDoe);
         var documentId = DocumentId.generate();
@@ -190,14 +197,14 @@ class ThirdPartyContextTest {
     }
 
     @Test
-    @DisplayName("and ignore domestic subscribers")
-    void domesticSubscriber() {
+    @DisplayName("and deliver to subscribers of an event type that the receiving context posts too")
+    void subscriberOfTypePostedByReceivingContext() {
         var documentId = DocumentId.generate();
         var event = TextEdited.newBuilder()
                 .setId(documentId)
                 .build();
         postForSingleTenant(GivenUserId.newUuid(), event);
-        assertThat(editHistoryRepository.find(documentId)).isEmpty();
+        assertThat(editHistoryRepository.find(documentId)).isPresent();
     }
 
     @Test

@@ -23,7 +23,6 @@ import io.spine.type.MessageClass;
 
 import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Method;
-import java.util.Set;
 
 /**
  * Describes a method that accepts a message and optionally its context.
@@ -44,17 +43,10 @@ public interface Receptor<T,
      */
     C messageClass();
 
-    void discoverAttributes();
-
     /**
      * Obtains parameters of the method.
      */
     MethodParams params();
-
-    /**
-     * Obtains the set of method attributes configured for this method.
-     */
-    Set<Attribute<?>> attributes();
 
     /**
      * Obtains the handling method.
@@ -93,38 +85,6 @@ public interface Receptor<T,
      */
     @CanIgnoreReturnValue
     DispatchOutcome invoke(T target, E envelope);
-
-    /**
-     * Tells if the passed method is {@linkplain ExternalAttribute#EXTERNAL external}.
-     */
-    default boolean isExternal() {
-        return attributes().contains(ExternalAttribute.EXTERNAL);
-    }
-
-    /**
-     * Tells if this receptor handles a domestic message, which means that the method
-     * is not marked as {@linkplain ExternalAttribute#EXTERNAL external}).
-     */
-    default boolean isDomestic() {
-        return !isExternal();
-    }
-
-    /**
-     * Ensures that the {@code external} attribute of the method is the one expected.
-     *
-     * <p>This method is for checking that an {@code external} attribute of a message context
-     * matches the one set for the handler method.
-     *
-     * @param expectedValue an expected value of the {@code external} attribute
-     * @throws SignalOriginMismatchError is thrown if the value does not meet the expectation
-     * @see ExternalAttribute
-     */
-    default void ensureExternalMatch(boolean expectedValue) throws SignalOriginMismatchError {
-        var actualValue = isExternal();
-        if (actualValue != expectedValue) {
-            throw new SignalOriginMismatchError(this, expectedValue, actualValue);
-        }
-    }
 
     /**
      * Creates a dispatch key for the receptor by the {@linkplain #messageClass() message class}.

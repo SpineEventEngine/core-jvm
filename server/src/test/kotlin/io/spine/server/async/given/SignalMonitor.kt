@@ -20,7 +20,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.spine.core.Subscribe
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.async.given.RemoteService.Companion.waitSeconds
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.system.server.HandlerFailedUnexpectedly
 import io.spine.system.server.event.CommandRejected
 import java.util.concurrent.TimeUnit.SECONDS
@@ -33,7 +33,7 @@ import kotlin.concurrent.withLock
  *
  * A test [waits][await] for a message that a handler posts from another thread.
  */
-internal class SignalMonitor : AbstractEventSubscriber() {
+internal class SignalMonitor : AbstractSubscriber() {
 
     private val lock = ReentrantLock()
 

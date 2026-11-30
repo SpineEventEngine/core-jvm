@@ -33,7 +33,7 @@ import kotlin.reflect.KClass
  * The abstract base that defines the contract method. In Kotlin:
  *
  * ```kotlin
- *   abstract class ProjectCreatedSubscriber : AbstractEventSubscriber() {
+ *   abstract class ProjectCreatedSubscriber : AbstractSubscriber() {
  *
  *       @ContractFor(handler = Subscribe::class)
  *       protected abstract fun on(event: ProjectCreated)
@@ -47,7 +47,7 @@ import kotlin.reflect.KClass
  * In Java:
  *
  * ```java
- *   public abstract class ProjectCreatedSubscriber extends AbstractEventSubscriber {
+ *   public abstract class ProjectCreatedSubscriber extends AbstractSubscriber {
  *
  *       @ContractFor(handler = Subscribe.class)
  *       protected abstract void on(ProjectCreated event);

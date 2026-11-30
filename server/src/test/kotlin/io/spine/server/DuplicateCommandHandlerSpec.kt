@@ -149,10 +149,6 @@ internal class DuplicateCommandHandlerSpec {
 
         override fun messageClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
 
-        override fun externalEventClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
-
-        override fun domesticEventClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
-
         override fun dispatch(envelope: EventEnvelope): DispatchOutcome =
             successfulOutcome(envelope)
 

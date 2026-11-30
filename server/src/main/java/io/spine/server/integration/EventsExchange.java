@@ -1,51 +1,81 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.integration;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.SetMultimap;
+import com.google.protobuf.Message;
+import io.spine.base.EntityState;
 import io.spine.protobuf.AnyPacker;
+import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventDispatcher;
+import io.spine.server.event.StateUpdateDispatcher;
 import io.spine.server.transport.ChannelId;
-import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
+import io.spine.system.server.event.EntityStateChanged;
+import io.spine.type.TypeUrl;
 
+import java.util.HashSet;
+import java.util.Set;
+
+import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static io.spine.server.transport.MessageChannel.channelIdFor;
 
 /**
- * Sends and receives the {@code external} domain events.
+ * Sends and receives the domain events and the updates of entity states that Bounded Contexts
+ * take from each other.
  *
- * <p>Publishes the domain events of the parent Bounded Context to those Bounded Contexts that
- * requested them for their {@code external} subscribers.
+ * <p>Publishes the events of the parent Bounded Context to those Bounded Contexts that
+ * requested them for their receptors.
  *
- * <p>Receives the domain events from other Bounded Contexts and posts them to the domestic
+ * <p>Receives the events from other Bounded Contexts and posts them to the domestic
  * bus treating them as {@code external}.
+ *
+ * <p>Each channel of the exchange is named after a message type. A channel of an event type
+ * carries the events of the type. A channel of an entity state type carries the updates
+ * of the state, which are {@code EntityStateChanged} events. So a context gets only
+ * the updates of the states that its receptors take, and only the context that serves
+ * the entities publishes them.
+ *
+ * <p>The channel of {@code EntityStateChanged} carries the updates of all the entity states.
+ * While a dispatcher of the context takes these events as such, the exchange does not observe
+ * the channels of state types, which would deliver the same updates once more.
  */
 final class EventsExchange extends AbstractExchange {
 
     private final BusAdapter bus;
+
+    /**
+     * The registered dispatchers that take the messages of each channel from other contexts.
+     *
+     * <p>The key is the type that names the channel: an event type, or an entity state type.
+     * All such dispatchers of a channel share one observer of the channel. The observer is
+     * removed only when the last of them is unregistered.
+     *
+     * <p>Guarded by this exchange.
+     */
+    private final SetMultimap<Class<? extends Message>, EventDispatcher> registrations =
+            HashMultimap.create();
+
+    /**
+     * The types of the channels that this exchange observes.
+     *
+     * <p>Guarded by this exchange.
+     */
+    private final Set<Class<? extends Message>> observed = new HashSet<>();
 
     /**
      * Creates a new exchange that uses the passed link.
@@ -56,72 +86,150 @@ final class EventsExchange extends AbstractExchange {
     }
 
     /**
-     * Publishes the given event via this exchange.
+     * Publishes the given event via the channel of its type.
      *
-     * <p>Does nothing for events, which by chance, were passed into this method, being originated
-     * from other Bounded Contexts.
+     * <p>Does nothing for an event that came from another Bounded Context, so that events do
+     * not travel back and forth between the contexts. A context may take the events of a type
+     * that it posts too, so the subscribed types alone cannot tell whether an event came
+     * from elsewhere.
      *
      * @param event
      *         event to publish
      */
     void publish(EventEnvelope event) {
-        var channelId = toChannelId(event.messageClass());
-        var wantedByOthers = !subscriptionChannels().contains(channelId);
-        if (wantedByOthers) {
-            var outerObject = event.outerObject();
-            var msg = ExternalMessages.of(outerObject, context());
-            var publisher = publisher(channelId);
-            publisher.publish(AnyPacker.pack(event.id()), msg);
-        }
+        publish(event, event.messageClass().value());
     }
 
     /**
-     * Registers a local dispatcher that would like to receive the {@code external} events
-     * through this exchange.
+     * Publishes the given update of an entity state via the channel of the state type.
+     *
+     * <p>Does nothing for an update that came from another Bounded Context.
+     *
+     * @param update
+     *         the {@code EntityStateChanged} event to publish
+     * @param state
+     *         the class of the updated entity state
+     */
+    void publishUpdate(EventEnvelope update, StateClass<?> state) {
+        publish(update, state.value());
+    }
+
+    private void publish(EventEnvelope event, Class<? extends Message> channelType) {
+        if (event.isExternal()) {
+            return;
+        }
+        var channelId = toChannelId(channelType);
+        var outerObject = event.outerObject();
+        var msg = ExternalMessages.of(outerObject, context());
+        var publisher = publisher(channelId);
+        publisher.publish(AnyPacker.pack(event.id()), msg);
+    }
+
+    /**
+     * Registers a local dispatcher that would like to receive the events and the updates
+     * of entity states of other contexts through this exchange.
      *
      * @param dispatcher
      *         the dispatcher to register
      */
-    void register(EventDispatcher dispatcher) {
-        Iterable<EventClass> receivedTypes = dispatcher.externalEventClasses();
-        for (var cls : receivedTypes) {
-            var channelId = toChannelId(cls);
-            var subscriber = subscriber(channelId);
-            var observer = observerFor(cls);
-            subscriber.addObserver(observer);
+    synchronized void register(EventDispatcher dispatcher) {
+        for (var type : channelTypes(dispatcher)) {
+            registrations.put(type, dispatcher);
         }
+        observeWantedChannels();
     }
 
     /**
-     * Unregisters a local dispatcher in case it should no longer receive its
-     * {@code external} events via this exchange.
+     * Unregisters a local dispatcher in case it should no longer receive the events and
+     * the updates of entity states of other contexts via this exchange.
+     *
+     * <p>Keeps observing a channel while other registered dispatchers take its messages.
+     * Does nothing for a channel for which the dispatcher is not registered.
      *
      * @param dispatcher
      *         the dispatcher to unregister
      */
-    void unregister(EventDispatcher dispatcher) {
-        Iterable<EventClass> externalEvents = dispatcher.externalEventClasses();
-        for (var cls : externalEvents) {
-            var channelId = toChannelId(cls);
-            var subscriber = subscriber(channelId);
-            var observer = observerFor(cls);
-            subscriber.removeObserver(observer);
+    synchronized void unregister(EventDispatcher dispatcher) {
+        for (var type : channelTypes(dispatcher)) {
+            registrations.remove(type, dispatcher);
+        }
+        observeWantedChannels();
+    }
+
+    /**
+     * Makes the observed channels match the registered dispatchers.
+     */
+    private void observeWantedChannels() {
+        var wanted = wantedChannels();
+        for (var type : ImmutableSet.copyOf(observed)) {
+            if (!wanted.contains(type)) {
+                subscriber(toChannelId(type)).removeObserver(observerFor(type));
+                observed.remove(type);
+            }
+        }
+        for (var type : wanted) {
+            if (observed.add(type)) {
+                subscriber(toChannelId(type)).addObserver(observerFor(type));
+            }
         }
     }
 
     /**
-     * Creates a new observer for a particular type of events.
+     * Obtains the types of the channels that the registered dispatchers need.
+     *
+     * <p>Leaves out the channels of entity state types while a dispatcher takes
+     * {@code EntityStateChanged} events as such: their channel carries the updates of
+     * all the states.
      */
-    private IncomingEventObserver observerFor(EventClass eventType) {
-        var observer = new IncomingEventObserver(context(), eventType, bus);
+    private ImmutableSet<Class<? extends Message>> wantedChannels() {
+        var types = registrations.keySet();
+        var allUpdates = types.contains(EntityStateChanged.class);
+        return types.stream()
+                .filter(type -> !(allUpdates && EntityState.class.isAssignableFrom(type)))
+                .collect(toImmutableSet());
+    }
+
+    /**
+     * Obtains the types of the channels through which the passed dispatcher takes
+     * the messages of other contexts.
+     *
+     * <p>These are the types of the events of the dispatcher, and the types of the entity
+     * states whose updates it takes. The updates travel on the channels of their state
+     * types, not on the channel of {@code EntityStateChanged}. A dispatcher that takes
+     * {@code EntityStateChanged} events as such, and no states, gets the updates of all
+     * the entities on the channel of the event.
+     */
+    private static ImmutableSet<Class<? extends Message>> channelTypes(EventDispatcher dispatcher) {
+        var states = dispatcher instanceof StateUpdateDispatcher stateDispatcher
+                     ? stateDispatcher.stateClasses()
+                     : ImmutableSet.<StateClass<?>>of();
+        var takesStates = !states.isEmpty();
+        ImmutableSet.Builder<Class<? extends Message>> result = ImmutableSet.builder();
+        for (var cls : dispatcher.eventClasses()) {
+            var stateUpdates = takesStates && cls.isEntityStateChanged();
+            if (!stateUpdates) {
+                result.add(cls.value());
+            }
+        }
+        for (var state : states) {
+            result.add(state.value());
+        }
+        return result.build();
+    }
+
+    /**
+     * Creates a new observer of the channel of the given type.
+     */
+    private IncomingEventObserver observerFor(Class<? extends Message> channelType) {
+        var observer = new IncomingEventObserver(context(), channelType, bus);
         return observer;
     }
 
     /**
-     * Creates an ID of the channel that will transmit the events of the given class.
+     * Creates an ID of the channel named after the given type.
      */
-    private static ChannelId toChannelId(EventClass cls) {
-        var targetType = cls.typeUrl();
+    private static ChannelId toChannelId(Class<? extends Message> channelType) {
+        var targetType = TypeUrl.of(channelType);
         return channelIdFor(targetType);
     }
 }

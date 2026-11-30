@@ -40,6 +40,7 @@ import io.spine.server.given.ExternalReports
 import io.spine.server.given.ReportOnProjectCreated
 import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.UndeclaredRejector
+import io.spine.server.given.context
 import io.spine.server.given.errorCase
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.system.server.event.SubscriptionTenantNotExpected
@@ -463,9 +464,3 @@ internal class SubscriptionServiceEventFanOutSpec {
         const val SERVING = "EventFanOutServing"
     }
 }
-
-/**
- * Obtains the context of the application with the given name.
- */
-private fun Application.context(name: String): BoundedContext =
-    contexts().single { it.name().value == name }

@@ -14,9 +14,7 @@
 
 package io.spine.server.model;
 
-import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.Immutable;
-import com.google.errorprone.annotations.OverridingMethodsMustInvokeSuper;
 import com.google.protobuf.Message;
 import io.spine.base.Mistake;
 import io.spine.base.RejectionThrowable;
@@ -33,8 +31,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -77,19 +73,6 @@ class AbstractReceptor<T,
     private final Class<M> messageClass;
 
     /**
-     * The set of the metadata attributes set via method annotations.
-     *
-     * @implNote Even though that {@code MethodAttribute} is parameterized with {@code Object},
-     * which is mutable, the {@code @Immutable} annotation of {@code MethodAttribute} class
-     * ensures that we don't have mutable types passed as generic parameters.
-     *
-     * <p>This field is initialized in {@link #discoverAttributes()} to allow derived classes to
-     * {@linkplain #attributeSuppliers() customize} the set of supported method attributes.
-     */
-    @SuppressWarnings({"Immutable", "NonFinalFieldInImmutable"})
-    private ImmutableSet<Attribute<?>> attributes;
-
-    /**
      * The specification of parameters for this method.
      *
      * @implNote It serves to extract the argument values from the {@linkplain E envelope} used
@@ -111,27 +94,8 @@ class AbstractReceptor<T,
     protected AbstractReceptor(Method method, ParameterSpec<E> parameterSpec) {
         this.method = checkNotNull(method);
         this.messageClass = firstParamType(method);
-        this.attributes = discoverAttributes(method);
         this.parameterSpec = parameterSpec;
         method.setAccessible(true);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Initializes attributes by obtaining values via functions provided by
-     * {@link #attributeSuppliers()}.
-     *
-     * @see #attributeSuppliers()
-     */
-    @Override
-    public final void discoverAttributes() {
-        ImmutableSet.Builder<Attribute<?>> builder = ImmutableSet.builder();
-        for (var fn : attributeSuppliers()) {
-            var attr = fn.apply(method);
-            builder.add(attr);
-        }
-        attributes = builder.build();
     }
 
     /**
@@ -156,21 +120,6 @@ class AbstractReceptor<T,
             );
         }
         return method;
-    }
-
-    /**
-     * Obtains a set of functions for getting {@linkplain Attribute method attributes}
-     * by a {@linkplain Method raw method} value.
-     *
-     * <p>Default implementation returns a one-element set for obtaining {@link ExternalAttribute}.
-     *
-     * <p>Overriding classes must return a set that is a
-     * {@linkplain com.google.common.collect.Sets#union(Set, Set) union} of the
-     * set provided by this method and the one needed by the overriding class.
-     */
-    @OverridingMethodsMustInvokeSuper
-    protected Set<Function<Method, Attribute<?>>> attributeSuppliers() {
-        return ImmutableSet.of(ExternalAttribute::of);
     }
 
     protected Class<? extends M> rawMessageClass() {
@@ -229,17 +178,6 @@ class AbstractReceptor<T,
         return result;
     }
 
-    @Override
-    public final Set<Attribute<?>> attributes() {
-        return attributes;
-    }
-
-    private static ImmutableSet<Attribute<?>> discoverAttributes(Method method) {
-        checkNotNull(method);
-        var externalAttribute = ExternalAttribute.of(method);
-        return ImmutableSet.of(externalAttribute);
-    }
-
     /**
      * Feeds the given {@code envelope} to the given {@code target} and returns the outcome.
      *
@@ -263,7 +201,6 @@ class AbstractReceptor<T,
     public DispatchOutcome invoke(T target, E envelope) {
         checkNotNull(target);
         checkNotNull(envelope);
-        checkAttributesMatch(envelope);
         var signal = envelope.outerObject().messageId();
         var outcome = DispatchOutcome.newBuilder()
                 .setPropagatedSignal(signal);
@@ -321,22 +258,6 @@ class AbstractReceptor<T,
 
     protected Optional<Success> handleRejection(T target, E origin, RejectionThrowable throwable) {
         return Optional.empty();
-    }
-
-    /**
-     * A callback to check the passed envelope matches the annotation attributes of the method.
-     *
-     * <p>The default implementation does nothing.
-     * Descending classes may override for checking the match.
-     *
-     * @throws IllegalArgumentException
-     *         the default implementation does not throw ever. Descending classes would throw
-     *         if the annotation arguments do not match the message of the passed envelope.
-     * @param envelope the envelope with the massed to handle
-     */
-    @SuppressWarnings("NoopMethodInAbstractClass") // Optional for descendants.
-    protected void checkAttributesMatch(E envelope) throws IllegalArgumentException {
-        // Do nothing by default.
     }
 
     /**

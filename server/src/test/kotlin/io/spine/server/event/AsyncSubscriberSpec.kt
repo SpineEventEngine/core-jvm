@@ -28,8 +28,8 @@ import io.spine.testing.logging.mute.MuteLogging
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-@DisplayName("`AsyncEventSubscriber` should")
-internal class AsyncEventSubscriberSpec : AbstractAsyncHandlerSpec() {
+@DisplayName("`AsyncSubscriber` should")
+internal class AsyncSubscriberSpec : AbstractAsyncHandlerSpec() {
 
     private val orderId = newOrder()
     private val subscriber = ShipmentArchive(service)

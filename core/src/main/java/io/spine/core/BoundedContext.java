@@ -24,26 +24,12 @@ import java.lang.annotation.Target;
  * Marks a package as one belonging to a Bounded Context with
  * the {@linkplain #value() specified name}.
  *
- * <p>Java does not have the notion of package nesting. Packages in Java are separate namespaces
- * that seem to have a hierarchical structure for convenience.
- *
- * <h2>Nesting Convention</h2>
- * <p>This annotation assumes that nesting formed by a programmer when naming packages <em>is</em>
- * a hierarchy. Terms mentioned below assume that package “inheritance” or “hierarchy” is a
- * convention supported by this framework and is not a standard feature of Java.
- *
- * <h2>Inheriting Package Annotation</h2>
- * <p>Packages whose names start with the name of the annotated package “inherit” the annotation.
- * This means that these packages belong to the same Bounded Context <em>unless</em> they are
- * annotated with another Bounded Context name.
- *
- * <p>A possible usage scenario would be to have an aggregate class placed in a “parent”
- * package, and the projections and process managers that serve it placed under
- * “sub-packages”.
- *
- * <p>Packages that do not have a common “parent” but are annotated with the same name belong
- * to the same Bounded Context.
+ * @deprecated The annotation has no effect; remove it. A Bounded Context consists of what
+ *         its builder adds to it, whatever the packages of the classes. A subscriber to
+ *         an entity state takes the updates of the state from the context that serves
+ *         the entity, whichever context it is.
  */
+@Deprecated
 @Target(ElementType.PACKAGE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented

@@ -57,20 +57,11 @@ class CommanderClassTest {
         }
 
         @Test
-        @DisplayName("events (including external) in response to which the commander produces commands")
-        void domesticEvents() {
+        @DisplayName("events in response to which the commander produces commands")
+        void events() {
             assertEventClassesExactly(commanderClass.events(),
                                       SigProjectCreated.class,
                                       SigProjectStopped.class,
-                                      // External events
-                                      SigTaskDeleted.class,
-                                      SigTaskMoved.class);
-        }
-
-        @Test
-        @DisplayName("external events in response to which the commander produces commands")
-        void externalEvents() {
-            assertEventClassesExactly(commanderClass.externalEvents(),
                                       SigTaskDeleted.class,
                                       SigTaskMoved.class);
         }

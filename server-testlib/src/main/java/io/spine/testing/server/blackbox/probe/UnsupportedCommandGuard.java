@@ -17,7 +17,7 @@ package io.spine.testing.server.blackbox.probe;
 import com.google.common.collect.ImmutableSet;
 import io.spine.annotation.VisibleForTesting;
 import io.spine.server.dispatch.DispatchOutcome;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.UnsupportedCommandReceived;
@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * method: an {@link AssertionError} thrown by a subscriber method would be turned into
  * a dispatching error and would not reach the test.
  */
-final class UnsupportedCommandGuard extends AbstractEventSubscriber {
+final class UnsupportedCommandGuard extends AbstractSubscriber {
 
     /** The name of the guarded Bounded Context. */
     private final String context;
@@ -118,20 +118,10 @@ final class UnsupportedCommandGuard extends AbstractEventSubscriber {
     /**
      * {@inheritDoc}
      *
-     * <p>The {@code BlackBox} bounded context only consumes domestic events.
+     * <p>The guard watches only the commands of its own {@code BlackBox} context.
      */
     @Override
-    public ImmutableSet<EventClass> domesticEventClasses() {
-        return eventClasses();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>The {@code BlackBox} bounded context does not consume external events.
-     */
-    @Override
-    public ImmutableSet<EventClass> externalEventClasses() {
-        return EventClass.emptySet();
+    public boolean takesEventsOfOtherContexts() {
+        return false;
     }
 }

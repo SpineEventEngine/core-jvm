@@ -250,24 +250,6 @@ protected constructor() :
      */
     override fun messageClasses(): ImmutableSet<EventClass> = aggregateClass().events()
 
-    /**
-     * Obtains classes of domestic events on which the aggregates of this repository react.
-     *
-     * @return A set of event classes or an empty set if the aggregates do not react
-     *   to domestic events.
-     */
-    override fun domesticEventClasses(): ImmutableSet<EventClass> =
-        aggregateClass().domesticEvents()
-
-    /**
-     * Obtains classes of external events on which the aggregates of this repository react.
-     *
-     * @return A set of event classes or an empty set if the aggregates do not react
-     *   to external events.
-     */
-    override fun externalEventClasses(): ImmutableSet<EventClass> =
-        aggregateClass().externalEvents()
-
     override fun canDispatch(envelope: EventEnvelope): Boolean =
         aggregateClass().reactorOf(envelope).isPresent
 

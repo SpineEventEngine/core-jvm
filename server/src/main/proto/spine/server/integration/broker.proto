@@ -1,27 +1,15 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 syntax = "proto3";
@@ -41,7 +29,7 @@ import "spine/core/actor_context.proto";
 import "spine/core/bounded_context.proto";
 
 // A wrapper around a message, which is used to send/receive the original message
-// to/from external application components, such as other Bounded Contexts.
+// to/from other Bounded Contexts.
 message ExternalMessage {
 
     // An ID of the original message wrapped into `Any` (e.g. an event ID).
@@ -72,12 +60,19 @@ message ExternalEventsWanted {
     repeated ExternalEventType type = 1;
 }
 
-// The type of a domain event that is emitted by one Bounded Context and consumed by
-// other Bounded Contexts as "external" event
+// The type of the messages that a Bounded Context wants from other Bounded Contexts.
+//
+// It is either a domain event type, or an entity state type whose updates are wanted.
+//
 message ExternalEventType {
     option (is).java_type = "ExternalEventTypeMixin";
 
-    // Type URL of the domain event (e.g. `io.spine.examples.TaskCreated`).
+    // Type URL of the domain event (e.g. `io.spine.examples.TaskCreated`), or of the entity
+    // state whose updates are wanted (e.g. `io.spine.examples.Task`).
+    //
+    // The updates of an entity state are `EntityStateChanged` events. They travel on a channel
+    // named after the state type, so that a context gets only the updates it asked for.
+    //
     string type_url = 1 [(required) = true];
 }
 

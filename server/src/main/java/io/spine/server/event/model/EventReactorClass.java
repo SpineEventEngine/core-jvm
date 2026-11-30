@@ -18,7 +18,6 @@ import com.google.common.collect.ImmutableSet;
 import io.spine.server.event.EventReactor;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
-import io.spine.server.model.Receptor;
 import io.spine.server.model.ReceptorMap;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
@@ -47,15 +46,11 @@ public final class EventReactorClass<S extends EventReactor> extends ModelClass<
 
     private final ReceptorMap<EventClass, EventReactorMethod> reactors;
     private final ImmutableSet<EventClass> events;
-    private final ImmutableSet<EventClass> domesticEvents;
-    private final ImmutableSet<EventClass> externalEvents;
 
     private EventReactorClass(Class<? extends S> cls) {
         super(cls);
         this.reactors = ReceptorMap.create(cls, new EventReactorSignature());
         this.events = reactors.messageClasses();
-        this.domesticEvents = reactors.messageClasses((h) -> !h.isExternal());
-        this.externalEvents = reactors.messageClasses(Receptor::isExternal);
     }
 
     /** Obtains an event reactor class for the given raw class. */
@@ -75,15 +70,5 @@ public final class EventReactorClass<S extends EventReactor> extends ModelClass<
     @Override
     public ImmutableSet<EventClass> events() {
         return events;
-    }
-
-    @Override
-    public ImmutableSet<EventClass> externalEvents() {
-        return externalEvents;
-    }
-
-    @Override
-    public ImmutableSet<EventClass> domesticEvents() {
-        return domesticEvents;
     }
 }

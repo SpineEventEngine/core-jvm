@@ -52,13 +52,6 @@ public class IntegrationBrokerTestEnv {
         return BlackBox.from(application);
     }
 
-    public static BlackBox billingBc(TransportFactory transport) {
-        return blackBox(transport,
-                BoundedContext.singleTenant("BillingBc-" + testClassName)
-                              .add(BillingAggregate.class)
-        );
-    }
-
     public static BlackBox subscribedBillingBc(TransportFactory transport) {
         return blackBox(transport,
                 BoundedContext.singleTenant("SubscribedBillingBc-" + testClassName)

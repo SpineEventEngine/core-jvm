@@ -19,9 +19,7 @@ import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Commander;
 import io.spine.server.event.model.EventReceiverClass;
 import io.spine.server.event.model.EventReceivingClassDelegate;
-import io.spine.server.model.ExternalCommandReceiverMethodError;
 import io.spine.server.model.ModelClassValue;
-import io.spine.server.model.Receptor;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
@@ -29,7 +27,6 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static java.util.stream.Collectors.toSet;
 
 /**
  * Provides information on message handling for a class of {@link Commander}s.
@@ -55,7 +52,6 @@ public final class CommanderClass<C extends Commander>
     private CommanderClass(Class<C> cls) {
         super(cls, new CommandSubstituteSignature());
         this.delegate = new EventReceivingClassDelegate<>(cls, new CommandReactionSignature());
-        validateExternalMethods();
     }
 
     /**
@@ -86,16 +82,6 @@ public final class CommanderClass<C extends Commander>
         return delegate.events();
     }
 
-    @Override
-    public ImmutableSet<EventClass> domesticEvents() {
-        return delegate.domesticEvents();
-    }
-
-    @Override
-    public ImmutableSet<EventClass> externalEvents() {
-        return delegate.externalEvents();
-    }
-
     /**
      * Obtains the method that reacts on the passed event class.
      */
@@ -116,26 +102,5 @@ public final class CommanderClass<C extends Commander>
      */
     public boolean producesCommandsOn(EventClass eventClass) {
         return delegate.contains(eventClass);
-    }
-
-    /**
-     * Ensures no {@linkplain io.spine.core.External external} command substitution methods in
-     * the class.
-     *
-     * <p>Command substitution methods accept {@linkplain io.spine.base.CommandMessage commands} as
-     * input and there is no notion of "external" commands in the system. Thus, such method
-     * declarations, although technically possible, should be avoided to prevent confusion.
-     *
-     * @throws ExternalCommandReceiverMethodError
-     *         in case external command substitution methods are found within the class
-     */
-    private void validateExternalMethods() {
-        var methods = commands().stream()
-                .flatMap(type -> receptorsForType(type).stream())
-                .filter(Receptor::isExternal)
-                .collect(toSet());
-        if (!methods.isEmpty()) {
-            throw new ExternalCommandReceiverMethodError(this, methods);
-        }
     }
 }

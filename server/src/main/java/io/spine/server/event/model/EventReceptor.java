@@ -62,24 +62,4 @@ public abstract class EventReceptor<T>
         }
         return super.params();
     }
-
-    /**
-     * Ensures that the passed event matches the {@code external} attribute
-     * of the method annotation.
-     *
-     * <p>If the method is annotated to accept {@code external} events, the event passed to the
-     * handler method must be produced
-     * {@linkplain io.spine.core.EventContext#getExternal() outside} of the Bounded Context to
-     * which the handling entity belongs.
-     *
-     * <p>And vice versa, if the event handling method is designed for domestic events,
-     * it does not accept external events.
-     *
-     * @see io.spine.core.External
-     */
-    @Override
-    protected void checkAttributesMatch(EventEnvelope event) {
-        var external = event.context().getExternal();
-        ensureExternalMatch(external);
-    }
 }

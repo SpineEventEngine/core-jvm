@@ -21,7 +21,7 @@ import io.spine.base.EventMessage
 import io.spine.core.EventContext
 import io.spine.core.Subscribe
 import io.spine.core.TenantId
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.system.server.event.CommandPostingFailed
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryTenantNotExpected
@@ -41,11 +41,22 @@ import io.spine.system.server.event.UnsupportedTopicReceived
 
 /**
  * Memoizes the System events that record the problems with the requests to the services.
+ *
+ * The monitor takes only the events of the System context of its own context, so that
+ * a test can tell which context recorded a problem.
  */
 @Suppress("TooManyFunctions") // One subscriber method per event type.
-internal class RequestEventMonitor : AbstractEventSubscriber() {
+internal class RequestEventMonitor : AbstractSubscriber() {
 
     private val received = mutableListOf<Pair<EventMessage, EventContext>>()
+
+    /**
+     * Takes no events from other contexts.
+     *
+     * A receptor takes the events of its type from every context, so without this, each monitor
+     * would record the problems that the System contexts of all the contexts post.
+     */
+    override fun takesEventsOfOtherContexts(): Boolean = false
 
     /**
      * The messages of the received events, in the order of receiving.

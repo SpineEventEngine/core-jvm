@@ -41,7 +41,7 @@ import io.spine.logging.Level.Companion.WARNING
 import io.spine.server.app.RequestOfUnregisteredTenantRejected
 import io.spine.server.app.TenantCheckFailed
 import io.spine.server.app.UnsupportedRequestRejected
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.given.FailingIndex
 import io.spine.server.given.RecordingLog
 import io.spine.server.given.RequestEventMonitor
@@ -504,7 +504,7 @@ internal class TenantOfRequestSpec {
 /**
  * Remembers the IDs of the commands that a context receives.
  */
-internal class ReceivedCommands : AbstractEventSubscriber() {
+internal class ReceivedCommands : AbstractSubscriber() {
 
     private val received = mutableListOf<CommandId>()
 

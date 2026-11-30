@@ -20,6 +20,7 @@ import io.spine.server.BoundedContext;
 import io.spine.server.Closeable;
 import io.spine.server.ContextAware;
 import io.spine.server.ServerEnvironment;
+import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.transport.PublisherHub;
 import io.spine.server.transport.SubscriberHub;
@@ -60,18 +61,18 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  * <p><b>Publishing</b>
  *
  * <p>The messages requested by other parties are published from the domestic
- * {@code EventBus} with the help of {@linkplain DomesticEventPublisher special dispatcher}.
+ * {@code EventBus} with the help of special dispatchers: a {@link DomesticEventPublisher} for
+ * an event type, and a {@link StateUpdatePublisher} for the updates of an entity state type.
  *
  * <p><b>Sample Usage</b>
  *
- * <p>Bounded Context "Projects" has a projection with an event receptor that is subscribed to an
- * external event as follows:
+ * <p>Bounded Context "Projects" has a projection with an event receptor:
  * <pre>
  * {@code
  * public class ProjectListView extends Projection<...>  {
  *
  *     {@literal @}Subscribe
- *      public void on(@External UserDeleted event) {
+ *      public void on(UserDeleted event) {
  *          // Remove the projects that belong to this user.
  *          // ...
  *      }
@@ -79,8 +80,9 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  *  }
  * </pre>
  *
- * <p>Upon a registration of the corresponding repository for this projection in the context,
- * the broker associated with that context is informed that one more external event is needed.
+ * <p>A receptor takes the events of its type no matter which Bounded Context posts them.
+ * So, upon a registration of the corresponding repository for this projection in the context,
+ * the broker associated with that context is informed that one more event type is needed.
  * It sends out an updated {@code ExternalEventsWanted} saying that {@code UserDeleted}
  * events are needed too.
  *
@@ -94,14 +96,25 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  * its {@code IntegrationBroker}.
  *
  * <p>The integration broker on the "Projects" side will receive the {@code UserDeleted}
- * external message. The event will be dispatched to the external event receptor of the projection.
+ * external message. The event will be dispatched to the receptor of the projection.
  *
- * <p><b>Limitations</b>
+ * <p><b>Several producers</b>
  *
- * <p>An event type may be consumed by many Contexts but produced only by a single Context. This
- * means that each given event type belongs only to one Context. The ownership of an event type may
- * be changed between the versions of a system, but may not be changed while events are travelling
- * between the Contexts.
+ * <p>Several Contexts may post the events of one type, and a receptor gets the events of
+ * all of them. The broker never publishes an event that came from another Context, so
+ * the events do not travel back and forth between the Contexts.
+ *
+ * <p>A System context never asks the broker for events, as its repositories must see only
+ * the events of its own domain context.
+ *
+ * <p><b>Updates of entity states</b>
+ *
+ * <p>A subscriber to an entity state takes the updates of the state from the Context that
+ * serves the entity, whichever Context it is. The broker asks other Contexts for the updates
+ * by the state type, and only the Context that serves the entity has any to publish. So
+ * a Context gets only the updates of the states that its receptors take. If the Context serves
+ * the entity itself, the subscriber gets the updates from the System context of that Context,
+ * and the broker has nothing to publish for it.
  */
 @Internal
 public final class IntegrationBroker implements ContextAware, Closeable {
@@ -159,26 +172,59 @@ public final class IntegrationBroker implements ContextAware, Closeable {
     }
 
     /**
+     * Publishes the given update of an entity state for other Bounded Contexts.
+     *
+     * @param update
+     *         the {@code EntityStateChanged} event to publish
+     * @param state
+     *         the class of the updated entity state
+     */
+    void publishUpdate(EventEnvelope update, StateClass<?> state) {
+        events.publishUpdate(update, state);
+    }
+
+    /**
      * Registers a local dispatcher that is subscribed to {@code external} messages.
+     *
+     * <p>Tells other Bounded Contexts which messages this context now wants.
      *
      * @param dispatcher
      *         the dispatcher to register
      */
     public void register(EventDispatcher dispatcher) {
         events.register(dispatcher);
-        config.notifyTypesChanged();
+        updateWantedTypes();
     }
 
     /**
      * Unregisters a local dispatcher that should no longer be subscribed
      * to {@code external} messages.
      *
+     * <p>Tells other Bounded Contexts which messages this context now wants. Does nothing if
+     * the broker is already closed.
+     *
      * @param dispatcher
      *         the dispatcher to unregister
      */
     public void unregister(EventDispatcher dispatcher) {
+        if (!isOpen()) {
+            return;
+        }
         events.unregister(dispatcher);
+        updateWantedTypes();
+    }
+
+    /**
+     * Closes the channels that no longer have observers, and tells other Bounded Contexts
+     * the types of the messages of the remaining channels.
+     *
+     * <p>Registering or unregistering a dispatcher may switch the channels that the context
+     * observes, for example, from the channels of entity state types to the channel of all
+     * the updates, and back.
+     */
+    private void updateWantedTypes() {
         subscriberHub.closeStaleChannels();
+        config.notifyTypesChanged();
     }
 
     /**

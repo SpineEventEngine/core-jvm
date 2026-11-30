@@ -51,7 +51,6 @@ import io.spine.server.procman.given.pm.QuizGiven.newQuizId
 import io.spine.server.procman.given.pm.QuizGiven.startQuiz
 import io.spine.server.procman.given.pm.QuizProcess
 import io.spine.server.procman.given.pm.QuizStatsView
-import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 import io.spine.server.type.given.GivenEvent
@@ -74,7 +73,6 @@ import io.spine.test.procman.quiz.event.PmQuizStarted
 import io.spine.testdata.Sample.messageOfType
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
-import io.spine.testing.server.Assertions.assertEventClassesExactly
 import io.spine.testing.server.EventSubject
 import io.spine.testing.server.TestEventFactory
 import io.spine.testing.server.blackbox.BlackBox
@@ -448,21 +446,6 @@ internal class ProcessManagerSpec {
                 .hasSize(1)
             assertEvents.withType(PmQuestionAnswered::class.java)
                 .hasSize(numQuestions)
-        }
-    }
-
-    @Nested internal inner class
-    `in its class, expose` {
-
-        @Test
-        fun `handled external event classes`() {
-            val pmClass = asProcessManagerClass(LastSignalMemo::class.java)
-            val externalEvents = pmClass.externalEvents()
-            assertEventClassesExactly(
-                externalEvents,
-                PmQuizStarted::class.java,
-                PmQuestionAnswered::class.java
-            )
         }
     }
 

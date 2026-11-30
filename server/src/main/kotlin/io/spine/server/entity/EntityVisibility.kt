@@ -1,27 +1,15 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.entity
@@ -48,12 +36,18 @@ import java.util.*
 /**
  * The visibility of an entity type.
  *
- * An entity can have one of the following visibility levels:
+ * An entity can have one of the following [visibility levels][Visibility]:
  *
- *  1. [NONE] — the entity is not visible to the clients for reading;
- *  2. [QUERY] — the entity is visible for querying, but not for subscription;
- *  3. [SUBSCRIBE] — the entity is visible for subscription, but not for querying;
+ *  1. [NONE] — the entity is not visible for reading, neither to the clients nor to
+ *     the state subscribers of the application;
+ *  2. [SUBSCRIBE] — the clients and the state subscribers of the application can subscribe
+ *     to the updates of the entity, but the clients cannot query it;
+ *  3. [QUERY] — the clients can query the entity, but nobody can subscribe to it;
  *  4. [FULL] — the entity is visible for both subscription and querying.
+ *
+ * The state subscribers of the application are the [Subscribe][io.spine.core.Subscribe]
+ * methods that take the entity state, in any Bounded Context, including the one that serves
+ * the entity.
  *
  * The visibility of an entity is defined by the `(entity)` option.
  * By default, any entity has the `NONE` level except for projections,
@@ -186,12 +180,12 @@ public class EntityVisibility private constructor(
 
             mutableGraph.run {
                 addNode(NONE)
-                addNode(QUERY)
                 addNode(SUBSCRIBE)
+                addNode(QUERY)
                 addNode(FULL)
 
-                putEdge(QUERY, NONE)
                 putEdge(SUBSCRIBE, NONE)
+                putEdge(QUERY, NONE)
                 putEdge(FULL, SUBSCRIBE)
                 putEdge(FULL, QUERY)
                 putEdge(FULL, NONE)

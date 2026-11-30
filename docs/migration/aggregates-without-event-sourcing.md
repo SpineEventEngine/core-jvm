@@ -22,7 +22,7 @@ a class that still declares one does not compile.
 | Loading | replay the journal (± a snapshot) | read the latest `EntityRecord` |
 | `@Apply` | required for every state transition | **removed** — a leftover applier is a compile error |
 | Version | advanced per emitted event (`v+1..v+N`) | **+1 per command**, like a `ProcessManager` |
-| Event import | `@Apply(allowImport = true)` + `ImportBus` | **removed** — use external reactions / gateways |
+| Event import | `@Apply(allowImport = true)` + `ImportBus` | **removed** — use reactions to the events of other contexts / gateways |
 | Dedup | always-on aggregate `DoubleDispatchGuard` | guard **opt-in, off** (performance); delivery has its own time-window dedup |
 | Recent history | `historyBackward()` (window = last snapshot) | `eventHistoryBackward(depth)` — explicit window |
 | Snapshots | `setSnapshotTrigger()`, `toSnapshot()` | **removed** — use `setEventHistoryDepth()` |
@@ -211,7 +211,7 @@ Route external facts through standard idioms instead:
 
 | Old use of import | Replacement |
 |-------------------|-------------|
-| Facts from another Bounded Context | a `@React` reactor whose event parameter is marked `@External` |
+| Facts from another Bounded Context | a `@React` reactor for the event; a reactor takes the events of every Bounded Context |
 | Facts from a third-party / legacy system | a gateway (adapter, process manager, or command) that converts them into this context's commands or events |
 | Bulk seeding / data migration | storage-level state writes (the record is the source of truth) |
 | Test arrangement | real commands and events through `BlackBox` |

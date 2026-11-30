@@ -16,7 +16,7 @@ package io.spine.system.server;
 
 import com.google.common.collect.ImmutableList;
 import io.spine.core.Subscribe;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 
 import java.util.List;
 
@@ -27,7 +27,7 @@ import static com.google.common.collect.Lists.newArrayList;
  *
  * <p>Memoizes all the received events for test purposes.
  */
-public final class DiagnosticMonitor extends AbstractEventSubscriber {
+public final class DiagnosticMonitor extends AbstractSubscriber {
 
     private final List<CannotDispatchDuplicateCommand> duplicateCommands = newArrayList();
     private final List<CannotDispatchDuplicateEvent> duplicateEvents = newArrayList();
