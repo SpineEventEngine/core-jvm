@@ -80,13 +80,6 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * <p>If the annotation is applied to a method that doesn't satisfy any of these requirements,
  * this method is not considered a subscriber and is not registered for the command output delivery.
  *
- * <p>The {@code visibility} of the entity, set by the {@code (entity)} option, must be
- * {@code SUBSCRIBE} or {@code FULL}, even for a subscriber in the Bounded Context that serves
- * the entity. Otherwise, creating the subscriber fails with
- * {@code io.spine.server.event.model.InsufficientVisibilityError}. Unless the option says
- * otherwise, only projections have such a visibility. The visibility of aggregates, process
- * managers, and other entities is {@code NONE}.
- *
  * <p>Event subscriber methods are designed to be called by the framework only.
  * Therefore, it is recommended to declare them package-private (or {@code internal} in Kotlin).
  * It discourages developers from calling these methods directly from anywhere.

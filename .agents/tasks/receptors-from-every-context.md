@@ -186,6 +186,7 @@ it is built, so a subscriber declares the states it wants, and the serving conte
 - Compiler: `backend/.../ConfigurationContextSpec.kt` overrides the removed dispatcher methods.
 - `delivery`: the demo `package-info` uses `@BoundedContext`.
 - `documentation`: the quick-start says `@BoundedContext` "is needed for routing events".
-- `base-libraries`: the `Visibility` option docs speak only of clients and queries; they should
-  say it also governs the state subscribers of the application (owner, 2026-11-30: keep the
-  behavior, document it; done in `@Subscribe` and `EntityVisibility` here).
+- #1758 (owner, 2026-11-30): keep the visibility behavior; document the server-side rules there,
+  not in `core` (`@Subscribe` is shared with clients, which have no `InsufficientVisibilityError`,
+  and must not repeat the `Visibility` enum). Here only the internal `EntityVisibility` says it.
+  The `Visibility` option docs in `base-libraries` speak only of clients and queries.

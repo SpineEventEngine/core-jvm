@@ -184,7 +184,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * </ul>
  *
  * <p>A command-reacting method takes the events and rejections of its type no matter which
- * Bounded Context posts them. Commands, unlike them, never come from other contexts.
+ * Bounded Context posts them.
  *
  * <h3>Returning Values</h3>
  *
