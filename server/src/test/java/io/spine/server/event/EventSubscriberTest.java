@@ -88,9 +88,9 @@ class EventSubscriberTest {
     }
 
     @Test
-    @DisplayName("expose the same message classes for events of other Bounded Contexts")
-    void exposeExternalClasses() {
-        assertEquals(subscriber.messageClasses(), subscriber.externalEventClasses());
+    @DisplayName("take the events of other Bounded Contexts")
+    void takeEventsOfOtherContexts() {
+        assertTrue(subscriber.takesEventsOfOtherContexts());
     }
 
     private EventEnvelope createEvent(boolean shouldFail) {

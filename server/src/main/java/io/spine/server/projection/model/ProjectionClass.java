@@ -74,36 +74,9 @@ public final class ProjectionClass<P extends Projection<?, ?, ?>>
         return delegate.events();
     }
 
-    /**
-     * Obtains the event classes that instances of this class take from their own
-     * Bounded Context.
-     *
-     * <p>These are all the {@linkplain #events() events}, except the updates of the entity
-     * states that the class takes only from other contexts.
-     */
-    public ImmutableSet<EventClass> domesticEvents() {
-        return delegate.domesticEvents();
-    }
-
-    /**
-     * Obtains the event classes that instances of this class take from other
-     * Bounded Contexts.
-     *
-     * <p>These are all the {@linkplain #events() events}, except the updates of the entity
-     * states that the class takes only from its own context.
-     */
-    public ImmutableSet<EventClass> externalEvents() {
-        return delegate.externalEvents();
-    }
-
     @Override
-    public ImmutableSet<StateClass<?>> domesticStates() {
-        return delegate.domesticStates();
-    }
-
-    @Override
-    public ImmutableSet<StateClass<?>> externalStates() {
-        return delegate.externalStates();
+    public ImmutableSet<StateClass<?>> states() {
+        return delegate.states();
     }
 
     @Override

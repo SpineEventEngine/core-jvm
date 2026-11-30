@@ -162,10 +162,6 @@ private class NoInboxDispatchingRepository
 
     override fun messageClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
 
-    override fun domesticEventClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
-
-    override fun externalEventClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
-
     override fun dispatchTo(ids: Set<ProjectId>, event: EventEnvelope): DispatchOutcome =
         error("This repository dispatches nothing in this test.")
 

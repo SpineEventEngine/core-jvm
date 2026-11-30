@@ -16,7 +16,6 @@ package io.spine.server.projection
 
 import com.google.common.collect.ImmutableSet
 import com.google.common.collect.Sets.intersection
-import com.google.common.collect.Sets.union
 import com.google.errorprone.annotations.OverridingMethodsMustInvokeSuper
 import com.google.protobuf.Timestamp
 import io.spine.annotation.Internal
@@ -130,15 +129,15 @@ public abstract class ProjectionRepository<I : Any,
     }
 
     /**
-     * Ensures there is at least one event subscriber method — domestic or external —
+     * Ensures there is at least one event or state subscriber method
      * declared by the class of the projection.
      */
     protected final override fun checkDispatchesMessages() {
         val noEventSubscriptions = !dispatchesEvents()
         if (noEventSubscriptions) {
             throw newIllegalStateException(
-                "Projections of the repository `%s` have neither domestic nor external" +
-                        " event subscriptions.", this
+                "Projections of the repository `%s` have neither event nor state subscriptions.",
+                this
             )
         }
     }
@@ -162,10 +161,9 @@ public abstract class ProjectionRepository<I : Any,
 
     private fun validate(routing: StateUpdateRouting<I>) {
         val cls = projectionClass()
-        val stateClasses: Set<StateClass<*>> = union(cls.domesticStates(), cls.externalStates())
         // `typedValue`'s type parameter appears only in its return type, so it is supplied
         // explicitly here; the routing check accepts the state class regardless of its ID type.
-        val unsupported = stateClasses.filter { !routing.supports(it.typedValue<Any>()) }
+        val unsupported = cls.states().filter { !routing.supports(it.typedValue<Any>()) }
         if (unsupported.isNotEmpty()) {
             reportUnsupported(cls, unsupported)
         }
@@ -235,11 +233,8 @@ public abstract class ProjectionRepository<I : Any,
     public final override fun messageClasses(): ImmutableSet<EventClass> =
         projectionClass().events()
 
-    public final override fun domesticEventClasses(): ImmutableSet<EventClass> =
-        projectionClass().domesticEvents()
-
-    public final override fun externalEventClasses(): ImmutableSet<EventClass> =
-        projectionClass().externalEvents()
+    public final override fun stateClasses(): ImmutableSet<StateClass<*>> =
+        projectionClass().states()
 
     @OverridingMethodsMustInvokeSuper
     public final override fun canDispatch(event: EventEnvelope): Boolean {

@@ -19,12 +19,6 @@ import io.spine.base.EntityState;
 import io.spine.base.EventMessage;
 import io.spine.base.Field;
 import io.spine.base.FieldPath;
-import io.spine.core.BoundedContext;
-import io.spine.core.BoundedContextName;
-import io.spine.core.BoundedContextNames;
-import io.spine.environment.Environment;
-import io.spine.environment.Tests;
-import io.spine.logging.WithLogging;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.model.ArgumentFilter;
 import io.spine.server.model.ParameterSpec;
@@ -34,42 +28,22 @@ import io.spine.type.TypeUrl;
 
 import java.lang.reflect.Method;
 
-import static io.spine.core.BoundedContextNames.assumingTests;
-import static java.lang.String.format;
-
 /**
  * A handler method that receives an entity state and produces no output.
+ *
+ * <p>The method takes the updates of the state from the Bounded Context that serves
+ * the entity, whichever context it is.
  */
 @Immutable
-public final class StateSubscriberMethod extends SubscriberMethod implements WithLogging {
+public final class StateSubscriberMethod extends SubscriberMethod {
 
     private static final FieldPath ENTITY_TYPE_URL = Field.parse("entity.type_url").path();
 
     private final Class<? extends EntityState<?>> stateType;
-    private final boolean external;
 
     StateSubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
         super(checkNotFiltered(method, "state subscriber"), parameterSpec);
         this.stateType = firstParamType(rawMethod());
-        var contextOfSubscriber = contextOf(method.getDeclaringClass());
-        var contextOfState = contextOf(stateType);
-        this.external = !contextOfState.equals(contextOfSubscriber);
-    }
-
-    /**
-     * Tells if the entity state type belongs to a Bounded Context other than
-     * the one of the subscriber.
-     *
-     * <p>Unlike events, which any Bounded Context may post, an entity state type has
-     * one serving context. The method takes both contexts from the {@link BoundedContext}
-     * annotations of the packages of the subscriber class and of the state type.
-     *
-     * <p>A subscriber to the state of another context receives the updates of the state through
-     * the integration broker. A subscriber to the state of its own context receives them from
-     * the System context of its own context.
-     */
-    public boolean isExternal() {
-        return external;
     }
 
     /**
@@ -98,21 +72,5 @@ public final class StateSubscriberMethod extends SubscriberMethod implements Wit
     @Override
     protected Class<? extends EventMessage> rawMessageClass() {
         return EntityStateChanged.class;
-    }
-
-    @SuppressWarnings("TestOnlyProblems")
-    // Checks that the resulting context is not `AssumingTests` in production environment.
-    private BoundedContextName contextOf(Class<?> cls) {
-        var name = BoundedContextNames.contextOf(cls);
-        if (!Environment.instance().is(Tests.class) && name.equals(assumingTests())) {
-            logger().atWarning().log(() -> format(
-                    "The class `%s` belongs to the Bounded Context named `%s`," +
-                    " which is used for testing. As such, it should not be used in production." +
-                    " Please see the description of `%s` for instructions on" +
-                    " annotating packages with names of Bounded Contexts of your application.",
-                    cls.getName(), assumingTests().getValue(), BoundedContext.class.getName()
-            ));
-        }
-        return name;
     }
 }

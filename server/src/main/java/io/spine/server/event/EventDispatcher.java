@@ -16,6 +16,7 @@ package io.spine.server.event;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.bus.MulticastDispatcher;
+import io.spine.server.entity.model.StateClass;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 
@@ -33,22 +34,32 @@ public interface EventDispatcher
     }
 
     /**
-     * Obtains classes of the events that this dispatcher takes from other Bounded Contexts.
+     * Obtains the entity states whose updates this dispatcher takes.
      *
-     * <p>By default, a dispatcher takes all its event classes from every context.
-     * A dispatcher that must see only the events of its own context returns an empty set.
+     * <p>A dispatcher takes the updates of a state from the Bounded Context that serves
+     * the entity, whichever context it is. The updates come as {@code EntityStateChanged}
+     * events, so the {@linkplain #eventClasses() event classes} of such a dispatcher
+     * include {@code EntityStateChanged}.
+     *
+     * <p>A dispatcher that takes {@code EntityStateChanged} events as such, and no states,
+     * gets the updates of all the entities of every context.
+     *
+     * <p>By default, the set is empty.
      */
-    default ImmutableSet<EventClass> externalEventClasses() {
-        return eventClasses();
+    default ImmutableSet<StateClass<?>> stateClasses() {
+        return ImmutableSet.of();
     }
 
     /**
-     * Obtains classes of the events that this dispatcher takes from its own Bounded Context.
+     * Tells if this dispatcher takes the events that come from other Bounded Contexts.
      *
-     * <p>By default, these are all the classes of the events of this dispatcher.
+     * <p>By default, a dispatcher takes the events of its classes no matter which context
+     * posts them, and the updates of its {@linkplain #stateClasses() states} from the context
+     * that serves the entity. A dispatcher that must see only what happens in its own context
+     * returns {@code false}.
      */
-    default ImmutableSet<EventClass> domesticEventClasses() {
-        return eventClasses();
+    default boolean takesEventsOfOtherContexts() {
+        return true;
     }
 
     /**
@@ -56,12 +67,5 @@ public interface EventDispatcher
      */
     default boolean dispatchesEvents() {
         return !eventClasses().isEmpty();
-    }
-
-    /**
-     * Verifies if this instance dispatches at least one external event.
-     */
-    default boolean dispatchesExternalEvents() {
-        return !externalEventClasses().isEmpty();
     }
 }

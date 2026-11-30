@@ -20,6 +20,7 @@ import io.spine.server.BoundedContext;
 import io.spine.server.Closeable;
 import io.spine.server.ContextAware;
 import io.spine.server.ServerEnvironment;
+import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.transport.PublisherHub;
 import io.spine.server.transport.SubscriberHub;
@@ -60,7 +61,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  * <p><b>Publishing</b>
  *
  * <p>The messages requested by other parties are published from the domestic
- * {@code EventBus} with the help of {@linkplain DomesticEventPublisher special dispatcher}.
+ * {@code EventBus} with the help of special dispatchers: a {@link DomesticEventPublisher} for
+ * an event type, and a {@link StateUpdatePublisher} for the updates of an entity state type.
  *
  * <p><b>Sample Usage</b>
  *
@@ -104,6 +106,15 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  *
  * <p>A System context never asks the broker for events, as its repositories must see only
  * the events of its own domain context.
+ *
+ * <p><b>Updates of entity states</b>
+ *
+ * <p>A subscriber to an entity state takes the updates of the state from the Context that
+ * serves the entity, whichever Context it is. The broker asks other Contexts for the updates
+ * by the state type, and only the Context that serves the entity has any to publish. So
+ * a Context gets only the updates of the states that its receptors take. If the Context serves
+ * the entity itself, the subscriber gets the updates from the System context of that Context,
+ * and the broker has nothing to publish for it.
  */
 @Internal
 public final class IntegrationBroker implements ContextAware, Closeable {
@@ -158,6 +169,18 @@ public final class IntegrationBroker implements ContextAware, Closeable {
     @Internal
     public void publish(EventEnvelope event) {
         events.publish(event);
+    }
+
+    /**
+     * Publishes the given update of an entity state for other Bounded Contexts.
+     *
+     * @param update
+     *         the {@code EntityStateChanged} event to publish
+     * @param state
+     *         the class of the updated entity state
+     */
+    void publishUpdate(EventEnvelope update, StateClass<?> state) {
+        events.publishUpdate(update, state);
     }
 
     /**

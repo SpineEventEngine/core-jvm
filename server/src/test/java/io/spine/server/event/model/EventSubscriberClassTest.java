@@ -15,7 +15,11 @@
 package io.spine.server.event.model;
 
 import io.spine.people.PersonName;
+import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.model.given.classes.ConferenceProgram;
+import io.spine.server.given.groups.Group;
+import io.spine.server.given.groups.TestSubscriber;
+import io.spine.server.given.organizations.Organization;
 import io.spine.server.type.EventEnvelope;
 import io.spine.test.event.model.Conference;
 import io.spine.test.event.model.ConferenceAnnounced;
@@ -51,12 +55,23 @@ class EventSubscriberClassTest {
         }
 
         @Test
-        @DisplayName("the same events from its own and from other Bounded Contexts")
-        void eventsOfEveryOrigin() {
-            assertThat(subscriberClass.domesticEvents())
-                    .isEqualTo(subscriberClass.events());
-            assertThat(subscriberClass.externalEvents())
-                    .isEqualTo(subscriberClass.events());
+        @DisplayName("no entity states, if instances subscribe only to events")
+        void noStates() {
+            assertThat(subscriberClass.states())
+                    .isEmpty();
+            assertThat(subscriberClass.subscribesToStates())
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("entity states to which instances of this class subscribe")
+        void states() {
+            var stateSubscriberClass = asEventSubscriberClass(TestSubscriber.class);
+
+            assertThat(stateSubscriberClass.states())
+                    .containsExactly(StateClass.of(Group.class), StateClass.of(Organization.class));
+            assertThat(stateSubscriberClass.subscribesToStates())
+                    .isTrue();
         }
     }
 

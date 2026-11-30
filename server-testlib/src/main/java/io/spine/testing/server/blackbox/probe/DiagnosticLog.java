@@ -14,11 +14,9 @@
 
 package io.spine.testing.server.blackbox.probe;
 
-import com.google.common.collect.ImmutableSet;
 import io.spine.base.Identifier;
 import io.spine.core.Subscribe;
 import io.spine.server.event.AbstractEventSubscriber;
-import io.spine.server.type.EventClass;
 import io.spine.system.server.CannotDispatchDuplicateCommand;
 import io.spine.system.server.CannotDispatchDuplicateEvent;
 import io.spine.system.server.ConstraintViolated;
@@ -57,8 +55,8 @@ final class DiagnosticLog
      * {@code BlackBox} of a test would log the diagnostics of every other one.
      */
     @Override
-    public ImmutableSet<EventClass> externalEventClasses() {
-        return EventClass.emptySet();
+    public boolean takesEventsOfOtherContexts() {
+        return false;
     }
 
     @Subscribe

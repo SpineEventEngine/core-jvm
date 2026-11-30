@@ -360,8 +360,9 @@ public abstract class BoundedContext
      *
      * <p>If the given instance dispatches events, registers it with the {@code EventBus}
      * and with the read side of the System context. If it takes the events of other contexts,
-     * registers it with the {@code IntegrationBroker}. If it is
-     * a {@link CommandDispatcherDelegate} as well, registers it with the {@code CommandBus}.
+     * registers it with the {@code IntegrationBroker}, which asks other contexts for its events
+     * and entity state updates. If it is a {@link CommandDispatcherDelegate} as well, registers
+     * it with the {@code CommandBus}.
      */
     private void registerWithBuses(EventDispatcher dispatcher) {
         if (dispatcher.dispatchesEvents()) {
@@ -370,7 +371,7 @@ public abstract class BoundedContext
             var systemReadSide = systemClient().readSide();
             systemReadSide.register(dispatcher);
         }
-        if (takesExternalEvents(dispatcher)) {
+        if (asksBrokerFor(dispatcher)) {
             broker.register(dispatcher);
         }
         if (dispatcher instanceof CommandDispatcherDelegate commandDispatcher) {
@@ -397,7 +398,7 @@ public abstract class BoundedContext
             var systemReadSide = systemClient().readSide();
             systemReadSide.unregister(dispatcher);
         }
-        if (takesExternalEvents(dispatcher)) {
+        if (asksBrokerFor(dispatcher)) {
             broker.unregister(dispatcher);
         }
         if (dispatcher instanceof CommandDispatcherDelegate commandDispatcher) {
@@ -406,16 +407,18 @@ public abstract class BoundedContext
     }
 
     /**
-     * Tells if the passed dispatcher takes the events of other Bounded Contexts through
-     * the integration broker.
+     * Tells if this context asks the integration broker for the events and the entity state
+     * updates of the passed dispatcher.
      *
-     * <p>A System context never asks the broker for events. The System contexts of other
-     * domain contexts post the events of the same types, and the repositories of a System
-     * context must see only the events of its own domain context.
+     * <p>A System context never asks the broker for events or state updates. The System
+     * contexts of other domain contexts post the events of the same types, and
+     * the repositories of a System context must see only the events of its own domain context.
      */
     @SuppressWarnings("ClassReferencesSubclass") // See the Javadoc.
-    private boolean takesExternalEvents(EventDispatcher dispatcher) {
-        return dispatcher.dispatchesExternalEvents() && !(this instanceof SystemContext);
+    private boolean asksBrokerFor(EventDispatcher dispatcher) {
+        return dispatcher.dispatchesEvents()
+                && dispatcher.takesEventsOfOtherContexts()
+                && !(this instanceof SystemContext);
     }
 
     /**

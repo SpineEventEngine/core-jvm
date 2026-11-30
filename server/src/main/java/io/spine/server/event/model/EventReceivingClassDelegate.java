@@ -41,10 +41,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
 
     private final ReceptorMap<EventClass, R> receptors;
     private final ImmutableSet<EventClass> events;
-    private final ImmutableSet<EventClass> domesticEvents;
-    private final ImmutableSet<EventClass> externalEvents;
-    private final ImmutableSet<StateClass<?>> domesticStates;
-    private final ImmutableSet<StateClass<?>> externalStates;
+    private final ImmutableSet<StateClass<?>> states;
 
     /**
      * Creates a new instance for the passed raw class with methods obtained
@@ -54,10 +51,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
         super(delegatingClass);
         this.receptors = ReceptorMap.create(delegatingClass, signature);
         this.events = receptors.messageClasses();
-        this.domesticEvents = receptors.messageClasses((r) -> !takesExternalState(r));
-        this.externalEvents = receptors.messageClasses((r) -> !takesDomesticState(r));
-        this.domesticStates = extractStates(false);
-        this.externalStates = extractStates(true);
+        this.states = extractStates();
     }
 
     public boolean contains(EventClass eventClass) {
@@ -72,37 +66,10 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
     }
 
     /**
-     * Obtains the event classes that the delegating class receives from its own Bounded Context.
-     *
-     * <p>These are all the event classes, except the updates of the entity states that
-     * the class takes only from other contexts.
+     * Obtains the entity states to which the delegating class is subscribed.
      */
-    public ImmutableSet<EventClass> domesticEvents() {
-        return domesticEvents;
-    }
-
-    /**
-     * Obtains the event classes that the delegating class receives from other Bounded Contexts.
-     *
-     * <p>These are all the event classes, except the updates of the entity states that
-     * the class takes only from its own context.
-     */
-    public ImmutableSet<EventClass> externalEvents() {
-        return externalEvents;
-    }
-
-    /**
-     * Obtains domestic entity states to which the delegating class is subscribed.
-     */
-    public ImmutableSet<StateClass<?>> domesticStates() {
-        return domesticStates;
-    }
-
-    /**
-     * Obtains external entity states to which the delegating class is subscribed.
-     */
-    public ImmutableSet<StateClass<?>> externalStates() {
-        return externalStates;
+    public ImmutableSet<StateClass<?>> states() {
+        return states;
     }
 
     /**
@@ -119,7 +86,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
     /**
      * Obtains the classes of entity state messages from the passed handlers.
      */
-    private ImmutableSet<StateClass<?>> extractStates(boolean external) {
+    private ImmutableSet<StateClass<?>> extractStates() {
         var updateEvent = StateClass.updateEvent();
         if (!receptors.containsClass(updateEvent)) {
             return ImmutableSet.of();
@@ -127,26 +94,8 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
         var stateHandlers = receptors.receptorsOf(updateEvent);
         var result = stateHandlers.stream()
                 .filter(h -> h instanceof StateSubscriberMethod)
-                .map(h -> (StateSubscriberMethod) h)
-                .filter(h -> h.isExternal() == external)
-                .map(StateSubscriberMethod::stateClass)
+                .map(h -> ((StateSubscriberMethod) h).stateClass())
                 .collect(ImmutableSet.<StateClass<?>>toImmutableSet());
         return result;
-    }
-
-    /**
-     * Tells if the passed receptor subscribes to the state of an entity
-     * of another Bounded Context.
-     */
-    private static boolean takesExternalState(Receptor<?, ?, ?> receptor) {
-        return receptor instanceof StateSubscriberMethod method && method.isExternal();
-    }
-
-    /**
-     * Tells if the passed receptor subscribes to the state of an entity
-     * of its own Bounded Context.
-     */
-    private static boolean takesDomesticState(Receptor<?, ?, ?> receptor) {
-        return receptor instanceof StateSubscriberMethod method && !method.isExternal();
     }
 }

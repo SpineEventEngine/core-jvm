@@ -21,8 +21,6 @@ import io.spine.server.type.EventClass;
  * Describes a class of objects that receive events.
  *
  * <p>A receiver takes the events of its types no matter which Bounded Context posts them.
- * The only exception is a subscription to an entity state, which takes the updates of
- * the state from the one context that serves the entity.
  */
 public interface EventReceiverClass {
 

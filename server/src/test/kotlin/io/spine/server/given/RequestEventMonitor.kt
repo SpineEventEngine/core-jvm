@@ -14,7 +14,6 @@
 
 package io.spine.server.given
 
-import com.google.common.collect.ImmutableSet
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.optional.shouldBePresent
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -23,7 +22,6 @@ import io.spine.core.EventContext
 import io.spine.core.Subscribe
 import io.spine.core.TenantId
 import io.spine.server.event.AbstractEventSubscriber
-import io.spine.server.type.EventClass
 import io.spine.system.server.event.CommandPostingFailed
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryTenantNotExpected
@@ -58,7 +56,7 @@ internal class RequestEventMonitor : AbstractEventSubscriber() {
      * A receptor takes the events of its type from every context, so without this, each monitor
      * would record the problems that the System contexts of all the contexts post.
      */
-    override fun externalEventClasses(): ImmutableSet<EventClass> = EventClass.emptySet()
+    override fun takesEventsOfOtherContexts(): Boolean = false
 
     /**
      * The messages of the received events, in the order of receiving.

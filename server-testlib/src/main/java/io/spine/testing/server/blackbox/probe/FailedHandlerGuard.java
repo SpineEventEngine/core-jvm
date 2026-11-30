@@ -94,20 +94,10 @@ public final class FailedHandlerGuard
     /**
      * {@inheritDoc}
      *
-     * <p>The {@code BlackBox} bounded context only consumes domestic events.
+     * <p>The guard watches only the receptors of its own {@code BlackBox} context.
      */
     @Override
-    public ImmutableSet<EventClass> domesticEventClasses() {
-        return eventClasses();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>The {@code BlackBox} bounded context does not consume external events.
-     */
-    @Override
-    public ImmutableSet<EventClass> externalEventClasses() {
-        return EventClass.emptySet();
+    public boolean takesEventsOfOtherContexts() {
+        return false;
     }
 }

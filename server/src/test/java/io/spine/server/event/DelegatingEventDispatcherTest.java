@@ -36,15 +36,16 @@ class DelegatingEventDispatcherTest {
     }
 
     @Test
-    @DisplayName("take the events of its delegate from its own and from other Bounded Contexts")
+    @DisplayName("take the events of its delegate from every Bounded Context")
     void eventsOfEveryOrigin() {
         var dispatcher = DelegatingEventDispatcher.of(new TeamCreatedDelegate());
-        var events = EventClass.setOf(EvTeamCreated.class);
 
-        assertThat(dispatcher.domesticEventClasses())
-                .isEqualTo(events);
-        assertThat(dispatcher.externalEventClasses())
-                .isEqualTo(events);
+        assertThat(dispatcher.eventClasses())
+                .isEqualTo(EventClass.setOf(EvTeamCreated.class));
+        assertThat(dispatcher.takesEventsOfOtherContexts())
+                .isTrue();
+        assertThat(dispatcher.stateClasses())
+                .isEmpty();
     }
 
     @Test

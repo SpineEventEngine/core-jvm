@@ -18,14 +18,13 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.spine.core.Subscribe
-import io.spine.server.bus.Listener
 import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractEventSubscriber
-import io.spine.server.event.EventDispatcher
 import io.spine.server.event.Just
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
-import io.spine.server.type.CommandEnvelope
+import io.spine.server.given.DispatcherProbe
+import io.spine.server.given.context
 import io.spine.server.type.EventEnvelope
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.test.subscriptionservice.ReportId
@@ -214,37 +213,6 @@ internal class EventsOfEveryContextSpec {
     }
 
     /**
-     * A probe that exposes the given dispatcher as its only event dispatcher.
-     */
-    private class DispatcherProbe(private val dispatcher: EventDispatcher) : BoundedContext.Probe {
-
-        /*
-         * The listeners are kept in fields, so that `removeProbe()` removes from the buses
-         * the same instances that `install()` added.
-         */
-        private val noOpCommands = Listener<CommandEnvelope> { }
-        private val noOpEvents = Listener<EventEnvelope> { }
-        private var context: BoundedContext? = null
-
-        override fun registerWith(context: BoundedContext) {
-            this.context = context
-        }
-
-        override fun isRegistered(): Boolean = context != null
-
-        override fun unregister() {
-            super.unregister()
-            context = null
-        }
-
-        override fun commandListener(): Listener<CommandEnvelope> = noOpCommands
-
-        override fun eventListener(): Listener<EventEnvelope> = noOpEvents
-
-        override fun eventDispatchers(): Set<EventDispatcher> = setOf(dispatcher)
-    }
-
-    /**
      * Remembers the reports it receives.
      */
     private class ReportSubscriber : AbstractEventSubscriber() {
@@ -283,9 +251,3 @@ internal class EventsOfEveryContextSpec {
         }
     }
 }
-
-/**
- * Obtains the context of the application with the given name.
- */
-private fun Application.context(name: String): BoundedContext =
-    contexts().single { it.name().value == name }
