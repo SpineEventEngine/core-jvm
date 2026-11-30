@@ -22,7 +22,7 @@ import io.spine.server.command.AsyncAssignee
 import io.spine.server.command.AsyncCommander
 import io.spine.server.command.Command
 import io.spine.server.event.AsyncEventReactor
-import io.spine.server.event.AsyncEventSubscriber
+import io.spine.server.event.AsyncSubscriber
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
 import io.spine.server.given.context.shipping.OrderId
@@ -126,7 +126,7 @@ internal class ExternalShipmentVerifier(private val acme: RemoteService) : Async
  *
  * @param archive The stub of the archive.
  */
-internal class ShipmentArchive(private val archive: RemoteService) : AsyncEventSubscriber() {
+internal class ShipmentArchive(private val archive: RemoteService) : AsyncSubscriber() {
 
     private val uploaded = CopyOnWriteArrayList<OrderId>()
 

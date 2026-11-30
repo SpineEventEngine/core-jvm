@@ -145,7 +145,8 @@ it is built, so a subscriber declares the states it wants, and the serving conte
 - Owner (2026-11-30, later): `stateClasses()` moved off `EventDispatcher` into the internal
   `StateUpdateDispatcher` (Kotlin), implemented by the only dispatchers that can take states:
   `AbstractSubscriber` and `ProjectionRepository` (process managers cannot subscribe to states).
-  `AbstractEventSubscriber` renamed to `AbstractSubscriber` (no other 2.x repo uses it).
+  `AbstractEventSubscriber` renamed to `AbstractSubscriber` (no other 2.x repo uses it), and
+  `AsyncEventSubscriber` to `AsyncSubscriber`, so the name follows its abstract base.
 - Copilot found a duplicate: a context with a state subscriber and a separate receptor of
   `EntityStateChanged` observed both channels. `EventsExchange` now observes only the plain
   channel while such a receptor is registered; `IntegrationBroker.unregister()` re-announces

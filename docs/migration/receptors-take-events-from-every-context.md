@@ -50,6 +50,7 @@ the entity publishes them. Nothing reads `@BoundedContext` any more.
 | `domesticEventClasses()` and `externalEventClasses()` of `EventDispatcher` | abstract | **removed**; see `takesEventsOfOtherContexts()` |
 | `EventDispatcher.takesEventsOfOtherContexts()` | — | **new**; `true` unless a dispatcher must see only its own context |
 | `AbstractEventSubscriber` | the base class of event subscribers | **renamed** to `AbstractSubscriber`, the base of the subscribers to events and to entity states |
+| `AsyncEventSubscriber` | the base class of asynchronous event subscribers | **renamed** to `AsyncSubscriber` |
 
 ## 1. Remove `@External` and `@BoundedContext`
 
@@ -134,8 +135,9 @@ protected void setupEventRouting(EventRouting<DocumentId> routing) {
 
 ## 4. Update the renamed and removed API
 
-`AbstractEventSubscriber` is now `AbstractSubscriber`, as it subscribes to entity states too.
-Rename it in the `extends` clauses and imports of your subscribers.
+`AbstractEventSubscriber` is now `AbstractSubscriber`, as it subscribes to entity states too, and
+`AsyncEventSubscriber` is now `AsyncSubscriber`. Rename them in the `extends` clauses and imports
+of your subscribers.
 
 The origin of a receptor is no longer an attribute of its method. Replace the calls:
 
