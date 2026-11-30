@@ -157,7 +157,7 @@ import static java.util.Collections.synchronizedList;
  *
  * <p>Below is the list of the conveyor stations in the pipeline.
  *
- * <b>1. Catch-up station</b>
+ * <p><b>1. Catch-up station</b>
  *
  * <p>This station is responsible for dispatching the historical events in
  * {@link InboxMessageStatus#TO_CATCH_UP TO_CATCH_UP} status to the respective targets. Also,
@@ -166,7 +166,7 @@ import static java.util.Collections.synchronizedList;
  * batch of the historical events and live messages are dispatched together, even if they take
  * several pages of the shard. See {@link CatchUpStation} for more details.
  *
- * <b>2. Live delivery station</b>
+ * <p><b>2. Live delivery station</b>
  *
  * <p>This station is responsible for dispatching the messages sent in real-time. It ignores
  * the messages in {@link InboxMessageStatus#TO_CATCH_UP TO_CATCH_UP} status. Another responsibility
@@ -174,12 +174,12 @@ import static java.util.Collections.synchronizedList;
  * {@linkplain DeliveryBuilder#setDeduplicationWindow(Duration) deduplication window} settings.
  * See {@link LiveDeliveryStation} for more details.
  *
- * <b>3. Cleanup station</b>
+ * <p><b>3. Cleanup station</b>
  *
  * <p>This station removes the messages that are already delivered and are no longer needed for the
  * deduplication. See {@link CleanupStation} for the description.
  *
- * <b>Deduplication</b>
+ * <p><b>Deduplication</b>
  *
  * <p>During the dispatching, {@code Conveyor} keeps track of the delivered messages. The stations
  * performing the actual message dispatching rely on this knowledge and deduplicate
