@@ -19,16 +19,17 @@ import io.spine.annotation.Internal
 import io.spine.server.entity.model.StateClass
 
 /**
- * An [EventDispatcher] that also takes the updates of entity states.
+ * A dispatcher that takes the updates of entity states.
  *
- * A dispatcher takes the updates of a state from the Bounded Context that serves the entity,
+ * An [EventDispatcher] implements this interface too when it takes the updates of entity states.
+ * The dispatcher takes the updates of a state from the Bounded Context that serves the entity,
  * whichever context it is, unless it
- * [takes no events of other contexts][takesEventsOfOtherContexts].
- * The updates come as `EntityStateChanged` events, so the [event classes][eventClasses]
- * of such a dispatcher include `EntityStateChanged`.
+ * [takes no events of other contexts][EventDispatcher.takesEventsOfOtherContexts].
+ * The updates come as `EntityStateChanged` events, so the
+ * [event classes][EventDispatcher.eventClasses] of the dispatcher include `EntityStateChanged`.
  */
 @Internal
-public interface StateUpdateDispatcher : EventDispatcher {
+public interface StateUpdateDispatcher {
 
     /**
      * Obtains the entity states whose updates this dispatcher takes.

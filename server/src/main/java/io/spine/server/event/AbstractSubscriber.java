@@ -58,7 +58,8 @@ import static java.lang.String.format;
  * @see io.spine.core.Subscribe
  */
 public abstract class AbstractSubscriber
-        implements StateUpdateDispatcher, EventSubscriber, ContextAware, WithLogging {
+        implements EventDispatcher, StateUpdateDispatcher, EventSubscriber, ContextAware,
+                   WithLogging {
 
     /** Model class for this subscriber. */
     private final EventSubscriberClass<?> thisClass = asEventSubscriberClass(getClass());
