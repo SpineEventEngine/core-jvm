@@ -18,8 +18,8 @@ A context asks the integration broker for every event type its receptors take.
 - Base: `origin/master` `861104b0cc1` (#1752 merged, `2.0.0-SNAPSHOT.820`).
 - Owner's decisions (2026-11-28): a receptor does not care where an event comes from;
   no origin filter replaces `@External`; `@External` is deprecated in this PR, not removed.
-  Events of a `ThirdPartyContext` are not passed to client subscriptions (#1753 to be
-  re-purposed); they still reach receptors through the broker.
+  Events of a `ThirdPartyContext` are not passed to client subscriptions (#1753, folded in
+  below); they still reach receptors through the broker.
 - Today `ExternalAttribute` reads `@External` off the first parameter. Model classes split their
   event classes into domestic and external sets (`EventReceivingClassDelegate`,
   `EventReactorClass`, `CommanderClass`, `ProcessManagerClass`). Repositories and
@@ -99,6 +99,23 @@ A context asks the integration broker for every event type its receptors take.
 - Owner (2026-11-28, later): `EventDispatcherDelegate` loses `domesticEvents()`, `externalEvents()`,
   and `dispatchesExternalEvents()`; `DelegatingEventDispatcher` uses the `EventDispatcher` defaults.
   Commanders, like projections, always take the events of every context.
+
+## Folded in from PR #1753 (2026-11-30)
+
+The owner asked to bring the changes of #1753 (`Closes #1750`) into this PR. It touched none of
+the files changed here, except the version and the dependency reports, which stay at `.830`.
+
+- Client subscriptions do not get the events of a `ThirdPartyContext`, by design: written in
+  the docs of `ThirdPartyContext` and both `emittedEvent()` overloads, `SubscriptionService`,
+  and `EventTap`; pinned by `ThirdPartyContextSubscriptionSpec`.
+- `ThirdPartyContext` keeps its name and tenancy instead of a `BoundedContextBuilder`;
+  `Application.Builder.add()` gets a builder from `newBuilder()`.
+- Emitting from a closed `ThirdPartyContext` throws `IllegalStateException`, as `close()` says.
+- `UpdateHandler` logs a filter that fails to match an event (`gt("text", 42)` on a string
+  field), so the event still reaches the other subscriptions to its type
+  (`StandFilterFailureSpec`).
+- Not here: a subscription is still kept in a third-party context whose tenancy fits the topic
+  (#1755).
 
 ## Steps
 
