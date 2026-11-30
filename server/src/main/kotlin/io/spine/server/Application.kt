@@ -20,7 +20,6 @@ import io.spine.server.app.DefaultLog
 import io.spine.server.integration.ThirdPartyContext
 import io.spine.server.tenant.DefaultTenantStorage
 import io.spine.server.tenant.TenantIndex
-import io.spine.util.closeAll
 import io.spine.util.runAll
 import io.spine.util.withSuppressed
 
@@ -178,23 +177,11 @@ public class Application private constructor(
             index.also { index = null }
         }
         runAll(
-            { closeThirdParty() },
+            { thirdParty.closeOpenReversed() },
             { registry.closeAll() },
             { closingIndex?.closeIfOpen() },
             { environment.closeIfOpen() }
         )
-    }
-
-    /**
-     * Closes the third-party contexts that are open, in the reverse order of adding.
-     *
-     * Closes each context even if closing another one fails, even with an [Error];
-     * then throws the first failure, with the later ones suppressed.
-     */
-    private fun closeThirdParty() {
-        thirdParty.asReversed()
-            .map { context -> AutoCloseable { context.closeIfOpen() } }
-            .closeAll()
     }
 
     override fun toString(): String =
@@ -397,11 +384,11 @@ public class Application private constructor(
             val transport = environment.transportFactory()
             thirdParty.forEach { it.attach(transport) }
             return Application(
-                environment,
-                registry,
-                thirdParty.toList(),
-                index,
-                log ?: DefaultLog
+                environment = environment,
+                registry = registry,
+                thirdParty = thirdParty.toList(),
+                index = index,
+                log = log ?: DefaultLog
             )
         }
 

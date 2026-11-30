@@ -84,15 +84,17 @@ internal class ThirdPartyContextSpec {
     @Test
     fun `refuse to be attached twice`() {
         val calendar = ThirdPartyContext.singleTenant("Calendar")
-        val transport = InMemoryTransportFactory.newInstance()
-        calendar.attach(transport)
 
-        val error = shouldThrow<IllegalStateException> {
-            calendar.attach(transport)
+        InMemoryTransportFactory.newInstance().use { transport ->
+            calendar.use {
+                calendar.attach(transport)
+
+                val error = shouldThrow<IllegalStateException> {
+                    calendar.attach(transport)
+                }
+
+                error.message shouldContain "Calendar"
+            }
         }
-
-        error.message shouldContain "Calendar"
-        calendar.close()
-        transport.close()
     }
 }

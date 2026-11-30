@@ -27,6 +27,7 @@ import io.spine.server.Closeable
 import io.spine.server.event.EventFactory
 import io.spine.server.transport.TransportFactory
 import io.spine.util.Preconditions2.checkNotEmptyOrBlank
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * An external non-Spine-based upstream system.
@@ -82,8 +83,7 @@ public class ThirdPartyContext private constructor(
     /**
      * The publisher of the emitted events, or `null` until the application is built.
      */
-    @Volatile
-    private var publisher: ThirdPartyPublisher? = null
+    private val publisher = AtomicReference<ThirdPartyPublisher?>()
 
     /**
      * Tells if an [Application][io.spine.server.Application] has [attached][attach] this
@@ -93,7 +93,7 @@ public class ThirdPartyContext private constructor(
      */
     @get:JvmSynthetic
     internal val isAttached: Boolean
-        get() = publisher != null
+        get() = publisher.get() != null
 
     /**
      * Makes this third-party context publish the events it emits through the given transport.
@@ -104,12 +104,10 @@ public class ThirdPartyContext private constructor(
      * @throws IllegalStateException If the context is already attached.
      */
     @JvmSynthetic
-    @Synchronized
     internal fun attach(transport: TransportFactory) {
-        check(publisher == null) {
+        check(publisher.compareAndSet(null, ThirdPartyPublisher(name, transport))) {
             "The third-party context `${name.value}` is already attached to an application."
         }
-        publisher = ThirdPartyPublisher(name, transport)
     }
 
     /**
@@ -129,11 +127,11 @@ public class ThirdPartyContext private constructor(
      *   or this context is closed.
      */
     public fun emittedEvent(eventMessage: EventMessage, actorContext: ActorContext) {
-        val publisher = publisher()
+        val target = openPublisher()
         checkTenant(actorContext, eventMessage)
         val eventFactory = EventFactory.forImport(actorContext, producerId)
         val event = eventFactory.createEvent(eventMessage)
-        publisher.publish(event)
+        target.publish(event)
     }
 
     /**
@@ -166,13 +164,13 @@ public class ThirdPartyContext private constructor(
      * Does nothing if the application of this context is not built yet.
      */
     override fun close() {
-        publisher?.close()
+        publisher.get()?.close()
     }
 
     /**
      * Tells if the application of the context is built, and the context is not closed.
      */
-    override fun isOpen(): Boolean = publisher?.isOpen ?: false
+    override fun isOpen(): Boolean = publisher.get()?.isOpen ?: false
 
     /**
      * Obtains the publisher of the emitted events.
@@ -180,15 +178,15 @@ public class ThirdPartyContext private constructor(
      * @throws IllegalStateException If the application of the context is not built yet,
      *   or the context is closed.
      */
-    private fun publisher(): ThirdPartyPublisher {
-        val publisher = checkNotNull(publisher) {
+    private fun openPublisher(): ThirdPartyPublisher {
+        val attached = checkNotNull(publisher.get()) {
             "The application of the third-party context `${name.value}` is not built yet." +
                     " Please add the context to an `Application`, and build the application."
         }
-        check(publisher.isOpen) {
+        check(attached.isOpen) {
             "The third-party context `${name.value}` is closed."
         }
-        return publisher
+        return attached
     }
 
     /**

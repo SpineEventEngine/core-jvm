@@ -31,17 +31,20 @@ internal class RecordingStorageFactory : StorageFactory {
 
     private val delegate = InMemoryStorageFactory.newInstance()
 
+    private val recorded = CopyOnWriteArraySet<BoundedContextName>()
+
     /**
      * The names of the contexts for which the factory created storages.
      */
-    val contexts = CopyOnWriteArraySet<BoundedContextName>()
+    val contexts: Set<BoundedContextName>
+        get() = recorded
 
     override fun <I : Any, R : Message> createRecordStorage(
         context: ContextSpec,
         recordSpec: RecordSpec<I, R>,
         group: StorageGroup?
     ): RecordStorage<I, R> {
-        contexts.add(context.name())
+        recorded.add(context.name())
         return delegate.createRecordStorage(context, recordSpec, group)
     }
 

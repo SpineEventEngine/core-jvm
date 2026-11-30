@@ -51,10 +51,20 @@ internal class ContextRegistry(contexts: List<BoundedContext>) {
      * then throws the first failure, with the later ones suppressed.
      */
     fun closeAll() {
-        contexts.asReversed()
-            .map { context -> AutoCloseable { context.closeIfOpen() } }
-            .closeAll()
+        contexts.closeOpenReversed()
     }
+}
+
+/**
+ * Closes the objects of this list that are open, in the reverse order.
+ *
+ * Closes each object even if closing another one fails, even with an [Error];
+ * then throws the first failure, with the later ones suppressed.
+ */
+internal fun List<Closeable>.closeOpenReversed() {
+    asReversed()
+        .map { closeable -> AutoCloseable { closeable.closeIfOpen() } }
+        .closeAll()
 }
 
 /**
