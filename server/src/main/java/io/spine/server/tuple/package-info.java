@@ -21,14 +21,14 @@
  * considered harmful</a> in general, they are useful for describing types of several messages
  * returned by a method. Consider the following example.
  *
- * <p>The return value of the below method does not say much about the number and types
+ * <p>The return value of the method below does not say much about the number and types
  * of returned event messages. We just know that there may be more than one of them.
  * <pre>
  *    {@literal @}Assign
  *     List&lt;EventMessage&gt; on(CreateTask cmd) { ... }
  * </pre>
  *
- * <p>The below declaration gives both the number and types of the returned events:
+ * <p>The declaration below gives both the number and the types of the returned events:
  * <pre>
  *    {@literal @}Assign
  *     Pair&lt;TaskCreated, Optional&lt;TaskAssigned&gt;&gt; on(CreateTask cmd) { ... }
