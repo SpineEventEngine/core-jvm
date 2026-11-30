@@ -17,6 +17,8 @@ package io.spine.server.event;
 import io.spine.server.bus.DispatcherRegistry;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
+import io.spine.system.server.event.EntityStateChanged;
+import io.spine.type.TypeUrl;
 
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -86,7 +88,33 @@ public final class EventDispatcherRegistry
     @Override
     protected final BiPredicate<EventEnvelope, EventDispatcher> attributeFilter() {
         return (envelope, dispatcher) ->
-                !envelope.isExternal() || dispatcher.takesEventsOfOtherContexts();
+                !envelope.isExternal() || takesFromOtherContext(envelope, dispatcher);
+    }
+
+    /**
+     * Tells if the passed dispatcher takes the passed event that came from another context.
+     *
+     * <p>A dispatcher that subscribes to entity states takes from other contexts only
+     * the updates of its states, even if it also takes {@code EntityStateChanged} events
+     * as such. Its context may get the updates of all the states for another dispatcher.
+     */
+    private static boolean takesFromOtherContext(EventEnvelope event,
+                                                 EventDispatcher dispatcher) {
+        if (!dispatcher.takesEventsOfOtherContexts()) {
+            return false;
+        }
+        if (!event.isEntityStateUpdate()
+                || !(dispatcher instanceof StateUpdateDispatcher stateDispatcher)) {
+            return true;
+        }
+        var states = stateDispatcher.stateClasses();
+        if (states.isEmpty()) {
+            return true;
+        }
+        var update = (EntityStateChanged) event.message();
+        var stateType = update.getEntity().getTypeUrl();
+        return states.stream()
+                     .anyMatch(state -> TypeUrl.of(state.value()).value().equals(stateType));
     }
 
     /**

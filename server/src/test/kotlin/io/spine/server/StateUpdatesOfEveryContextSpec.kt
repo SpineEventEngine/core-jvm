@@ -21,6 +21,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.spine.base.EntityState
 import io.spine.base.Time.currentTime
+import io.spine.environment.Tests
 import io.spine.core.EventId
 import io.spine.core.MessageId
 import io.spine.core.Subscribe
@@ -31,6 +32,7 @@ import io.spine.protobuf.AnyPacker.unpack
 import io.spine.server.bus.Listener
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.given.DispatcherProbe
+import io.spine.server.given.RecordingTransport
 import io.spine.server.given.context
 import io.spine.server.given.groups.Group
 import io.spine.server.given.groups.GroupId
@@ -38,6 +40,7 @@ import io.spine.server.given.groups.group
 import io.spine.server.given.organizations.Organization
 import io.spine.server.given.organizations.OrganizationId
 import io.spine.server.given.organizations.organization
+import io.spine.server.transport.TransportFactory
 import io.spine.server.type.EventEnvelope
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.system.server.event.EntityStateChanged
@@ -74,9 +77,11 @@ internal class StateUpdatesOfEveryContextSpec {
     }
 
     @Test
-    fun `from its own context, once`() {
+    fun `from its own context, once, with nothing published through the broker`() {
         val subscriber = OrganizationSubscriber()
+        val transport = RecordingTransport()
         app = newApplication(
+            transport,
             singleTenantContext(SUBSCRIBING) { addEventDispatcher(subscriber) },
             singleTenantContext(SERVING) {}
         )
@@ -85,6 +90,7 @@ internal class StateUpdatesOfEveryContextSpec {
         postUpdate(organization, app.context(SUBSCRIBING))
 
         subscriber.organizations shouldContainExactly listOf(organization)
+        transport.publishedTypes.filter { it in updateChannels }.shouldBeEmpty()
     }
 
     @Test
@@ -159,17 +165,23 @@ internal class StateUpdatesOfEveryContextSpec {
 
     @Test
     fun `from its own context only, if the subscriber takes no events of other contexts`() {
-        val subscriber = OrganizationSubscriber(takesEventsOfOtherContexts = false)
+        val local = OrganizationSubscriber(takesEventsOfOtherContexts = false)
+        val regular = OrganizationSubscriber()
         app = newApplication(
-            singleTenantContext(SUBSCRIBING) { addEventDispatcher(subscriber) },
+            singleTenantContext(SUBSCRIBING) {
+                addEventDispatcher(local)
+                addEventDispatcher(regular)
+            },
             singleTenantContext(SERVING) {}
         )
         val own = newOrganization()
+        val remote = newOrganization()
 
         postUpdate(own, app.context(SUBSCRIBING))
-        postUpdate(newOrganization(), app.context(SERVING))
+        postUpdate(remote, app.context(SERVING))
 
-        subscriber.organizations shouldContainExactly listOf(own)
+        local.organizations shouldContainExactly listOf(own)
+        regular.organizations shouldContainExactlyInAnyOrder listOf(own, remote)
     }
 
     @Test
@@ -242,9 +254,44 @@ internal class StateUpdatesOfEveryContextSpec {
         subscriber.otherStates shouldContainExactly listOf(ownGroup)
     }
 
+    @Test
+    fun `of the subscribed states only, even beside a receptor of all the updates`() {
+        val subscriber = MixedSubscriber()
+        val watcher = UpdateWatcher()
+        app = newApplication(
+            singleTenantContext(SUBSCRIBING) {
+                addEventDispatcher(subscriber)
+                addEventDispatcher(watcher)
+            },
+            singleTenantContext(SERVING) {}
+        )
+        val ownGroup = newGroup()
+        val foreignGroup = newGroup()
+        val organization = newOrganization()
+
+        postUpdate(ownGroup, app.context(SUBSCRIBING))
+        postUpdate(foreignGroup, app.context(SERVING))
+        postUpdate(organization, app.context(SERVING))
+
+        watcher.states shouldContainExactlyInAnyOrder listOf(ownGroup, foreignGroup, organization)
+        subscriber.organizations shouldContainExactly listOf(organization)
+        subscriber.otherStates shouldContainExactly listOf(ownGroup)
+    }
+
     private fun newApplication(vararg builders: BoundedContextBuilder): Application =
         application {
             serverEnvironment = serverEnvironment {}
+            builders.forEach { add(it) }
+        }
+
+    private fun newApplication(
+        transport: TransportFactory,
+        vararg builders: BoundedContextBuilder
+    ): Application =
+        application {
+            serverEnvironment = serverEnvironment {
+                under<Tests> { use(transport) }
+            }
             builders.forEach { add(it) }
         }
 
@@ -268,6 +315,14 @@ internal class StateUpdatesOfEveryContextSpec {
         const val SUBSCRIBING = "StateUpdatesOfEveryContextSubscribing"
         const val OTHER_SUBSCRIBING = "StateUpdatesOfEveryContextOtherSubscribing"
         const val SERVING = "StateUpdatesOfEveryContextServing"
+
+        /**
+         * The target types of the channels that may carry the updates of organizations.
+         */
+        val updateChannels = setOf(
+            TypeUrl.of(Organization::class.java).value(),
+            TypeUrl.of(EntityStateChanged::class.java).value()
+        )
 
         fun newOrganization(): Organization =
             organization {

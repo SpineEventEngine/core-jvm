@@ -15,6 +15,7 @@
 package io.spine.server.stand
 
 import io.kotest.assertions.throwables.shouldNotThrowAny
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.spine.client.Filters.gt
 import io.spine.client.SubscriptionUpdate
@@ -49,16 +50,18 @@ internal class StandFilterFailureSpec {
     }
 
     @Test
-    fun `pass the event to the other subscriptions to its type`() {
+    fun `pass the event to the other subscriptions to its type, not to the failing ones`() {
         val updates = mutableListOf<SubscriptionUpdate>()
-        activate(unmatchable()) {}
+        val failingUpdates = mutableListOf<SubscriptionUpdate>()
+        activate(unmatchable()) { failingUpdates.add(it) }
         activate(requests.topic().allOf(OpenOfficeDocumentUploaded::class.java)) { updates.add(it) }
-        activate(unmatchable()) {}
+        activate(unmatchable()) { failingUpdates.add(it) }
         val event = uploaded()
 
         stand.eventListener().accept(EventEnvelope.of(event))
 
         updates.flatMap { it.eventUpdates.eventList } shouldContainExactly listOf(event)
+        failingUpdates.shouldBeEmpty()
     }
 
     /**
