@@ -192,7 +192,8 @@ it is built, so a subscriber declares the states it wants, and the serving conte
 - Drop `@External` from `compiler`, `core-jvm-compiler`, `validation`, `documentation`,
   `spine.io`; the Compiler's `View` docs tell users to mark `protoc` events with it.
 - Revise the text of #1748 again: state subscriptions no longer use `@BoundedContext`.
-- Compiler: `backend/.../ConfigurationContextSpec.kt` overrides the removed dispatcher methods.
+- Compiler: `backend/.../ConfigurationContextSpec.kt` overrides the removed dispatcher methods
+  and calls the removed `EventClass.emptySet()`.
 - `delivery`: the demo `package-info` uses `@BoundedContext`.
 - `documentation`: the quick-start says `@BoundedContext` "is needed for routing events".
 - #1758 (owner, 2026-11-30): keep the visibility behavior; document the server-side rules there,

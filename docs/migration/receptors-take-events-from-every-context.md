@@ -49,6 +49,7 @@ the entity publishes them. Nothing reads `@BoundedContext` any more.
 | `domesticStates()` and `externalStates()` of `StateSubscribingClass` and `ProjectionClass` | the states of the subscribers of each origin | **removed**; use `states()`, which `EventSubscriberClass` has too |
 | `domesticEventClasses()` and `externalEventClasses()` of `EventDispatcher` | abstract | **removed**; see `takesEventsOfOtherContexts()` |
 | `EventDispatcher.takesEventsOfOtherContexts()` | — | **new**; `true` unless a dispatcher must see only its own context |
+| `EventClass.emptySet()` | public | **removed**; use `ImmutableSet.of()` |
 | `AbstractEventSubscriber` | the base class of event subscribers | **renamed** to `AbstractSubscriber`, the base of the subscribers to events and to entity states |
 | `AsyncEventSubscriber` | the base class of asynchronous event subscribers | **renamed** to `AsyncSubscriber` |
 
