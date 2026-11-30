@@ -16,12 +16,11 @@ package io.spine.server.entity
 
 import io.spine.base.Error
 import io.spine.base.error
-import io.spine.core.CommandValidationError
-import io.spine.core.CommandValidationError.DUPLICATE_COMMAND_VALUE
 import io.spine.core.EventValidationError
 import io.spine.core.EventValidationError.DUPLICATE_EVENT_VALUE
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
+import io.spine.system.server.CannotDispatchDuplicateCommand
 
 /**
  * This guard ensures that a signal was not yet dispatched to the [entity][SignalDispatchingEntity].
@@ -64,6 +63,10 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
     /**
      * Checks that the command was not dispatched to the entity.
      *
+     * The type of the returned error is the full name of
+     * the [CannotDispatchDuplicateCommand] System event type,
+     * which [EntityLifecycle] posts for the duplicate.
+     *
      * @param command An envelope with a command to check.
      * @return Duplicate command error if the command has been recently handled,
      *   `null` otherwise.
@@ -73,8 +76,7 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
             return null
         }
         return error {
-            type = CommandValidationError::class.java.simpleName
-            code = DUPLICATE_COMMAND_VALUE
+            type = CannotDispatchDuplicateCommand.getDescriptor().fullName
             message = "Command ${command.messageClass()}[${command.id().value()}] is a duplicate."
         }
     }

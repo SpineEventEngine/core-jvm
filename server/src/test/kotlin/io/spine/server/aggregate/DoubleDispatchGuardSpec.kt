@@ -19,8 +19,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.spine.base.Error
 import io.spine.core.Command
-import io.spine.core.CommandValidationError
-import io.spine.core.CommandValidationError.DUPLICATE_COMMAND_VALUE
 import io.spine.core.Event
 import io.spine.core.EventValidationError
 import io.spine.grpc.StreamObservers.noOpObserver
@@ -37,6 +35,7 @@ import io.spine.server.aggregate.given.aggregate.IgTestAggregateRepository
 import io.spine.server.entity.DoubleDispatchGuard
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
+import io.spine.system.server.CannotDispatchDuplicateCommand
 import io.spine.test.aggregate.ProjectId
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -78,8 +77,7 @@ internal class DoubleDispatchGuardSpec {
             val error = check(guard, createCommand)
 
             error.shouldNotBeNull()
-            error.type shouldBe CommandValidationError::class.java.simpleName
-            error.code shouldBe DUPLICATE_COMMAND_VALUE
+            error.type shouldBe CannotDispatchDuplicateCommand.getDescriptor().fullName
         }
 
         @Test

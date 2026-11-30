@@ -94,33 +94,3 @@ message CommandContext {
 
     Origin origin = 5 [(required) = false, (validate) = true];
 }
-
-// Enumeration of possible errors when validating a command.
-enum CommandValidationError {
-
-    // Reserved value.
-    UNKNOWN = 0;
-
-    // The command type is not supported by the server.
-    UNSUPPORTED_COMMAND = 1;
-
-    // The command message is invalid according to custom Protobuf options set.
-    INVALID_COMMAND = 2;
-
-    // The command context does not have `tenant_id` attribute defined
-    // in a multi-tenant application.
-    TENANT_UNKNOWN = 3;
-
-    // The command context has non-default value of `tenant_id` in the command sent
-    // to a single-tenant application.
-    TENANT_INAPPLICABLE = 4;
-
-    reserved 5;
-    reserved "EXPIRED";
-
-    // The command is a duplicate of the command that was already dispatched.
-    //
-    // A command is considered a duplicate if its ID matches the ID of another command.
-    //
-    DUPLICATE_COMMAND = 6;
-}

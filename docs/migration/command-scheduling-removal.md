@@ -21,7 +21,7 @@ an application decides by itself when to post a command.
 | `CommandScheduler`, `ExecutorCommandScheduler` | public | **removed** |
 | `ServerEnvironment.newCommandScheduler()` | public | **removed** |
 | `ServerEnvironment.Builder.scheduleCommandsUsing()` | public | **removed** |
-| `CommandValidationError.EXPIRED` | not used | **removed**; name and number reserved |
+| `CommandValidationError.EXPIRED` | not used | **removed**; `.850` removes the whole enum |
 | `BusFilter.reject(envelope)` | refuses a message with the `OK` status | **removed**; use `reject(envelope, ErrorCase)` |
 | `GivenCommandContext.withScheduledDelayOf()` | public, in the test library | **removed** |
 
