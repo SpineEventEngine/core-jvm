@@ -91,6 +91,4 @@ internal class ThirdPartyPublisher(
             publishers.close()
         }
     }
-
-    override fun toString(): String = "ThirdPartyPublisher of `${origin.value}`"
 }

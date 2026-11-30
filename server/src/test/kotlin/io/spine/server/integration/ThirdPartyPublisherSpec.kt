@@ -89,6 +89,44 @@ internal class ThirdPartyPublisherSpec {
         publisher.isOpen.shouldBeFalse()
     }
 
+    @Test
+    fun `close while it publishes an event on the same thread`() {
+        val closing = ClosingTransport(transport)
+        val publisher = ThirdPartyPublisher(newName(CALENDAR), closing)
+        closing.publisher = publisher
+
+        val publishing = thread { publisher.publish(GivenEvent.arbitrary()) }
+        publishing.join(SECONDS.toMillis(TIMEOUT))
+
+        publishing.isAlive.shouldBeFalse()
+        publisher.isOpen.shouldBeFalse()
+    }
+
+    /**
+     * A transport whose publishers close the given [publisher] before publishing a message,
+     * as a receiver that closes the third-party context while taking its event would.
+     */
+    private class ClosingTransport(
+        private val delegate: TransportFactory
+    ) : TransportFactory by delegate {
+
+        /**
+         * The publisher to close.
+         */
+        @Volatile
+        var publisher: ThirdPartyPublisher? = null
+
+        override fun createPublisher(id: ChannelId): Publisher {
+            val channel = delegate.createPublisher(id)
+            return object : Publisher by channel {
+                override fun publish(id: Any, message: ExternalMessage): Ack {
+                    publisher?.close()
+                    return channel.publish(id, message)
+                }
+            }
+        }
+    }
+
     /**
      * A transport whose publishers wait for the [release] before publishing a message.
      */
