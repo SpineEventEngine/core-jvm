@@ -29,7 +29,7 @@ import "spine/core/actor_context.proto";
 import "spine/core/bounded_context.proto";
 
 // A wrapper around a message, which is used to send/receive the original message
-// to/from external application components, such as other Bounded Contexts.
+// to/from other Bounded Contexts.
 message ExternalMessage {
 
     // An ID of the original message wrapped into `Any` (e.g. an event ID).
