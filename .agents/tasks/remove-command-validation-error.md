@@ -31,8 +31,8 @@ duplicate command found by the opt-in double-dispatch guard of aggregates.
 
 The duplicate command gets its home in the System event that records it. The `Error`
 of a duplicate command has the type `spine.system.server.CannotDispatchDuplicateCommand`
-(the full name of the event type) and no code. `EntityLifecycle` recognizes the
-duplicate by this type.
+(the full name of the event type) and no code. `DoubleDispatchGuard` builds the error
+and recognizes it (`isDuplicateCommand`), and `EntityLifecycle` asks the guard.
 
 Considered and rejected:
 
@@ -48,16 +48,19 @@ spine-ts drops its copy of the enum when it adopts `ErrorCase` (as the issue say
 
 ## Plan
 
-- [ ] Bump the version: `.850` (breaking; `.840` is taken by #1760).
-- [ ] `DoubleDispatchGuard`: type the duplicate-command error by
-      `CannotDispatchDuplicateCommand`.
-- [ ] `EntityLifecycle`: recognize the duplicate by that type.
-- [ ] `command.proto`: remove `CommandValidationError`.
-- [ ] Specs: `DoubleDispatchGuardSpec`, `AggregateRecentHistorySpec`; check in
+- [x] Bump the version: `.850` (breaking; `.840` is taken by #1760).
+- [x] `DoubleDispatchGuard`: type the duplicate-command error by
+      `CannotDispatchDuplicateCommand`; add `isDuplicateCommand(error)`.
+- [x] `EntityLifecycle`: recognize the duplicate with `isDuplicateCommand`.
+- [x] `command.proto`: remove `CommandValidationError`.
+- [x] Specs: `DoubleDispatchGuardSpec`, `AggregateRecentHistorySpec`; check in
       `AggregateSpec` that a duplicate is not also reported as a handler failure.
-- [ ] Docs: the row of the scheduling-removal guide that mentions the enum.
-- [ ] Verify with `./gradlew clean build dokkaGenerate`.
+- [x] Docs: the row of the scheduling-removal guide that mentions the enum.
+- [x] Verify with `./gradlew clean build dokkaGenerate`.
 
 ## Log
 
 - 2026-11-30 — implementation started on a branch from `origin/master` (`.831`).
+- 2026-11-30 — `./gradlew clean build dokkaGenerate` green: 2778 `:server` tests, 0 failures.
+- 2026-11-30 — review: the error format moved into the guard (`isDuplicateCommand`), so
+  `EntityLifecycle` no longer rebuilds the type name.

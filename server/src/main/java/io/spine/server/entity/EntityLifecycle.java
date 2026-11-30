@@ -546,17 +546,8 @@ public class EntityLifecycle {
             || postIfDuplicateEvent(handledSignal, error);
     }
 
-    /**
-     * Posts {@link CannotDispatchDuplicateCommand} if the error reports a duplicate command.
-     *
-     * <p>The error of a duplicate command has the full name of this System event type
-     * as its type.
-     */
     private boolean postIfDuplicateCommand(SignalEnvelope<?, ?, ?> handledSignal, Error error) {
-        var errorType = error.getType();
-        var duplicateType = CannotDispatchDuplicateCommand.getDescriptor()
-                                                          .getFullName();
-        var duplicateCommand = errorType.equals(duplicateType);
+        var duplicateCommand = DoubleDispatchGuard.isDuplicateCommand(error);
         if (duplicateCommand) {
             var asCommand = (CommandEnvelope) handledSignal;
             onDuplicateCommand(asCommand);

@@ -78,6 +78,8 @@ internal class DoubleDispatchGuardSpec {
 
             error.shouldNotBeNull()
             error.type shouldBe CannotDispatchDuplicateCommand.getDescriptor().fullName
+            error.code shouldBe 0
+            DoubleDispatchGuard.isDuplicateCommand(error) shouldBe true
         }
 
         @Test

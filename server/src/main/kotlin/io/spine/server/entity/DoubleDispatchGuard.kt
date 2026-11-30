@@ -63,9 +63,7 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
     /**
      * Checks that the command was not dispatched to the entity.
      *
-     * The type of the returned error is the full name of
-     * the [CannotDispatchDuplicateCommand] System event type,
-     * which [EntityLifecycle] posts for the duplicate.
+     * The returned error has no code. [isDuplicateCommand] recognizes it.
      *
      * @param command An envelope with a command to check.
      * @return Duplicate command error if the command has been recently handled,
@@ -76,7 +74,7 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
             return null
         }
         return error {
-            type = CannotDispatchDuplicateCommand.getDescriptor().fullName
+            type = DUPLICATE_COMMAND_TYPE
             message = "Command ${command.messageClass()}[${command.id().value()}] is a duplicate."
         }
     }
@@ -145,5 +143,25 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
                 val origin = it.context().pastMessage.messageId()
                 origin.isCommand && origin.asCommandId() == commandId
             }
+    }
+
+    companion object {
+
+        /**
+         * The type of the error that reports a duplicate command.
+         *
+         * It is the full name of the [CannotDispatchDuplicateCommand] System event type,
+         * which [EntityLifecycle] posts for the duplicate.
+         */
+        private val DUPLICATE_COMMAND_TYPE: String =
+            CannotDispatchDuplicateCommand.getDescriptor().fullName
+
+        /**
+         * Tells if the given error reports a duplicate command found by a guard.
+         *
+         * @param error The error of a failed dispatch.
+         */
+        @JvmStatic
+        fun isDuplicateCommand(error: Error): Boolean = error.type == DUPLICATE_COMMAND_TYPE
     }
 }
