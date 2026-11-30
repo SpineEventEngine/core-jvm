@@ -65,10 +65,10 @@ import io.spine.util.withSuppressed
  * ## Third-party contexts
  *
  * A [ThirdPartyContext] added to the builder emits the events of an external system into
- * the contexts of the application. It has no model and serves no requests, so it is not one of
- * the [contexts], and the services of the application do not see it. Its name is the producer
- * of its events, so the [Builder] checks it with the names of the contexts. An application of
- * third-party contexts alone is refused: it needs at least one Bounded Context.
+ * the contexts of the application. It serves no requests, so it is not one of the [contexts],
+ * and the services of the application do not see it. Its name is the producer of its events,
+ * so the [Builder] checks it with the names of the contexts. An application of third-party
+ * contexts alone is refused: it needs at least one Bounded Context.
  *
  * ## Closing
  *

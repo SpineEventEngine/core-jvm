@@ -55,10 +55,10 @@ import io.spine.util.Preconditions2.checkNotEmptyOrBlank
  * it into their own events and the states of their entities. A client subscribes to those, and
  * so sees what the application made of the event.
  *
- * A `ThirdPartyContext` has no model, and serves no commands, queries, or subscriptions. So it is
- * not one of the [Bounded Contexts][Application.contexts] of its application. It publishes
- * the events it emits with the transport of the application. Its name is the producer of these
- * events, so it must differ from the names of the other contexts of the application.
+ * A `ThirdPartyContext` serves no commands, queries, or subscriptions, so it is not one of
+ * the [Bounded Contexts][Application.contexts] of its application. It publishes the events
+ * it emits with the transport of the application. Its name is the producer of these events,
+ * so it must differ from the names of the other contexts of the application.
  *
  * The application [closes][close] the `ThirdPartyContext`, if it is still open, when
  * the application is closed.
