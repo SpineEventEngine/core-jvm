@@ -16,9 +16,6 @@ package io.spine.core;
 
 import io.spine.annotation.Internal;
 import io.spine.annotation.VisibleForTesting;
-import io.spine.reflect.PackageInfo;
-
-import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.util.Preconditions2.checkNotEmptyOrBlank;
@@ -30,23 +27,8 @@ import static io.spine.util.Preconditions2.checkNotEmptyOrBlank;
  */
 public final class BoundedContextNames {
 
-    /** The name of a Bounded Context to be used if the name was explicitly set. */
+    /** The name of a Bounded Context to be used if no name was set explicitly. */
     private static final BoundedContextName ASSUMING_TESTS = newName("AssumingTests");
-
-    /**
-     * Associates the name of a Bounded Context with a Java class.
-     *
-     * @see #contextOf(Class)
-     */
-    private static final ClassValue<BoundedContextName> classValue = new ClassValue<>() {
-        @Override
-        protected BoundedContextName computeValue(Class<?> type) {
-            // If no name of a Bounded Context found, assume the default name.
-            // This is a safety net for newcomers and our tests.
-            // We may want to make this check strict and require specifying Bounded Context names.
-            return findContext(type).orElseGet(BoundedContextNames::assumingTests);
-        }
-    };
 
     /**
      * Prevents the utility class instantiation.
@@ -116,32 +98,5 @@ public final class BoundedContextNames {
     @VisibleForTesting
     public static BoundedContextName assumingTests() {
         return ASSUMING_TESTS;
-    }
-
-    /**
-     * Obtains the name of the Bounded Context to which the passed class belongs.
-     *
-     * <p>The method takes the name from the {@link BoundedContext} annotation of the package
-     * of the class, or of the packages into which the package of the class is nested.
-     * If no package has the annotation, the method returns the name that tests use
-     * by default.
-     *
-     * <p>The name is searched for once per class, and then kept as long as the class
-     * is loaded.
-     */
-    @Internal
-    public static BoundedContextName contextOf(Class<?> cls) {
-        checkNotNull(cls);
-        return classValue.get(cls);
-    }
-
-    /**
-     * Finds Bounded Context name in the package annotations of the raw class,
-     * or in the packages into which the package of the class is nested.
-     */
-    private static Optional<BoundedContextName> findContext(Class<?> rawClass) {
-        var pkg = PackageInfo.of(rawClass);
-        var annotation = pkg.findAnnotation(BoundedContext.class);
-        return annotation.map(a -> newName(a.value()));
     }
 }

@@ -37,8 +37,7 @@ import java.lang.annotation.Target;
  * the method from a superclass.
  *
  * <p>This level of access still declares that an event reactor method is a part
- * of the Bounded Context-level API. See the {@link io.spine.core.BoundedContext
- * BoundedContext} description on how the packages and Bounded Contexts relate.
+ * of the Bounded Context-level API.
  *
  * <h2>Accepted Parameters</h2>
  *

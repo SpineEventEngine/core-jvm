@@ -117,6 +117,34 @@ the files changed here, except the version and the dependency reports, which sta
 - Not here: a subscription is still kept in a third-party context whose tenancy fits the topic
   (#1755).
 
+## State updates by state type; `@BoundedContext` deprecated (2026-11-30)
+
+Owner: state subscriptions must not depend on `@BoundedContext`. A context knows everything once
+it is built, so a subscriber declares the states it wants, and the serving context publishes them.
+
+- Found: the origin of a state subscription compared the `@BoundedContext` annotations of the
+  subscriber class and of the state type, never the contexts they were registered in. A missing
+  or mismatching annotation lost the updates silently. `StateSubscriberMethod` was the only
+  reader of the annotation; nothing generates it, and no other 2.x repository reads it.
+- Found: all state updates crossed contexts on the ONE channel of `EntityStateChanged`, so a
+  single external state subscription made every System context publish all its updates, which
+  the receiver stored and reported as `UnsupportedEventReceived`.
+- Now each state type has a broker channel named after it (`ChannelId.target_type` = the state
+  type URL; no proto field change). `BusAdapter` registers a `StateUpdatePublisher` (Kotlin) for
+  a wanted state type; it passes on only updates whose `entity.type_url` matches. A context asks
+  for every state type its subscribers take, local or not: its own System context ignores its
+  requests, so local states add no traffic and are never delivered twice.
+- `EventDispatcher`: `domesticEventClasses()`, `externalEventClasses()` and
+  `dispatchesExternalEvents()` gave way to `takesEventsOfOtherContexts()` (opt-out) and
+  `stateClasses()`. The model keeps only `events()` and `states()` (`StateSubscribingClass`,
+  now implemented by `EventSubscriberClass` too).
+- A dispatcher that takes `EntityStateChanged` itself, and no states, still asks for the plain
+  channel, so it gets every update of every context.
+- `@BoundedContext` deprecated (no effect); `BoundedContextNames.contextOf()` removed;
+  `core` no longer depends on `reflect`; fixtures and the System `package-info` drop it.
+- `StateUpdatesOfEveryContextSpec`; mutation-checked: a publisher passing every update, asking
+  for the plain channel, and dropping the per-channel tracking each fail a case.
+
 ## Steps
 
 1. Model: drop `ExternalAttribute` and the attribute machinery; `StateSubscriberMethod`
@@ -154,4 +182,10 @@ the files changed here, except the version and the dependency reports, which sta
 
 - Drop `@External` from `compiler`, `core-jvm-compiler`, `validation`, `documentation`,
   `spine.io`; the Compiler's `View` docs tell users to mark `protoc` events with it.
-- Update the text of #1748: deprecated, not removed.
+- Revise the text of #1748 again: state subscriptions no longer use `@BoundedContext`.
+- Compiler: `backend/.../ConfigurationContextSpec.kt` overrides the removed dispatcher methods.
+- `delivery`: the demo `package-info` uses `@BoundedContext`.
+- `documentation`: the quick-start says `@BoundedContext` "is needed for routing events".
+- `base-libraries`: the `Visibility` option docs speak only of clients and queries; they should
+  say it also governs the state subscribers of the application (owner, 2026-11-30: keep the
+  behavior, document it; done in `@Subscribe` and `EntityVisibility` here).

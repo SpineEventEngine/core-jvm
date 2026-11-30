@@ -68,7 +68,8 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  *
  * <h2>Subscribing to Entity State Updates</h2>
  *
- * <p>An entity state subscriber method:
+ * <p>An entity state subscriber method takes the updates of the state from the Bounded Context
+ * that serves the entity, whichever context it is. Such a method:
  * <ul>
  *     <li>is annotated with {@link Subscribe};
  *     <li>returns {@code void};
@@ -79,15 +80,21 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * <p>If the annotation is applied to a method that doesn't satisfy any of these requirements,
  * this method is not considered a subscriber and is not registered for the command output delivery.
  *
+ * <p>The {@code visibility} of the entity, set by the {@code (entity)} option, must be
+ * {@code SUBSCRIBE} or {@code FULL}, even for a subscriber in the Bounded Context that serves
+ * the entity. Otherwise, creating the subscriber fails with
+ * {@code io.spine.server.event.model.InsufficientVisibilityError}. Unless the option says
+ * otherwise, only projections have such a visibility. The visibility of aggregates, process
+ * managers, and other entities is {@code NONE}.
+ *
  * <p>Event subscriber methods are designed to be called by the framework only.
  * Therefore, it is recommended to declare them package-private (or {@code internal} in Kotlin).
  * It discourages developers from calling these methods directly from anywhere.
  * It is also acceptable to use {@code protected} if the declaring class inherits
  * the method from a superclass.
  *
- * <p>This level of access declares that an event reactor method is a part
- * of the Bounded Context-level API. See the {@link io.spine.core.BoundedContext
- * BoundedContext} description on how the packages and Bounded Contexts relate.
+ * <p>This level of access declares that a subscriber method is a part
+ * of the Bounded Context-level API.
  *
  * <p>When subscribing to events, {@linkplain Where field filtering} is supported.
  */

@@ -16,7 +16,6 @@ import io.spine.dependency.kotlinx.Coroutines
 import io.spine.dependency.local.Base
 import io.spine.dependency.local.BaseTypes
 import io.spine.dependency.local.Logging
-import io.spine.dependency.local.Reflect
 import io.spine.dependency.local.Time
 import io.spine.dependency.local.Validation
 
@@ -33,7 +32,6 @@ dependencies {
     api(Time.lib)
     api(Validation.runtime)
 
-    implementation(Reflect.lib)
     implementation(Time.javaExtensions)
 
     testImplementation(project(":core-testlib"))
