@@ -186,24 +186,45 @@ public final class IntegrationBroker implements ContextAware, Closeable {
     /**
      * Registers a local dispatcher that is subscribed to {@code external} messages.
      *
+     * <p>Tells other Bounded Contexts which messages this context now wants.
+     *
      * @param dispatcher
      *         the dispatcher to register
      */
     public void register(EventDispatcher dispatcher) {
         events.register(dispatcher);
-        config.notifyTypesChanged();
+        updateWantedTypes();
     }
 
     /**
      * Unregisters a local dispatcher that should no longer be subscribed
      * to {@code external} messages.
      *
+     * <p>Tells other Bounded Contexts which messages this context now wants. Does nothing if
+     * the broker is already closed.
+     *
      * @param dispatcher
      *         the dispatcher to unregister
      */
     public void unregister(EventDispatcher dispatcher) {
+        if (!isOpen()) {
+            return;
+        }
         events.unregister(dispatcher);
+        updateWantedTypes();
+    }
+
+    /**
+     * Closes the channels that no longer have observers, and tells other Bounded Contexts
+     * the types of the messages of the remaining channels.
+     *
+     * <p>Registering or unregistering a dispatcher may switch the channels that the context
+     * observes, for example, from the channels of entity state types to the channel of all
+     * the updates, and back.
+     */
+    private void updateWantedTypes() {
         subscriberHub.closeStaleChannels();
+        config.notifyTypesChanged();
     }
 
     /**

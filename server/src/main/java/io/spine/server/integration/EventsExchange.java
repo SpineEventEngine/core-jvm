@@ -18,13 +18,19 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.SetMultimap;
 import com.google.protobuf.Message;
+import io.spine.base.EntityState;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.transport.ChannelId;
 import io.spine.server.type.EventEnvelope;
+import io.spine.system.server.event.EntityStateChanged;
 import io.spine.type.TypeUrl;
 
+import java.util.HashSet;
+import java.util.Set;
+
+import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static io.spine.server.transport.MessageChannel.channelIdFor;
 
 /**
@@ -42,6 +48,10 @@ import static io.spine.server.transport.MessageChannel.channelIdFor;
  * of the state, which are {@code EntityStateChanged} events. So a context gets only
  * the updates of the states that its receptors take, and only the context that serves
  * the entities publishes them.
+ *
+ * <p>The channel of {@code EntityStateChanged} carries the updates of all the entity states.
+ * While a dispatcher of the context takes these events as such, the exchange does not observe
+ * the channels of state types, which would deliver the same updates once more.
  */
 final class EventsExchange extends AbstractExchange {
 
@@ -58,6 +68,13 @@ final class EventsExchange extends AbstractExchange {
      */
     private final SetMultimap<Class<? extends Message>, EventDispatcher> registrations =
             HashMultimap.create();
+
+    /**
+     * The types of the channels that this exchange observes.
+     *
+     * <p>Guarded by this exchange.
+     */
+    private final Set<Class<? extends Message>> observed = new HashSet<>();
 
     /**
      * Creates a new exchange that uses the passed link.
@@ -117,11 +134,8 @@ final class EventsExchange extends AbstractExchange {
     synchronized void register(EventDispatcher dispatcher) {
         for (var type : channelTypes(dispatcher)) {
             registrations.put(type, dispatcher);
-            var channelId = toChannelId(type);
-            var subscriber = subscriber(channelId);
-            var observer = observerFor(type);
-            subscriber.addObserver(observer);
         }
+        observeWantedChannels();
     }
 
     /**
@@ -136,16 +150,42 @@ final class EventsExchange extends AbstractExchange {
      */
     synchronized void unregister(EventDispatcher dispatcher) {
         for (var type : channelTypes(dispatcher)) {
-            var wasRegistered = registrations.remove(type, dispatcher);
-            var othersRemain = registrations.containsKey(type);
-            if (!wasRegistered || othersRemain) {
-                continue;
-            }
-            var channelId = toChannelId(type);
-            var subscriber = subscriber(channelId);
-            var observer = observerFor(type);
-            subscriber.removeObserver(observer);
+            registrations.remove(type, dispatcher);
         }
+        observeWantedChannels();
+    }
+
+    /**
+     * Makes the observed channels match the registered dispatchers.
+     */
+    private void observeWantedChannels() {
+        var wanted = wantedChannels();
+        for (var type : ImmutableSet.copyOf(observed)) {
+            if (!wanted.contains(type)) {
+                subscriber(toChannelId(type)).removeObserver(observerFor(type));
+                observed.remove(type);
+            }
+        }
+        for (var type : wanted) {
+            if (observed.add(type)) {
+                subscriber(toChannelId(type)).addObserver(observerFor(type));
+            }
+        }
+    }
+
+    /**
+     * Obtains the types of the channels that the registered dispatchers need.
+     *
+     * <p>Leaves out the channels of entity state types while a dispatcher takes
+     * {@code EntityStateChanged} events as such: their channel carries the updates of
+     * all the states.
+     */
+    private ImmutableSet<Class<? extends Message>> wantedChannels() {
+        var types = registrations.keySet();
+        var allUpdates = types.contains(EntityStateChanged.class);
+        return types.stream()
+                .filter(type -> !(allUpdates && EntityState.class.isAssignableFrom(type)))
+                .collect(toImmutableSet());
     }
 
     /**

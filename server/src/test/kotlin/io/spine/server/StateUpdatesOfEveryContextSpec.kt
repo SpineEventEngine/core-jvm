@@ -189,6 +189,42 @@ internal class StateUpdatesOfEveryContextSpec {
     }
 
     @Test
+    fun `from another context, once, beside a receptor of all the updates`() {
+        val subscriber = OrganizationSubscriber()
+        val watcher = UpdateWatcher()
+        app = newApplication(
+            singleTenantContext(SUBSCRIBING) {
+                addEventDispatcher(subscriber)
+                addEventDispatcher(watcher)
+            },
+            singleTenantContext(SERVING) {}
+        )
+        val organization = newOrganization()
+
+        postUpdate(organization, app.context(SERVING))
+
+        subscriber.organizations shouldContainExactly listOf(organization)
+        watcher.states shouldContainExactly listOf(organization)
+    }
+
+    @Test
+    fun `from another context, after a receptor of all the updates is removed`() {
+        val subscriber = OrganizationSubscriber()
+        app = newApplication(
+            singleTenantContext(SUBSCRIBING) { addEventDispatcher(subscriber) },
+            singleTenantContext(SERVING) {}
+        )
+        val subscribing = app.context(SUBSCRIBING)
+        subscribing.install(DispatcherProbe(UpdateWatcher()))
+        subscribing.removeProbe()
+        val organization = newOrganization()
+
+        postUpdate(organization, app.context(SERVING))
+
+        subscriber.organizations shouldContainExactly listOf(organization)
+    }
+
+    @Test
     fun `of the subscribed states only, if the class also takes the update events themselves`() {
         val subscriber = MixedSubscriber()
         app = newApplication(
