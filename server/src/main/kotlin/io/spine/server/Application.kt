@@ -352,11 +352,14 @@ public class Application private constructor(
          * building a context fails, closes the contexts built before it.
          *
          * Once the Bounded Contexts are built, attaches the third-party contexts to
-         * the transport of the server environment.
+         * the transport of the server environment. The environment is asked for its transport
+         * only if there are third-party contexts, as each Bounded Context may have a transport
+         * of its own.
          *
          * @throws IllegalStateException If the server environment is not set, if no Bounded
          *   Context is added, if the environment is closed, if another application owns it,
-         *   or if another application has one of the third-party contexts.
+         *   if another application has one of the third-party contexts, or if there are
+         *   third-party contexts, and the environment has no transport for them.
          * @throws DuplicateContextNameException If two contexts, third-party ones included, have
          *   one name, or a context has the name of the System context of another one.
          * @throws DuplicateEntityStateException If two contexts have repositories of one
@@ -376,13 +379,16 @@ public class Application private constructor(
             }
             thirdParty.forEach { checkNotAttached(it) }
             checkUnique(contexts, thirdParty.map { it.name })
+            // Before building, so that an environment with no transport builds no context.
+            val transport = if (thirdParty.isEmpty()) null else environment.transportFactory()
             check(environment.owned.compareAndSet(false, true)) {
                 "The server environment belongs to another application."
             }
             val registry = buildContexts(environment)
             built = true
-            val transport = environment.transportFactory()
-            thirdParty.forEach { it.attach(transport) }
+            if (transport != null) {
+                thirdParty.forEach { it.attach(transport) }
+            }
             return Application(
                 environment = environment,
                 registry = registry,

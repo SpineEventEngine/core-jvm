@@ -23,12 +23,20 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.spine.base.Identifier.newUuid
+import io.spine.environment.DefaultMode
+import io.spine.environment.Environment
 import io.spine.server.app.DefaultLog
+import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.given.DeliveryTestEnv.CalculatorRepository
 import io.spine.server.given.RecordingLog
 import io.spine.server.integration.ThirdPartyContext
+import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.tenant.TenantIndex
 import io.spine.server.tenant.given.InMemoryTenantIndex
+import io.spine.server.transport.memory.InMemoryTransportFactory
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -310,6 +318,70 @@ internal class ApplicationSpec {
                 (it.contexts() as MutableList<BoundedContext>).clear()
             }
         }
+    }
+
+    @Nested inner class
+    `when its server environment has no transport` {
+
+        private val mode = Environment.instance()
+
+        @BeforeEach
+        fun setDefaultMode() {
+            mode.setTo(DefaultMode::class.java)
+        }
+
+        @AfterEach
+        fun resetMode() {
+            mode.reset()
+        }
+
+        @Test
+        fun `build the contexts that have transports of their own`() {
+            applicationOf(environmentWithoutTransport(), contextWithTransport()).use { app ->
+                app.contexts().single().isOpen.shouldBeTrue()
+            }
+        }
+
+        @Test
+        fun `refuse third-party contexts, building no context`() {
+            val environment = environmentWithoutTransport()
+            val calendar = ThirdPartyContext.singleTenant("Calendar")
+            val repository = CalculatorRepository()
+
+            shouldThrow<IllegalStateException> {
+                application {
+                    serverEnvironment = environment
+                    add(contextWithTransport().add(repository))
+                    add(calendar)
+                }
+            }
+
+            repository.isRegistered.shouldBeFalse()
+            calendar.isOpen.shouldBeFalse()
+            shouldNotThrowAny {
+                applicationOf(environment, contextWithTransport()).close()
+            }
+        }
+
+        /**
+         * Creates an environment of the current mode, which has no transport.
+         */
+        private fun environmentWithoutTransport(): ServerEnvironment {
+            val storage = InMemoryStorageFactory.newInstance()
+            return serverEnvironment {
+                under<DefaultMode> {
+                    use(storage)
+                    use(Delivery.local(nodeId { value = newUuid() }, storage))
+                }
+            }
+        }
+
+        /**
+         * Creates the builder of a context with a transport of its own.
+         */
+        private fun contextWithTransport(): BoundedContextBuilder =
+            BoundedContext.singleTenant("ApplicationSpec.OwnTransport")
+                .setTransportFactory(InMemoryTransportFactory.newInstance())
     }
 
     @Test
