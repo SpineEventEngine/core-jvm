@@ -58,7 +58,8 @@ internal class ContextRegistry(contexts: List<BoundedContext>) {
 }
 
 /**
- * Checks that the contexts of the given builders can work together in one application.
+ * Checks that the contexts of the given builders, and the given third-party contexts, can work
+ * together in one application.
  *
  * The contexts share one `Delivery`, one transport, and one storage factory, so:
  *
@@ -73,26 +74,35 @@ internal class ContextRegistry(contexts: List<BoundedContext>) {
  * the framework adds none to a context after it is built. System contexts are not compared:
  * every System context has the same repositories of the framework.
  *
+ * The names of the third-party contexts are checked as the names of the domain contexts are.
+ * A third-party context has no System context, yet its name reserves the name of one:
+ * the integration broker of a context named so would take the third-party context for its
+ * domain context, and skip its events.
+ *
+ * @param builders The builders of the domain contexts.
+ * @param thirdParty The names of the third-party contexts.
  * @throws DuplicateContextNameException If two contexts have one name, or a context has
  *   the name of the System context of another one.
  * @throws DuplicateEntityStateException If two contexts have repositories of one entity
  *   state type.
  * @throws DuplicateCommandHandlerException If two contexts handle commands of one type.
  */
-internal fun checkUnique(builders: List<BoundedContextBuilder>) {
-    checkNames(builders)
+internal fun checkUnique(
+    builders: List<BoundedContextBuilder>,
+    thirdParty: List<BoundedContextName>
+) {
+    checkNames(builders.map { it.name() } + thirdParty)
     checkStateTypes(builders)
     checkCommandTypes(builders)
 }
 
 /**
- * Checks that no two of the given builders have one name, and that no builder has the name
+ * Checks that no two of the given context names are equal, and that no name is the name
  * of the System context of another one.
  */
-private fun checkNames(builders: List<BoundedContextBuilder>) {
+private fun checkNames(contexts: List<BoundedContextName>) {
     val names = mutableSetOf<BoundedContextName>()
-    builders.forEach { builder ->
-        val name = builder.name()
+    contexts.forEach { name ->
         listOf(name, name.toSystem())
             .firstOrNull { it in names }
             ?.let { throw DuplicateContextNameException(it) }

@@ -26,6 +26,7 @@ import io.spine.core.Ack
 import io.spine.core.BoundedContextNames
 import io.spine.server.bus.BusFilter
 import io.spine.server.delivery.given.DeliveryTestEnv.CalculatorRepository
+import io.spine.server.integration.ThirdPartyContext
 import io.spine.server.type.CommandEnvelope
 import java.util.Optional
 import org.junit.jupiter.api.AfterEach
@@ -72,6 +73,42 @@ internal class DuplicateContextNameSpec {
         }
 
         error.message shouldContain "`$ownerSystemName`"
+    }
+
+    @Test
+    fun `reject a third-party context with the name of a context`() {
+        val error = shouldThrow<DuplicateContextNameException> {
+            applicationOf(context(sameName), thirdParty = listOf(sameName))
+        }
+
+        error.message shouldContain "`$sameName`"
+    }
+
+    @Test
+    fun `reject a third-party context with the name of the System context of a context`() {
+        val error = shouldThrow<DuplicateContextNameException> {
+            applicationOf(context(ownerName), thirdParty = listOf(ownerSystemName))
+        }
+
+        error.message shouldContain "`$ownerSystemName`"
+    }
+
+    @Test
+    fun `reject a context named as the System context of a third-party context would be`() {
+        val error = shouldThrow<DuplicateContextNameException> {
+            applicationOf(context(ownerSystemName), thirdParty = listOf(ownerName))
+        }
+
+        error.message shouldContain "`$ownerSystemName`"
+    }
+
+    @Test
+    fun `reject two third-party contexts with one name`() {
+        val error = shouldThrow<DuplicateContextNameException> {
+            applicationOf(context(ownerName), thirdParty = listOf(sameName, sameName))
+        }
+
+        error.message shouldContain "`$sameName`"
     }
 
     @Test
@@ -138,6 +175,19 @@ internal class DuplicateContextNameSpec {
     ): Application = application {
         serverEnvironment = environment
         contexts.forEach { add(it) }
+    }.also(built::add)
+
+    /**
+     * Builds an application of the given context, and of the third-party contexts with
+     * the given names.
+     */
+    private fun applicationOf(
+        context: BoundedContextBuilder,
+        thirdParty: List<String>
+    ): Application = application {
+        serverEnvironment = serverEnvironment {}
+        add(context)
+        thirdParty.forEach { add(ThirdPartyContext.singleTenant(it)) }
     }.also(built::add)
 
     private fun context(

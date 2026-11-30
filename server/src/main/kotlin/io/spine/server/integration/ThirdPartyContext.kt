@@ -24,22 +24,20 @@ import io.spine.core.UserId
 import io.spine.core.actorContext
 import io.spine.protobuf.AnyPacker.pack
 import io.spine.server.Application
-import io.spine.server.BoundedContext
-import io.spine.server.BoundedContextBuilder
 import io.spine.server.Closeable
 import io.spine.server.event.EventFactory
-import io.spine.server.type.EventEnvelope
+import io.spine.server.transport.TransportFactory
 import io.spine.util.Preconditions2.checkNotEmptyOrBlank
 
 /**
  * An external non-Spine based upstream system.
  *
- * `ThirdPartyContext` helps to represent an external system as a Bounded Context. Events
- * that occur in the external system are converted into domain events of the user's
- * Bounded Contexts and dispatched to them.
+ * `ThirdPartyContext` represents an external system in an [Application]. Events that occur in
+ * the external system are converted into domain events, and passed to the Bounded Contexts of
+ * the application that take them.
  *
- * A `ThirdPartyContext` is [added][Application.Builder.add] to an [Application] like any other
- * Bounded Context, and can emit events once the application is built:
+ * A `ThirdPartyContext` is [added][Application.Builder.add] to an application, and can emit
+ * events once the application is built:
  * ```
  * val calendar = ThirdPartyContext.singleTenant("Calendar")
  * val application = application {
@@ -57,24 +55,24 @@ import io.spine.util.Preconditions2.checkNotEmptyOrBlank
  * it into their own events and the states of their entities. A client subscribes to those, and
  * so sees what the application made of the event.
  *
- * Note that a `ThirdPartyContext` sends a request for external messages to other contexts.
- * The `ThirdPartyContext` never consumes external messages itself, but requires the other
- * Bounded Contexts to send their requests, so that the publishing channels are open.
- * Depending on the implementation of [transport][io.spine.server.transport.TransportFactory],
- * building a `ThirdPartyContext` may be an expensive operation. Thus, it is recommended that
- * the instances of this class are reused and [closed][close] when they are no longer needed.
- * The [Application] closes the context, if it is still open, when the application is closed.
+ * A `ThirdPartyContext` has no model, and serves no commands, queries, or subscriptions. So it is
+ * not one of the [Bounded Contexts][Application.contexts] of its application. It publishes
+ * the events it emits with the transport of the application. Its name is the producer of these
+ * events, so it must differ from the names of the other contexts of the application.
+ *
+ * The application [closes][close] the `ThirdPartyContext`, if it is still open, when
+ * the application is closed.
  */
 public class ThirdPartyContext private constructor(
 
     /**
-     * The name of the Bounded Context that represents the third-party system.
+     * The name of the third-party context, which is the producer of the events it emits.
      */
     @get:JvmSynthetic
     internal val name: BoundedContextName,
 
     /**
-     * Tells if the Bounded Context that represents the third-party system is multi-tenant.
+     * Tells if the third-party context is multi-tenant.
      */
     private val multiTenant: Boolean
 ) : Closeable {
@@ -82,51 +80,36 @@ public class ThirdPartyContext private constructor(
     private val producerId: Any = pack(name)
 
     /**
-     * The built context, or `null` until the application is built.
+     * The publisher of the emitted events, or `null` until the application is built.
      */
     @Volatile
-    private var context: BoundedContext? = null
+    private var publisher: ThirdPartyPublisher? = null
 
     /**
-     * Tells if an [Application] has built the context of this third-party context.
+     * Tells if an [Application] has [attached][attach] this third-party context to
+     * its transport.
      *
-     * A third-party context belongs to the application that built it.
+     * A third-party context belongs to the application that attached it.
      */
     @get:JvmSynthetic
     internal val isAttached: Boolean
-        get() = context != null
+        get() = publisher != null
 
     /**
-     * Creates a builder of the Bounded Context that represents the third-party system.
+     * Makes this third-party context publish the events it emits with the given transport.
      *
-     * The [Application] builds the context with the builder, and then
-     * [attaches][attach] the context to this third-party context.
+     * The [Application] calls this method when it is built.
+     *
+     * @param transport The transport of the application.
+     * @throws IllegalStateException If the context is already attached.
      */
     @JvmSynthetic
-    internal fun newBuilder(): BoundedContextBuilder {
-        val builder = if (multiTenant) {
-            BoundedContext.multiTenant(name.value)
-        } else {
-            BoundedContext.singleTenant(name.value)
+    @Synchronized
+    internal fun attach(transport: TransportFactory) {
+        check(publisher == null) {
+            "The third-party context `${name.value}` is already attached to an application."
         }
-        builder.systemSettings()
-            .disableCommandLog()
-            .forgetEvents()
-        return builder
-    }
-
-    /**
-     * Gives this third-party context the Bounded Context that the [Application] built
-     * with a [new builder][newBuilder].
-     *
-     * @throws IllegalStateException If the context is already given.
-     */
-    @JvmSynthetic
-    internal fun attach(context: BoundedContext) {
-        check(this.context == null) {
-            "The third-party context `${name.value}` is already built."
-        }
-        this.context = context
+        publisher = ThirdPartyPublisher(name, transport)
     }
 
     /**
@@ -146,13 +129,11 @@ public class ThirdPartyContext private constructor(
      *   or this context is closed.
      */
     public fun emittedEvent(eventMessage: EventMessage, actorContext: ActorContext) {
-        val context = context()
-        checkTenant(context, actorContext, eventMessage)
+        val publisher = publisher()
+        checkTenant(actorContext, eventMessage)
         val eventFactory = EventFactory.forImport(actorContext, producerId)
         val event = eventFactory.createEvent(eventMessage)
-        context.internalAccess()
-            .broker()
-            .publish(EventEnvelope.of(event))
+        publisher.publish(event)
     }
 
     /**
@@ -185,28 +166,52 @@ public class ThirdPartyContext private constructor(
      * Does nothing if the application of this context is not built yet.
      */
     override fun close() {
-        context?.close()
+        publisher?.close()
     }
 
     /**
-     * Tells if the context is built and not closed.
+     * Tells if the application of the context is built, and the context is not closed.
      */
-    override fun isOpen(): Boolean = context?.isOpen ?: false
+    override fun isOpen(): Boolean = publisher?.isOpen ?: false
 
     /**
-     * Obtains the built context to emit events from.
+     * Obtains the publisher of the emitted events.
      *
-     * @throws IllegalStateException If the context is not built yet, or is closed.
+     * @throws IllegalStateException If the application of the context is not built yet,
+     *   or the context is closed.
      */
-    private fun context(): BoundedContext {
-        val context = checkNotNull(context) {
-            "The third-party context `${name.value}` is not built yet." +
-                    " Please add it to an `Application`, and build the application."
+    private fun publisher(): ThirdPartyPublisher {
+        val publisher = checkNotNull(publisher) {
+            "The application of the third-party context `${name.value}` is not built yet." +
+                    " Please add the context to an `Application`, and build the application."
         }
-        check(context.isOpen) {
+        check(publisher.isOpen) {
             "The third-party context `${name.value}` is closed."
         }
-        return context
+        return publisher
+    }
+
+    /**
+     * Checks that the given actor context has a tenant if this context is multi-tenant,
+     * and has none if it is single-tenant.
+     *
+     * @throws IllegalArgumentException If the tenancy of the actor context does not fit.
+     */
+    private fun checkTenant(actorContext: ActorContext, event: EventMessage) {
+        val tenantSupplied = actorContext.hasTenantId()
+        val contextName = name.value
+        val eventType = event.javaClass.name
+        if (multiTenant) {
+            require(tenantSupplied) {
+                "Cannot post `$eventType` into a third-party multi-tenant context" +
+                        " `$contextName`. No tenant ID supplied."
+            }
+        } else {
+            require(!tenantSupplied) {
+                "Cannot post `$eventType` into a third-party single-tenant context" +
+                        " `$contextName`. Tenant ID must NOT be supplied."
+            }
+        }
     }
 
     public companion object {
@@ -214,10 +219,10 @@ public class ThirdPartyContext private constructor(
         /**
          * Creates a new single-tenant instance of `ThirdPartyContext` with the given name.
          *
-         * The context is built when the [Application] to which it is
+         * The context can emit events once the [Application] to which it is
          * [added][Application.Builder.add] is built.
          *
-         * @param name The name of the Bounded Context representing a part of
+         * @param name The name of the context representing a part of
          *   a third-party system.
          */
         @JvmStatic
@@ -227,10 +232,10 @@ public class ThirdPartyContext private constructor(
         /**
          * Creates a new multi-tenant instance of `ThirdPartyContext` with the given name.
          *
-         * The context is built when the [Application] to which it is
+         * The context can emit events once the [Application] to which it is
          * [added][Application.Builder.add] is built.
          *
-         * @param name The name of the Bounded Context representing a part of
+         * @param name The name of the context representing a part of
          *   a third-party system.
          */
         @JvmStatic
@@ -240,27 +245,6 @@ public class ThirdPartyContext private constructor(
         private fun newContext(name: String, multiTenant: Boolean): ThirdPartyContext {
             checkNotEmptyOrBlank(name)
             return ThirdPartyContext(newName(name), multiTenant)
-        }
-
-        private fun checkTenant(
-            context: BoundedContext,
-            actorContext: ActorContext,
-            event: EventMessage
-        ) {
-            val tenantSupplied = actorContext.hasTenantId()
-            val contextName = context.name().value
-            val eventType = event.javaClass.name
-            if (context.isMultiTenant) {
-                require(tenantSupplied) {
-                    "Cannot post `$eventType` into a third-party multi-tenant context" +
-                            " `$contextName`. No tenant ID supplied."
-                }
-            } else {
-                require(!tenantSupplied) {
-                    "Cannot post `$eventType` into a third-party single-tenant context" +
-                            " `$contextName`. Tenant ID must NOT be supplied."
-                }
-            }
         }
     }
 }
