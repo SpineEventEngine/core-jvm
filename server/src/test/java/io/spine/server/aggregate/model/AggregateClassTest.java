@@ -59,14 +59,5 @@ class AggregateClassTest {
                                       EmissionTestStopped.class,
                                       Rejections.CannotStartEmissionTest.class);
         }
-
-        @Test
-        @DisplayName("external events (including rejections) on which the aggregate reacts")
-        void externalEventClasses() {
-            assertEventClassesExactly(aggregateClass.externalEvents(),
-                                      EmissionTestStarted.class,
-                                      EmissionTestStopped.class,
-                                      Rejections.CannotStartEmissionTest.class);
-        }
     }
 }

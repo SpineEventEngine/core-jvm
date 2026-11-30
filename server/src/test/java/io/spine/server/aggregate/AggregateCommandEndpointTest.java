@@ -21,7 +21,7 @@ import io.spine.server.BoundedContext;
 import io.spine.server.BoundedContextBuilder;
 import io.spine.server.aggregate.given.AggregateCommandEndpointTestEnv.ProjectAggregate;
 import io.spine.server.aggregate.given.AggregateCommandEndpointTestEnv.ProjectAggregateRepository;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.type.CommandEnvelope;
 import io.spine.test.aggregate.AggProject;
 import io.spine.test.aggregate.ProjectId;
@@ -121,7 +121,7 @@ class AggregateCommandEndpointTest {
         ProjectAggregate.assertHandled(cmd);
     }
 
-    private static class Subscriber extends AbstractEventSubscriber {
+    private static class Subscriber extends AbstractSubscriber {
 
         private AggProjectCreated remembered;
 

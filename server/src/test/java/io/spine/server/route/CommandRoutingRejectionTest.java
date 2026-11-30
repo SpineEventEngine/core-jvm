@@ -20,7 +20,7 @@ import io.spine.core.Subscribe;
 import io.spine.server.BoundedContext;
 import io.spine.server.BoundedContextBuilder;
 import io.spine.server.commandbus.CommandBus;
-import io.spine.server.event.AbstractEventSubscriber;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.given.context.switchman.Log;
 import io.spine.server.given.context.switchman.SwitchId;
 import io.spine.server.given.context.switchman.SwitchPosition;
@@ -128,7 +128,7 @@ class CommandRoutingRejectionTest {
                 .build();
     }
 
-    private static class SwitchmanObserver extends AbstractEventSubscriber {
+    private static class SwitchmanObserver extends AbstractSubscriber {
 
         private final List<SwitchPositionConfirmed> events = newLinkedList();
 

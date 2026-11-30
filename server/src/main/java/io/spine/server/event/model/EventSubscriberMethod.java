@@ -37,10 +37,4 @@ public final class EventSubscriberMethod extends SubscriberMethod
     public EventAcceptingMethodParams parameterSpec() {
         return (EventAcceptingMethodParams) super.parameterSpec();
     }
-
-    @Override
-    protected void checkAttributesMatch(EventEnvelope event) throws IllegalArgumentException {
-        super.checkAttributesMatch(event);
-        ensureExternalMatch(event.isExternal());
-    }
 }

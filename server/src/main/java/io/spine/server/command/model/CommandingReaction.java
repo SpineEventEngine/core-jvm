@@ -52,17 +52,4 @@ public final class CommandingReaction
         return Success.newBuilder()
                       .build();
     }
-
-    /**
-     * Ensures that the domestic events are dispatched to the domestic-event handlers
-     * and the external events are dispatched to the external-event handlers.
-     *
-     * @see io.spine.core.External
-     */
-    @Override
-    protected void checkAttributesMatch(EventEnvelope envelope) {
-        super.checkAttributesMatch(envelope);
-        var expected = envelope.context().getExternal();
-        ensureExternalMatch(expected);
-    }
 }

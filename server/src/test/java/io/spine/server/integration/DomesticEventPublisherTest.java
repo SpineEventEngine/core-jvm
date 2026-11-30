@@ -67,10 +67,9 @@ class DomesticEventPublisherTest {
     }
 
     @Test
-    @DisplayName("dispatch no external events")
-    void dispatchNoExternalEvents() {
+    @DisplayName("take no events of other Bounded Contexts")
+    void takeNoEventsOfOtherContexts() {
         var publisher = new DomesticEventPublisher(broker, EVENT_CLASS);
-        Set<EventClass> classes = publisher.externalEventClasses();
-        assertThat(classes).isEmpty();
+        assertThat(publisher.takesEventsOfOtherContexts()).isFalse();
     }
 }

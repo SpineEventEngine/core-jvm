@@ -148,14 +148,4 @@ public abstract class AbstractEventReactor
     public Version version() {
         return Versions.zero();
     }
-
-    @Override
-    public final ImmutableSet<EventClass> externalEventClasses() {
-        return thisClass.externalEvents();
-    }
-
-    @Override
-    public final ImmutableSet<EventClass> domesticEventClasses() {
-        return thisClass.domesticEvents();
-    }
 }

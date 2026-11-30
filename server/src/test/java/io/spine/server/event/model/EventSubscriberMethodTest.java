@@ -1,27 +1,15 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.event.model;
@@ -35,7 +23,6 @@ import io.spine.server.event.model.given.subscriber.ExternalSubscriber;
 import io.spine.server.event.model.given.subscriber.InvalidNoAnnotation;
 import io.spine.server.event.model.given.subscriber.TestEventSubscriber;
 import io.spine.server.event.model.given.subscriber.ValidOneParam;
-import io.spine.server.model.SignalOriginMismatchError;
 import io.spine.server.model.given.Given;
 import io.spine.server.type.EventEnvelope;
 import io.spine.server.type.given.GivenEvent;
@@ -51,7 +38,6 @@ import static com.google.common.truth.Truth.assertThat;
 import static io.spine.protobuf.AnyPacker.pack;
 import static io.spine.testing.DisplayNames.NOT_ACCEPT_NULLS;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("`EventSubscriberMethod` should")
@@ -108,24 +94,37 @@ class EventSubscriberMethodTest {
     }
 
     @Nested
-    @DisplayName("reject event if")
-    class ExternalMatch {
+    @DisplayName("accept an event posted")
+    class AcceptEvent {
 
         @Test
-        @DisplayName("it is external")
+        @DisplayName("in its own Bounded Context")
+        void domestic() {
+            var subscriber = new ValidTwoParams();
+            invoke(subscriber, /* external = */ false);
+            assertThat(subscriber.handledMessages())
+                    .hasSize(1);
+        }
+
+        @Test
+        @DisplayName("in another Bounded Context")
         void external() {
-            TestEventSubscriber subscriber = new ValidOneParam();
-            check(subscriber, true);
+            var subscriber = new ValidTwoParams();
+            invoke(subscriber, /* external = */ true);
+            assertThat(subscriber.handledMessages())
+                    .hasSize(1);
         }
 
         @Test
-        @DisplayName("it is not external")
-        void notExternal() {
-            TestEventSubscriber subscriber = new ExternalSubscriber();
-            check(subscriber, false);
+        @DisplayName("in its own Bounded Context, to a parameter marked with deprecated `@External`")
+        void domesticToDeprecatedExternal() {
+            var subscriber = new ExternalSubscriber();
+            invoke(subscriber, /* external = */ false);
+            assertThat(subscriber.handledMessages())
+                    .hasSize(1);
         }
 
-        private void check(TestEventSubscriber subscriber, boolean external) {
+        private void invoke(TestEventSubscriber subscriber, boolean external) {
             var method = subscriber.getMethod();
             var created = signature.classify(method);
             assertTrue(created.isPresent());
@@ -143,8 +142,7 @@ class EventSubscriberMethodTest {
                     .setContext(context)
                     .build();
             var envelope = EventEnvelope.of(event);
-            assertThrows(SignalOriginMismatchError.class,
-                         () -> modelMethod.invoke(subscriber, envelope));
+            modelMethod.invoke(subscriber, envelope);
         }
     }
 }

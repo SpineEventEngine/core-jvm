@@ -114,7 +114,7 @@ internal class ModelClassValueSpec {
         @Test
         fun `a model class which fails to be created fails on every request`() {
             repeat(2) {
-                val error = shouldThrow<ExternalCommandReceiverMethodError> {
+                val error = shouldThrow<DuplicateReceptorError> {
                     asProcessManagerClass(FaultyCommander::class.java)
                 }
                 error.message shouldContain RefCreateProject::class.java.name

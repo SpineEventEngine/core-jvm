@@ -75,23 +75,8 @@ public final class ProjectionClass<P extends Projection<?, ?, ?>>
     }
 
     @Override
-    public ImmutableSet<EventClass> domesticEvents() {
-        return delegate.domesticEvents();
-    }
-
-    @Override
-    public ImmutableSet<EventClass> externalEvents() {
-        return delegate.externalEvents();
-    }
-
-    @Override
-    public ImmutableSet<StateClass<?>> domesticStates() {
-        return delegate.domesticStates();
-    }
-
-    @Override
-    public ImmutableSet<StateClass<?>> externalStates() {
-        return delegate.externalStates();
+    public ImmutableSet<StateClass<?>> states() {
+        return delegate.states();
     }
 
     @Override

@@ -42,25 +42,11 @@ class EventReactorClassTest {
     class MessageClasses {
 
         @Test
-        @DisplayName("events (including external) to which instances of this class react")
+        @DisplayName("events to which instances of this class react")
         void events() {
             assertEventClassesExactly(reactorClass.events(),
                                       ConferenceAnnounced.class,
                                       SpeakerJoined.class);
-        }
-
-        @Test
-        @DisplayName("domestic events to which instances of this class react")
-        void domesticEvents() {
-            assertEventClassesExactly(reactorClass.domesticEvents(),
-                                      SpeakerJoined.class);
-        }
-
-        @Test
-        @DisplayName("external events to which instances of this class react")
-        void externalEvents() {
-            assertEventClassesExactly(reactorClass.externalEvents(),
-                                      ConferenceAnnounced.class);
         }
     }
 

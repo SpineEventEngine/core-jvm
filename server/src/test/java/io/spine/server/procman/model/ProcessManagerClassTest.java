@@ -87,7 +87,6 @@ class ProcessManagerClassTest {
                     PmProjectCreated.class,
                     PmTaskAdded.class,
                     PmProjectStarted.class,
-                    // External events
                     PmQuizStarted.class,
                     PmQuestionAnswered.class,
                     // Reactions with commands
@@ -96,17 +95,6 @@ class ProcessManagerClassTest {
                     PmIterationCompleted.class,
                     // Reactions on rejections.
                     StandardRejections.EntityAlreadyArchived.class
-            );
-        }
-
-        @Test
-        @DisplayName("external events on which the process manager reacts")
-        void externalEvents() {
-            assertEventClassesExactly(
-                    processManagerClass.externalEvents(),
-
-                    PmQuizStarted.class,
-                    PmQuestionAnswered.class
             );
         }
     }

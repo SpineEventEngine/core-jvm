@@ -41,10 +41,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
 
     private final ReceptorMap<EventClass, R> receptors;
     private final ImmutableSet<EventClass> events;
-    private final ImmutableSet<EventClass> domesticEvents;
-    private final ImmutableSet<EventClass> externalEvents;
-    private final ImmutableSet<StateClass<?>> domesticStates;
-    private final ImmutableSet<StateClass<?>> externalStates;
+    private final ImmutableSet<StateClass<?>> states;
 
     /**
      * Creates a new instance for the passed raw class with methods obtained
@@ -54,10 +51,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
         super(delegatingClass);
         this.receptors = ReceptorMap.create(delegatingClass, signature);
         this.events = receptors.messageClasses();
-        this.domesticEvents = receptors.messageClasses((r) -> !r.isExternal());
-        this.externalEvents = receptors.messageClasses(Receptor::isExternal);
-        this.domesticStates = extractStates(false);
-        this.externalStates = extractStates(true);
+        this.states = extractStates();
     }
 
     public boolean contains(EventClass eventClass) {
@@ -72,31 +66,10 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
     }
 
     /**
-     * Obtains domestic event classes handled by the delegating class.
+     * Obtains the entity states to which the delegating class is subscribed.
      */
-    public ImmutableSet<EventClass> domesticEvents() {
-        return domesticEvents;
-    }
-
-    /**
-     * Obtains external event classes handled by the delegating class.
-     */
-    public ImmutableSet<EventClass> externalEvents() {
-        return externalEvents;
-    }
-
-    /**
-     * Obtains domestic entity states to which the delegating class is subscribed.
-     */
-    public ImmutableSet<StateClass<?>> domesticStates() {
-        return domesticStates;
-    }
-
-    /**
-     * Obtains external entity states to which the delegating class is subscribed.
-     */
-    public ImmutableSet<StateClass<?>> externalStates() {
-        return externalStates;
+    public ImmutableSet<StateClass<?>> states() {
+        return states;
     }
 
     /**
@@ -113,7 +86,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
     /**
      * Obtains the classes of entity state messages from the passed handlers.
      */
-    private ImmutableSet<StateClass<?>> extractStates(boolean external) {
+    private ImmutableSet<StateClass<?>> extractStates() {
         var updateEvent = StateClass.updateEvent();
         if (!receptors.containsClass(updateEvent)) {
             return ImmutableSet.of();
@@ -121,9 +94,7 @@ public class EventReceivingClassDelegate<T extends EventReceiver,
         var stateHandlers = receptors.receptorsOf(updateEvent);
         var result = stateHandlers.stream()
                 .filter(h -> h instanceof StateSubscriberMethod)
-                .map(h -> (StateSubscriberMethod) h)
-                .filter(external ? Receptor::isExternal : Receptor::isDomestic)
-                .map(StateSubscriberMethod::stateClass)
+                .map(h -> ((StateSubscriberMethod) h).stateClass())
                 .collect(ImmutableSet.<StateClass<?>>toImmutableSet());
         return result;
     }

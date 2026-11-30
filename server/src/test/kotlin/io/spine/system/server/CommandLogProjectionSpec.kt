@@ -34,7 +34,7 @@ import io.spine.server.BoundedContextBuilder
 import io.spine.server.CommandService
 import io.spine.server.commandbus.CommandFilter
 import io.spine.server.entity.RecordBasedRepository
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.CommandEnvelope
 import io.spine.system.server.SystemBoundedContexts.systemOf
@@ -265,7 +265,7 @@ private object FailingFilter : CommandFilter {
 /**
  * A subscriber that fails on purpose when a company named [NAME] is established.
  */
-private class FailingOnEstablished : AbstractEventSubscriber() {
+private class FailingOnEstablished : AbstractSubscriber() {
 
     @Subscribe
     fun on(event: CompanyEstablished) {

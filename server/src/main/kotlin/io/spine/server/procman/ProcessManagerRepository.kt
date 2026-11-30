@@ -165,26 +165,6 @@ protected constructor() :
         processManagerClass().events()
 
     /**
-     * Obtains classes of domestic events to which the process managers managed by this
-     * repository react.
-     *
-     * @return A set of event classes or an empty set if process managers do not react
-     *   to domestic events.
-     */
-    final override fun domesticEventClasses(): ImmutableSet<EventClass> =
-        processManagerClass().domesticEvents()
-
-    /**
-     * Obtains classes of external events to which the process managers managed by this
-     * repository react.
-     *
-     * @return A set of event classes or an empty set if process managers do not react
-     *   to external events.
-     */
-    final override fun externalEventClasses(): ImmutableSet<EventClass> =
-        processManagerClass().externalEvents()
-
-    /**
      * Obtains a set of classes of commands handled by process managers of this repository.
      *
      * @return A set of command classes or an empty set if process managers do not

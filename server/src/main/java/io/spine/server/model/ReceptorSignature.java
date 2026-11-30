@@ -210,11 +210,7 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
             return Optional.empty();
         }
         var matchingSpec = params().findMatching(method);
-        return matchingSpec.map(spec -> {
-            var receptor = create(method, spec);
-            receptor.discoverAttributes();
-            return receptor;
-        });
+        return matchingSpec.map(spec -> create(method, spec));
     }
 
     /**

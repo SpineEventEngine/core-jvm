@@ -22,7 +22,7 @@ import io.spine.server.model.Receptor;
  * <p>If the target of the method implements {@code HandlerLifecycle}, it is invoked alongside
  * the handler method. For example:
  * <pre>
- * class SignUpSubscriber extends AbstractEventSubscriber implements HandlerLifecycle {
+ * class SignUpSubscriber extends AbstractSubscriber implements HandlerLifecycle {
  *
  *    {@literal @Subscribe}
  *     void on(UserSignedUp event) {

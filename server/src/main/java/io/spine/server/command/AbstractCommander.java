@@ -87,16 +87,6 @@ public abstract class AbstractCommander
     }
 
     @Override
-    public final ImmutableSet<EventClass> externalEvents() {
-        return thisClass.externalEvents();
-    }
-
-    @Override
-    public final ImmutableSet<EventClass> domesticEvents() {
-        return thisClass.domesticEvents();
-    }
-
-    @Override
     @SuppressWarnings("FloggerLogString" /* Using the same message for log and the outcome. */)
     public DispatchOutcome dispatchEvent(EventEnvelope event) {
         var method = thisClass.commanderOn(event);

@@ -1,27 +1,15 @@
 /*
- * Copyright 2023, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.model
@@ -29,7 +17,7 @@ package io.spine.server.model
 import com.google.common.truth.Truth.assertThat
 import io.kotest.matchers.shouldBe
 import io.spine.core.Subscribe
-import io.spine.server.event.AbstractEventSubscriber
+import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.model.SubscriberSignature
 import io.spine.server.given.model.signature.CoinTossed
 import io.spine.server.model.MatchCriterion.ACCESS_MODIFIER
@@ -88,7 +76,7 @@ class KotlinMethodSignatureSpec {
 /**
  * A public class with `internal` subscribing receptor.
  */
-class TfEventSubscriber : AbstractEventSubscriber() {
+class TfEventSubscriber : AbstractSubscriber() {
 
     @Subscribe
     internal fun on(@Suppress("UNUSED_PARAMETER") e: CoinTossed) {
@@ -102,7 +90,7 @@ class TfEventSubscriber : AbstractEventSubscriber() {
  * The function is effectively `internal` because the class that declares it
  * is `internal`.
  */
-internal class TfInternalSubscriber : AbstractEventSubscriber() {
+internal class TfInternalSubscriber : AbstractSubscriber() {
 
     @Subscribe
     fun on(@Suppress("UNUSED_PARAMETER") ignored: CoinTossed) {
@@ -116,7 +104,7 @@ internal class TfInternalSubscriber : AbstractEventSubscriber() {
  *
  * Later such a declaration would make the method inaccessible to the generated code.
  */
-internal class TfInternalWithPrivate : AbstractEventSubscriber() {
+internal class TfInternalWithPrivate : AbstractSubscriber() {
 
     @Subscribe
     @Suppress("UnusedPrivateMember", "UNUSED_PARAMETER")
@@ -128,7 +116,7 @@ internal class TfInternalWithPrivate : AbstractEventSubscriber() {
 /**
  * A subscriber class with a public method, which makes the method effectively `private`.
  */
-private class TfPrivateSubscriber : AbstractEventSubscriber() {
+private class TfPrivateSubscriber : AbstractSubscriber() {
 
     @Subscribe
     fun on(@Suppress("UNUSED_PARAMETER") ignored: CoinTossed) {
