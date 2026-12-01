@@ -136,7 +136,8 @@ repo and must be reviewed normally, except `gradlew` and `gradlew.bat`.
 In consumer repositories, skip without comment any path matching:
 
 - `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
-- `.agents/**` (except `.agents/project.md`)
+- `.agents/**` (except `.agents/project.md`, and the repo's own memories:
+  `.agents/memory/**` other than `.agents/memory/README.md`)
 - `.claude/**`, `.idea/**`, `.junie/**`
 - `.github/copilot-instructions.md`
 - `buildSrc/**` (except `buildSrc/src/main/kotlin/module.gradle.kts`)
