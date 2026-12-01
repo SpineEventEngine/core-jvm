@@ -83,7 +83,7 @@ the base branch, and what the tests found.
 - [x] Bump `version.gradle.kts` above the base (`.850` → `.851`, not breaking).
 - [x] `./gradlew clean build dokkaGenerate` (new proto); reviews by `spine-code-review`,
       `kotlin-engineer`, and `review-docs`.
-- [ ] Commit, push, and open the PR against `master`, when the owner asks.
+- [x] Commit, push, and open the PR against `master`: PR #1765.
 
 ## Log
 
@@ -95,3 +95,7 @@ the base branch, and what the tests found.
 - 2026-12-01 — `./gradlew clean build dokkaGenerate` green (2800 `:server` tests).
   Review nits applied: a comment on the order of the branches in `sendToCatchingUp()`;
   the test uses `DiagnosticMonitor` and also checks for no `RoutingFailed`.
+- 2026-12-01 — `./config/pull` changed only Base `.466` → `.465` (rolled back, nothing to
+  commit). `/pre-pr` passed; PR #1765 opened against `master`.
+- 2026-12-01 — the KDoc of `sendToCatchingUp()` now speaks of the events other than
+  a `CatchUpSignal`, as the documentation review asked.

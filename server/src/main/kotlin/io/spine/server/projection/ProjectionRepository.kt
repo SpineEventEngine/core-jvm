@@ -328,9 +328,10 @@ public abstract class ProjectionRepository<I : Any,
     /**
      * Sends the event to the inboxes of the catching-up projection instances.
      *
-     * As in live delivery, the event is routed only if a subscriber method of the projection
-     * [accepts][canDispatch] it. So an event that the [field filters][io.spine.core.Where]
-     * of the subscriber methods reject reaches no instance.
+     * As in live delivery, an event other than a [CatchUpSignal] is routed only if
+     * a subscriber method of the projection [accepts][canDispatch] it. An event that
+     * the [field filters][io.spine.core.Where] of the subscriber methods reject is neither
+     * routed nor sent to any instance.
      *
      * Allows restricting the target entities by identifiers. In this case, the event is
      * routed as per the repository routing schema, and the obtained set of the identifiers
