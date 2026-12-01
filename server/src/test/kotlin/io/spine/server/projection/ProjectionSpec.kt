@@ -16,14 +16,11 @@ package io.spine.server.projection
 
 import com.google.common.collect.ImmutableList
 import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
-import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.spine.base.Identifier
 import io.spine.base.Identifier.newUuid
 import io.spine.base.Time.currentTime
-import io.spine.core.EventValidationError
-import io.spine.core.EventValidationError.UNSUPPORTED_EVENT_VALUE
 import io.spine.core.Versions
 import io.spine.core.eventId
 import io.spine.core.messageId
@@ -45,6 +42,7 @@ import io.spine.system.server.DiagnosticMonitor
 import io.spine.system.server.event.entityStateChanged
 import io.spine.test.projection.Project
 import io.spine.test.projection.ProjectId
+import io.spine.test.projection.ProjectTaskNames
 import io.spine.test.projection.copy
 import io.spine.test.projection.project
 import io.spine.test.projection.projectId
@@ -140,7 +138,47 @@ internal class ProjectionSpec {
     }
 
     @Test
-    fun `dispatch unexpected handler failure system rejection with 'UNSUPPORTED_EVENT' cause`() {
+    fun `ignore an update of an entity state that no subscriber accepts`() {
+        val repository = EntitySubscriberProjection.Repository()
+        val monitor = DiagnosticMonitor()
+        val context = BoundedContextBuilder.assumingTests()
+            .add(repository)
+            .addEventDispatcher(monitor)
+            .build()
+        context.use {
+            // `EntitySubscriberProjection` subscribes to the states of `Project` only.
+            val otherState = savedString { value = randomString() }
+            val systemEvent = entityStateChanged {
+                entity = messageId {
+                    typeUrl = otherState.typeUrl().value()
+                    id = pack(newId())
+                    version = Versions.zero()
+                }
+                newState = pack(otherState)
+                when_ = currentTime()
+                signalId.add(
+                    messageId {
+                        id = pack(eventId { value = newUuid() })
+                        typeUrl = "example.org/example.test.Event"
+                    }
+                )
+            }
+            val envelope = EventEnvelope.of(withMessage(systemEvent))
+            val endpoint =
+                ProjectionEndpoint.of<ProjectId, EntitySubscriberProjection, ProjectTaskNames>(
+                    repository,
+                    envelope
+                )
+
+            val outcome = endpoint.dispatchTo(newId())
+
+            outcome.hasIgnored() shouldBe true
+            monitor.handlerFailureEvents().shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `ignore an event that no subscriber accepts, reporting no handler failure`() {
         @Suppress("UNCHECKED_CAST")
         val repository = DefaultRepository.of(SavingProjection::class.java)
                 as ProjectionRepository<String, SavingProjection, SavedString>
@@ -157,16 +195,11 @@ internal class ProjectionSpec {
                 envelope
             )
 
-            endpoint.dispatchTo(projection.id)
+            val outcome = endpoint.dispatchTo(projection.id)
 
-            val systemEvents = monitor.handlerFailureEvents()
-            systemEvents shouldHaveSize 1
-            val systemEvent = systemEvents[0]
-            systemEvent.handledSignal.asEventId() shouldBe event.id()
-            systemEvent.entity.id shouldBe Identifier.pack(projection.id)
-            val error = systemEvent.error
-            error.type shouldBe EventValidationError.getDescriptor().fullName
-            error.code shouldBe UNSUPPORTED_EVENT_VALUE
+            outcome.hasIgnored() shouldBe true
+            outcome.propagatedSignal shouldBe envelope.messageId()
+            monitor.handlerFailureEvents().shouldBeEmpty()
         }
     }
 

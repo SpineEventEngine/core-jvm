@@ -42,8 +42,7 @@ Considered and rejected:
 - A new kind of `DispatchOutcome`, or posting the event from the endpoint: changes what
   a `DeliveryMonitor` sees, and the outcome still needs an `Error`.
 
-Out of scope: duplicate events keep `EventValidationError.DUPLICATE_EVENT`.
-`EventValidationError` is still used by `Projection` (`UNSUPPORTED_EVENT`).
+Duplicate events follow in the same PR: see `remove-event-validation-error.md`.
 spine-ts drops its copy of the enum when it adopts `ErrorCase` (as the issue says).
 
 ## Plan

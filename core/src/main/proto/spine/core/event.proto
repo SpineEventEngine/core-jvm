@@ -163,19 +163,3 @@ message RejectionEventContext {
     // The message of the command that caused the rejection.
     google.protobuf.Any command_message = 1 [deprecated = true];
 }
-
-// Enumeration of possible event validation technical error reasons.
-enum EventValidationError {
-
-    // Reserved value.
-    UNKNOWN_REASON = 0;
-
-    // The event type is not supported by the server.
-    UNSUPPORTED_EVENT = 1;
-
-    // The event message is invalid according to custom Protobuf options set.
-    INVALID_EVENT = 2;
-
-    // The event was already handled before.
-    DUPLICATE_EVENT = 3;
-}

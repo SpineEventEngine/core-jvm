@@ -16,11 +16,10 @@ package io.spine.server.entity
 
 import io.spine.base.Error
 import io.spine.base.error
-import io.spine.core.EventValidationError
-import io.spine.core.EventValidationError.DUPLICATE_EVENT_VALUE
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 import io.spine.system.server.CannotDispatchDuplicateCommand
+import io.spine.system.server.CannotDispatchDuplicateEvent
 
 /**
  * This guard ensures that a signal was not yet dispatched to the [entity][SignalDispatchingEntity].
@@ -82,6 +81,8 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
     /**
      * Checks that the event was not dispatched to the entity.
      *
+     * The returned error has no code. [isDuplicateEvent] recognizes it.
+     *
      * @param event An envelope with an event to check.
      * @return Duplicate event error if the event has been recently handled,
      *   `null` otherwise.
@@ -91,8 +92,7 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
             return null
         }
         return error {
-            type = EventValidationError::class.java.simpleName
-            code = DUPLICATE_EVENT_VALUE
+            type = DUPLICATE_EVENT_TYPE
             message = "Event ${event.messageClass()}[${event.id().value()}] is a duplicate."
         }
     }
@@ -157,11 +157,28 @@ internal class DoubleDispatchGuard(private val entity: SignalDispatchingEntity<*
             CannotDispatchDuplicateCommand.getDescriptor().fullName
 
         /**
+         * The type of the error that reports a duplicate event.
+         *
+         * It is the full name of the [CannotDispatchDuplicateEvent] System event type,
+         * which [EntityLifecycle] posts for the duplicate.
+         */
+        private val DUPLICATE_EVENT_TYPE: String =
+            CannotDispatchDuplicateEvent.getDescriptor().fullName
+
+        /**
          * Tells if the given error reports a duplicate command found by a guard.
          *
          * @param error The error of a failed dispatch.
          */
         @JvmStatic
         fun isDuplicateCommand(error: Error): Boolean = error.type == DUPLICATE_COMMAND_TYPE
+
+        /**
+         * Tells if the given error reports a duplicate event found by a guard.
+         *
+         * @param error The error of a failed dispatch.
+         */
+        @JvmStatic
+        fun isDuplicateEvent(error: Error): Boolean = error.type == DUPLICATE_EVENT_TYPE
     }
 }

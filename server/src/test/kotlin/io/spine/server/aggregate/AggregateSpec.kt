@@ -523,6 +523,7 @@ internal class AggregateSpec {
         events shouldHaveSize 1
         val systemEvent = events[0]
         systemEvent.duplicateEvent shouldBe envelope.messageId()
+        monitor.handlerFailureEvents().shouldBeEmpty()
     }
 
     /**

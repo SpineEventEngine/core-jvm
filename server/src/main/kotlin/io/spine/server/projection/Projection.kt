@@ -1,39 +1,25 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.projection
 
-import io.spine.base.Error
 import io.spine.base.ProjectionState
 import io.spine.core.Event
-import io.spine.core.EventValidationError
-import io.spine.core.EventValidationError.UNSUPPORTED_EVENT_VALUE
+import io.spine.logging.WithLogging
+import io.spine.server.Ignored.ignored
 import io.spine.server.dispatch.BatchDispatchOutcome
 import io.spine.server.dispatch.DispatchOutcome
-import io.spine.server.dispatch.dispatchOutcome
 import io.spine.server.entity.EventPlayer
 import io.spine.server.entity.TransactionalEntity
 import io.spine.server.event.EventSubscriber
@@ -61,7 +47,8 @@ public abstract class Projection<I : Any,
                                  B : ValidatingBuilder<M>> :
     TransactionalEntity<I, M, B>,
     EventPlayer,
-    EventSubscriber {
+    EventSubscriber,
+    WithLogging {
 
     /**
      * Creates a new instance.
@@ -83,7 +70,7 @@ public abstract class Projection<I : Any,
      * Obtains the builder of the projection state, re-exposing the inherited
      * method to the subscriber methods of this projection.
      */
-    protected final override fun builder(): B = super.builder()
+    final override fun builder(): B = super.builder()
 
     override fun missingTxMessage(): String =
         "Projection modification is not available this way. " +
@@ -91,25 +78,33 @@ public abstract class Projection<I : Any,
 
     /**
      * Dispatches the given event to the subscriber method of this projection.
+     *
+     * If no subscriber method accepts the event, for example, because the
+     * [field filter][io.spine.core.Where] of each subscriber method for this type of event
+     * rejects it, the projection ignores the event. The returned outcome says that the event
+     * was ignored, and the projection stays unchanged.
      */
     @JvmName("apply") // Keeps the JVM name for the Java `ProjectionTransaction` caller.
     internal fun apply(event: EventEnvelope): DispatchOutcome =
         thisClass().subscriberOf(event)
             .map { method -> method.invoke(this, event) }
-            .orElseGet { unhandledEvent(event) }
+            .orElseGet { ignore(event) }
 
-    private fun unhandledEvent(event: EventEnvelope): DispatchOutcome {
-        val unsupported = Error.newBuilder()
-            .setType(EventValidationError.getDescriptor().fullName)
-            .setCode(UNSUPPORTED_EVENT_VALUE)
-            .setMessage(
-                "Projection `${thisClass()}` cannot handle event `${event.messageTypeName()}`."
-            )
-            .buildPartial()
-        return dispatchOutcome {
-            propagatedSignal = event.outerObject().messageId()
-            error = unsupported
+    /**
+     * Ignores the event that no subscriber method of this projection accepts.
+     *
+     * Logs the event at the debug level, unless it is an update of an entity state.
+     * Every state subscriber method accepts `EntityStateChanged` of one entity type only,
+     * so the updates of other types are not logged, as with standalone subscribers.
+     */
+    private fun ignore(event: EventEnvelope): DispatchOutcome {
+        if (!event.isEntityStateUpdate) {
+            atDebug.log {
+                "The projection `${thisClass()}` filtered out and ignored the" +
+                        " event `${event.messageClass()}` with ID `${event.id().value()}`."
+            }
         }
+        return ignored(thisClass(), event)
     }
 
     override fun play(events: Iterable<Event>): BatchDispatchOutcome {

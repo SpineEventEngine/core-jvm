@@ -26,7 +26,6 @@ import io.spine.core.Command;
 import io.spine.core.CommandId;
 import io.spine.core.Event;
 import io.spine.core.EventId;
-import io.spine.core.EventValidationError;
 import io.spine.core.MessageId;
 import io.spine.core.Origin;
 import io.spine.core.Version;
@@ -63,6 +62,7 @@ import io.spine.system.server.event.MigrationApplied;
 import io.spine.system.server.event.TargetAssignedToCommand;
 import io.spine.type.TypeUrl;
 import io.spine.validation.ValidationError;
+import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -71,7 +71,6 @@ import java.util.Set;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static io.spine.base.Time.currentTime;
-import static io.spine.core.EventValidationError.DUPLICATE_EVENT_VALUE;
 import static io.spine.server.entity.EventFilter.allowAll;
 
 /**
@@ -111,7 +110,7 @@ public class EntityLifecycle {
      *
      * <p>Use this constructor for test purposes <b>only</b>.
      *
-     * @see EntityLifecycle.Builder
+     * @see Builder
      */
     @VisibleForTesting
     protected EntityLifecycle(Object entityId,
@@ -556,11 +555,7 @@ public class EntityLifecycle {
     }
 
     private boolean postIfDuplicateEvent(SignalEnvelope<?, ?, ?> handledSignal, Error error) {
-        var errorType = error.getType();
-        var errorCode = error.getCode();
-        var duplicateEvent =
-                errorType.equals(EventValidationError.class.getSimpleName())
-                        && errorCode == DUPLICATE_EVENT_VALUE;
+        var duplicateEvent = DoubleDispatchGuard.isDuplicateEvent(error);
         if (duplicateEvent) {
             var asEvent = (EventEnvelope) handledSignal;
             onDuplicateEvent(asEvent);
@@ -624,10 +619,10 @@ public class EntityLifecycle {
      */
     static final class Builder {
 
-        private Object entityId;
-        private EntityClass<?> entityType;
-        private SystemWriteSide writeSide;
-        private EventFilter eventFilter;
+        private @MonotonicNonNull Object entityId;
+        private @MonotonicNonNull EntityClass<?> entityType;
+        private @MonotonicNonNull SystemWriteSide writeSide;
+        private @MonotonicNonNull EventFilter eventFilter;
 
         /**
          * Prevents direct instantiation.
