@@ -24,10 +24,7 @@ import io.spine.server.model.given.map.DupEventFilterValue;
 import io.spine.server.model.given.map.DuplicateCommandHandlers;
 import io.spine.server.model.given.map.ProjectAgg;
 import io.spine.server.model.given.map.TwoFieldsInSubscription;
-import io.spine.string.StringifierRegistry;
-import io.spine.string.Stringifiers;
 import io.spine.testing.server.blackbox.ContextAwareTest;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -38,15 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @DisplayName("`HandlerMap` should")
 class ReceptorMapTest {
-
-    /**
-     * Registers the stringifier for {@code Integer}, which is used for parsing filter field values.
-     */
-    @BeforeAll
-    static void prepare() {
-        StringifierRegistry.instance()
-                           .register(Stringifiers.forInteger(), Integer.TYPE);
-    }
 
     @Nested
     @DisplayName("not allow")
