@@ -26,19 +26,19 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.spine.client.Query
 import io.spine.client.QueryResponse
 import io.spine.client.ResponseFormat
-import io.spine.client.given.TaskAggregate
 import io.spine.core.ErrorCase.INTERNAL_ERROR
 import io.spine.core.ErrorCase.INVALID_REQUEST
 import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
 import io.spine.core.tenantId
 import io.spine.grpc.StreamObservers.memoizingObserver
+import io.spine.server.bc.given.SecretProjectRepository
 import io.spine.server.entity.Repository
 import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.errorCase
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryValidationFailed
 import io.spine.system.server.event.UnsupportedQueryReceived
-import io.spine.test.client.tasks.CTask
+import io.spine.test.bc.SecretProject
 import io.spine.test.projection.Project
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
@@ -102,15 +102,15 @@ internal class QueryServiceErrorCaseSpec {
         }
 
         @Test
-        fun `targets a type not exposed for querying`() {
-            serve(DefaultRepository.of(TaskAggregate::class.java))
-            val query = requests.query().all(CTask::class.java)
+        fun `targets an 'INTERNAL' type`() {
+            serve(SecretProjectRepository())
+            val query = requests.query().all(SecretProject::class.java)
 
             read(query).errorCase() shouldBe UNSUPPORTED_REQUEST
 
             val unsupported = monitor.single<UnsupportedQueryReceived>()
             unsupported.id shouldBe query.id
-            unsupported.typeUrl shouldBe TypeUrl.of(CTask::class.java).value()
+            unsupported.typeUrl shouldBe TypeUrl.of(SecretProject::class.java).value()
             unsupported.actorContext shouldBe query.context
         }
     }

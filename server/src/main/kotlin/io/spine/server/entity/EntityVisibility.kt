@@ -14,20 +14,13 @@
 
 package io.spine.server.entity
 
-import com.google.common.graph.GraphBuilder
-import com.google.common.graph.ImmutableGraph
 import com.google.errorprone.annotations.Immutable
 import io.spine.annotation.Internal
 import io.spine.base.EntityState
 import io.spine.code.proto.EntityStateOption
-import io.spine.option.EntityOption.Kind.PROJECTION
 import io.spine.option.EntityOption.Visibility
-import io.spine.option.EntityOption.Visibility.DEFAULT
-import io.spine.option.EntityOption.Visibility.FULL
-import io.spine.option.EntityOption.Visibility.NONE
-import io.spine.option.EntityOption.Visibility.QUERY
-import io.spine.option.EntityOption.Visibility.SUBSCRIBE
-import io.spine.server.entity.EntityVisibility.Companion.visibilities
+import io.spine.option.EntityOption.Visibility.INTERNAL
+import io.spine.option.EntityOption.Visibility.PUBLIC
 import io.spine.type.TypeName
 import java.io.Serial
 import java.io.Serializable
@@ -36,22 +29,22 @@ import java.util.*
 /**
  * The visibility of an entity type.
  *
- * An entity can have one of the following [visibility levels][Visibility]:
+ * The visibility of an entity is defined by the `(entity).visibility` option of its state.
+ * See [Visibility] for the meaning of the [PUBLIC] and [INTERNAL] levels. A deprecated level
+ * counts as the level it is treated as: `NONE` as [INTERNAL], and `SUBSCRIBE`, `QUERY`, and
+ * `FULL` as [PUBLIC].
  *
- *  1. [NONE] — the entity is not visible for reading, neither to the clients nor to
- *     the state subscribers of the application;
- *  2. [SUBSCRIBE] — the clients and the state subscribers of the application can subscribe
- *     to the updates of the entity, but the clients cannot query it;
- *  3. [QUERY] — the clients can query the entity, but nobody can subscribe to it;
- *  4. [FULL] — the entity is visible for both subscription and querying.
+ * The server applies the visibility as follows:
  *
- * The state subscribers of the application are the [Subscribe][io.spine.core.Subscribe]
- * methods that take the entity state, in any Bounded Context, including the one that serves
- * the entity.
- *
- * The visibility of an entity is defined by the `(entity)` option.
- * By default, any entity has the `NONE` level except for projections,
- * which have the `FULL` level.
+ *  1. The `Stand` of a Bounded Context serves only [PUBLIC] states to subscriptions and queries
+ *     that come through the client API, whichever context they come from.
+ *  2. The entities of the Bounded Context query its states of any visibility
+ *     with [select][io.spine.server.query.Querying.select].
+ *  3. The integration broker of the Bounded Context publishes the updates of
+ *     its [PUBLIC] states only.
+ *  4. Building a Bounded Context fails with
+ *     [InsufficientVisibilityError][io.spine.server.event.model.InsufficientVisibilityError]
+ *     if one of its receptors subscribes to an [INTERNAL] state that the context does not serve.
  */
 @Immutable
 @Internal
@@ -60,59 +53,24 @@ public class EntityVisibility private constructor(
 ) : Serializable {
 
     /**
-     * Checks if the visibility level is sufficient for subscription.
-     *
-     * If the level is sufficient, it is allowed to subscribe to the entity state updates via
-     * [io.spine.core.Subscribe] or [io.spine.server.SubscriptionService].
-     *
-     * @return `true` if the visibility is `SUBSCRIBE` or `FULL`, `false` otherwise.
+     * Tells if the entity state is [PUBLIC].
      */
-    public fun canSubscribe(): Boolean = isAsLeast(SUBSCRIBE)
+    public fun isPublic(): Boolean = value == PUBLIC
 
     /**
-     * Checks if the visibility level is sufficient for querying.
-     *
-     * If the level is sufficient, it is allowed to query the entity states via
-     * [io.spine.server.QueryService].
-     *
-     * @return `true` if the visibility is `QUERY` or `FULL`, `false` otherwise.
+     * Tells if the entity state is [INTERNAL].
      */
-    public fun canQuery(): Boolean = isAsLeast(QUERY)
+    public fun isInternal(): Boolean = value == INTERNAL
 
     /**
-     * Checks if the visibility level is not `NONE`.
+     * Tells if this visibility matches the given level.
      *
-     * @return `true` if the visibility is anything but `NONE`, `false` otherwise.
-     */
-    public fun isNotNone(): Boolean = value != NONE
-
-    /**
-     * Checks if the visibility is exactly of the given level.
+     * A deprecated level matches the level it is treated as.
      *
      * @param visibility The visibility to compare to.
-     * @return `true` if this visibility is equal to the given visibility
-     * @throws IllegalArgumentException if the given visibility is `DEFAULT`.
+     * @return `true` if this visibility is of the given level, `false` otherwise.
      */
-    @Suppress("FunctionNaming") // Keep backward compatibility for Java code.
-    public fun `is`(visibility: Visibility): Boolean {
-        checkNotDefault(visibility)
-        return value == visibility
-    }
-
-    /**
-     * Checks if the visibility is at least as allowing as the given one.
-     *
-     * `isAsLeast(NONE)` always returns `true`.
-     * `isAtLeast(FULL)` returns `true` only if this visibility is exactly `FULL`.
-     *
-     * @param visibility The visibility to compare to.
-     * @return `true` if this visibility is equal to the given visibility.
-     * @throws IllegalArgumentException if the given visibility is `DEFAULT`.
-     */
-    public fun isAsLeast(visibility: Visibility): Boolean {
-        checkNotDefault(visibility)
-        return visibilities.hasEdgeConnecting(value, visibility)
-    }
+    public fun matches(visibility: Visibility): Boolean = value == level(visibility)
 
     override fun toString(): String = value.name
 
@@ -120,19 +78,6 @@ public class EntityVisibility private constructor(
 
         @Serial
         private const val serialVersionUID = 0L
-
-        /**
-         * An ordered immutable graph of the visibility levels.
-         *
-         * This graph is used for checking if a certain level includes another level.
-         * For example, `FULL` includes `QUERY`.
-         * To represent this, there is an edge from `FULL` to `QUERY` in the graph.
-         *
-         * @see isAsLeast
-         */
-        private val visibilities: ImmutableGraph<Visibility> by lazy {
-            buildVisibilityGraph()
-        }
 
         /**
          * Obtains an instance of `EntityVisibility` for the given entity state class.
@@ -150,51 +95,26 @@ public class EntityVisibility private constructor(
             if (option.isEmpty) {
                 return Optional.empty<EntityVisibility>()
             }
-            val entityOption = option.get()
-            var visibility = entityOption.getVisibility()
-            if (visibility == DEFAULT) {
-                val kind = entityOption.getKind()
-                visibility =
-                    if (kind == PROJECTION) FULL else NONE
-            }
-            val result = EntityVisibility(visibility)
-            return Optional.of<EntityVisibility>(result)
+            val visibility = level(option.get().visibility)
+            return Optional.of(EntityVisibility(visibility))
         }
 
-        private fun checkNotDefault(visibility: Visibility) =
-            require(visibility != DEFAULT) {
-                "Unexpected visibility level: ${DEFAULT}."
-            }
-
         /**
-         * Builds the graph of the visibility hierarchy.
+         * Obtains the level that the given visibility counts as: [PUBLIC] or [INTERNAL].
          *
-         * @see visibilities
+         * A level unknown to this version of the framework counts as [INTERNAL],
+         * so that it does not expose the entity state.
          */
-        private fun buildVisibilityGraph(): ImmutableGraph<Visibility> {
-            val mutableGraph = GraphBuilder
-                .directed()
-                .expectedNodeCount(Visibility.entries.size)
-                .allowsSelfLoops(true)
-                .build<Visibility>()
+        @Suppress("DEPRECATION") // Maps the deprecated levels.
+        private fun level(visibility: Visibility): Visibility = when (visibility) {
+            PUBLIC,
+            Visibility.SUBSCRIBE,
+            Visibility.QUERY,
+            Visibility.FULL -> PUBLIC
 
-            mutableGraph.run {
-                addNode(NONE)
-                addNode(SUBSCRIBE)
-                addNode(QUERY)
-                addNode(FULL)
-
-                putEdge(SUBSCRIBE, NONE)
-                putEdge(QUERY, NONE)
-                putEdge(FULL, SUBSCRIBE)
-                putEdge(FULL, QUERY)
-                putEdge(FULL, NONE)
-            }
-
-            mutableGraph.nodes().forEach { visibility ->
-                mutableGraph.putEdge(visibility, visibility)
-            }
-            return ImmutableGraph.copyOf(mutableGraph)
+            INTERNAL,
+            Visibility.NONE,
+            Visibility.UNRECOGNIZED -> INTERNAL
         }
     }
 }

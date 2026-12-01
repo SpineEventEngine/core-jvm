@@ -534,8 +534,8 @@ class ProcessManagerRepositoryTest
     }
 
     @Test
-    @DisplayName("provide `EventFilter` which discards `EntityStateChanged` events")
-    void discardEntityStateChangedEvents() {
+    @DisplayName("provide `EventFilter` which allows `EntityStateChanged` events")
+    void allowEntityStateChangedEvents() {
         var filter = repository().eventFilter();
         var projectId = ProjectId.newBuilder()
                 .setId(newUuid())
@@ -553,14 +553,14 @@ class ProcessManagerRepositoryTest
                                    .value())
                 .setId(pack(projectId))
                 .build();
-        var discardedEvent = EntityStateChanged.newBuilder()
+        var stateChanged = EntityStateChanged.newBuilder()
                 .setEntity(entityId)
                 .setOldState(oldState)
                 .setNewState(newState)
                 .addSignalId(GivenEvent.arbitrary().messageId())
                 .build();
-        assertThat(filter.filter(discardedEvent))
-                .isEmpty();
+        assertThat(filter.filter(stateChanged))
+                .isPresent();
     }
 
     @Test

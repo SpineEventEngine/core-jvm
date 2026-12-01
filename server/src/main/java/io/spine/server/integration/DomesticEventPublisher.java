@@ -20,6 +20,8 @@ import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
+import io.spine.system.server.event.EntityStateChanged;
+import io.spine.type.TypeUrl;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.server.dispatch.DispatchOutcomes.publishedToRemote;
@@ -45,6 +47,21 @@ final class DomesticEventPublisher implements EventDispatcher {
     @Override
     public ImmutableSet<EventClass> messageClasses() {
         return eventClasses;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Leaves out the updates of {@code INTERNAL} entity states: they stay in this context.
+     */
+    @Override
+    public boolean canDispatch(EventEnvelope event) {
+        if (!(event.message() instanceof EntityStateChanged update)) {
+            return true;
+        }
+        var stateType = TypeUrl.parse(update.getEntity()
+                                            .getTypeUrl());
+        return !BusAdapter.isInternalState(stateType.getMessageClass());
     }
 
     @Override

@@ -100,6 +100,13 @@ public class Stand implements Closeable {
 
     private final TopicValidator topicValidator;
     private final QueryValidator queryValidator;
+
+    /**
+     * Validates the queries that come from inside the context of this {@code Stand}.
+     *
+     * <p>Unlike {@link #queryValidator}, allows querying {@code INTERNAL} entity states.
+     */
+    private final QueryValidator insideQueryValidator;
     private final SubscriptionValidator subscriptionValidator;
 
     private final EventTap eventTap;
@@ -111,6 +118,7 @@ public class Stand implements Closeable {
         this.typeRegistry = builder.typeRegistry();
         this.topicValidator = builder.topicValidator();
         this.queryValidator = builder.queryValidator();
+        this.insideQueryValidator = new QueryValidator(typeRegistry, /* publicOnly = */ false);
         this.subscriptionValidator = builder.subscriptionValidator();
         this.eventTap = new EventTap(subscriptionRegistry);
     }
@@ -356,6 +364,9 @@ public class Stand implements Closeable {
      * <p>The query results are fed to an instance
      * of {@link StreamObserver}&lt;{@link QueryResponse}&gt;.
      *
+     * <p>This method serves the queries that come through the client API, so it reads only
+     * {@code PUBLIC} entity states.
+     *
      * @param query
      *         the instance of query
      * @param responseObserver
@@ -364,11 +375,37 @@ public class Stand implements Closeable {
      *         if the query fails validation
      * @throws UnsupportedRequestException
      *         if this {@code Stand} does not expose the target type of the query
+     * @see #executeFromInside(Query, StreamObserver)
      */
     public void execute(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
         queryValidator.validate(query);
+        run(query, responseObserver);
+    }
 
+    /**
+     * Reads the entity states requested by a query of an entity of the context of
+     * this {@code Stand}.
+     *
+     * <p>Unlike {@link #execute(Query, StreamObserver)}, reads {@code INTERNAL} entity states too.
+     *
+     * @param query
+     *         the instance of query
+     * @param responseObserver
+     *         the observer to feed the query results to
+     * @throws InvalidRequestException
+     *         if the query fails validation
+     * @throws UnsupportedRequestException
+     *         if this {@code Stand} does not serve the target type of the query
+     */
+    @Internal
+    public void executeFromInside(Query query, StreamObserver<QueryResponse> responseObserver)
+            throws InvalidRequestException, UnsupportedRequestException {
+        insideQueryValidator.validate(query);
+        run(query, responseObserver);
+    }
+
+    private void run(Query query, StreamObserver<QueryResponse> responseObserver) {
         var type = query.targetType();
         var queryProcessor = processorFor(type);
 
@@ -519,7 +556,7 @@ public class Stand implements Closeable {
                 subscriptionRegistry = MultiTenantSubscriptionRegistry.newInstance(isMultiTenant());
             }
             topicValidator = new TopicValidator(typeRegistry);
-            queryValidator = new QueryValidator(typeRegistry);
+            queryValidator = new QueryValidator(typeRegistry, /* publicOnly = */ true);
             subscriptionValidator = new SubscriptionValidator(subscriptionRegistry);
 
             var result = new Stand(this);

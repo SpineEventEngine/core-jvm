@@ -281,7 +281,7 @@ protected constructor() :
      * Since the event-sourcing cutover, the aggregate is loaded from its latest persisted
      * [state record][io.spine.server.entity.EntityRecord] rather than by replaying its
      * event journal. The record is read directly from the record storage, regardless of
-     * the visibility of the aggregate, so even `NONE`-visibility aggregates load correctly.
+     * the visibility of the aggregate, so `INTERNAL` aggregates load correctly too.
      *
      * @param id The ID of the aggregate.
      * @return The loaded instance or `Optional.empty()` if there is no `Aggregate`

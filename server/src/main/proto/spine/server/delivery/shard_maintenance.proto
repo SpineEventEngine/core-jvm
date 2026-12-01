@@ -35,6 +35,7 @@ import "spine/server/catchup/catch_up.proto";
 //
 message ShardMaintenance {
     option (entity).kind = PROCESS_MANAGER;
+    option (entity).visibility = INTERNAL;
 
     ShardMaintenanceId id = 1;
 }

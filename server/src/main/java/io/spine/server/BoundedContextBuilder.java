@@ -768,7 +768,9 @@ public final class BoundedContextBuilder implements WithLogging {
      *
      * <p>If the domain context cannot be created, the method closes the System context
      * before throwing. If registering the repositories or the dispatchers fails, the method
-     * closes the context before throwing.
+     * closes the context before throwing. Registering fails, among other reasons, if
+     * a receptor of the context subscribes to an {@code INTERNAL} entity state that
+     * the context does not serve.
      *
      * @param environment
      *         the environment of the application of the context
@@ -793,6 +795,7 @@ public final class BoundedContextBuilder implements WithLogging {
             logger().atDebug()
                     .log(() -> format("%s created.", result.nameForLogging()));
             registerRepositories(result);
+            result.checkStatesSubscribedByRepositories();
             registerDispatchers(result);
         } catch (Throwable t) {
             closeAfterFailure(result, t);

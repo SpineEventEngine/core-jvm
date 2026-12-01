@@ -20,17 +20,20 @@ import io.spine.base.EntityState;
 import io.spine.base.EventMessage;
 import io.spine.core.Ack;
 import io.spine.core.Event;
+import io.spine.logging.WithLogging;
+import io.spine.server.entity.EntityVisibility;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventBus;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 
 import static io.spine.core.Events.toExternal;
+import static java.lang.String.format;
 
 /**
  * An adapter between the {@link IntegrationBroker} and the {@link EventBus}.
  */
-final class BusAdapter {
+final class BusAdapter implements WithLogging {
 
     private final IntegrationBroker broker;
 
@@ -48,14 +51,46 @@ final class BusAdapter {
         targetBus.post(toExternal(event), ackObserver);
     }
 
+    /**
+     * Starts publishing the messages of the given class to other contexts.
+     *
+     * <p>Does nothing for an {@code INTERNAL} entity state: its updates stay in this context.
+     */
     void register(Class<? extends Message> messageClass) {
+        if (isInternalState(messageClass)) {
+            logger().atWarning().log(() -> format(
+                    "Another Bounded Context asked for the updates of `%s`." +
+                            " The state is `INTERNAL`, so its updates are not published.",
+                    messageClass.getName()));
+            return;
+        }
         var dispatcher = createDispatcher(messageClass);
         targetBus.register(dispatcher);
     }
 
+    /**
+     * Stops publishing the messages of the given class to other contexts.
+     */
     void unregister(Class<? extends Message> messageClass) {
+        if (isInternalState(messageClass)) {
+            return;
+        }
         var dispatcher = createDispatcher(messageClass);
         targetBus.unregister(dispatcher);
+    }
+
+    /**
+     * Tells if the given class is an {@code INTERNAL} entity state.
+     */
+    @SuppressWarnings("unchecked") // Checked logically.
+    static boolean isInternalState(Class<? extends Message> messageClass) {
+        if (!EntityState.class.isAssignableFrom(messageClass)) {
+            return false;
+        }
+        var stateClass = (Class<? extends EntityState<?>>) messageClass;
+        return EntityVisibility.of(stateClass)
+                               .map(EntityVisibility::isInternal)
+                               .orElse(false);
     }
 
     /**

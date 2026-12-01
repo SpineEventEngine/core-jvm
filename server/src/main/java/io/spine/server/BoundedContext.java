@@ -28,12 +28,15 @@ import io.spine.server.commandbus.CommandDispatcherDelegate;
 import io.spine.server.commandbus.DelegatingCommandDispatcher;
 import io.spine.server.delivery.Delivery;
 import io.spine.server.entity.Entity;
+import io.spine.server.entity.EntityVisibility;
 import io.spine.server.entity.Repository;
 import io.spine.server.entity.model.EntityClass;
 import io.spine.server.event.DelegatingEventDispatcher;
 import io.spine.server.event.EventBus;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.event.EventDispatcherDelegate;
+import io.spine.server.event.StateUpdateDispatcher;
+import io.spine.server.event.model.InsufficientVisibilityError;
 import io.spine.server.integration.IntegrationBroker;
 import io.spine.server.stand.Stand;
 import io.spine.server.storage.StorageFactory;
@@ -90,7 +93,7 @@ import static java.lang.String.format;
  * @see <a href="https://martinfowler.com/bliki/BoundedContext.html">
  *         Martin Fowler on Bounded Contexts</a>
  */
-@SuppressWarnings({"ClassWithTooManyMethods", "OverlyCoupledClass"})
+@SuppressWarnings({"ClassWithTooManyMethods", "OverlyComplexClass"})
 public abstract class BoundedContext
         implements Comparable<BoundedContext>,
                    Closeable,
@@ -339,8 +342,50 @@ public abstract class BoundedContext
         checkNotNull(dispatcher);
         allowOnlyFrameworkServer();
         checkNotRepository(dispatcher);
+        checkSubscribedStates(dispatcher);
         registerIfAware(dispatcher);
         registerWithBuses(dispatcher);
+    }
+
+    /**
+     * Ensures that the repositories of this context subscribe to no {@code INTERNAL} entity
+     * state that this context does not serve.
+     *
+     * <p>The builder of the context calls this method once it has registered all
+     * the repositories, so that their order does not matter.
+     *
+     * @throws InsufficientVisibilityError
+     *         if a repository subscribes to such a state
+     * @see #checkSubscribedStates(Object)
+     */
+    final void checkStatesSubscribedByRepositories() {
+        guard.repositories()
+             .forEach(this::checkSubscribedStates);
+    }
+
+    /**
+     * Ensures that the passed receptor subscribes to no {@code INTERNAL} entity state that
+     * this context does not serve.
+     *
+     * @throws InsufficientVisibilityError
+     *         if the receptor subscribes to such a state
+     */
+    private void checkSubscribedStates(Object receptor) {
+        if (!(receptor instanceof StateUpdateDispatcher dispatcher)) {
+            return;
+        }
+        for (var state : dispatcher.stateClasses()) {
+            var stateClass = state.value();
+            if (!guard.hasRepository(stateClass) && isInternal(stateClass)) {
+                throw new InsufficientVisibilityError(TypeName.of(stateClass), receptor, name());
+            }
+        }
+    }
+
+    private static boolean isInternal(Class<? extends EntityState<?>> stateClass) {
+        return EntityVisibility.of(stateClass)
+                               .map(EntityVisibility::isInternal)
+                               .orElse(false);
     }
 
     /**
@@ -414,7 +459,7 @@ public abstract class BoundedContext
      * contexts of other domain contexts post the events of the same types, and
      * the repositories of a System context must see only the events of its own domain context.
      */
-    @SuppressWarnings("ClassReferencesSubclass") // See the Javadoc.
+    @SuppressWarnings({"ClassReferencesSubclass", "InstanceofThis"}) // See the Javadoc.
     private boolean asksBrokerFor(EventDispatcher dispatcher) {
         return dispatcher.dispatchesEvents()
                 && dispatcher.takesEventsOfOtherContexts()
@@ -454,6 +499,8 @@ public abstract class BoundedContext
 
     /**
      * Obtains a set of entity type names by their visibility.
+     *
+     * <p>A deprecated visibility level counts as the level it is treated as.
      */
     public Set<TypeName> stateTypes(Visibility visibility) {
         var result = guard.entityStateTypes(visibility);
@@ -816,12 +863,12 @@ public abstract class BoundedContext
          * an {@link IllegalStateException}.
          *
          * <p>If a repository is registered, the method returns it or {@link Optional#empty()} if
-         * the requested entity is {@linkplain Visibility#NONE not visible}.
+         * the requested entity is {@linkplain Visibility#INTERNAL internal}.
          *
          * @param stateCls
          *         the class of the entity state managed by the resulting repository
          * @return the requested repository or {@link Optional#empty()} if the repository manages
-         *         a {@linkplain Visibility#NONE non-visible} entity
+         *         an {@linkplain Visibility#INTERNAL internal} entity
          * @throws IllegalStateException
          *         if the requested repository is not registered
          * @see VisibilityGuard

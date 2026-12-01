@@ -90,7 +90,7 @@ final class VisibilityGuard {
      * @param stateClass
      *         the class of the state of entities managed by the repository
      * @return the repository wrapped into {@code Optional} or {@code Optional#empty()} if the
-     *         entity state is {@linkplain Visibility#NONE not visible}
+     *         entity state is {@linkplain Visibility#INTERNAL internal}
      * @throws IllegalArgumentException
      *         if the repository for the passed state class was not
      *         {@linkplain #register(Repository) registered} with the guard
@@ -131,7 +131,7 @@ final class VisibilityGuard {
     }
 
     /** Obtains all guarded repositories. */
-    private ImmutableSet<Repository<?, ?>> repositories() {
+    ImmutableSet<Repository<?, ?>> repositories() {
         ImmutableSet<Repository<?, ?>> result =
                 repoAccess().map(access -> access.repository)
                             .collect(toImmutableSet());
@@ -144,7 +144,7 @@ final class VisibilityGuard {
     public Set<TypeName> entityStateTypes(Visibility visibility) {
         checkNotNull(visibility);
         Set<TypeName> result =
-                repoAccess().filter(access -> access.visibility.is(visibility))
+                repoAccess().filter(access -> access.visibility.matches(visibility))
                             .map(RepositoryAccess::stateTypeName)
                             .collect(toImmutableSet());
         return result;
@@ -172,12 +172,8 @@ final class VisibilityGuard {
         }
     }
 
-    boolean isClosed() {
-        return repositories.isEmpty();
-    }
-
     /**
-     * Allows getting a reference to a repository if states of its entities are visible.
+     * Allows getting a reference to a repository if states of its entities are public.
      */
     private static class RepositoryAccess {
 
@@ -191,7 +187,7 @@ final class VisibilityGuard {
         }
 
         private Optional<Repository<?, ?>> get() {
-            return visibility.isNotNone()
+            return visibility.isPublic()
                    ? Optional.of(repository)
                    : Optional.empty();
         }

@@ -713,9 +713,8 @@ public abstract class Repository<I, E extends Entity<I, ?>>
      * <p>All the events posted by this repository, domain, and system are first passed through this
      * filter.
      *
-     * <p>By default, the filter allows all the events to be posted. For entities that do not allow
-     * state subscription, the {@link io.spine.system.server.event.EntityStateChanged} event is
-     * filtered out. Override this method to change this behaviour.
+     * <p>By default, the filter allows all the events to be posted. Override this method to
+     * change this behaviour.
      *
      * @return an {@link EventFilter} to apply to all posted events
      * @implNote This method may be called many times for a single repository. It is reasonable that
@@ -726,8 +725,7 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     @SPI
     @Pure
     public EventFilter eventFilter() {
-        var entityClass = entityModelClass();
-        return EntityStateChangedFilter.forType(entityClass);
+        return EventFilter.allowAll();
     }
 
     /**

@@ -33,6 +33,7 @@ import "spine/core/tenant_id.proto";
 // A state of a catch-up process.
 message CatchUp {
     option (entity).kind = PROCESS_MANAGER;
+    option (entity).visibility = INTERNAL;
     option (is).java_type = "CatchUpMixin";
 
     CatchUpId id = 1;

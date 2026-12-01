@@ -78,7 +78,7 @@ class VisibilityGuardTest {
         new NullPointerTester()
                 .setDefault(Repository.class, new ExposedRepository())
                 .setDefault(Class.class, FullAccessAggregate.class)
-                .setDefault(Visibility.class, Visibility.NONE)
+                .setDefault(Visibility.class, Visibility.INTERNAL)
                 .testAllPublicInstanceMethods(guard);
     }
 
@@ -101,17 +101,26 @@ class VisibilityGuardTest {
     @Test
     @DisplayName("obtain repos by visibility")
     void obtainByVisibility() {
-        var full = guard.entityStateTypes(Visibility.FULL);
-        assertEquals(1, full.size());
-        assertTrue(full.contains(TypeName.of(FullAccessAggregate.class)));
+        var exposed = guard.entityStateTypes(Visibility.PUBLIC);
+        assertEquals(2, exposed.size());
+        assertTrue(exposed.contains(TypeName.of(FullAccessAggregate.class)));
+        assertTrue(exposed.contains(TypeName.of(SubscribableAggregate.class)));
 
-        var subscribable = guard.entityStateTypes(Visibility.SUBSCRIBE);
-        assertEquals(1, subscribable.size());
-        assertTrue(subscribable.contains(TypeName.of(SubscribableAggregate.class)));
-
-        var hidden = guard.entityStateTypes(Visibility.NONE);
+        var hidden = guard.entityStateTypes(Visibility.INTERNAL);
         assertEquals(1, hidden.size());
         assertTrue(hidden.contains(TypeName.of(HiddenAggregate.class)));
+    }
+
+    @Test
+    @DisplayName("obtain repos by a deprecated visibility as by the level it is treated as")
+    @SuppressWarnings("deprecation") // Checks the mapping of the deprecated levels.
+    void obtainByDeprecatedVisibility() {
+        var exposed = guard.entityStateTypes(Visibility.PUBLIC);
+        assertEquals(exposed, guard.entityStateTypes(Visibility.FULL));
+        assertEquals(exposed, guard.entityStateTypes(Visibility.SUBSCRIBE));
+        assertEquals(exposed, guard.entityStateTypes(Visibility.QUERY));
+        assertEquals(guard.entityStateTypes(Visibility.INTERNAL),
+                     guard.entityStateTypes(Visibility.NONE));
     }
 
     @Test

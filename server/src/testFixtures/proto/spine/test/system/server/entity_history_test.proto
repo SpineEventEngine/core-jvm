@@ -33,7 +33,7 @@ message PersonId {
 // A state type of an aggregate.
 //
 message Person {
-    option (entity) = {kind: AGGREGATE visibility: FULL};
+    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
 
     PersonId id = 1 [(required) = false];
 
@@ -43,7 +43,7 @@ message Person {
 // A state type of a process manager.
 //
 message PersonCreation {
-    option (entity) = {kind: PROCESS_MANAGER visibility: FULL};
+    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
 
     PersonId id = 1 [(required) = false];
 
@@ -53,7 +53,7 @@ message PersonCreation {
 // A state type of an aggregate.
 //
 message PersonFirstName {
-    option (entity) = {kind: AGGREGATE visibility: FULL};
+    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
 
     PersonId id = 1 [(required) = false];
 
