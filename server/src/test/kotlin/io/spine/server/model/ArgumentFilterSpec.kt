@@ -84,6 +84,26 @@ internal class ArgumentFilterSpec {
         }
 
         @Test
+        fun `a 'float' field`() {
+            assertFilter(
+                receptor = FieldValueFilters::onFloat,
+                expected = 0.5f,
+                accepted = fieldValuesRecorded { floatValue = 0.5f },
+                rejected = fieldValuesRecorded { floatValue = 0.25f }
+            )
+        }
+
+        @Test
+        fun `a 'double' field`() {
+            assertFilter(
+                receptor = FieldValueFilters::onDouble,
+                expected = 0.25,
+                accepted = fieldValuesRecorded { doubleValue = 0.25 },
+                rejected = fieldValuesRecorded { doubleValue = 0.5 }
+            )
+        }
+
+        @Test
         fun `a 'string' field`() {
             assertFilter(
                 receptor = FieldValueFilters::onString,

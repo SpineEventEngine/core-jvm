@@ -40,6 +40,12 @@ class FieldValueFilters {
     fun onBool(@Where(field = "bool_value", equals = "true") e: FieldValuesRecorded) = Unit
 
     @Subscribe
+    fun onFloat(@Where(field = "float_value", equals = "0.5") e: FieldValuesRecorded) = Unit
+
+    @Subscribe
+    fun onDouble(@Where(field = "double_value", equals = "0.25") e: FieldValuesRecorded) = Unit
+
+    @Subscribe
     fun onString(@Where(field = "string_value", equals = "foo") e: FieldValuesRecorded) = Unit
 
     @Subscribe

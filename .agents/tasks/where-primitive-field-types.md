@@ -53,38 +53,40 @@ Reproduced by the new `ArgumentFilterSpec` before the fix: see "Findings".
 Box the field type with Guava `Primitives.wrap()` in `ArgumentFilter` before asking the
 registry. This fixes all integer and `bool` fields, top-level and nested.
 
+`float` and `double` fields needed a stringifier for `Float` or `Double`, which `base` did not
+register. SpineEventEngine/base-libraries#974 added default ones in Base `2.0.0-SNAPSHOT.467`;
+this PR moves to that version and also resolves SpineEventEngine/core-jvm#1766.
+
+A Codex review on #1768 asked to look up a stringifier registered for the primitive type first,
+so that applications that registered one under `float.class` keep working. With the `Float` and
+`Double` defaults in `base`, such a registration is no longer needed, and the boxed defaults
+parse the same values, so the lookup stays boxed only.
+
 Not in scope:
 
-- `float` and `double` fields still need a stringifier for `Float` or `Double`, which the
-  base library does not register. After the fix, a user can register one for the boxed type,
-  as the `@Where` docs say. Default ones: SpineEventEngine/base-libraries#974.
-- `bytes` fields: no stringifier for `ByteString` either; not requested.
+- `bytes` fields: no stringifier for `ByteString`; not requested.
 - A `uint32` value above `Integer.MAX_VALUE` must be written as the signed `int`
   (`IntegerStringifier` parses a signed value), the same as Protobuf gives it in Java.
-
-An alternative is to box primitives in `StringifierRegistry.getFor()` in base. It would help
-every caller of `Stringifiers.fromString()` with a primitive class, but needs a base release
-and a dependency update first.
 
 ## Plan
 
 - [x] Test fixtures: `field_values_events.proto` (`FieldValuesRecorded`: integer, `bool`,
-      `string`, enum, and nested message fields) and `FieldValueFilters.kt` (a `@Where` method per field).
+      `float`, `double`, `string`, enum, and nested message fields) and `FieldValueFilters.kt`
+      (a `@Where` method per field).
 - [x] `ArgumentFilterSpec`: each type parses to the boxed value and `test()` accepts the
-      equal value and rejects another.
-- [x] No `float`/`double` cases for now (review, 2026-12-01): expecting
-      `MissingStringifierException` would pin a bug. Their fields and `@Where` methods were
-      removed too; they come back as parsing tests with core-jvm#1766.
+      equal value and rejects another. No case expects `MissingStringifierException`: that
+      would pin a bug (review, 2026-12-01).
 - [x] `ArgumentFilter`: wrap the primitive type before `fromString()`.
 - [x] Remove the `Integer.TYPE` registration from `ReceptorScanTest`, `ReceptorMapTest`, and
-      `ProjectionClassTest`.
-- [x] Bump `version.gradle.kts` to `.852` (`.851` is taken by the #1763 branch).
-- [x] `./gradlew build dokkaGenerate`; reviewers `spine-code-review`, `kotlin-engineer`,
-      `review-docs`.
+      `ProjectionClassTest`. No other registration stands in for a missing default.
+- [x] Bump `version.gradle.kts` to `.852` (`.851` is taken by the #1763 branch), then to
+      `.861`: #1767 takes `.860` and is to be merged first.
+- [x] Base `2.0.0-SNAPSHOT.467` for the `Float` and `Double` stringifiers (#1766).
+- [x] Reviewers `spine-code-review`, `kotlin-engineer`, `review-docs` (before the
+      `float`/`double` changes).
 - [x] GitHub issue: none filed for this bug (decided 2026-12-01); the PR describes it.
-- [x] Follow-ups filed 2026-12-01: SpineEventEngine/base-libraries#974 (default `Float`/`Double`
-      stringifiers) and SpineEventEngine/core-jvm#1766 (after #974: drop stand-in registrations,
-      add `float`/`double` cases to `ArgumentFilterSpec`).
+- [x] Follow-ups filed 2026-12-01: SpineEventEngine/base-libraries#974 (fixed) and
+      SpineEventEngine/core-jvm#1766 (resolved here).
 
 ## Verification
 

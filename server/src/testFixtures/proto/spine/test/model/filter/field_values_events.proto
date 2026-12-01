@@ -35,11 +35,15 @@ message FieldValuesRecorded {
 
     bool bool_value = 4;
 
-    string string_value = 5;
+    float float_value = 5;
 
-    Legume legume = 6;
+    double double_value = 6;
 
-    Nested nested = 7;
+    string string_value = 7;
+
+    Legume legume = 8;
+
+    Nested nested = 9;
 
     // A message field, which also gives a nested field path.
     message Nested {
