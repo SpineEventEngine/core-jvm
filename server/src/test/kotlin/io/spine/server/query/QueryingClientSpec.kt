@@ -15,6 +15,7 @@
 package io.spine.server.query
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.spine.grpc.StreamObservers
@@ -101,7 +102,7 @@ internal class QueryingClientSpec {
     @Test
     fun `read an 'INTERNAL' state of its context, which the client API does not serve`() {
         val client = QueryingClient(context, RangeStats::class.java, actor)
-        client.all() shouldNotBe emptySet<RangeStats>()
+        client.all().shouldNotBeEmpty()
 
         val query = TestActorRequestFactory(javaClass).query().all(RangeStats::class.java)
         shouldThrow<UnsupportedRequestException> {

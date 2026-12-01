@@ -351,12 +351,11 @@ public abstract class BoundedContext
      * Ensures that the repositories of this context subscribe to no {@code INTERNAL} entity
      * state that this context does not serve.
      *
-     * <p>The builder of the context calls this method once it has registered all
-     * the repositories, so that their order does not matter.
+     * <p>Call this method after all the repositories are registered, so that their order
+     * does not matter.
      *
      * @throws InsufficientVisibilityError
      *         if a repository subscribes to such a state
-     * @see #checkSubscribedStates(Object)
      */
     final void checkStatesSubscribedByRepositories() {
         guard.repositories()
@@ -500,7 +499,7 @@ public abstract class BoundedContext
     /**
      * Obtains a set of entity type names by their visibility.
      *
-     * <p>A deprecated visibility level counts as the level it is treated as.
+     * <p>A deprecated level counts as {@code PUBLIC} or {@code INTERNAL}, as its docs say.
      */
     public Set<TypeName> stateTypes(Visibility visibility) {
         var result = guard.entityStateTypes(visibility);

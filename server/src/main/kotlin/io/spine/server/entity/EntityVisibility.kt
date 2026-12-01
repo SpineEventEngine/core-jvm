@@ -33,18 +33,6 @@ import java.util.*
  * See [Visibility] for the meaning of the [PUBLIC] and [INTERNAL] levels. A deprecated level
  * counts as the level it is treated as: `NONE` as [INTERNAL], and `SUBSCRIBE`, `QUERY`, and
  * `FULL` as [PUBLIC].
- *
- * The server applies the visibility as follows:
- *
- *  1. The `Stand` of a Bounded Context serves only [PUBLIC] states to subscriptions and queries
- *     that come through the client API, whichever context they come from.
- *  2. The entities of the Bounded Context query its states of any visibility
- *     with [select][io.spine.server.query.Querying.select].
- *  3. The integration broker of the Bounded Context publishes the updates of
- *     its [PUBLIC] states only.
- *  4. Building a Bounded Context fails with
- *     [InsufficientVisibilityError][io.spine.server.event.model.InsufficientVisibilityError]
- *     if one of its receptors subscribes to an [INTERNAL] state that the context does not serve.
  */
 @Immutable
 @Internal
@@ -91,21 +79,17 @@ public class EntityVisibility private constructor(
         @JvmStatic
         public fun of(stateClass: Class<out EntityState<*>>): Optional<EntityVisibility> {
             val descriptor = TypeName.of(stateClass).messageDescriptor()
-            val option = EntityStateOption.valueOf(descriptor)
-            if (option.isEmpty) {
-                return Optional.empty<EntityVisibility>()
-            }
-            val visibility = level(option.get().visibility)
-            return Optional.of(EntityVisibility(visibility))
+            return EntityStateOption.valueOf(descriptor)
+                .map { EntityVisibility(level(it.visibility)) }
         }
 
         /**
          * Obtains the level that the given visibility counts as: [PUBLIC] or [INTERNAL].
          *
-         * A level unknown to this version of the framework counts as [INTERNAL],
-         * so that it does not expose the entity state.
+         * A value of the option that the Base library does not know, `UNRECOGNIZED`,
+         * counts as [INTERNAL], so that it does not expose the entity state.
          */
-        @Suppress("DEPRECATION") // Maps the deprecated levels.
+        @Suppress("DEPRECATION") // Reason: maps the deprecated levels to `PUBLIC` and `INTERNAL`.
         private fun level(visibility: Visibility): Visibility = when (visibility) {
             PUBLIC,
             Visibility.SUBSCRIBE,

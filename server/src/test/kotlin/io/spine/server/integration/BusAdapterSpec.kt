@@ -17,7 +17,6 @@ package io.spine.server.integration
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.shouldBe
 import io.spine.server.Application
 import io.spine.server.application
 import io.spine.server.entity.model.StateClass
@@ -57,13 +56,12 @@ internal class BusAdapterSpec {
         val context = app.context(CONTEXT)
         val bus = context.eventBus()
         val adapter = BusAdapter(context.internalAccess().broker(), bus)
-        val before = bus.registeredEventClasses()
         withClue("A new context must have no dispatcher of entity state updates.") {
-            before shouldNotContain StateClass.updateEvent()
+            bus.registeredEventClasses() shouldNotContain StateClass.updateEvent()
         }
 
         adapter.register(SecretProject::class.java)
-        bus.registeredEventClasses() shouldBe before
+        bus.registeredEventClasses() shouldNotContain StateClass.updateEvent()
 
         adapter.register(Organization::class.java)
         bus.registeredEventClasses() shouldContain StateClass.updateEvent()

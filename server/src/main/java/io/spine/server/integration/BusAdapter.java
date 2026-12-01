@@ -52,15 +52,14 @@ final class BusAdapter implements WithLogging {
     }
 
     /**
-     * Starts publishing the messages of the given class to other contexts.
-     *
-     * <p>Does nothing for an {@code INTERNAL} entity state: its updates stay in this context.
+     * Starts publishing the messages of the given class to other contexts, unless the class is
+     * an {@code INTERNAL} entity state.
      */
     void register(Class<? extends Message> messageClass) {
         if (isInternalState(messageClass)) {
             logger().atWarning().log(() -> format(
-                    "Another Bounded Context asked for the updates of `%s`." +
-                            " The state is `INTERNAL`, so its updates are not published.",
+                    "Ignored a request of another Bounded Context for the updates of `%s`:" +
+                            " the state is `INTERNAL`.",
                     messageClass.getName()));
             return;
         }
@@ -70,6 +69,8 @@ final class BusAdapter implements WithLogging {
 
     /**
      * Stops publishing the messages of the given class to other contexts.
+     *
+     * @see #register(Class)
      */
     void unregister(Class<? extends Message> messageClass) {
         if (isInternalState(messageClass)) {

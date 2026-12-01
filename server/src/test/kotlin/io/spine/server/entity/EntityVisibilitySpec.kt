@@ -28,25 +28,21 @@ import io.spine.test.entity.UserFeed
 import io.spine.test.entity.UserPreferences
 import io.spine.test.entity.UserProfile
 import io.spine.test.entity.UserSignIn
+import io.spine.testing.ClassTest
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 @DisplayName("`EntityVisibility` should")
-internal class EntityVisibilitySpec {
-
-    @Test
-    fun `not accept 'null's on construction`() {
-        NullPointerTester().testAllPublicStaticMethods(EntityVisibility::class.java)
-    }
+internal class EntityVisibilitySpec : ClassTest<EntityVisibility>(EntityVisibility::class.java) {
 
     @Test
     fun `not accept 'null' 'Visibility' values`() {
         NullPointerTester().testAllPublicInstanceMethods(visibilityOf(Password::class.java))
     }
 
-    @Nested
-    inner class `report 'PUBLIC'` {
+    @Nested inner class
+    `report 'PUBLIC'` {
 
         @Test
         fun `for an aggregate that declares no visibility`() =
@@ -73,8 +69,8 @@ internal class EntityVisibilitySpec {
             assertPublic(LastSeen::class.java)
     }
 
-    @Nested
-    inner class `report 'INTERNAL'` {
+    @Nested inner class
+    `report 'INTERNAL'` {
 
         @Test
         fun `for a state that declares it`() =
@@ -86,16 +82,24 @@ internal class EntityVisibilitySpec {
     }
 
     @Test
-    @Suppress("DEPRECATION") // Checks the mapping of the deprecated levels.
+    @Suppress("DEPRECATION") // Reason: checks the mapping of the deprecated levels.
     fun `count a deprecated level as the level it is treated as`() {
         val public = visibilityOf(LastSeen::class.java)
+        public.matches(Visibility.DEFAULT) shouldBe true
         public.matches(Visibility.FULL) shouldBe true
         public.matches(Visibility.QUERY) shouldBe true
+        public.matches(Visibility.SUBSCRIBE) shouldBe true
         public.matches(Visibility.NONE) shouldBe false
 
         val internal = visibilityOf(UserSignIn::class.java)
         internal.matches(Visibility.NONE) shouldBe true
         internal.matches(Visibility.FULL) shouldBe false
+    }
+
+    @Test
+    fun `count an unknown level as 'INTERNAL'`() {
+        visibilityOf(UserSignIn::class.java).matches(Visibility.UNRECOGNIZED) shouldBe true
+        visibilityOf(LastSeen::class.java).matches(Visibility.UNRECOGNIZED) shouldBe false
     }
 
     @Test

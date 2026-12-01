@@ -52,13 +52,14 @@ final class DomesticEventPublisher implements EventDispatcher {
     /**
      * {@inheritDoc}
      *
-     * <p>Leaves out the updates of {@code INTERNAL} entity states: they stay in this context.
+     * <p>Rejects the {@code EntityStateChanged} events of {@code INTERNAL} entity states.
      */
     @Override
     public boolean canDispatch(EventEnvelope event) {
         if (!(event.message() instanceof EntityStateChanged update)) {
             return true;
         }
+        // The update is posted in this context, for an entity it serves, so the type is known.
         var stateType = TypeUrl.parse(update.getEntity()
                                             .getTypeUrl());
         return !BusAdapter.isInternalState(stateType.getMessageClass());

@@ -30,9 +30,7 @@ import io.spine.validation.constraintViolation
  * Validates the [Query] instances submitted to [Stand].
  *
  * @param typeRegistry The registry of the entity types that the `Stand` serves.
- * @param publicOnly Whether the query may target only `PUBLIC` entity states: `true` for
- *   the queries that come through the client API, `false` for the queries of the entities
- *   of the context of the `Stand`.
+ * @param publicOnly `true` to reject the queries of `INTERNAL` entity states.
  */
 internal class QueryValidator(
     typeRegistry: TypeRegistry,

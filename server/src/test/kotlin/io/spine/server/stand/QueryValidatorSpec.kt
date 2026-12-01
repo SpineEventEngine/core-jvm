@@ -14,6 +14,7 @@
 
 package io.spine.server.stand
 
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -44,8 +45,8 @@ internal class QueryValidatorSpec {
     private val queries = TestActorRequestFactory(javaClass).query()
     private val query: Query = queries.all(Menu::class.java)
 
-    @Nested
-    inner class `for an 'INTERNAL' entity state` {
+    @Nested inner class
+    `for an 'INTERNAL' entity state` {
 
         private val registry = InMemoryTypeRegistry.newInstance().apply {
             register(HiddenRepository())
@@ -61,7 +62,9 @@ internal class QueryValidatorSpec {
 
         @Test
         fun `accept a query of an entity of the context`() {
-            QueryValidator(registry, publicOnly = false).validate(internalQuery)
+            shouldNotThrowAny {
+                QueryValidator(registry, publicOnly = false).validate(internalQuery)
+            }
         }
     }
 

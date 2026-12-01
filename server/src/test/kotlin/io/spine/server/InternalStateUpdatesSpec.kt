@@ -87,7 +87,7 @@ internal class InternalStateUpdatesSpec {
     @Test
     fun `fail the build of another context whose receptor subscribes to them`() {
         shouldThrow<InsufficientVisibilityError> {
-            newApplication(
+            app = newApplication(
                 singleTenantContext(SUBSCRIBING) {
                     addEventDispatcher(SecretProjectSubscriber())
                 },

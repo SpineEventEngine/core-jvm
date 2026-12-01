@@ -2,7 +2,7 @@
 
 This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.870`, which uses Base
 `2.0.0-SNAPSHOT.470`. The `(entity).visibility` option now has two levels, `PUBLIC` and
-`INTERNAL`, and `PUBLIC` is the default for every kind of entity. Check section 1 first:
+`INTERNAL`, and `PUBLIC` is the default for every kind of entity. Start with section 1:
 aggregates, process managers, and entities that declare no visibility become visible to
 client applications and to other Bounded Contexts.
 
@@ -24,10 +24,10 @@ the docs of `EntityOption.Visibility` in `spine/options.proto` for the meaning o
 | Default for aggregates, process managers, and entities | `NONE` | **`PUBLIC`** |
 | Default for projections | `FULL` | `PUBLIC` |
 | `DEFAULT`, `NONE`, `SUBSCRIBE`, `QUERY`, `FULL` | levels | deprecated, see section 2 |
-| A subscriber to a hidden state in the context that serves it | `InsufficientVisibilityError` when its class is first used | allowed |
-| A subscriber to a hidden state in another context | `InsufficientVisibilityError` when its class is first used | `InsufficientVisibilityError` when its context is built |
-| `select()` of a hidden state of the own context | refused | allowed |
-| `EntityStateChanged` for a hidden state | not posted | posted, see section 5 |
+| A subscriber to a `NONE` (now `INTERNAL`) state in the context that serves it | `InsufficientVisibilityError` when its class is first used | allowed |
+| A subscriber to a `NONE` (now `INTERNAL`) state in another context | `InsufficientVisibilityError` when its class is first used | `InsufficientVisibilityError` when its context is built |
+| `select()` of a `NONE` (now `INTERNAL`) state of the own context | refused | allowed |
+| `EntityStateChanged` for a `NONE` (now `INTERNAL`) state | not posted | posted, see section 5 |
 | `Repository.eventFilter()` by default | dropped `EntityStateChanged` for `NONE` | allows all events |
 
 ## 1. Mark the states you keep hidden as `INTERNAL`
@@ -74,14 +74,14 @@ its context with `InsufficientVisibilityError`. The error names the state, the r
 the context. Either make the state `PUBLIC`, or move the receptor to the context that serves
 the entity.
 
-The Bounded Context that serves an `INTERNAL` state never publishes its updates to other
-contexts, including to the receptors that take `EntityStateChanged` events as such.
+Other Bounded Contexts do not receive the `EntityStateChanged` events of an `INTERNAL` state
+either.
 
 ## 4. Query `INTERNAL` states with `select()`
 
 A process manager queries the states of its own Bounded Context with `select()`, `INTERNAL`
-states included. A query through the client API reads only `PUBLIC` states, whoever sends it,
-including another Bounded Context.
+states included. A query through the client API follows the levels described in the docs of
+`Visibility`, whoever sends it.
 
 ## 5. Expect more `EntityStateChanged` events
 

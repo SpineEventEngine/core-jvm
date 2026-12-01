@@ -102,9 +102,8 @@ public class Stand implements Closeable {
     private final QueryValidator queryValidator;
 
     /**
-     * Validates the queries that come from inside the context of this {@code Stand}.
-     *
-     * <p>Unlike {@link #queryValidator}, allows querying {@code INTERNAL} entity states.
+     * Validates the queries that come from inside the context of this {@code Stand},
+     * which may target {@code INTERNAL} entity states.
      */
     private final QueryValidator insideQueryValidator;
     private final SubscriptionValidator subscriptionValidator;
@@ -364,8 +363,7 @@ public class Stand implements Closeable {
      * <p>The query results are fed to an instance
      * of {@link StreamObserver}&lt;{@link QueryResponse}&gt;.
      *
-     * <p>This method serves the queries that come through the client API, so it reads only
-     * {@code PUBLIC} entity states.
+     * <p>Serves the queries that come through the client API.
      *
      * @param query
      *         the instance of query
@@ -375,7 +373,6 @@ public class Stand implements Closeable {
      *         if the query fails validation
      * @throws UnsupportedRequestException
      *         if this {@code Stand} does not expose the target type of the query
-     * @see #executeFromInside(Query, StreamObserver)
      */
     public void execute(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
@@ -385,9 +382,7 @@ public class Stand implements Closeable {
 
     /**
      * Reads the entity states requested by a query of an entity of the context of
-     * this {@code Stand}.
-     *
-     * <p>Unlike {@link #execute(Query, StreamObserver)}, reads {@code INTERNAL} entity states too.
+     * this {@code Stand}, whatever their visibility.
      *
      * @param query
      *         the instance of query
