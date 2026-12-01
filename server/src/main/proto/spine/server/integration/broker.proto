@@ -76,16 +76,6 @@ message ExternalEventType {
     string type_url = 1 [(required) = true];
 }
 
-// The type of error that may occur during the `ExternalMessage` validation.
-enum ExternalMessageValidationError {
-
-    // Reserved value.
-    EM_UNKNOWN_REASON = 0;
-
-    // The external message type is not supported by the server.
-    UNSUPPORTED_EXTERNAL_MESSAGE = 1;
-}
-
 // Tells that some Bounded Context is connected to the shared transport.
 //
 // Used to notify other parties connected to the same transport that the external events they
