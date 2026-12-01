@@ -20,7 +20,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.spine.base.Time.currentTime
 import io.spine.core.Command
-import io.spine.core.CommandValidationError.DUPLICATE_COMMAND_VALUE
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.server.BoundedContext
 import io.spine.server.BoundedContextBuilder
@@ -28,6 +27,7 @@ import io.spine.server.aggregate.given.Given
 import io.spine.server.aggregate.given.history.HistoryReadingAggregate
 import io.spine.server.aggregate.given.history.StateHistoryTestRepository
 import io.spine.server.type.CommandEnvelope
+import io.spine.system.server.CannotDispatchDuplicateCommand
 import io.spine.test.aggregate.ProjectId
 import io.spine.test.aggregate.event.AggProjectCreated
 import io.spine.test.aggregate.event.AggTaskAdded
@@ -152,7 +152,7 @@ internal class AggregateRecentHistorySpec {
         // The duplicate is caught before the journal write: the produced
         // event reached only the recent history of this instance.
         second.hasError() shouldBe true
-        second.error.code shouldBe DUPLICATE_COMMAND_VALUE
+        second.error.type shouldBe CannotDispatchDuplicateCommand.getDescriptor().fullName
     }
 
     @Test

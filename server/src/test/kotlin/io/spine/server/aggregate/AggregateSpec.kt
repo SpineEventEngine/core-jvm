@@ -16,6 +16,7 @@ package io.spine.server.aggregate
 
 import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -505,6 +506,7 @@ internal class AggregateSpec {
         events shouldHaveSize 1
         val systemEvent = events[0]
         systemEvent.duplicateCommand shouldBe cmd.messageId()
+        monitor.handlerFailureEvents().shouldBeEmpty()
     }
 
     @Test
@@ -521,6 +523,7 @@ internal class AggregateSpec {
         events shouldHaveSize 1
         val systemEvent = events[0]
         systemEvent.duplicateEvent shouldBe envelope.messageId()
+        monitor.handlerFailureEvents().shouldBeEmpty()
     }
 
     /**
