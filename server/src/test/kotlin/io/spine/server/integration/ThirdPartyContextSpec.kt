@@ -20,13 +20,14 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.string.shouldContain
 import io.spine.server.BoundedContextBuilder
+import io.spine.server.transport.memory.InMemoryTransportFactory
 import io.spine.testing.core.given.GivenUserId
 import io.spine.testing.server.testApplication
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Checks closing a [ThirdPartyContext], and giving it the context that its application built.
+ * Checks closing a [ThirdPartyContext], and attaching it to the transport of its application.
  *
  * Supplements `ThirdPartyContextTest`, which checks emitting events, and
  * `ThirdPartyContextSubscriptionSpec`, which checks that client subscriptions do not get them.
@@ -45,7 +46,7 @@ internal class ThirdPartyContextSpec {
     }
 
     @Test
-    fun `close the context that its application built, leaving the others open`() {
+    fun `close, leaving the contexts of its application open`() {
         val calendar = ThirdPartyContext.singleTenant("Calendar")
         val domain = BoundedContextBuilder.assumingTests()
 
@@ -81,18 +82,19 @@ internal class ThirdPartyContextSpec {
     }
 
     @Test
-    fun `refuse to be given a second context`() {
+    fun `refuse to be attached twice`() {
         val calendar = ThirdPartyContext.singleTenant("Calendar")
 
-        testApplication {
-            add(BoundedContextBuilder.assumingTests())
-            add(calendar)
-        }.use { application ->
-            val error = shouldThrow<IllegalStateException> {
-                calendar.attach(application.contexts().first())
-            }
+        InMemoryTransportFactory.newInstance().use { transport ->
+            calendar.use {
+                calendar.attach(transport)
 
-            error.message shouldContain "Calendar"
+                val error = shouldThrow<IllegalStateException> {
+                    calendar.attach(transport)
+                }
+
+                error.message shouldContain "Calendar"
+            }
         }
     }
 }

@@ -61,12 +61,20 @@ import io.spine.util.withSuppressed
  * The contexts of an application are the ones given to its builder. A context cannot join
  * an application afterwards.
  *
+ * ## Third-party contexts
+ *
+ * A [ThirdPartyContext] added to the builder emits the events of an external system into
+ * the contexts of the application. It serves no requests, so it is not one of the [contexts],
+ * and the services of the application do not see it. Its name is the producer of its events,
+ * so the [Builder] checks its name against the names of the contexts. An application of
+ * third-party contexts alone is refused: it needs at least one Bounded Context.
+ *
  * ## Closing
  *
- * [Closing][close] the application closes its contexts, then its tenant index, and then
- * its [ServerEnvironment]. A [Server] that serves the application leaves it open when
- * the server shuts down, since several servers may serve one application. So shut down
- * the servers first, and then close the application.
+ * [Closing][close] the application closes its third-party contexts, then its Bounded Contexts,
+ * then its tenant index, and then its [ServerEnvironment]. A [Server] that serves
+ * the application leaves it open when the server shuts down, since several servers may serve
+ * one application. So shut down the servers first, and then close the application.
  */
 public class Application private constructor(
 
@@ -79,6 +87,11 @@ public class Application private constructor(
      * The contexts of the application.
      */
     private val registry: ContextRegistry,
+
+    /**
+     * The third-party contexts of the application, in the order of adding.
+     */
+    private val thirdParty: List<ThirdPartyContext>,
 
     /**
      * The index of tenants [set][Builder.setTenantIndex] when the application was built,
@@ -103,7 +116,8 @@ public class Application private constructor(
     /**
      * Obtains the Bounded Contexts of the application, in the order of their building.
      *
-     * The contexts that are closed stay in the list.
+     * The contexts that are closed stay in the list. The [third-party contexts][ThirdPartyContext]
+     * are not in the list.
      */
     public fun contexts(): List<BoundedContext> = registry.all()
 
@@ -144,12 +158,13 @@ public class Application private constructor(
     override fun isOpen(): Boolean = open
 
     /**
-     * Closes the Bounded Contexts of the application, then its tenant index, and then
-     * its [ServerEnvironment].
+     * Closes the third-party contexts of the application, then its Bounded Contexts, then
+     * its tenant index, and then its [ServerEnvironment].
      *
-     * The contexts are closed in the reverse order of their building. Each part is closed even
-     * if closing another one fails, even with an [Error]; then the first failure is thrown,
-     * with the later ones suppressed.
+     * The third-party contexts are closed in the reverse order of adding, and the Bounded
+     * Contexts in the reverse order of their building. Each part is closed even if closing
+     * another one fails, even with an [Error]; then the first failure is thrown, with the later
+     * ones suppressed.
      *
      * Does nothing if the application is already closed.
      */
@@ -162,6 +177,7 @@ public class Application private constructor(
             index.also { index = null }
         }
         runAll(
+            { thirdParty.closeOpenReversed() },
             { registry.closeAll() },
             { closingIndex?.closeIfOpen() },
             { environment.closeIfOpen() }
@@ -175,6 +191,7 @@ public class Application private constructor(
      * The builder of an [Application].
      *
      * An application needs a [ServerEnvironment], and at least one Bounded Context.
+     * It may also have [third-party contexts][ThirdPartyContext].
      */
     @ServerDsl
     public class Builder internal constructor() {
@@ -191,7 +208,7 @@ public class Application private constructor(
         private val contexts = mutableListOf<BoundedContextBuilder>()
 
         /**
-         * The third-party contexts, to be given the contexts built from their builders.
+         * The third-party contexts, in the order of adding.
          */
         private val thirdParty = mutableListOf<ThirdPartyContext>()
 
@@ -311,16 +328,16 @@ public class Application private constructor(
         /**
          * Adds a context that represents a part of a third-party system.
          *
-         * The context is built when the application is [built][build]. Then it can emit
-         * events into the other contexts of the application.
+         * Once the application is [built][build], the context can emit events into
+         * the Bounded Contexts of the application.
          *
          * @return This builder, for call chaining.
-         * @throws IllegalStateException If another application has built the context.
+         * @throws IllegalStateException If another application has the context.
          */
         @CanIgnoreReturnValue
         public fun add(context: ThirdPartyContext): Builder {
+            checkNotBuilt()
             checkNotAttached(context)
-            add(context.newBuilder())
             thirdParty.add(context)
             return this
         }
@@ -330,14 +347,21 @@ public class Application private constructor(
          *
          * Before building any context, checks that no two contexts have one name, or the name
          * of the System context of another one, that no two contexts serve one entity
-         * state type, and that no two contexts handle commands of one type. If building
-         * a context fails, closes the contexts built before it.
+         * state type, and that no two contexts handle commands of one type. The names of
+         * the third-party contexts are checked against the names of the Bounded Contexts. If
+         * building a context fails, closes the contexts built before it.
          *
-         * @throws IllegalStateException If the server environment is not set, if no context
-         *   is added, if the environment is closed, if another application owns it, or if
-         *   another application has built one of the third-party contexts.
-         * @throws DuplicateContextNameException If two contexts have one name, or a context
-         *   has the name of the System context of another one.
+         * Once the Bounded Contexts are built, attaches the third-party contexts to
+         * the transport of the server environment. The environment is asked for its transport
+         * only if there are third-party contexts, as each Bounded Context may have a transport
+         * of its own.
+         *
+         * @throws IllegalStateException If the server environment is not set, if no Bounded
+         *   Context is added, if the environment is closed, if another application owns it,
+         *   if another application has one of the third-party contexts, or if there are
+         *   third-party contexts, and the environment has no transport for them.
+         * @throws DuplicateContextNameException If two contexts, third-party ones included, have
+         *   one name, or a context has the name of the System context of another one.
          * @throws DuplicateEntityStateException If two contexts have repositories of one
          *   entity state type.
          * @throws DuplicateCommandHandlerException If two contexts handle commands of one type.
@@ -354,16 +378,24 @@ public class Application private constructor(
                 "The server environment of the application is closed."
             }
             thirdParty.forEach { checkNotAttached(it) }
-            checkUnique(contexts)
+            checkUnique(contexts, thirdParty.map { it.name })
+            // Before building, so that an environment with no transport builds no context.
+            val transport = if (thirdParty.isEmpty()) null else environment.transportFactory()
             check(environment.owned.compareAndSet(false, true)) {
                 "The server environment belongs to another application."
             }
             val registry = buildContexts(environment)
             built = true
-            thirdParty.forEach { party ->
-                party.attach(registry.all().first { it.name() == party.name })
+            if (transport != null) {
+                thirdParty.forEach { it.attach(transport) }
             }
-            return Application(environment, registry, index, log ?: DefaultLog)
+            return Application(
+                environment = environment,
+                registry = registry,
+                thirdParty = thirdParty.toList(),
+                index = index,
+                log = log ?: DefaultLog
+            )
         }
 
         /**
@@ -393,10 +425,10 @@ public class Application private constructor(
         }
 
         /**
-         * Throws if another application has built the given third-party context.
+         * Throws if another application has the given third-party context.
          *
-         * Building its context again would leave the contexts of this application open,
-         * with no application to close them.
+         * A third-party context publishes its events to the contexts of one application,
+         * which closes it.
          */
         private fun checkNotAttached(context: ThirdPartyContext) {
             check(!context.isAttached) {
