@@ -14,6 +14,7 @@
 
 package io.spine.server
 
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -22,12 +23,20 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.spine.base.Identifier.newUuid
+import io.spine.environment.DefaultMode
+import io.spine.environment.Environment
 import io.spine.server.app.DefaultLog
+import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.given.DeliveryTestEnv.CalculatorRepository
 import io.spine.server.given.RecordingLog
 import io.spine.server.integration.ThirdPartyContext
+import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.tenant.TenantIndex
 import io.spine.server.tenant.given.InMemoryTenantIndex
+import io.spine.server.transport.memory.InMemoryTransportFactory
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -53,6 +62,24 @@ internal class ApplicationSpec {
                 application {
                     serverEnvironment = serverEnvironment {}
                 }
+            }
+        }
+
+        @Test
+        fun `of third-party contexts alone, leaving them unattached`() {
+            val calendar = ThirdPartyContext.singleTenant("Calendar")
+            val environment = serverEnvironment {}
+
+            shouldThrow<IllegalStateException> {
+                application {
+                    serverEnvironment = environment
+                    add(calendar)
+                }
+            }
+
+            calendar.isOpen.shouldBeFalse()
+            shouldNotThrowAny {
+                applicationOf(environment, BoundedContextBuilder.assumingTests()).close()
             }
         }
 
@@ -227,12 +254,13 @@ internal class ApplicationSpec {
     }
 
     @Test
-    fun `build a third-party context added to it`() {
+    fun `open a third-party context added to it, and close it when closed`() {
         val calendar = ThirdPartyContext.singleTenant("Calendar")
         calendar.isOpen.shouldBeFalse()
 
         val app = application {
             serverEnvironment = serverEnvironment {}
+            add(BoundedContextBuilder.assumingTests())
             add(calendar)
         }
 
@@ -242,10 +270,26 @@ internal class ApplicationSpec {
     }
 
     @Test
-    fun `refuse a third-party context that another application has built`() {
+    fun `keep its third-party contexts out of its Bounded Contexts`() {
+        val domain = BoundedContextBuilder.assumingTests()
+        val calendar = ThirdPartyContext.singleTenant("Calendar")
+
+        application {
+            serverEnvironment = serverEnvironment {}
+            add(calendar)
+            add(domain)
+        }.use { app ->
+            app.contexts().map { it.name() } shouldContainExactly listOf(domain.name())
+            app.toString() shouldBe "Application of `${domain.name().value}`"
+        }
+    }
+
+    @Test
+    fun `refuse a third-party context that another application has`() {
         val calendar = ThirdPartyContext.singleTenant("Calendar")
         val first = application {
             serverEnvironment = serverEnvironment {}
+            add(BoundedContextBuilder.assumingTests())
             add(calendar)
         }
 
@@ -253,6 +297,7 @@ internal class ApplicationSpec {
             shouldThrow<IllegalStateException> {
                 application {
                     serverEnvironment = serverEnvironment {}
+                    add(BoundedContextBuilder.assumingTests())
                     add(calendar)
                 }
             }
@@ -275,14 +320,80 @@ internal class ApplicationSpec {
         }
     }
 
+    @Nested inner class
+    `when its server environment has no transport` {
+
+        private val mode = Environment.instance()
+
+        @BeforeEach
+        fun setDefaultMode() {
+            mode.setTo(DefaultMode::class.java)
+        }
+
+        @AfterEach
+        fun resetMode() {
+            mode.reset()
+        }
+
+        @Test
+        fun `build the contexts that have transports of their own`() {
+            applicationOf(environmentWithoutTransport(), contextWithTransport()).use { app ->
+                app.contexts().single().isOpen.shouldBeTrue()
+            }
+        }
+
+        @Test
+        fun `refuse third-party contexts, building no context`() {
+            val environment = environmentWithoutTransport()
+            val calendar = ThirdPartyContext.singleTenant("Calendar")
+            val repository = CalculatorRepository()
+
+            shouldThrow<IllegalStateException> {
+                application {
+                    serverEnvironment = environment
+                    add(contextWithTransport().add(repository))
+                    add(calendar)
+                }
+            }
+
+            repository.isRegistered.shouldBeFalse()
+            calendar.isOpen.shouldBeFalse()
+            shouldNotThrowAny {
+                applicationOf(environment, contextWithTransport()).close()
+            }
+        }
+
+        /**
+         * Creates an environment of the current mode, which has no transport.
+         */
+        private fun environmentWithoutTransport(): ServerEnvironment {
+            val storage = InMemoryStorageFactory.newInstance()
+            return serverEnvironment {
+                under<DefaultMode> {
+                    use(storage)
+                    use(Delivery.local(nodeId { value = newUuid() }, storage))
+                }
+            }
+        }
+
+        /**
+         * Creates the builder of a context with a transport of its own.
+         */
+        private fun contextWithTransport(): BoundedContextBuilder =
+            BoundedContext.singleTenant("ApplicationSpec.OwnTransport")
+                .setTransportFactory(InMemoryTransportFactory.newInstance())
+    }
+
     @Test
     fun `refuse to build with a third-party context that another builder has built`() {
         val calendar = ThirdPartyContext.singleTenant("Calendar")
         val first = Application.newBuilder()
             .setServerEnvironment(serverEnvironment {})
+            .add(BoundedContextBuilder.assumingTests())
             .add(calendar)
         val second = Application.newBuilder()
             .setServerEnvironment(serverEnvironment {})
+            .add(BoundedContextBuilder.assumingTests())
             .add(calendar)
 
         first.build().use {
@@ -365,6 +476,23 @@ internal class ApplicationSpec {
             app.contexts().forEach { it.isOpen.shouldBeFalse() }
             environment.isOpen.shouldBeFalse()
             app.isOpen.shouldBeFalse()
+        }
+
+        @Test
+        fun `close its third-party contexts before its Bounded Contexts`() {
+            val calendar = ThirdPartyContext.singleTenant("Calendar")
+            val notes = ThirdPartyContext.singleTenant("Notes")
+            val openWhenClosing = mutableListOf<Boolean>()
+            val app = application {
+                serverEnvironment = serverEnvironment {}
+                add(context { openWhenClosing.add(calendar.isOpen || notes.isOpen) })
+                add(calendar)
+                add(notes)
+            }
+
+            app.close()
+
+            openWhenClosing shouldBe listOf(false)
         }
 
         @Test

@@ -14,7 +14,6 @@
 
 package io.spine.server
 
-import com.google.protobuf.Message
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -25,15 +24,12 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.base.CommandMessage
-import io.spine.core.BoundedContextName
 import io.spine.environment.Tests
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.given.DeliveryTestEnv.CalculatorRepository
-import io.spine.server.storage.RecordSpec
-import io.spine.server.storage.RecordStorage
+import io.spine.server.given.RecordingStorageFactory
 import io.spine.server.storage.StorageFactory
-import io.spine.server.storage.StorageGroup
 import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.trace.given.MemoizingTracerFactory
 import io.spine.server.trace.given.TracingTestEnv.FLIGHT
@@ -45,7 +41,6 @@ import io.spine.test.trace.ScheduleFlight
 import io.spine.testing.Assertions.assertNpe
 import io.spine.testing.TestValues.nullRef
 import io.spine.testing.client.TestActorRequestFactory
-import java.util.concurrent.CopyOnWriteArraySet
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -328,28 +323,6 @@ internal class BoundedContextBuilderSpec {
         val cmd = requests.command().create(command)
         context.commandBus().post(cmd, noOpObserver())
     }
-}
-
-/**
- * Creates in-memory storages, recording the names of the contexts it creates them for.
- */
-private class RecordingStorageFactory : StorageFactory {
-
-    private val delegate = InMemoryStorageFactory.newInstance()
-    val contexts = CopyOnWriteArraySet<BoundedContextName>()
-
-    override fun <I : Any, R : Message> createRecordStorage(
-        context: ContextSpec,
-        recordSpec: RecordSpec<I, R>,
-        group: StorageGroup?
-    ): RecordStorage<I, R> {
-        contexts.add(context.name())
-        return delegate.createRecordStorage(context, recordSpec, group)
-    }
-
-    override fun isOpen(): Boolean = delegate.isOpen
-
-    override fun close() = delegate.close()
 }
 
 /**
