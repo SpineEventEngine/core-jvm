@@ -27,9 +27,10 @@ Remove `spine.server.integration.ExternalMessageValidationError` from `broker.pr
 - [x] `broker.proto`: remove the enum and its doc comment.
 - [x] Verify with `./gradlew clean check dokkaGenerate`.
 - [x] Merge `origin/master` (fast-forward to `9f0b99a8463`, #1765 at `.851`).
-- [ ] Bump the version as a breaking change: `.851` -> `.860` (the generated Java enum
+- [x] Bump the version as a breaking change: `.851` -> `.860` (the generated Java enum
       is public).
-- [ ] `./config/pull`; full `./gradlew build`; commit the dependency reports.
+- [x] `./config/pull`; full `./gradlew build`; commit the dependency reports.
+- [ ] Open the PR (`master`); delete this file on merge.
 
 ## Log
 
@@ -37,3 +38,6 @@ Remove `spine.server.integration.ExternalMessageValidationError` from `broker.pr
 - 2026-12-01 — `./gradlew clean check dokkaGenerate` green (core 170, client 206,
   server 2797 tests); no generated `ExternalMessageValidationError` class left.
 - 2026-12-01 — merged `origin/master` (#1765, the fix of #1763).
+- 2026-12-01 — bumped to `.860`. `./config/pull` changed only Base (`.466` -> `.465`,
+  restored); the submodule pointers already matched master. `./gradlew clean build
+  dokkaGenerate` green (core 170, client 206, server 2800 tests); reports committed.
