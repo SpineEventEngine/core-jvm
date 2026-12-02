@@ -17,17 +17,13 @@ package io.spine.server.integration;
 import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableSet;
 import com.google.protobuf.Message;
-import io.spine.core.Event;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
-import io.spine.system.server.event.EventDispatchedToReactor;
-import io.spine.system.server.event.EventDispatchedToSubscriber;
-import io.spine.system.server.event.EventImported;
+import io.spine.system.server.event.EventDispatchedMixin;
 import io.spine.type.TypeUrl;
-import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.server.dispatch.DispatchOutcomes.publishedToRemote;
@@ -59,8 +55,8 @@ final class DomesticEventPublisher implements EventDispatcher {
      * {@inheritDoc}
      *
      * <p>Rejects the {@code EntityStateChanged} events of entity states internal to this context,
-     * and the system events that carry such an update, such as the report of its dispatching
-     * to a subscriber.
+     * and the system events that carry such an update as the dispatched event,
+     * such as {@code EventDispatchedToSubscriber}.
      */
     @Override
     public boolean canDispatch(EventEnvelope event) {
@@ -81,10 +77,10 @@ final class DomesticEventPublisher implements EventDispatcher {
             // Other contexts publish no updates of their internal states.
             return !external && isInternalUpdate(update);
         }
-        var carried = carriedEvent(message);
-        if (carried == null) {
+        if (!(message instanceof EventDispatchedMixin dispatched)) {
             return false;
         }
+        var carried = dispatched.getPayload();
         var carriedExternal = carried.context()
                                      .getExternal();
         return carriesInternalState(carried.enclosedMessage(), carriedExternal);
@@ -98,24 +94,6 @@ final class DomesticEventPublisher implements EventDispatcher {
         var stateType = TypeUrl.parse(update.getEntity()
                                             .getTypeUrl());
         return BusAdapter.isInternalState(stateType.getMessageClass());
-    }
-
-    /**
-     * Obtains the event that the given system event reports, together with all its data.
-     *
-     * @return the reported event, or {@code null} if the given message carries no event
-     */
-    private static @Nullable Event carriedEvent(Message message) {
-        if (message instanceof EventDispatchedToSubscriber dispatched) {
-            return dispatched.getPayload();
-        }
-        if (message instanceof EventDispatchedToReactor dispatched) {
-            return dispatched.getPayload();
-        }
-        if (message instanceof EventImported imported) {
-            return imported.getPayload();
-        }
-        return null;
     }
 
     @Override
