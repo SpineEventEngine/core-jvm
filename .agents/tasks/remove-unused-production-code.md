@@ -37,7 +37,7 @@ The second PR removes the unused test fixtures (`remove-unused-test-fixtures.md`
 
 One commit per step.
 
-- [ ] 1. Dead code with no users:
+- [x] 1. Dead code with no users:
   - `StateColumns`, `EntityColumns` (package-private).
   - `NothingHappened` (`EventExts.kt`); the deprecated `NoReaction` alias stays.
   - `CallerProvider.callerClass()`, `AbstractCommandHandlingClass.receptorsForType()`.
@@ -47,13 +47,13 @@ One commit per step.
   - `UncommittedEvents.nonEmpty()`; `AggregateSpec` checks `list()` instead.
   - `event_lifecycle_events.proto` (`EventCausedCommand`, `EventCausedCommands`) and
     `tenant/events.proto` (`TenantAdded`): both files hold nothing else.
-- [ ] 2. Dead emitters of deprecated System events:
+- [x] 2. Dead emitters of deprecated System events:
   - `EntityLifecycle.onEventImported()`, `TraceEventObserver.on(EventImported)`, and
     `EntityLifecycleSpec.kt`.
   - `EntityLifecycle.onCorruptedState()`; the unused import in `DiagnosticLogTest`.
   - Mark `EventImported` and `AggregateHistoryCorrupted` `deprecated = true`, as ADR 0001
     says they are; the messages stay for wire compatibility.
-- [ ] 3. Code only its own tests use:
+- [x] 3. Code only its own tests use:
   - `MethodAccessChecker` with `MethodAccessCheckerTest` and `MethodAccessCheckerTestEnv`.
   - `EntityIdFunction` with `EntityIdFunctionTest` and `EntityIdFunctionSpec`.
   - `ResponseFormats` with `ResponseFormatsTest`.
@@ -61,7 +61,7 @@ One commit per step.
     "create phase for each dispatched message" and one assertion.
   - `EventBus.registeredEventClasses()` stays, marked `@VisibleForTesting`
     (`BusAdapterSpec` and server-testlib's `BlackBoxTest` use it).
-- [ ] 4. The deprecated no-op field-mask API, with the test cases that call it:
+- [x] 4. The deprecated no-op field-mask API, with the test cases that call it:
   - `FieldMaskApplier`.
   - `QueryFactory.byIdsWithMask()`, `allWithMask()`.
   - `FilteringRequest.withMask(…)` and `TargetBuilder.withMask(…)`, both overloads.
@@ -73,18 +73,19 @@ One commit per step.
   - The field-mask cases of the `DelegatingRecordStorageTest` fixture.
   - Stay: the deprecated `field_mask` proto fields (wire), `StandTest`'s check that a mask
     in a query is ignored, and Base's `io.spine.query` `withMask()` (another repository).
-- [ ] 5. `Aggregate.historyBackward()` and `historyContains(Predicate)`.
-- [ ] 6. Merge `Ignored` into `DispatchOutcomes.ignored(ModelClass<?>, EventEnvelope)`:
+- [x] 5. `Aggregate.historyBackward()` and `historyContains(Predicate)`.
+- [x] 6. Merge `Ignored` into `DispatchOutcomes.ignored(ModelClass<?>, EventEnvelope)`:
   - Callers: `Aggregate`, `ProcessManager`, `Projection`, `AbstractSubscriber`; also
     `AbstractEventReactor` and `AbstractCommander`, which log the outcome's reason, so the
     reason is written in one place.
   - Delete `Ignored` and `IgnoredTest`.
-- [ ] 7. Deprecate, for removal once downstream code moves:
+- [x] 7. Deprecate, for removal once downstream code moves:
   - `StorageSpec` (in-memory; the stale `deployment` repository uses it).
   - `SingleThreadInMemTransportFactory` (and the subscriber it creates).
   - `ContextSpec.toSingleTenant()`, `TransactionalEntity.setInitialState()`,
-    `EventRouting.withDefaultByProducerId()`, `SubscriptionMixin.toShortString()`,
-    `EventBus.Builder.hasObserver()`.
+    `EventRouting.withDefaultByProducerId()`, `SubscriptionMixin.toShortString()`.
+  - Not deprecated, unlike the issue says: `EventBus.Builder.hasObserver()`. The
+    `@deprecated` text of `observer()` names it, with `getObserver()`, as the replacement.
 - [ ] 8. Docs: ADR 0001 (D1 retained list, D10 with the current `eventHistory*` names, the
   deprecated list) and `docs/migration/aggregates-without-event-sourcing.md` (§3, §6, §8);
   any migration note on field masks.

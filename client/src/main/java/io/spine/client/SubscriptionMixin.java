@@ -48,7 +48,9 @@ public interface SubscriptionMixin extends SubscriptionOrBuilder {
      * output is too huge to use in short log messages and stack traces.
      *
      * @return a printable {@code String} with core subscription data
+     * @deprecated The framework does not call this method. It will be removed.
      */
+    @Deprecated
     default String toShortString() {
         var id = getId().getValue();
         var types = getTopic().getTargetList()

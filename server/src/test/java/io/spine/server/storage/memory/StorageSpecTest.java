@@ -43,6 +43,7 @@ import static io.spine.testing.DisplayNames.NOT_ACCEPT_NULLS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @DisplayName("`StorageSpec` should")
+@SuppressWarnings("deprecation") // Testing the deprecated class.
 class StorageSpecTest {
 
     @Test

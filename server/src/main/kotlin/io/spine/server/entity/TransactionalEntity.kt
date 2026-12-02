@@ -406,6 +406,7 @@ public abstract class TransactionalEntity<I : Any, S : EntityState<I>, B : Valid
      * The execution of this method requires a [presence of active
      * transaction][isTransactionInProgress].
      */
+    @Deprecated("The framework does not call this method. It will be removed.")
     protected fun setInitialState(initialState: S, version: Version) {
         tx().initAll(initialState, version)
     }

@@ -40,7 +40,9 @@ import static io.spine.util.Preconditions2.checkNotDefaultArg;
  * Attributes for accessing in-memory storage over in-process gRPC.
  *
  * @param <I> the type of entity identifiers used by the storage
+ * @deprecated The framework does not use this class. It will be removed.
  */
+@Deprecated
 public final class StorageSpec<I> implements Serializable {
 
     private static final long serialVersionUID = 0L;

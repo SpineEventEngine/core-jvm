@@ -47,7 +47,11 @@ import static java.lang.String.format;
  *
  * <p>This implementation should not be used in production environments, as it is not designed
  * to operate with external transport.
+ *
+ * @deprecated Only the deprecated {@link SingleThreadInMemTransportFactory} creates
+ *         this subscriber.
  */
+@Deprecated
 final class SingleThreadInMemSubscriber extends InMemorySubscriber implements WithLogging {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();

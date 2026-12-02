@@ -156,6 +156,11 @@ public class EventRouting<I : Any> private constructor(
          * @see withDefault
          * @see EventRoute.byProducerId
          */
+        @Deprecated(
+            "A repository creates its event routing itself. To change the default route," +
+                    " call `replaceDefault()` in the `setupEventRouting()` method" +
+                    " of the repository."
+        )
         @JvmStatic
         public fun <I : Any> withDefaultByProducerId(): EventRouting<I> =
             EventRouting(EventRoute.byProducerId())
