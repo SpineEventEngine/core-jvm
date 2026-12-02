@@ -18,6 +18,11 @@ then misses the records stored earlier, or finds the wrong ones.
 removed, so `DELIVERED` went from ordinal 3 to 2, and `TO_CATCH_UP` from 4 to 3. `TO_DELIVER`
 did not move. The migration guide asks to drain the inboxes before the upgrade.
 
+A shift is harmless when no query uses the column: removing `InboxLabel.IMPORT_EVENT`
+(issue #1762) moved `CATCH_UP` from ordinal 5 to 4, but nothing queries `InboxColumn.label`,
+and the message itself stores the label by number.
+
 **How to apply:** before you remove or reorder the values of an enum, look for a `RecordColumn`
-or an entity column of its type. If there is one, either keep the value as deprecated, or say in
-the migration guide how to prepare the stored records. Add new values at the end only.
+or an entity column of its type, and for queries by that column here and in `jdbc-storage` and
+`gcloud-jvm`. If something queries it, either keep the value as deprecated, or say in the
+migration guide how to prepare the stored records. Add new values at the end only.
