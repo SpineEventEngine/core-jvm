@@ -29,7 +29,6 @@ import io.spine.server.event.EventReactor
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 import io.spine.validation.ValidatingBuilder
-import java.util.function.Predicate
 
 /**
  * Abstract base for aggregates.
@@ -228,26 +227,4 @@ public abstract class Aggregate<I : Any,
         "Modification of aggregate state or its lifecycle flags is not available this way." +
                 " Modify it from within a command handler (`@Assign`)" +
                 " or an event reactor (`@React`)."
-
-    /**
-     * Creates an iterator of the aggregate event history with reverse traversal.
-     */
-    @Deprecated(
-        "Please use `eventHistoryBackward(int)` and state the history window explicitly." +
-                " This form reads the last `DEFAULT_HISTORY_DEPTH` events.",
-        ReplaceWith("this.eventHistoryBackward(DEFAULT_HISTORY_DEPTH)")
-    )
-    protected fun historyBackward(): Iterator<Event> =
-        eventHistoryBackward(DEFAULT_HISTORY_DEPTH)
-
-    /**
-     * Verifies if the aggregate history contains an event that satisfies the passed predicate.
-     */
-    @Deprecated(
-        "Please use `eventHistoryContains(int, Predicate)` and state the history window" +
-                " explicitly. This form inspects the last `DEFAULT_HISTORY_DEPTH` events.",
-        ReplaceWith("this.eventHistoryContains(DEFAULT_HISTORY_DEPTH, predicate)")
-    )
-    protected fun historyContains(predicate: Predicate<Event>): Boolean =
-        eventHistoryContains(DEFAULT_HISTORY_DEPTH, predicate)
 }
