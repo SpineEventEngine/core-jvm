@@ -51,8 +51,11 @@ One commit per step.
   - `EntityLifecycle.onEventImported()`, `TraceEventObserver.on(EventImported)`, and
     `EntityLifecycleSpec.kt`.
   - `EntityLifecycle.onCorruptedState()`; the unused import in `DiagnosticLogTest`.
-  - Mark `EventImported` and `AggregateHistoryCorrupted` `deprecated = true`, as ADR 0001
-    says they are; the messages stay for wire compatibility.
+  - Then, on 2026-12-02, remove the `EventImported` and `AggregateHistoryCorrupted` messages
+    and `InboxLabel.IMPORT_EVENT` (number and name reserved) as well: no users keep the
+    event stores of system contexts. The ordinal of `CATCH_UP` moves from 5 to 4 in
+    jdbc-storage and gcloud-jvm, which is harmless: nothing queries `InboxColumn.label`.
+    spine-ts keeps its copies of `inbox.proto` and `entity_log_events.proto` until it syncs.
 - [x] 3. Code only its own tests use:
   - `MethodAccessChecker` with `MethodAccessCheckerTest` and `MethodAccessCheckerTestEnv`.
   - `EntityIdFunction` with `EntityIdFunctionTest` and `EntityIdFunctionSpec`.

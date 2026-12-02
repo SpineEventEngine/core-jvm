@@ -116,28 +116,6 @@ message CommandDispatchedToHandler {
     EntityTypeName entity_type = 4 [(required) = true];
 }
 
-// Retained for wire compatibility; no longer emitted.
-//
-// Formerly emitted when an event was imported into an aggregate. Event import was removed
-// during the event-sourcing cutover.
-//
-message EventImported {
-    option deprecated = true;
-    option (is).java_type = "EventDispatchedMixin";
-
-    // The ID of the aggregate, which imported the event.
-    core.MessageId receiver = 1 [(required) = true];
-
-    // The dispatched event.
-    core.Event payload = 2 [(required) = true];
-
-    // The time when the event was imported.
-    google.protobuf.Timestamp when_imported = 3 [(required) = true];
-
-    // The fully qualified name of the receiver aggregate.
-    EntityTypeName entity_type = 4 [(required) = true];
-}
-
 // A state of an entity has changed.
 //
 // The event transfers both "old" and "new" states of the entity to allow the further

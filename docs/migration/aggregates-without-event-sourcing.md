@@ -216,9 +216,9 @@ Route external facts through standard idioms instead:
 | Bulk seeding / data migration | storage-level state writes (the record is the source of truth) |
 | Test arrangement | real commands and events through `BlackBox` |
 
-**Retained for wire compatibility** (proto/journal readers keep working): the
-`InboxLabel.IMPORT_EVENT` label and the `EventImported` system event, both marked
-`deprecated` in the proto. Nothing emits `EventImported` any more. New code should not use them.
+As of `2.0.0-SNAPSHOT.880`, the `InboxLabel.IMPORT_EVENT` label and the `EventImported`
+system event are removed as well. Earlier 2.0 snapshots kept them for wire compatibility,
+though nothing produced either one.
 
 ## 4. Version advances +1 per command, not per event
 
@@ -437,9 +437,9 @@ The legacy records stay on disk as inert data; the current runtime does not read
   appliers any more, so there is no replacement
 - `Aggregate.historyBackward()` / `historyContains(Predicate)` (as of `2.0.0-SNAPSHOT.880`) →
   `eventHistoryBackward(depth)` / `eventHistoryContains(depth, predicate)` (§6)
+- `InboxLabel.IMPORT_EVENT` and the `EventImported` and `AggregateHistoryCorrupted` system
+  events (as of `2.0.0-SNAPSHOT.880`) — nothing produced them after the cutover (§3)
 
 **Retained for wire compatibility** (do not use in new code): the `Snapshot`,
-`AggregateHistory`, `AggregateEventRecord`, and `AggregateEventRecordId` proto messages,
-the `InboxLabel.IMPORT_EVENT` label, and the `EventImported` and `AggregateHistoryCorrupted`
-system events — all marked `deprecated` in the proto. Nothing emits the two system events
-any more.
+`AggregateHistory`, `AggregateEventRecord`, and `AggregateEventRecordId` proto messages —
+all marked `deprecated` in the proto.
