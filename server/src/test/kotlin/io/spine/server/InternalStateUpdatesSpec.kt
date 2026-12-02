@@ -38,10 +38,17 @@ import io.spine.server.given.context
 import io.spine.server.given.organizations.Organization
 import io.spine.server.given.organizations.OrganizationId
 import io.spine.server.given.organizations.organization
+import io.spine.server.projection.Projection
+import io.spine.server.projection.ProjectionRepository
+import io.spine.server.route.StateUpdateRouting
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.system.server.event.EntityStateChanged
+import io.spine.system.server.event.EventDispatchedToSubscriber
 import io.spine.system.server.event.entityStateChanged
+import io.spine.test.bc.ProjectId
+import io.spine.test.bc.ProjectView
 import io.spine.test.bc.SecretProject
+import io.spine.test.bc.projectId
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
 import io.spine.type.TypeUrl
@@ -140,6 +147,24 @@ internal class InternalStateUpdatesSpec {
         watcher.states shouldContainExactly listOf(organization)
     }
 
+    @Test
+    fun `not reach another context inside the report of their dispatching to a projection`() {
+        val watcher = DispatchWatcher()
+        app = newApplication(
+            singleTenantContext(SUBSCRIBING) { addEventDispatcher(watcher) },
+            singleTenantContext(SERVING) {
+                add(SecretProjectRepository())
+                add(NameViewRepository())
+            }
+        )
+        val organization = newOrganization()
+
+        postUpdate(newSecretProject(), app.context(SERVING))
+        postUpdate(organization, app.context(SERVING))
+
+        watcher.states shouldContainExactly listOf(organization)
+    }
+
     private fun newApplication(vararg builders: BoundedContextBuilder): Application =
         application {
             serverEnvironment = serverEnvironment {}
@@ -222,6 +247,56 @@ internal class InternalStateUpdatesSpec {
         @Subscribe
         internal fun on(update: EntityStateChanged) {
             received.add(unpack(update.newState))
+        }
+    }
+
+    /**
+     * Shows the name of a secret project or of an organization.
+     *
+     * Its lifecycle reports each update dispatched to it with `EventDispatchedToSubscriber`,
+     * which carries the update.
+     */
+    internal class NameView : Projection<ProjectId, ProjectView, ProjectView.Builder>() {
+
+        @Subscribe
+        internal fun on(project: SecretProject) = alter { name = project.name }
+
+        @Subscribe
+        internal fun on(organization: Organization) = alter { name = organization.name }
+    }
+
+    /**
+     * Routes the updates of secret projects and of organizations to [NameView]s.
+     */
+    internal class NameViewRepository : ProjectionRepository<ProjectId, NameView, ProjectView>() {
+
+        override fun setupStateRouting(routing: StateUpdateRouting<ProjectId>) {
+            routing
+                .route<SecretProject> { project -> setOf(projectId { id = project.id }) }
+                .route<Organization> { organization -> setOf(projectId { id = organization.name }) }
+        }
+    }
+
+    /**
+     * Remembers the new states of the updates whose dispatching to a subscriber
+     * is reported to it.
+     */
+    private class DispatchWatcher : AbstractSubscriber() {
+
+        private val received = mutableListOf<Message>()
+
+        /**
+         * The new states of the reported updates, in the order of receiving.
+         */
+        val states: List<Message>
+            get() = received.toList()
+
+        @Subscribe
+        internal fun on(dispatched: EventDispatchedToSubscriber) {
+            val update = dispatched.payload.enclosedMessage()
+            if (update is EntityStateChanged) {
+                received.add(unpack(update.newState))
+            }
         }
     }
 }

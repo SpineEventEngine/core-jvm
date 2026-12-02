@@ -16,12 +16,18 @@ package io.spine.server.integration;
 
 import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableSet;
+import com.google.protobuf.Message;
+import io.spine.core.Event;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
+import io.spine.system.server.event.EventDispatchedToReactor;
+import io.spine.system.server.event.EventDispatchedToSubscriber;
+import io.spine.system.server.event.EventImported;
 import io.spine.type.TypeUrl;
+import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.server.dispatch.DispatchOutcomes.publishedToRemote;
@@ -52,17 +58,64 @@ final class DomesticEventPublisher implements EventDispatcher {
     /**
      * {@inheritDoc}
      *
-     * <p>Rejects the {@code EntityStateChanged} events of entity states internal to this context.
+     * <p>Rejects the {@code EntityStateChanged} events of entity states internal to this context,
+     * and the system events that carry such an update, such as the report of its dispatching
+     * to a subscriber.
      */
     @Override
     public boolean canDispatch(EventEnvelope event) {
-        if (!(event.message() instanceof EntityStateChanged update)) {
-            return true;
+        return !carriesInternalState(event.message(), event.isExternal());
+    }
+
+    /**
+     * Tells if the given event message is an update of an internal entity state of this context,
+     * or a system event that carries such an update, however deeply nested.
+     *
+     * @param message
+     *         the event message to check
+     * @param external
+     *         whether the event came from another context
+     */
+    private static boolean carriesInternalState(Message message, boolean external) {
+        if (message instanceof EntityStateChanged update) {
+            // Other contexts publish no updates of their internal states.
+            return !external && isInternalUpdate(update);
         }
+        var carried = carriedEvent(message);
+        if (carried == null) {
+            return false;
+        }
+        var carriedExternal = carried.context()
+                                     .getExternal();
+        return carriesInternalState(carried.enclosedMessage(), carriedExternal);
+    }
+
+    /**
+     * Tells if the given update, posted in this context, is of an internal entity state.
+     */
+    private static boolean isInternalUpdate(EntityStateChanged update) {
         // The update is posted in this context, for an entity it serves, so the type is known.
         var stateType = TypeUrl.parse(update.getEntity()
                                             .getTypeUrl());
-        return !BusAdapter.isInternalState(stateType.getMessageClass());
+        return BusAdapter.isInternalState(stateType.getMessageClass());
+    }
+
+    /**
+     * Obtains the event that the given system event reports, together with all its data.
+     *
+     * @return the reported event, or {@code null} if the given message carries no event
+     */
+    private static @Nullable Event carriedEvent(Message message) {
+        if (message instanceof EventDispatchedToSubscriber dispatched) {
+            return dispatched.getPayload();
+        }
+        if (message instanceof EventDispatchedToReactor dispatched) {
+            return dispatched.getPayload();
+        }
+        if (message instanceof EventImported imported) {
+            return imported.getPayload();
+        }
+        return null;
     }
 
     @Override
