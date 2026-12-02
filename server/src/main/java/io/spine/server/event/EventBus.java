@@ -152,6 +152,7 @@ public final class EventBus
      *
      * @return a set of classes of supported events
      */
+    @VisibleForTesting
     public Set<EventClass> registeredEventClasses() {
         return registry().registeredMessageClasses();
     }

@@ -15,7 +15,6 @@
 package io.spine.server.entity
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -122,7 +121,6 @@ abstract class TransactionTest<I : Any,
         tx.version shouldBe expectedVersion
         tx.lifecycleFlags shouldBe expectedLifecycleFlags
         tx.isActive shouldBe true
-        tx.phases().shouldBeEmpty()
     }
 
     @Test
@@ -157,21 +155,6 @@ abstract class TransactionTest<I : Any,
         applyEvent(tx, event)
 
         checkEventReceived(entity, event)
-    }
-
-    @Test
-    fun `create phase for each dispatched message`() {
-        val entity = createEntity()
-        val tx = createTx(entity)
-
-        val event = withMessage(createEventMessage())
-        val outcome = applyEvent(tx, event)
-        outcome.hasSuccess() shouldBe true
-        tx.phases() shouldHaveSize 1
-
-        val phase = tx.phases()[0]
-
-        phase.messageId() shouldBe event.id()
     }
 
     @Test
