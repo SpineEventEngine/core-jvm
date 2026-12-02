@@ -18,10 +18,10 @@ import io.spine.base.AggregateState
 import io.spine.base.Error
 import io.spine.core.Event
 import io.spine.core.MessageId
-import io.spine.server.Ignored.ignored
 import io.spine.server.aggregate.model.AggregateClass
 import io.spine.server.aggregate.model.AggregateClass.asAggregateClass
 import io.spine.server.dispatch.DispatchOutcome
+import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.dispatch.dispatchOutcome
 import io.spine.server.entity.DoubleDispatchGuard
 import io.spine.server.entity.SignalDispatchingEntity

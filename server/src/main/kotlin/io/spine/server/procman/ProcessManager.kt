@@ -19,9 +19,9 @@ import io.spine.base.EntityState
 import io.spine.base.ProcessManagerState
 import io.spine.logging.WithLogging
 import io.spine.server.BoundedContext
-import io.spine.server.Ignored.ignored
 import io.spine.server.command.Commander
 import io.spine.server.dispatch.DispatchOutcome
+import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.entity.SignalDispatchingEntity
 import io.spine.server.event.EventReactor
 import io.spine.server.procman.model.ProcessManagerClass

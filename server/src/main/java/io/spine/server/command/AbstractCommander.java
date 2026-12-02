@@ -40,7 +40,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.grpc.StreamObservers.noOpObserver;
 import static io.spine.server.command.model.CommanderClass.asCommanderClass;
 import static io.spine.server.dispatch.DispatchOutcomes.ignored;
-import static java.lang.String.format;
 
 /**
  * The abstract base for classes that generate commands in response to incoming messages.
@@ -87,7 +86,6 @@ public abstract class AbstractCommander
     }
 
     @Override
-    @SuppressWarnings("FloggerLogString" /* Using the same message for log and the outcome. */)
     public DispatchOutcome dispatchEvent(EventEnvelope event) {
         var method = thisClass.commanderOn(event);
         if (method.isPresent()) {
@@ -99,12 +97,9 @@ public abstract class AbstractCommander
                     .handle();
             return outcome;
         } else {
-            var eventId = event.id();
-            var msg = format("Commander `%s` filtered out and ignored event %s[ID: %s].",
-                             this, event.messageClass(), eventId.value());
-            logger().atDebug().log(() -> msg);
-            var result = ignored(event, msg);
-            return result;
+            var outcome = ignored(thisClass, event);
+            logger().atDebug().log(() -> outcome.getIgnored().getReason());
+            return outcome;
         }
     }
 
