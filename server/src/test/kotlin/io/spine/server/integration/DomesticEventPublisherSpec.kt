@@ -84,12 +84,31 @@ internal class DomesticEventPublisherSpec {
         publisher.canDispatch(EventEnvelope.of(reportOfReceived)) shouldBe true
     }
 
+    @Test
+    fun `publish the report of dispatching a received report of an event unknown here`() {
+        // The other context reports dispatching an event of its own, whose type is unknown here.
+        val event = events.createEvent(updateOf(TypeUrl.of(Organization::class.java)))
+        // Building an event validates its message, which needs the type to be known.
+        val foreign = event.toBuilder()
+            .setMessage(event.message.toBuilder().setTypeUrl(UNKNOWN_EVENT_TYPE.value()))
+            .buildPartial()
+        val received = events.createEvent(reportOf(foreign)).fromAnotherContext()
+        val reportOfReceived = events.createEvent(reportOf(received))
+
+        publisher.canDispatch(EventEnvelope.of(reportOfReceived)) shouldBe true
+    }
+
     private companion object {
 
         /**
          * The URL of a state type unknown to this context.
          */
         val UNKNOWN_STATE_TYPE: TypeUrl = TypeUrl.parse("example.org/example.Unknown")
+
+        /**
+         * The URL of an event type unknown to this context.
+         */
+        val UNKNOWN_EVENT_TYPE: TypeUrl = TypeUrl.parse("example.org/example.UnknownEvent")
 
         /**
          * The ID of a message whose type does not matter for the checks.

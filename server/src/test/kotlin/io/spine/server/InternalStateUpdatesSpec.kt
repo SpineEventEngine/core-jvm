@@ -17,6 +17,7 @@ package io.spine.server
 import com.google.protobuf.Empty
 import com.google.protobuf.Message
 import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -113,6 +114,44 @@ internal class InternalStateUpdatesSpec {
                     addEventDispatcher(SecretProjectSubscriber())
                 },
                 singleTenantContext(SERVING) { add(SecretProjectRepository()) }
+            )
+        }
+    }
+
+    @Test
+    fun `reach a subscriber of the serving context, even if it is added before the repository`() {
+        val subscriber = SecretProjectSubscriber()
+        app = newApplication(
+            singleTenantContext(SERVING) {
+                addEventDispatcher(subscriber)
+                add(SecretProjectRepository())
+            }
+        )
+        val project = newSecretProject()
+
+        postUpdate(project, app.context(SERVING))
+
+        subscriber.projects shouldContainExactly listOf(project)
+    }
+
+    @Test
+    fun `fail the build of another context whose projection subscribes to them`() {
+        shouldThrow<InsufficientVisibilityError> {
+            app = newApplication(
+                singleTenantContext(SUBSCRIBING) { add(NameViewRepository()) },
+                singleTenantContext(SERVING) { add(SecretProjectRepository()) }
+            )
+        }
+    }
+
+    @Test
+    fun `be subscribed to by a projection of the serving context added before the repository`() {
+        shouldNotThrowAny {
+            app = newApplication(
+                singleTenantContext(SERVING) {
+                    add(NameViewRepository())
+                    add(SecretProjectRepository())
+                }
             )
         }
     }

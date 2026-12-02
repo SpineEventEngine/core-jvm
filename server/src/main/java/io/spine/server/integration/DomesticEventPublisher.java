@@ -61,32 +61,30 @@ final class DomesticEventPublisher implements EventDispatcher {
      */
     @Override
     public boolean canDispatch(EventEnvelope event) {
-        return !concernsInternalEntity(event.message(), event.isExternal());
+        return event.isExternal() || !concernsInternalEntity(event.message());
     }
 
     /**
-     * Tells if the given event message is a lifecycle event of an entity whose state is internal
-     * to this context, or a system event that carries such an event, however deeply nested.
+     * Tells if the given message of an event posted in this context is a lifecycle event of
+     * an entity whose state is internal to this context, or a system event that carries such
+     * an event, however deeply nested.
      *
-     * @param message
-     *         the event message to check
-     * @param external
-     *         whether the event, or an event that carries it, came from another context
+     * <p>The search stops at a carried event that came from another context. That event,
+     * with everything nested in it, belongs to the other context, which publishes no events of
+     * its internal entities. The types of its messages may also be unknown here, so the search
+     * does not unpack them.
      */
-    private static boolean concernsInternalEntity(Message message, boolean external) {
+    private static boolean concernsInternalEntity(Message message) {
         if (message instanceof EntityLifecycleEvent event) {
-            // Other contexts publish no lifecycle events of their internal entities.
-            return !external && isOfInternalEntity(event);
+            return isOfInternalEntity(event);
         }
         if (!(message instanceof EventDispatchedMixin dispatched)) {
             return false;
         }
         var carried = dispatched.getPayload();
-        // An event carried inside an event of another context is of that context too,
-        // even if its own context says otherwise.
-        var carriedExternal = external || carried.context()
-                                                 .getExternal();
-        return concernsInternalEntity(carried.enclosedMessage(), carriedExternal);
+        var fromOtherContext = carried.context()
+                                      .getExternal();
+        return !fromOtherContext && concernsInternalEntity(carried.enclosedMessage());
     }
 
     /**
