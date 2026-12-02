@@ -70,6 +70,9 @@ The first design (2026-12-01) added `PUBLIC`/`INTERNAL` levels to `(entity).visi
 - [x] `Repository.eventFilter()`, `EventFilter`, `EventWhiteList`, `EventBlackList`,
       `EventFieldFilter`, `CompositeEventFilter`, and `NoOpEventFilter` removed with their
       specs; the migration guide and `event-subscriptions-in-every-context.md` updated.
+- [x] `FieldMasks` removed with its test and `FieldMasksTestEnv`: `EventFieldFilter` was its last
+      user. The stale task file of the merged PR #1679 is deleted.
+- [x] Issue #1770 filed: post events to the System context more efficiently.
 - [x] `clean build dokkaGenerate`; reviewers.
 - [x] Issue texts: #1758, delivery#88, documentation#101, spine-ts#30 (2026-12-02).
       core-jvm-compiler#140 already describes the new design; #141 is closed.

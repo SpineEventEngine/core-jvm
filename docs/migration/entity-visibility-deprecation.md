@@ -120,3 +120,8 @@ their events, expect the event store to grow accordingly.
   - System events have no such filter: each receiver takes only the events it needs.
   - The filters of event queries and subscriptions, `io.spine.server.event.EventFilter` and
     `io.spine.client.EventFilter`, do not change.
+- `io.spine.server.entity.FieldMasks` is removed: `EventFieldFilter` was its last user in
+  the framework. To keep only the fields of a mask, call Protobuf's `FieldMaskUtil.merge()` with
+  a new builder of the message type, and build the result with `buildPartial()`.
+  `FieldMasks.applyMask()` returned the message unchanged for an empty mask, while `merge()` with
+  an empty mask copies no fields, so check for an empty mask first if your code relied on that.
