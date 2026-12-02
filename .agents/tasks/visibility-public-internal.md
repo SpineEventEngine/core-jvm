@@ -47,6 +47,12 @@ The first design (2026-12-01) added `PUBLIC`/`INTERNAL` levels to `(entity).visi
 6. **Warnings come from the compiler**: core-jvm-compiler#140 warns on any `(entity).visibility`.
 7. **core-jvm-compiler#137 is closed as not planned**: the check depends on how contexts are
    assembled, which KSP cannot analyse with acceptable speed and complexity.
+8. **The producer posts; each receiver guards itself.** No filter replaces
+   `EntityStateChangedFilter`: a repository does not track who listens to its updates.
+9. **No repository event filter** (2026-12-02). Once `EntityStateChanged` was posted for every
+   entity, `Repository.eventFilter()` returned a filter that allowed all events, and every post
+   went through it. The SPI is removed, with `io.spine.server.entity.EventFilter` and its
+   implementations. `BoundedContextBuilder.addEventFilter()` stays for domain events.
 
 ## Plan (core-jvm, breaking, `.870`, Base `.470`)
 
@@ -61,11 +67,15 @@ The first design (2026-12-01) added `PUBLIC`/`INTERNAL` levels to `(entity).visi
       Deprecated values stay in `visibility_guard_test.proto` (`FULL`, `SUBSCRIBE`),
       `hidden_participant.proto` (`NONE`), and `BankAccount` (`FULL` with `(internal_type)`).
 - [x] Migration guide: `docs/migration/entity-visibility-deprecation.md`.
+- [x] `Repository.eventFilter()`, `EventFilter`, `EventWhiteList`, `EventBlackList`,
+      `EventFieldFilter`, `CompositeEventFilter`, and `NoOpEventFilter` removed with their
+      specs; the migration guide and `event-subscriptions-in-every-context.md` updated.
 - [x] `clean build dokkaGenerate`; reviewers.
 - [x] Issue texts: #1758, delivery#88, documentation#101, spine-ts#30 (2026-12-02).
       core-jvm-compiler#140 already describes the new design; #141 is closed.
-- [ ] PR #1769 title and body, with the push.
-- [ ] Ready for review once base-libraries#976 is merged and Base `.470` is published.
+- [x] PR #1769 title and body, with the push.
+- [x] Ready for review once base-libraries#976 is merged and Base `.470` is published.
+- [ ] PR #1769 body: the event filter removal.
 
 ## Verification
 

@@ -32,7 +32,7 @@ The docs of `(internal_type)` in `spine/options.proto` give the rules, in order 
 | A subscriber to an internal state in another context | `InsufficientVisibilityError` when its class is first used | `InsufficientVisibilityError` when its Bounded Context is built |
 | `select()` of an internal state of the own context | refused | allowed |
 | `EntityStateChanged` for an internal state | not posted | posted, see section 7 |
-| `Repository.eventFilter()` by default | dropped `EntityStateChanged` for `NONE` | allows all events |
+| `Repository.eventFilter()` | dropped `EntityStateChanged` for `NONE` by default | removed, see section 8 |
 
 ## 1. Mark the states you keep hidden with `(internal_type)`
 
@@ -108,5 +108,15 @@ their events, expect the event store to grow accordingly.
 - `BoundedContext.stateTypes(Visibility)` is removed. `stateTypes()` returns the state types of
   all the entities of the context.
 - `EntityClass.visibility()` is removed.
-- `Repository.eventFilter()` allows all events by default. A repository that overrides it keeps
-  its own filter.
+- The `io.spine.server.entity.EventFilter` interface is removed, together with
+  `Repository.eventFilter()` and the implementations `EventWhiteList`, `EventBlackList`,
+  `EventFieldFilter`, and `CompositeEventFilter`. A repository now posts every event its
+  entities emit, as well as every system event about them.
+  - To keep some domain events off the `EventBus`, emit only the events you want posted, or add
+    a `BusFilter` with `BoundedContextBuilder.addEventFilter()`. A `BusFilter` sees every event
+    posted to the `EventBus` of the context, not only the events of one repository, and it can
+    only accept or reject an event.
+  - If you trimmed event fields with `EventFieldFilter`, emit a narrower event instead.
+  - System events have no such filter: each receiver takes only the events it needs.
+  - The filters of event queries and subscriptions, `io.spine.server.event.EventFilter` and
+    `io.spine.client.EventFilter`, do not change.
