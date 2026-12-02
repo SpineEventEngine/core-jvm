@@ -20,7 +20,6 @@ import io.spine.server.model.ReceptorMap;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
 
-
 /**
  * Abstract base for classes providing message handling information on classes that handle commands.
  *
@@ -52,13 +51,6 @@ public abstract class AbstractCommandHandlingClass<C, R extends CommandReceptor<
     @Override
     public R receptorOf(CommandEnvelope command) {
         return commands.receptorFor(command);
-    }
-
-    /**
-     * Obtains receptors for the given class of commands.
-     */
-    ImmutableSet<R> receptorsForType(CommandClass cls) {
-        return commands.receptorsOf(cls);
     }
 
     /**
