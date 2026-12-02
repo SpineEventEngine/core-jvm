@@ -24,6 +24,6 @@ package io.spine.server.model
  */
 @Deprecated(
     message = "Please use `io.spine.server.event.NoReaction` instead",
-    replaceWith = ReplaceWith("NoReaction", "io.spine.server.event"),
+    replaceWith = ReplaceWith("NoReaction", "io.spine.server.event.NoReaction"),
 )
 public typealias NoReaction = Nothing

@@ -306,10 +306,8 @@ public abstract class SignalDispatchingEntity<I : Any,
     public companion object {
 
         /**
-         * The default number of most recent events kept in an entity's history window.
-         *
-         * It is the default window of a history read or check that does not state
-         * its own depth.
+         * The default number of most recent events that the double-dispatch guard
+         * of an aggregate repository scans.
          */
         public const val DEFAULT_HISTORY_DEPTH: Int = 100
     }

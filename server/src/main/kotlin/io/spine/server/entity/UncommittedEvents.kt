@@ -32,10 +32,7 @@ private constructor(private val events: ImmutableList<Event>) {
 
     /**
      * Creates a new instance of `UncommittedEvents` with this [list] appended
-     * with the given `events`.
-     *
-     * If this `UncommittedEvents` list or the given `Iterable` is not empty,
-     * then the resulting instance is not empty as well.
+     * with the given [newEvents].
      *
      * @param newEvents The events to append.
      * @return New `UncommittedEvents` instance.
