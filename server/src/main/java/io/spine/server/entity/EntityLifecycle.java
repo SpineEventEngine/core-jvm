@@ -76,8 +76,8 @@ import static io.spine.server.entity.EventFilter.allowAll;
 /**
  * The lifecycle callbacks of an {@link Entity}.
  *
- * <p>On each call, posts from zero to several system commands. See the individual method
- * descriptions for more info about the posted commands.
+ * <p>On each call, posts from zero to several system events. See the individual method
+ * descriptions for more info about the posted events.
  *
  * <p>An instance of {@code EntityLifecycle} is associated with a single instance of an entity.
  *
@@ -147,8 +147,7 @@ public class EntityLifecycle {
     }
 
     /**
-     * Posts the {@link TargetAssignedToCommand}
-     * system command.
+     * Posts the {@link TargetAssignedToCommand} system event.
      *
      * @param commandId
      *         the ID of the command which should be handled by the entity
@@ -169,20 +168,20 @@ public class EntityLifecycle {
     }
 
     /**
-     * Posts the {@link io.spine.system.server.event.CommandDispatchedToHandler} system command.
+     * Posts the {@link CommandDispatchedToHandler} system event.
      *
      * @param command
      *         the dispatched command
      */
     public final void onDispatchCommand(Command command) {
-        var systemCommand = CommandDispatchedToHandler.newBuilder()
+        var systemEvent = CommandDispatchedToHandler.newBuilder()
                 .setReceiver(entityId)
                 .setPayload(command)
                 .setWhenDispatched(currentTime())
                 .setEntityType(typeName)
                 .build();
         var systemEventOrigin = command.asMessageOrigin();
-        postEvent(systemCommand, systemEventOrigin);
+        postEvent(systemEvent, systemEventOrigin);
     }
 
     /**
@@ -223,16 +222,22 @@ public class EntityLifecycle {
      *         the dispatched event
      */
     public final void onDispatchEventToSubscriber(Event event) {
-        var systemCommand = EventDispatchedToSubscriber.newBuilder()
+        var systemEvent = EventDispatchedToSubscriber.newBuilder()
                 .setReceiver(entityId)
                 .setPayload(event)
                 .setWhenDispatched(currentTime())
                 .setEntityType(typeName)
                 .build();
         var origin = event.asMessageOrigin();
-        postEvent(systemCommand, origin);
+        postEvent(systemEvent, origin);
     }
 
+    /**
+     * Posts the {@link EventImported} system event.
+     *
+     * @param event
+     *         the imported event
+     */
     public final void onEventImported(Event event) {
         var systemEvent = EventImported.newBuilder()
                 .setReceiver(entityId)
@@ -251,14 +256,14 @@ public class EntityLifecycle {
      *         the dispatched event
      */
     public final void onDispatchEventToReactor(Event event) {
-        var systemCommand = EventDispatchedToReactor.newBuilder()
+        var systemEvent = EventDispatchedToReactor.newBuilder()
                 .setReceiver(entityId)
                 .setPayload(event)
                 .setWhenDispatched(currentTime())
                 .setEntityType(typeName)
                 .build();
         var origin = event.asMessageOrigin();
-        postEvent(systemCommand, origin);
+        postEvent(systemEvent, origin);
     }
 
     /**
