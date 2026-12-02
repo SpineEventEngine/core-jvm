@@ -21,13 +21,15 @@ import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 
 /**
- * A probe that exposes the given dispatcher as its only event dispatcher.
+ * A probe that exposes the given dispatchers as its event dispatchers, in the given order.
  *
- * [Installing][BoundedContext.install] the probe registers the dispatcher with a context,
- * and [removing][BoundedContext.removeProbe] it unregisters the dispatcher, the only way
+ * [Installing][BoundedContext.install] the probe registers the dispatchers with a context,
+ * and [removing][BoundedContext.removeProbe] it unregisters them, the only way
  * a dispatcher leaves a context.
  */
-internal class DispatcherProbe(private val dispatcher: EventDispatcher) : BoundedContext.Probe {
+internal class DispatcherProbe(vararg dispatchers: EventDispatcher) : BoundedContext.Probe {
+
+    private val dispatchers: Set<EventDispatcher> = setOf(*dispatchers)
 
     /*
      * The listeners are kept in fields, so that `removeProbe()` removes from the buses
@@ -52,5 +54,5 @@ internal class DispatcherProbe(private val dispatcher: EventDispatcher) : Bounde
 
     override fun eventListener(): Listener<EventEnvelope> = noOpEvents
 
-    override fun eventDispatchers(): Set<EventDispatcher> = setOf(dispatcher)
+    override fun eventDispatchers(): Set<EventDispatcher> = dispatchers
 }

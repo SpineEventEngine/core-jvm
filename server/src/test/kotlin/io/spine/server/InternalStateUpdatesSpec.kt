@@ -16,8 +16,11 @@ package io.spine.server
 
 import com.google.protobuf.Empty
 import com.google.protobuf.Message
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import io.spine.base.EntityState
 import io.spine.base.Identifier.newUuid
 import io.spine.base.Time.currentTime
@@ -30,6 +33,7 @@ import io.spine.protobuf.AnyPacker.unpack
 import io.spine.server.bc.given.SecretProjectRepository
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.model.InsufficientVisibilityError
+import io.spine.server.given.DispatcherProbe
 import io.spine.server.given.context
 import io.spine.server.given.organizations.Organization
 import io.spine.server.given.organizations.OrganizationId
@@ -93,6 +97,31 @@ internal class InternalStateUpdatesSpec {
                 },
                 singleTenantContext(SERVING) { add(SecretProjectRepository()) }
             )
+        }
+    }
+
+    @Test
+    fun `fail the installation of a probe in another context, leaving nothing of the probe`() {
+        app = newApplication(
+            singleTenantContext(SUBSCRIBING) {},
+            singleTenantContext(SERVING) { add(SecretProjectRepository()) }
+        )
+        val subscribing = app.context(SUBSCRIBING)
+        val watcher = UpdateWatcher()
+        // The watcher comes first, so it would be registered before the subscriber fails.
+        val probe = DispatcherProbe(watcher, SecretProjectSubscriber())
+
+        shouldThrow<InsufficientVisibilityError> {
+            subscribing.install(probe)
+        }
+        postUpdate(newOrganization(), subscribing)
+
+        assertSoftly {
+            subscribing.hasProbe() shouldBe false
+            probe.isRegistered() shouldBe false
+            subscribing.commandBus().hasListener(probe.commandListener()) shouldBe false
+            subscribing.eventBus().hasListener(probe.eventListener()) shouldBe false
+            watcher.states.shouldBeEmpty()
         }
     }
 

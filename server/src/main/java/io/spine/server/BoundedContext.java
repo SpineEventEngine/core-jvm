@@ -717,6 +717,10 @@ public abstract class BoundedContext
      * @throws IllegalArgumentException
      *          if the probe exposes a repository as an event dispatcher;
      *          the probe is then unregistered and not installed
+     * @throws InsufficientVisibilityError
+     *          if an event dispatcher of the probe subscribes to an internal entity state
+     *          that this context does not serve; the probe is then unregistered and
+     *          not installed
      */
     public final void install(Probe probe) {
         checkNotNull(probe);
@@ -727,7 +731,7 @@ public abstract class BoundedContext
         }
         probe.registerWith(this);
         var dispatchers = probe.eventDispatchers();
-        checkNoRepositories(probe, dispatchers);
+        checkProbeDispatchers(probe, dispatchers);
         commandBus.add(probe.commandListener());
         eventBus.add(probe.eventListener());
         dispatchers.forEach(this::registerEventDispatcher);
@@ -735,14 +739,19 @@ public abstract class BoundedContext
     }
 
     /**
-     * Ensures that the given probe exposes no repository as an event dispatcher.
+     * Ensures that the given probe exposes no repository as an event dispatcher, and no
+     * dispatcher that subscribes to an internal entity state that this context does not serve.
      *
-     * <p>If it does, unregisters the probe, so that it is left not installed.
+     * <p>If it does, unregisters the probe, so that it is left not installed. This check runs
+     * before any listener or dispatcher of the probe is added, so none of them is left behind.
      */
-    private static void checkNoRepositories(Probe probe, Set<EventDispatcher> dispatchers) {
+    private void checkProbeDispatchers(Probe probe, Set<EventDispatcher> dispatchers) {
         try {
-            dispatchers.forEach(BoundedContext::checkNotRepository);
-        } catch (IllegalArgumentException e) {
+            for (var dispatcher : dispatchers) {
+                checkNotRepository(dispatcher);
+                checkSubscribedStates(dispatcher);
+            }
+        } catch (IllegalArgumentException | InsufficientVisibilityError e) {
             runKeepingFailure(e, probe::unregister);
             throw e;
         }
