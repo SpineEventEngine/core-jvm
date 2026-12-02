@@ -46,12 +46,12 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Checks that the updates of an `INTERNAL` entity state reach only the receptors of
+ * Checks that the updates of an internal entity state reach only the receptors of
  * the Bounded Context that serves the entity.
  *
- * [SecretProject] is `INTERNAL`, and [Organization] is `PUBLIC`.
+ * [SecretProject] is marked with `(internal_type)`, and [Organization] is not internal.
  */
-@DisplayName("The updates of an `INTERNAL` entity state should")
+@DisplayName("The updates of an internal entity state should")
 internal class InternalStateUpdatesSpec {
 
     private val events = TestEventFactory.newInstance(TestActorRequestFactory(javaClass))

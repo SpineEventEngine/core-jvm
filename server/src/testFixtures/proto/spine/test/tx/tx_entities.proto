@@ -27,19 +27,19 @@ message Id {
 }
 
 message AggregateState {
-    option (entity) = { kind: AGGREGATE visibility: PUBLIC };
+    option (entity).kind = AGGREGATE;
     Id id = 1;
     string name = 2 [(required) = true];
 }
 
 message PmState {
-    option (entity) = { kind: PROCESS_MANAGER visibility: PUBLIC };
+    option (entity).kind = PROCESS_MANAGER;
     Id id = 1;
     string name = 2 [(required) = true];
 }
 
 message ProjectionState {
-    option (entity) = { kind: PROJECTION visibility: PUBLIC };
+    option (entity).kind = PROJECTION;
     Id id = 1;
     string name = 2 [(required) = true];
     int32 name_length = 3 [(column) = true];

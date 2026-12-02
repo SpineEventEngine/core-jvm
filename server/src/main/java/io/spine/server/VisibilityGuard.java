@@ -17,8 +17,6 @@ package io.spine.server;
 import com.google.common.base.MoreObjects;
 import com.google.common.collect.ImmutableSet;
 import io.spine.base.EntityState;
-import io.spine.option.EntityOption.Visibility;
-import io.spine.server.entity.EntityVisibility;
 import io.spine.server.entity.Repository;
 import io.spine.type.TypeName;
 
@@ -30,12 +28,13 @@ import java.util.stream.Stream;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
+import static io.spine.type.MessageExtsKt.isInternal;
 import static io.spine.util.Cleanup.closeAll;
 import static io.spine.util.Exceptions.newIllegalStateException;
 
 /**
- * A registry of repositories that controls access to them depending on the visibility of
- * corresponding entity states.
+ * A registry of repositories that controls access to them depending on whether
+ * the corresponding entity states are internal to their Bounded Context.
  */
 final class VisibilityGuard {
 
@@ -90,7 +89,7 @@ final class VisibilityGuard {
      * @param stateClass
      *         the class of the state of entities managed by the repository
      * @return the repository wrapped into {@code Optional} or {@code Optional#empty()} if the
-     *         entity state is {@linkplain Visibility#INTERNAL internal}
+     *         entity state is internal
      * @throws IllegalArgumentException
      *         if the repository for the passed state class was not
      *         {@linkplain #register(Repository) registered} with the guard
@@ -138,18 +137,6 @@ final class VisibilityGuard {
         return result;
     }
 
-    /**
-     * Obtains a set of entity type names by their visibility.
-     */
-    public Set<TypeName> entityStateTypes(Visibility visibility) {
-        checkNotNull(visibility);
-        Set<TypeName> result =
-                repoAccess().filter(access -> access.visibility.matches(visibility))
-                            .map(RepositoryAccess::stateTypeName)
-                            .collect(toImmutableSet());
-        return result;
-    }
-
     Set<TypeName> allEntityTypes() {
         Set<TypeName> result =
                 repoAccess().map(RepositoryAccess::stateTypeName)
@@ -173,23 +160,23 @@ final class VisibilityGuard {
     }
 
     /**
-     * Allows getting a reference to a repository if states of its entities are public.
+     * Allows getting a reference to a repository if states of its entities are not internal.
      */
     private static class RepositoryAccess {
 
         private final Repository<?, ?> repository;
-        private final EntityVisibility visibility;
+        private final boolean internal;
 
         private RepositoryAccess(Repository<?, ?> repository) {
             this.repository = repository;
             var entityClass = repository.entityModelClass();
-            this.visibility = entityClass.visibility();
+            this.internal = isInternal(entityClass.stateClass());
         }
 
         private Optional<Repository<?, ?>> get() {
-            return visibility.isPublic()
-                   ? Optional.of(repository)
-                   : Optional.empty();
+            return internal
+                   ? Optional.empty()
+                   : Optional.of(repository);
         }
 
         private TypeName stateTypeName() {
@@ -200,7 +187,7 @@ final class VisibilityGuard {
         public String toString() {
             return MoreObjects.toStringHelper(this)
                               .add("repository", repository)
-                              .add("visibility", visibility)
+                              .add("internal", internal)
                               .toString();
         }
     }

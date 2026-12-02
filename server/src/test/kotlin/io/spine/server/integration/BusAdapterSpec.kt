@@ -31,7 +31,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * [SecretProject] is `INTERNAL`, and [Organization] is `PUBLIC`.
+ * [SecretProject] is marked with `(internal_type)`, and [Organization] is not internal.
  */
 @DisplayName("`BusAdapter` should")
 internal class BusAdapterSpec {
@@ -52,7 +52,7 @@ internal class BusAdapterSpec {
     }
 
     @Test
-    fun `publish no updates of an 'INTERNAL' state that another context asks for`() {
+    fun `publish no updates of an internal state that another context asks for`() {
         val context = app.context(CONTEXT)
         val bus = context.eventBus()
         val adapter = BusAdapter(context.internalAccess().broker(), bus)

@@ -47,7 +47,7 @@ class QueryValidatorTest {
                 .build();
         var typeRegistry = InMemoryTypeRegistry.newInstance();
         typeRegistry.register(new MenuRepository());
-        var validator = new QueryValidator(typeRegistry, /* publicOnly = */ true);
+        var validator = new QueryValidator(typeRegistry, /* refuseInternal = */ true);
         assertThrows(InvalidRequestException.class, () -> validator.validate(query));
     }
 

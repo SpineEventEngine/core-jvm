@@ -40,13 +40,13 @@ internal class QueryValidatorSpec {
 
     private val validator = QueryValidator(
         InMemoryTypeRegistry.newInstance().apply { register(MenuRepository()) },
-        publicOnly = true
+        refuseInternal = true
     )
     private val queries = TestActorRequestFactory(javaClass).query()
     private val query: Query = queries.all(Menu::class.java)
 
     @Nested inner class
-    `for an 'INTERNAL' entity state` {
+    `for an internal entity state` {
 
         private val registry = InMemoryTypeRegistry.newInstance().apply {
             register(HiddenRepository())
@@ -56,14 +56,14 @@ internal class QueryValidatorSpec {
         @Test
         fun `reject a query that comes through the client API`() {
             shouldThrow<UnsupportedRequestException> {
-                QueryValidator(registry, publicOnly = true).validate(internalQuery)
+                QueryValidator(registry, refuseInternal = true).validate(internalQuery)
             }
         }
 
         @Test
         fun `accept a query of an entity of the context`() {
             shouldNotThrowAny {
-                QueryValidator(registry, publicOnly = false).validate(internalQuery)
+                QueryValidator(registry, refuseInternal = false).validate(internalQuery)
             }
         }
     }

@@ -31,7 +31,6 @@ message GroupId {
 
 message Group {
     option (entity).kind = PROJECTION;
-    option (entity).visibility = PUBLIC;
 
     GroupId id = 1;
     string name = 2;

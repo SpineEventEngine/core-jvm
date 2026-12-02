@@ -31,7 +31,6 @@ message CTaskId {
 
 message CTask {
     option (entity).kind = AGGREGATE;
-    option (entity).visibility = PUBLIC;
 
     CTaskId id = 1;
     string name = 2;

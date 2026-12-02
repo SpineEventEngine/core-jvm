@@ -27,7 +27,7 @@ import "spine/core/user_id.proto";
 import "spine/people/person_name.proto";
 
 message UserAccount {
-    option (entity) = { kind: AGGREGATE visibility: PUBLIC };
+    option (entity).kind = AGGREGATE;
     core.UserId user = 1;
     people.PersonName name = 2;
 

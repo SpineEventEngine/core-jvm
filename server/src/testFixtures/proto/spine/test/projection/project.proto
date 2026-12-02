@@ -30,7 +30,6 @@ message Project {
 
     // Keep the message generic. It is used both as an aggregate and a projection state.
     option (entity).kind = PROJECTION;
-    option (entity).visibility = PUBLIC;
 
     ProjectId id = 1 [(required) = false];
 
@@ -55,7 +54,7 @@ message Project {
 // rejecting queries for internal types.
 message BankAccount {
     option (entity).kind = ENTITY;
-    option (entity).visibility = PUBLIC;
+    option (entity).visibility = FULL;
     option (internal_type) = true; // This should prevail over the visibility.
 
     string id = 1 [(required) = true];

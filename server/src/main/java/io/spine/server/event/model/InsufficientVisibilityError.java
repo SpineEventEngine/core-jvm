@@ -23,7 +23,12 @@ import static java.lang.String.format;
 
 /**
  * An exception thrown when a receptor of a Bounded Context subscribes to the updates of
- * an {@code INTERNAL} entity state that the context does not serve.
+ * an internal entity state that the context does not serve.
+ *
+ * <p>An entity state is internal if its type is marked with the {@code (internal_type)} option.
+ * Without this option, a state is also internal if its deprecated {@code (entity).visibility}
+ * is {@code NONE}, or, with no visibility either, if its file has the {@code (internal_all)}
+ * option.
  */
 public final class InsufficientVisibilityError extends ModelError {
 
@@ -33,7 +38,7 @@ public final class InsufficientVisibilityError extends ModelError {
      * Creates a new instance.
      *
      * @param stateType
-     *         the type of the {@code INTERNAL} entity state
+     *         the type of the internal entity state
      * @param receptor
      *         the receptor that subscribes to the updates of the state
      * @param context
@@ -49,7 +54,8 @@ public final class InsufficientVisibilityError extends ModelError {
     private static String formatMessage(TypeName stateType,
                                         Object receptor,
                                         BoundedContextName context) {
-        return format("`%s` cannot subscribe to the updates of `%s`: the state is `INTERNAL`," +
+        return format("`%s` cannot subscribe to the updates of `%s`: the state is internal" +
+                              " to the Bounded Context that serves it," +
                               " and the Bounded Context `%s` does not serve it.",
                       receptor, stateType, context.getValue());
     }

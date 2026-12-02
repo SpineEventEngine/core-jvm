@@ -52,7 +52,7 @@ final class DomesticEventPublisher implements EventDispatcher {
     /**
      * {@inheritDoc}
      *
-     * <p>Rejects the {@code EntityStateChanged} events of {@code INTERNAL} entity states.
+     * <p>Rejects the {@code EntityStateChanged} events of entity states internal to this context.
      */
     @Override
     public boolean canDispatch(EventEnvelope event) {

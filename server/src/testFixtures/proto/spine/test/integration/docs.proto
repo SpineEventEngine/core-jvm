@@ -31,7 +31,7 @@ message DocumentId {
 }
 
 message Document {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     DocumentId id = 1;
 

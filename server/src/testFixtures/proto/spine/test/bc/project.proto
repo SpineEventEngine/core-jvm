@@ -27,7 +27,7 @@ message ProjectId {
 }
 
 message Project {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     ProjectId id = 1;
 
@@ -47,7 +47,7 @@ message Project {
 }
 
 message ProjectView {
-    option (entity) = {kind: PROJECTION visibility: PUBLIC};
+    option (entity).kind = PROJECTION;
 
     ProjectId id = 1;
 
@@ -55,12 +55,12 @@ message ProjectView {
 }
 
 message ProjectCreation {
-    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
+    option (entity).kind = PROCESS_MANAGER;
     ProjectId id = 1;
 }
 
 message ProjectRemoval {
-    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
+    option (entity).kind = PROCESS_MANAGER;
     ProjectId id = 1;
 }
 
@@ -76,7 +76,7 @@ message Task {
 
 message SecretProject {
     option (entity).kind = AGGREGATE;
-    option (entity).visibility = INTERNAL;
+    option (internal_type) = true;
 
     string id = 1;
     string name = 2;

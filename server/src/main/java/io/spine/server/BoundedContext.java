@@ -19,7 +19,6 @@ import io.spine.annotation.Internal;
 import io.spine.base.EntityState;
 import io.spine.core.BoundedContextName;
 import io.spine.logging.WithLogging;
-import io.spine.option.EntityOption.Visibility;
 import io.spine.server.async.AsyncExecution;
 import io.spine.server.bus.Listener;
 import io.spine.server.commandbus.CommandBus;
@@ -28,7 +27,6 @@ import io.spine.server.commandbus.CommandDispatcherDelegate;
 import io.spine.server.commandbus.DelegatingCommandDispatcher;
 import io.spine.server.delivery.Delivery;
 import io.spine.server.entity.Entity;
-import io.spine.server.entity.EntityVisibility;
 import io.spine.server.entity.Repository;
 import io.spine.server.entity.model.EntityClass;
 import io.spine.server.event.DelegatingEventDispatcher;
@@ -60,6 +58,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static io.spine.server.security.Security.allowOnlyFrameworkServer;
+import static io.spine.type.MessageExtsKt.isInternal;
 import static io.spine.util.Cleanup.runKeepingFailure;
 import static io.spine.util.Cleanup.throwIfAny;
 import static io.spine.util.Exceptions.newIllegalStateException;
@@ -348,7 +347,7 @@ public abstract class BoundedContext
     }
 
     /**
-     * Ensures that the repositories of this context subscribe to no {@code INTERNAL} entity
+     * Ensures that the repositories of this context subscribe to no internal entity
      * state that this context does not serve.
      *
      * <p>Call this method after all the repositories are registered, so that their order
@@ -363,7 +362,7 @@ public abstract class BoundedContext
     }
 
     /**
-     * Ensures that the passed receptor subscribes to no {@code INTERNAL} entity state that
+     * Ensures that the passed receptor subscribes to no internal entity state that
      * this context does not serve.
      *
      * @throws InsufficientVisibilityError
@@ -379,12 +378,6 @@ public abstract class BoundedContext
                 throw new InsufficientVisibilityError(TypeName.of(stateClass), receptor, name());
             }
         }
-    }
-
-    private static boolean isInternal(Class<? extends EntityState<?>> stateClass) {
-        return EntityVisibility.of(stateClass)
-                               .map(EntityVisibility::isInternal)
-                               .orElse(false);
     }
 
     /**
@@ -497,17 +490,7 @@ public abstract class BoundedContext
     }
 
     /**
-     * Obtains a set of entity type names by their visibility.
-     *
-     * <p>A deprecated level counts as {@code PUBLIC} or {@code INTERNAL}, as its docs say.
-     */
-    public Set<TypeName> stateTypes(Visibility visibility) {
-        var result = guard.entityStateTypes(visibility);
-        return result;
-    }
-
-    /**
-     * Obtains the set of all entity type names.
+     * Obtains the set of all entity type names, the states internal to this context included.
      */
     public Set<TypeName> stateTypes() {
         var result = guard.allEntityTypes();
@@ -517,7 +500,7 @@ public abstract class BoundedContext
     /**
      * Verifies if this Bounded Context contains entities of the passed class.
      *
-     * <p>This method does not take into account the visibility of entity states.
+     * <p>This method counts the entities whose states are internal too.
      */
     public boolean hasEntitiesOfType(Class<? extends Entity<?, ?>> entityClass) {
         var cls = EntityClass.asEntityClass(entityClass);
@@ -528,7 +511,7 @@ public abstract class BoundedContext
     /**
      * Verifies if this Bounded Context has entities with the state of the passed class.
      *
-     * <p>This method does not take into account the visibility of entity states.
+     * <p>This method counts the entities whose states are internal too.
      */
     public boolean hasEntitiesWithState(Class<? extends EntityState<?>> stateClass) {
         var result = guard.hasRepository(stateClass);
@@ -862,12 +845,12 @@ public abstract class BoundedContext
          * an {@link IllegalStateException}.
          *
          * <p>If a repository is registered, the method returns it or {@link Optional#empty()} if
-         * the requested entity is {@linkplain Visibility#INTERNAL internal}.
+         * the state of the requested entities is internal to this context.
          *
          * @param stateCls
          *         the class of the entity state managed by the resulting repository
          * @return the requested repository or {@link Optional#empty()} if the repository manages
-         *         an {@linkplain Visibility#INTERNAL internal} entity
+         *         an internal entity
          * @throws IllegalStateException
          *         if the requested repository is not registered
          * @see VisibilityGuard

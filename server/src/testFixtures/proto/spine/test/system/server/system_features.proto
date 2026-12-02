@@ -25,7 +25,6 @@ option java_multiple_files = true;
 
 message EmptyEntityState {
     option (entity).kind = ENTITY;
-    option (entity).visibility = PUBLIC;
 
     int32 id = 1;
 }

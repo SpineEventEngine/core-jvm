@@ -25,8 +25,8 @@ import static java.lang.String.format;
 /**
  * Validates the {@linkplain Topic} instances submitted to {@linkplain Stand}.
  *
- * <p>The {@code Stand} allows subscribing to a target of a {@code PUBLIC} entity type that
- * it serves, and to a target of any event type.
+ * <p>The {@code Stand} allows subscribing to a target of an entity type that it serves,
+ * unless the type is internal, and to a target of any event type.
  */
 final class TopicValidator extends AbstractTargetValidator<Topic> {
 
@@ -38,7 +38,7 @@ final class TopicValidator extends AbstractTargetValidator<Topic> {
      * Tells whether the {@code Stand} allows subscribing to the given target.
      */
     boolean allows(Target target) {
-        var exposedEntity = typeRegistryContains(target) && isPublicState(target);
+        var exposedEntity = typeRegistryContains(target) && isExposedState(target);
         return exposedEntity || target.ofEvent();
     }
 

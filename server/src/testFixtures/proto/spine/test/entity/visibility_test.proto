@@ -27,7 +27,7 @@ import "spine/core/user_id.proto";
 import "spine/net/url.proto";
 import "spine/time/time.proto";
 
-// An aggregate that declares no visibility, so it is `PUBLIC`.
+// An aggregate that declares no visibility, so it is not internal.
 message Password {
     option (entity).kind = AGGREGATE;
 
@@ -78,7 +78,7 @@ message UserSignIn {
     uint32 attempts = 3;
 }
 
-// A projection that declares no visibility, so it is `PUBLIC`.
+// A projection that declares no visibility, so it is not internal.
 message UserFeed {
     option (entity).kind = PROJECTION;
 
@@ -87,20 +87,12 @@ message UserFeed {
     repeated net.Url post_url = 2;
 }
 
-// An aggregate that declares the `INTERNAL` visibility.
+// An aggregate that is internal to its Bounded Context.
 message UserPreferences {
-    option (entity) = {kind: AGGREGATE visibility: INTERNAL};
+    option (entity).kind = AGGREGATE;
+    option (internal_type) = true;
 
     core.UserId user_id = 1;
 
     bool dark_mode = 2;
-}
-
-// An aggregate that declares the `PUBLIC` visibility.
-message UserProfile {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
-
-    core.UserId user_id = 1;
-
-    string bio = 2;
 }

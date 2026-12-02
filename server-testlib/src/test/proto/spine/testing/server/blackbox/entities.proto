@@ -30,7 +30,7 @@ message BbProjectId {
 }
 
 message BbProject {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     BbProjectId id = 1;
 
@@ -82,7 +82,7 @@ message BbTaskView {
 }
 
 message BbInit {
-    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
+    option (entity).kind = PROCESS_MANAGER;
 
     BbProjectId id = 1;
 
@@ -92,7 +92,7 @@ message BbInit {
 // A synthetic process for testing `FailedHandlerGuard` integration with the BBC.
 message BbProjectFailer {
 
-    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
+    option (entity).kind = PROCESS_MANAGER;
 
     BbProjectId id = 1;
 }

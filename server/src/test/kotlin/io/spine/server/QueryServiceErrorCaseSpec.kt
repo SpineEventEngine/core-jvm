@@ -37,13 +37,11 @@ import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.errorCase
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryValidationFailed
-import io.spine.system.server.event.UnsupportedQueryReceived
 import io.spine.test.bc.SecretProject
 import io.spine.test.projection.Project
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.testing.server.testApplication
-import io.spine.type.TypeUrl
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -100,19 +98,6 @@ internal class QueryServiceErrorCaseSpec {
             val violation = failed.validationError.constraintViolationList.single()
             violation.fieldPath.fieldNameList shouldContainExactly listOf("format", "limit")
         }
-
-        @Test
-        fun `targets an 'INTERNAL' type`() {
-            serve(SecretProjectRepository())
-            val query = requests.query().all(SecretProject::class.java)
-
-            read(query).errorCase() shouldBe UNSUPPORTED_REQUEST
-
-            val unsupported = monitor.single<UnsupportedQueryReceived>()
-            unsupported.id shouldBe query.id
-            unsupported.typeUrl shouldBe TypeUrl.of(SecretProject::class.java).value()
-            unsupported.actorContext shouldBe query.context
-        }
     }
 
     @Nested inner class
@@ -123,6 +108,16 @@ internal class QueryServiceErrorCaseSpec {
             serve(Given.ProjectDetailsRepository())
 
             read(Given.AQuery.readInternalType()).errorCase() shouldBe UNSUPPORTED_REQUEST
+
+            monitor.events.shouldBeEmpty()
+        }
+
+        @Test
+        fun `an internal entity state`() {
+            serve(SecretProjectRepository())
+            val query = requests.query().all(SecretProject::class.java)
+
+            read(query).errorCase() shouldBe UNSUPPORTED_REQUEST
 
             monitor.events.shouldBeEmpty()
         }

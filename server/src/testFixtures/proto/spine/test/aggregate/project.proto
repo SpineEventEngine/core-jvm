@@ -37,7 +37,7 @@ enum Status {
 }
 
 message AggProject {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     ProjectId id = 1;
 
@@ -54,7 +54,7 @@ message AggProject {
 
 // An aggregate with a `String` identifier.
 message StringProject {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     string id = 1 [(required) = false];
 
@@ -65,7 +65,7 @@ message StringProject {
 
 // An aggregate with an `Integer` identifier.
 message IntegerProject {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     int32 id = 1;
 
@@ -76,7 +76,7 @@ message IntegerProject {
 
 // An aggregate with a `Long` identifier.
 message LongProject {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     int64 id = 1;
 
@@ -90,7 +90,7 @@ message TaskId {
 }
 
 message Task {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     ProjectId id = 1 [(required) = false, (validate) = false];
     TaskId task_id = 2;
@@ -99,14 +99,14 @@ message Task {
 }
 
 message SubProjectList {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     ProjectId parent_project = 1 [(required) = false, (validate) = false];
     repeated ProjectId item = 2;
 }
 
 message ParentState {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     ProjectId parent_project = 1;
     string value = 2;

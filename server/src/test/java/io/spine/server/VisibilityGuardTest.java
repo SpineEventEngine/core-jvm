@@ -16,7 +16,6 @@ package io.spine.server;
 
 import com.google.common.collect.Lists;
 import com.google.common.testing.NullPointerTester;
-import io.spine.option.EntityOption.Visibility;
 import io.spine.server.entity.Repository;
 import io.spine.server.entity.given.VisibilityGuardTestEnv.ExposedRepository;
 import io.spine.server.entity.given.VisibilityGuardTestEnv.HiddenRepository;
@@ -78,12 +77,11 @@ class VisibilityGuardTest {
         new NullPointerTester()
                 .setDefault(Repository.class, new ExposedRepository())
                 .setDefault(Class.class, FullAccessAggregate.class)
-                .setDefault(Visibility.class, Visibility.INTERNAL)
                 .testAllPublicInstanceMethods(guard);
     }
 
     @Test
-    @DisplayName("give access to visible repos")
+    @DisplayName("give access to the repos of the states that are not internal")
     void giveAccessToVisible() {
         assertTrue(guard.repositoryFor(FullAccessAggregate.class)
                         .isPresent());
@@ -92,35 +90,20 @@ class VisibilityGuardTest {
     }
 
     @Test
-    @DisplayName("deny access to invisible repos")
+    @DisplayName("deny access to the repos of internal states")
     void denyAccessToInvisible() {
         assertFalse(guard.repositoryFor(HiddenAggregate.class)
                          .isPresent());
     }
 
     @Test
-    @DisplayName("obtain repos by visibility")
-    void obtainByVisibility() {
-        var exposed = guard.entityStateTypes(Visibility.PUBLIC);
-        assertEquals(2, exposed.size());
-        assertTrue(exposed.contains(TypeName.of(FullAccessAggregate.class)));
-        assertTrue(exposed.contains(TypeName.of(SubscribableAggregate.class)));
-
-        var hidden = guard.entityStateTypes(Visibility.INTERNAL);
-        assertEquals(1, hidden.size());
-        assertTrue(hidden.contains(TypeName.of(HiddenAggregate.class)));
-    }
-
-    @Test
-    @DisplayName("obtain repos by a deprecated visibility as by the level it is treated as")
-    @SuppressWarnings("deprecation") // Checks the mapping of the deprecated levels.
-    void obtainByDeprecatedVisibility() {
-        var exposed = guard.entityStateTypes(Visibility.PUBLIC);
-        assertEquals(exposed, guard.entityStateTypes(Visibility.FULL));
-        assertEquals(exposed, guard.entityStateTypes(Visibility.SUBSCRIBE));
-        assertEquals(exposed, guard.entityStateTypes(Visibility.QUERY));
-        assertEquals(guard.entityStateTypes(Visibility.INTERNAL),
-                     guard.entityStateTypes(Visibility.NONE));
+    @DisplayName("obtain the state types of all repos, internal ones included")
+    void obtainAllStateTypes() {
+        var all = guard.allEntityTypes();
+        assertEquals(3, all.size());
+        assertTrue(all.contains(TypeName.of(FullAccessAggregate.class)));
+        assertTrue(all.contains(TypeName.of(SubscribableAggregate.class)));
+        assertTrue(all.contains(TypeName.of(HiddenAggregate.class)));
     }
 
     @Test

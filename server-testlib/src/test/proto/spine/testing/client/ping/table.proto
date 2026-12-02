@@ -32,7 +32,7 @@ enum TableSide {
 
 // A tennis table.
 message Table {
-    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
+    option (entity).kind = PROCESS_MANAGER;
 
     int32 number = 1;
 }

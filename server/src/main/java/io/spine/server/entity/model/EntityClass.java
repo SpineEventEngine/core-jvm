@@ -17,16 +17,17 @@ package io.spine.server.entity.model;
 import com.google.errorprone.annotations.concurrent.LazyInit;
 import io.spine.base.EntityState;
 import io.spine.base.Identifier;
+import io.spine.code.proto.EntityStateOption;
 import io.spine.protobuf.Messages;
 import io.spine.server.entity.DefaultEntityFactory;
 import io.spine.server.entity.Entity;
 import io.spine.server.entity.EntityFactory;
-import io.spine.server.entity.EntityVisibility;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.model.ModelError;
 import io.spine.system.server.EntityTypeName;
 import io.spine.type.MessageType;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
@@ -62,9 +63,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
     /** Type of the entity state. */
     private final TypeUrl entityStateType;
 
-    /** Provides info on operations that can see entities of this class. */
-    private final EntityVisibility visibility;
-
     /** The default state of entities of this class. */
     @LazyInit
     private volatile @MonotonicNonNull EntityState<?> defaultState;
@@ -78,8 +76,10 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         this.idClass = idClass(cls);
         this.stateClass = stateClassOf(cls);
         this.entityStateType = TypeUrl.of(stateClass);
-        this.visibility = EntityVisibility.of(stateClass)
-                                          .orElseThrow(() -> noOptionDefined(cls));
+        var descriptor = TypeName.of(stateClass).messageDescriptor();
+        if (EntityStateOption.valueOf(descriptor).isEmpty()) {
+            throw noOptionDefined(cls);
+        }
     }
 
     private IllegalStateException noOptionDefined(Class<E> cls) {
@@ -173,13 +173,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         var descriptor = defaultState().getDescriptorForType();
         var result = new MessageType(descriptor);
         return result;
-    }
-
-    /**
-     * Obtains the visibility of this entity type as declared in the Protobuf definition.
-     */
-    public final EntityVisibility visibility() {
-        return visibility;
     }
 
     /**

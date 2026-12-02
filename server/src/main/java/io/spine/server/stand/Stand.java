@@ -103,7 +103,7 @@ public class Stand implements Closeable {
 
     /**
      * Validates the queries that come from inside the context of this {@code Stand},
-     * which may target {@code INTERNAL} entity states.
+     * which may target internal entity states.
      */
     private final QueryValidator insideQueryValidator;
     private final SubscriptionValidator subscriptionValidator;
@@ -117,7 +117,7 @@ public class Stand implements Closeable {
         this.typeRegistry = builder.typeRegistry();
         this.topicValidator = builder.topicValidator();
         this.queryValidator = builder.queryValidator();
-        this.insideQueryValidator = new QueryValidator(typeRegistry, /* publicOnly = */ false);
+        this.insideQueryValidator = new QueryValidator(typeRegistry, /* refuseInternal = */ false);
         this.subscriptionValidator = builder.subscriptionValidator();
         this.eventTap = new EventTap(subscriptionRegistry);
     }
@@ -382,7 +382,7 @@ public class Stand implements Closeable {
 
     /**
      * Reads the entity states requested by a query of an entity of the context of
-     * this {@code Stand}, whatever their visibility.
+     * this {@code Stand}, internal states included.
      *
      * @param query
      *         the instance of query
@@ -551,7 +551,7 @@ public class Stand implements Closeable {
                 subscriptionRegistry = MultiTenantSubscriptionRegistry.newInstance(isMultiTenant());
             }
             topicValidator = new TopicValidator(typeRegistry);
-            queryValidator = new QueryValidator(typeRegistry, /* publicOnly = */ true);
+            queryValidator = new QueryValidator(typeRegistry, /* refuseInternal = */ true);
             subscriptionValidator = new SubscriptionValidator(subscriptionRegistry);
 
             var result = new Stand(this);

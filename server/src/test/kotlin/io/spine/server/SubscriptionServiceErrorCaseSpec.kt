@@ -42,7 +42,6 @@ import io.spine.system.server.event.SubscriptionValidationFailed
 import io.spine.system.server.event.TopicValidationFailed
 import io.spine.system.server.event.UnknownSubscriptionActivationRequested
 import io.spine.system.server.event.UnknownSubscriptionCancellationRequested
-import io.spine.system.server.event.UnsupportedTopicReceived
 import io.spine.test.aggregate.AggProject
 import io.spine.test.aggregate.event.AggProjectCreated
 import io.spine.test.bc.SecretProject
@@ -51,7 +50,6 @@ import io.spine.test.client.tasks.event.CTaskCreated
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.testing.server.testApplication
-import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -117,15 +115,12 @@ internal class SubscriptionServiceErrorCaseSpec {
         }
 
         @Test
-        fun `of a type not exposed for subscription, recording the type`() {
+        fun `of an internal entity state, recording nothing`() {
             val topic = requests.topic().allOf(SecretProject::class.java)
 
             subscribe(topic).errorCase() shouldBe UNSUPPORTED_REQUEST
 
-            val unsupported = monitor.single<UnsupportedTopicReceived>()
-            unsupported.id shouldBe topic.id
-            unsupported.typeUrl shouldBe TypeUrl.of(SecretProject::class.java).value()
-            unsupported.actorContext shouldBe topic.context
+            monitor.events.shouldBeEmpty()
         }
     }
 

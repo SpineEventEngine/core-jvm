@@ -770,7 +770,7 @@ public final class BoundedContextBuilder implements WithLogging {
      * before throwing. If registering the repositories or the dispatchers fails, the method
      * closes the context before throwing. Registering fails, among other reasons, with
      * {@link io.spine.server.event.model.InsufficientVisibilityError InsufficientVisibilityError}
-     * if a receptor of the context subscribes to an {@code INTERNAL} entity state that
+     * if a receptor of the context subscribes to an internal entity state that
      * the context does not serve.
      *
      * @param environment

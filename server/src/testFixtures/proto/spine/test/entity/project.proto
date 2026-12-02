@@ -27,7 +27,7 @@ message ProjectId {
 }
 
 message Project {
-    option (.entity) = { kind: AGGREGATE visibility: PUBLIC };
+    option (.entity).kind = AGGREGATE;
 
     ProjectId id = 1;
 

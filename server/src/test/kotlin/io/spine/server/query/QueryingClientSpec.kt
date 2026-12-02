@@ -100,7 +100,7 @@ internal class QueryingClientSpec {
     }
 
     @Test
-    fun `read an 'INTERNAL' state of its context, which the client API does not serve`() {
+    fun `read an internal state of its context, which the client API does not serve`() {
         val client = QueryingClient(context, RangeStats::class.java, actor)
         client.all().shouldNotBeEmpty()
 

@@ -36,7 +36,7 @@ message MRVideoId {
 }
 
 message MRPhoto {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     MRPhotoId id = 1;
 
@@ -61,7 +61,7 @@ enum MRPhotoType {
 }
 
 message MRVideo {
-    option (entity) = {kind: AGGREGATE visibility: PUBLIC};
+    option (entity).kind = AGGREGATE;
 
     MRVideoId id = 1;
 
@@ -76,7 +76,8 @@ message MRVideo {
 
 // An aggregate that is used to ensure it is NOT available to querying.
 message MRSoundRecord {
-    option (entity) = {kind: AGGREGATE visibility: INTERNAL};
+    option (entity).kind = AGGREGATE;
+    option (internal_type) = true;
 
     string id = 1;
 }

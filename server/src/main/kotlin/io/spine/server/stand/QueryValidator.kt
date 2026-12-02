@@ -30,11 +30,11 @@ import io.spine.validation.constraintViolation
  * Validates the [Query] instances submitted to [Stand].
  *
  * @param typeRegistry The registry of the entity types that the `Stand` serves.
- * @param publicOnly `true` to reject the queries of `INTERNAL` entity states.
+ * @param refuseInternal `true` to reject the queries of internal entity states.
  */
 internal class QueryValidator(
     typeRegistry: TypeRegistry,
-    private val publicOnly: Boolean
+    private val refuseInternal: Boolean
 ) : AbstractTargetValidator<Query>(typeRegistry) {
 
     /**
@@ -65,7 +65,7 @@ internal class QueryValidator(
 
     override fun isSupported(request: Query): Boolean {
         val target = request.target
-        return typeRegistryContains(target) && (!publicOnly || isPublicState(target))
+        return typeRegistryContains(target) && (!refuseInternal || isExposedState(target))
     }
 
     override fun errorMessage(request: Query): String {

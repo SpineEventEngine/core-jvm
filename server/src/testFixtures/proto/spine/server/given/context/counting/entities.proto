@@ -27,10 +27,11 @@ import "spine/server/given/context/counting/range.proto";
 
 // [Counts][count] numbers generated in the [range].
 //
-// The view is `INTERNAL`, so that its context queries it, while the client API does not.
+// The view is internal, so that its context queries it, while the client API does not.
 //
 message RangeStats {
-    option (entity) = { kind: VIEW visibility: INTERNAL };
+    option (entity).kind = VIEW;
+    option (internal_type) = true;
     Range range = 1;
     map<int32, int32> count = 2;
 }

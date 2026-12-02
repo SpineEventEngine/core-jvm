@@ -26,7 +26,7 @@ option java_multiple_files = true;
 import "spine/core/user_id.proto";
 
 message LoginStatus {
-    option (entity) = { kind: PROCESS_MANAGER visibility: PUBLIC };
+    option (entity).kind = PROCESS_MANAGER;
     core.UserId user = 1;
     bool logged_in = 2;
     // The column field used for subscribing to the login status from the client.

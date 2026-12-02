@@ -21,13 +21,13 @@ import io.spine.base.EventMessage;
 import io.spine.core.Ack;
 import io.spine.core.Event;
 import io.spine.logging.WithLogging;
-import io.spine.server.entity.EntityVisibility;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventBus;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 
 import static io.spine.core.Events.toExternal;
+import static io.spine.type.MessageExtsKt.isInternal;
 import static java.lang.String.format;
 
 /**
@@ -53,13 +53,13 @@ final class BusAdapter implements WithLogging {
 
     /**
      * Starts publishing the messages of the given class to other contexts, unless the class is
-     * an {@code INTERNAL} entity state.
+     * an internal entity state.
      */
     void register(Class<? extends Message> messageClass) {
         if (isInternalState(messageClass)) {
             logger().atWarning().log(() -> format(
                     "Ignored a request of another Bounded Context for the updates of `%s`:" +
-                            " the state is `INTERNAL`.",
+                            " the state is internal to this context.",
                     messageClass.getName()));
             return;
         }
@@ -81,17 +81,10 @@ final class BusAdapter implements WithLogging {
     }
 
     /**
-     * Tells if the given class is an {@code INTERNAL} entity state.
+     * Tells if the given class is an entity state internal to its Bounded Context.
      */
-    @SuppressWarnings("unchecked") // Checked logically.
     static boolean isInternalState(Class<? extends Message> messageClass) {
-        if (!EntityState.class.isAssignableFrom(messageClass)) {
-            return false;
-        }
-        var stateClass = (Class<? extends EntityState<?>>) messageClass;
-        return EntityVisibility.of(stateClass)
-                               .map(EntityVisibility::isInternal)
-                               .orElse(false);
+        return EntityState.class.isAssignableFrom(messageClass) && isInternal(messageClass);
     }
 
     /**

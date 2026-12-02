@@ -27,7 +27,7 @@ import "spine/core/user_id.proto";
 import "spine/net/email_address.proto";
 
 message Verification {
-    option (entity) = {kind: PROCESS_MANAGER visibility: PUBLIC};
+    option (entity).kind = PROCESS_MANAGER;
 
     core.UserId user_id = 1;
 

@@ -24,7 +24,7 @@ option java_outer_classname = "LocomotiveProto";
 option java_multiple_files = true;
 
 message Locomotive {
-    option (entity) = { kind: PROCESS_MANAGER visibility: PUBLIC };
+    option (entity).kind = PROCESS_MANAGER;
     option (internal_type) = true;
     string name = 1;
 }

@@ -32,7 +32,6 @@ message OrganizationId {
 
 message Organization {
     option (entity).kind = PROJECTION;
-    option (entity).visibility = PUBLIC;
 
     OrganizationId id = 1;
 

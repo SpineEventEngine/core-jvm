@@ -34,7 +34,6 @@ import io.spine.core.BoundedContextName
 import io.spine.core.BoundedContextNames
 import io.spine.logging.Level.Companion.DEBUG
 import io.spine.logging.toJavaLogging
-import io.spine.option.EntityOption.Visibility.PUBLIC
 import io.spine.server.BoundedContextBuilder.assumingTests
 import io.spine.server.bc.given.FinishedProjectProjection
 import io.spine.server.bc.given.ProjectAggregate
@@ -334,14 +333,14 @@ internal class BoundedContextSpec {
      * Simply checks that the result isn't empty to cover the integration with
      * [VisibilityGuard].
      *
-     * See [tests of VisibilityGuard][io.spine.server.VisibilityGuard]
-     * for how visibility filtering works.
+     * The result includes internal state types too. See [VisibilityGuardTest] for how
+     * the guard hides their repositories.
      */
     @Test
-    fun `obtain entity types by visibility`() {
-        context.stateTypes(PUBLIC).shouldBeEmpty()
+    fun `obtain entity types`() {
+        context.stateTypes().shouldBeEmpty()
         registerAll()
-        context.stateTypes(PUBLIC).shouldNotBeEmpty()
+        context.stateTypes().shouldNotBeEmpty()
     }
 
     @Test
@@ -353,7 +352,7 @@ internal class BoundedContextSpec {
     }
 
     @Test
-    fun `not expose 'INTERNAL' aggregates`() {
+    fun `not expose internal aggregates`() {
         context.register(SecretProjectRepository())
         context.internalAccess().findRepository(SecretProject::class.java).shouldBeEmpty()
     }

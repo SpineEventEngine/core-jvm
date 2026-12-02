@@ -221,9 +221,9 @@ internal class CommandLogProjectionSpec {
     private fun commandLogOf(
         context: BoundedContext
     ): RecordBasedRepository<CommandId, CommandLogProjection, CommandLog> {
+        // `CommandLog` is internal, so `findRepository()` would not return its repository.
         val repository = systemOf(context).internalAccess()
-            .findRepository(CommandLog::class.java)
-            .orElseThrow()
+            .getRepository(CommandLog::class.java)
         @Suppress("UNCHECKED_CAST") // The repository of `CommandLog` is known to be such.
         return repository as RecordBasedRepository<CommandId, CommandLogProjection, CommandLog>
     }
