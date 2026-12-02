@@ -45,7 +45,11 @@ The first design (2026-12-01) added `PUBLIC`/`INTERNAL` levels to `(entity).visi
    one of its receptors subscribes to an internal state that the context does not serve. The
    broker never publishes updates of internal states, on either channel, nor the system events
    that carry them: `EventDispatchedToSubscriber`, `EventDispatchedToReactor`, `EventImported`
-   (Copilot on #1769, 2026-12-02).
+   (Copilot on #1769, 2026-12-02). The same holds for every lifecycle event of an internal
+   entity (`EntityLifecycleEvent`: archived, deleted, unarchived, restored, migrated), as most
+   of them carry the state too. A report received from another context belongs to that
+   context, with everything nested in it: that context has held back its internal states
+   already, and their types may be unknown here.
 6. **Warnings come from the compiler**: core-jvm-compiler#140 warns on any `(entity).visibility`.
 7. **core-jvm-compiler#137 is closed as not planned**: the check depends on how contexts are
    assembled, which KSP cannot analyse with acceptable speed and complexity.

@@ -15,11 +15,9 @@
 package io.spine.server.stand;
 
 import com.google.protobuf.Message;
-import io.spine.base.EntityState;
 import io.spine.client.Target;
+import io.spine.server.entity.model.StateClass;
 import io.spine.type.TypeUrl;
-
-import static io.spine.type.MessageExtsKt.isInternal;
 
 /**
  * An abstract base for {@code RequestValidator}s, that check
@@ -49,7 +47,7 @@ abstract class AbstractTargetValidator<M extends Message> extends RequestValidat
      */
     boolean isExposedState(Target target) {
         var messageClass = getTypeOf(target).getMessageClass();
-        return EntityState.class.isAssignableFrom(messageClass) && !isInternal(messageClass);
+        return StateClass.isExposedState(messageClass);
     }
 
     static TypeUrl getTypeOf(Target target) {

@@ -27,7 +27,7 @@ import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 
 import static io.spine.core.Events.toExternal;
-import static io.spine.type.MessageExtsKt.isInternal;
+import static io.spine.server.entity.model.StateClass.isInternalState;
 import static java.lang.String.format;
 
 /**
@@ -78,13 +78,6 @@ final class BusAdapter implements WithLogging {
         }
         var dispatcher = createDispatcher(messageClass);
         targetBus.unregister(dispatcher);
-    }
-
-    /**
-     * Tells if the given class is an entity state internal to its Bounded Context.
-     */
-    static boolean isInternalState(Class<? extends Message> messageClass) {
-        return EntityState.class.isAssignableFrom(messageClass) && isInternal(messageClass);
     }
 
     /**

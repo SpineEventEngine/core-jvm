@@ -22,9 +22,11 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.spine.base.EntityState
+import io.spine.base.EventMessage
 import io.spine.base.Identifier.newUuid
 import io.spine.base.Time.currentTime
 import io.spine.core.EventId
+import io.spine.core.MessageId
 import io.spine.core.Subscribe
 import io.spine.core.UserId
 import io.spine.core.messageId
@@ -42,9 +44,17 @@ import io.spine.server.projection.Projection
 import io.spine.server.projection.ProjectionRepository
 import io.spine.server.route.StateUpdateRouting
 import io.spine.system.server.SystemBoundedContexts.systemOf
+import io.spine.system.server.event.EntityArchived
+import io.spine.system.server.event.EntityDeleted
+import io.spine.system.server.event.EntityRestored
 import io.spine.system.server.event.EntityStateChanged
+import io.spine.system.server.event.EntityUnarchived
 import io.spine.system.server.event.EventDispatchedToSubscriber
+import io.spine.system.server.event.entityArchived
+import io.spine.system.server.event.entityDeleted
+import io.spine.system.server.event.entityRestored
 import io.spine.system.server.event.entityStateChanged
+import io.spine.system.server.event.entityUnarchived
 import io.spine.test.bc.ProjectId
 import io.spine.test.bc.ProjectView
 import io.spine.test.bc.SecretProject
@@ -165,6 +175,21 @@ internal class InternalStateUpdatesSpec {
         watcher.states shouldContainExactly listOf(organization)
     }
 
+    @Test
+    fun `not reach another context inside the other lifecycle events that carry them`() {
+        val watcher = LifecycleWatcher()
+        app = newApplication(
+            singleTenantContext(SUBSCRIBING) { addEventDispatcher(watcher) },
+            singleTenantContext(SERVING) { add(SecretProjectRepository()) }
+        )
+        val organization = newOrganization()
+
+        postLifecycleEvents(newSecretProject(), app.context(SERVING))
+        postLifecycleEvents(organization, app.context(SERVING))
+
+        watcher.states shouldContainExactly List(LIFECYCLE_EVENTS) { organization }
+    }
+
     private fun newApplication(vararg builders: BoundedContextBuilder): Application =
         application {
             serverEnvironment = serverEnvironment {}
@@ -177,25 +202,78 @@ internal class InternalStateUpdatesSpec {
      */
     private fun postUpdate(state: EntityState<*>, context: BoundedContext) {
         val update = entityStateChanged {
-            entity = messageId {
-                id = pack(Empty.getDefaultInstance())
-                typeUrl = TypeUrl.of(state).value()
-            }
+            entity = entityOf(state)
             when_ = currentTime()
             oldState = pack(state.defaultInstanceForType)
             newState = pack(state)
-            signalId += messageId {
-                id = pack(EventId.getDefaultInstance())
-                typeUrl = "example.org/test.Event"
-            }
+            signalId += SIGNAL_ID
         }
-        systemOf(context).eventBus().post(events.createEvent(update))
+        post(update, context)
+    }
+
+    /**
+     * Posts to the System context of the given context the lifecycle events, other than
+     * the state update, that carry the given state: the entity is archived, deleted,
+     * unarchived, and restored.
+     */
+    private fun postLifecycleEvents(entityState: EntityState<*>, context: BoundedContext) {
+        val id = entityOf(entityState)
+        val packed = pack(entityState)
+        val lifecycleEvents = listOf(
+            entityArchived {
+                entity = id
+                signalId += SIGNAL_ID
+                lastState = packed
+            },
+            entityDeleted {
+                entity = id
+                signalId += SIGNAL_ID
+                markedAsDeleted = true
+                lastState = packed
+            },
+            entityUnarchived {
+                entity = id
+                signalId += SIGNAL_ID
+                state = packed
+            },
+            entityRestored {
+                entity = id
+                signalId += SIGNAL_ID
+                state = packed
+            }
+        )
+        lifecycleEvents.forEach { post(it, context) }
+    }
+
+    private fun post(systemEvent: EventMessage, context: BoundedContext) {
+        systemOf(context).eventBus().post(events.createEvent(systemEvent))
     }
 
     private companion object {
 
         const val SUBSCRIBING = "InternalStateUpdatesSubscribing"
         const val SERVING = "InternalStateUpdatesServing"
+
+        /**
+         * The number of the lifecycle events posted by [postLifecycleEvents].
+         */
+        const val LIFECYCLE_EVENTS = 4
+
+        /**
+         * The ID of the signal that caused the posted system events.
+         */
+        val SIGNAL_ID: MessageId = messageId {
+            id = pack(EventId.getDefaultInstance())
+            typeUrl = "example.org/test.Event"
+        }
+
+        /**
+         * Returns the ID of the entity with the given state, as system events carry it.
+         */
+        fun entityOf(state: EntityState<*>): MessageId = messageId {
+            id = pack(Empty.getDefaultInstance())
+            typeUrl = TypeUrl.of(state).value()
+        }
 
         fun newSecretProject(): SecretProject =
             SecretProject.newBuilder()
@@ -297,6 +375,41 @@ internal class InternalStateUpdatesSpec {
             if (update is EntityStateChanged) {
                 received.add(unpack(update.newState))
             }
+        }
+    }
+
+    /**
+     * Remembers the states carried by the lifecycle events it receives, other than
+     * the state updates.
+     */
+    private class LifecycleWatcher : AbstractSubscriber() {
+
+        private val received = mutableListOf<Message>()
+
+        /**
+         * The carried states, in the order of receiving.
+         */
+        val states: List<Message>
+            get() = received.toList()
+
+        @Subscribe
+        internal fun on(event: EntityArchived) {
+            received.add(unpack(event.lastState))
+        }
+
+        @Subscribe
+        internal fun on(event: EntityDeleted) {
+            received.add(unpack(event.lastState))
+        }
+
+        @Subscribe
+        internal fun on(event: EntityUnarchived) {
+            received.add(unpack(event.state))
+        }
+
+        @Subscribe
+        internal fun on(event: EntityRestored) {
+            received.add(unpack(event.state))
         }
     }
 }

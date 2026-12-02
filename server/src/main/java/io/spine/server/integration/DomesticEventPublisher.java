@@ -21,12 +21,12 @@ import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
-import io.spine.system.server.event.EntityStateChanged;
+import io.spine.system.server.event.EntityLifecycleEvent;
 import io.spine.system.server.event.EventDispatchedMixin;
-import io.spine.type.TypeUrl;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.server.dispatch.DispatchOutcomes.publishedToRemote;
+import static io.spine.server.entity.model.StateClass.isInternalState;
 
 /**
  * A subscriber to local {@code EventBus}, which publishes each matching domestic event to
@@ -54,46 +54,50 @@ final class DomesticEventPublisher implements EventDispatcher {
     /**
      * {@inheritDoc}
      *
-     * <p>Rejects the {@code EntityStateChanged} events of entity states internal to this context,
-     * and the system events that carry such an update as the dispatched event,
+     * <p>Rejects the lifecycle events of the entities whose states are internal to this context,
+     * such as {@code EntityStateChanged} or {@code EntityDeleted}, which carry the state.
+     * Also rejects the system events that carry such a lifecycle event as the dispatched event,
      * such as {@code EventDispatchedToSubscriber}.
      */
     @Override
     public boolean canDispatch(EventEnvelope event) {
-        return !carriesInternalState(event.message(), event.isExternal());
+        return !concernsInternalEntity(event.message(), event.isExternal());
     }
 
     /**
-     * Tells if the given event message is an update of an internal entity state of this context,
-     * or a system event that carries such an update, however deeply nested.
+     * Tells if the given event message is a lifecycle event of an entity whose state is internal
+     * to this context, or a system event that carries such an event, however deeply nested.
      *
      * @param message
      *         the event message to check
      * @param external
-     *         whether the event came from another context
+     *         whether the event, or an event that carries it, came from another context
      */
-    private static boolean carriesInternalState(Message message, boolean external) {
-        if (message instanceof EntityStateChanged update) {
-            // Other contexts publish no updates of their internal states.
-            return !external && isInternalUpdate(update);
+    private static boolean concernsInternalEntity(Message message, boolean external) {
+        if (message instanceof EntityLifecycleEvent event) {
+            // Other contexts publish no lifecycle events of their internal entities.
+            return !external && isOfInternalEntity(event);
         }
         if (!(message instanceof EventDispatchedMixin dispatched)) {
             return false;
         }
         var carried = dispatched.getPayload();
-        var carriedExternal = carried.context()
-                                     .getExternal();
-        return carriesInternalState(carried.enclosedMessage(), carriedExternal);
+        // An event carried inside an event of another context is of that context too,
+        // even if its own context says otherwise.
+        var carriedExternal = external || carried.context()
+                                                 .getExternal();
+        return concernsInternalEntity(carried.enclosedMessage(), carriedExternal);
     }
 
     /**
-     * Tells if the given update, posted in this context, is of an internal entity state.
+     * Tells if the given lifecycle event, posted in this context, is of an entity whose state
+     * is internal.
      */
-    private static boolean isInternalUpdate(EntityStateChanged update) {
-        // The update is posted in this context, for an entity it serves, so the type is known.
-        var stateType = TypeUrl.parse(update.getEntity()
-                                            .getTypeUrl());
-        return BusAdapter.isInternalState(stateType.getMessageClass());
+    private static boolean isOfInternalEntity(EntityLifecycleEvent event) {
+        // The event is posted in this context, for an entity it serves, so the type is known.
+        var stateClass = event.entityType()
+                              .getMessageClass();
+        return isInternalState(stateClass);
     }
 
     @Override
