@@ -114,6 +114,7 @@ message RoutingFailed {
 // kind of load-time corruption can no longer occur.
 //
 message AggregateHistoryCorrupted {
+    option deprecated = true;
 
     // The Aggregate ID.
     core.MessageId entity = 1;

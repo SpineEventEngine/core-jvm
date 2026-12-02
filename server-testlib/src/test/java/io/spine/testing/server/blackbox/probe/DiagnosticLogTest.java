@@ -30,7 +30,6 @@ import io.spine.base.Identifier;
 import io.spine.core.CommandId;
 import io.spine.core.EventId;
 import io.spine.core.MessageId;
-import io.spine.system.server.AggregateHistoryCorrupted;
 import io.spine.system.server.CannotDispatchDuplicateCommand;
 import io.spine.system.server.CannotDispatchDuplicateEvent;
 import io.spine.system.server.ConstraintViolated;
@@ -46,7 +45,6 @@ import org.junit.jupiter.api.Test;
 import java.util.logging.Logger;
 
 import static io.spine.base.Errors.causeOf;
-import static io.spine.base.Errors.fromThrowable;
 import static io.spine.base.Identifier.newUuid;
 import static io.spine.base.Identifier.pack;
 import static io.spine.testing.server.blackbox.given.Given.someMessageId;

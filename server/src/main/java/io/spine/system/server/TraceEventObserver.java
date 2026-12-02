@@ -22,7 +22,6 @@ import io.spine.server.trace.TracerFactory;
 import io.spine.system.server.event.CommandDispatchedToHandler;
 import io.spine.system.server.event.EventDispatchedToReactor;
 import io.spine.system.server.event.EventDispatchedToSubscriber;
-import io.spine.system.server.event.EventImported;
 import io.spine.system.server.event.SignalDispatchedMixin;
 
 import static com.google.common.base.Preconditions.checkNotNull;
@@ -50,11 +49,6 @@ public final class TraceEventObserver extends AbstractSubscriber {
 
     @Subscribe
     void on(EventDispatchedToReactor event) {
-        trace(event);
-    }
-
-    @Subscribe
-    void on(EventImported event) {
         trace(event);
     }
 
