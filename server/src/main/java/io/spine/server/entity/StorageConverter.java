@@ -15,7 +15,6 @@
 package io.spine.server.entity;
 
 import com.google.common.base.Converter;
-import com.google.protobuf.FieldMask;
 import io.spine.annotation.Internal;
 import io.spine.base.EntityState;
 import io.spine.base.Identifier;
@@ -60,26 +59,6 @@ public abstract class StorageConverter<I, E extends Entity<I, S>, S extends Enti
     }
 
     /**
-     * Creates a new converter ignoring the passed field mask.
-     *
-     * @param entityStateType
-     *         the type URL of the state of entities that this converter builds
-     * @param factory
-     *         the factory that creates the entities
-     * @param fieldMask
-     *         the ignored field mask
-     * @deprecated Field masks are no longer supported.
-     *         Please use {@link #StorageConverter(TypeUrl, EntityFactory)}.
-     */
-    @Deprecated
-    protected StorageConverter(TypeUrl entityStateType,
-                               EntityFactory<E> factory,
-                               FieldMask fieldMask) {
-        this(entityStateType, factory);
-        checkNotNull(fieldMask);
-    }
-
-    /**
      * Obtains the type URL of the state of entities that this converter builds.
      */
     protected TypeUrl entityStateType() {
@@ -91,38 +70,6 @@ public abstract class StorageConverter<I, E extends Entity<I, S>, S extends Enti
      */
     protected EntityFactory<E> entityFactory() {
         return entityFactory;
-    }
-
-    /**
-     * Returns the default instance of {@code FieldMask}.
-     *
-     * <p>Formerly, this method obtained the field mask used by this converter to trim
-     * the state of entities.
-     *
-     * @deprecated Field masks are no longer supported. The converter does not trim
-     *         the state of entities. Please remove the calls and overrides.
-     */
-    @Deprecated
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    protected FieldMask fieldMask() {
-        return FieldMask.getDefaultInstance();
-    }
-
-    /**
-     * Returns this converter.
-     *
-     * <p>Formerly, this method created a copy of this converter modified with
-     * the passed field mask.
-     *
-     * @param fieldMask
-     *         the ignored field mask
-     * @return this converter
-     * @deprecated Field masks are no longer supported. Please remove the call.
-     */
-    @Deprecated
-    public StorageConverter<I, E, S> withFieldMask(FieldMask fieldMask) {
-        checkNotNull(fieldMask);
-        return this;
     }
 
     @Override

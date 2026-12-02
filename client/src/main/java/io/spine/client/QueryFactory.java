@@ -20,7 +20,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
 
-import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.base.Identifier.newUuid;
 import static io.spine.client.Targets.composeTarget;
@@ -64,34 +63,6 @@ public final class QueryFactory {
     /**
      * Creates a {@link Query} to read certain entity states by IDs.
      *
-     * <p>The mask paths are ignored. The query is the same as the one created by
-     * {@link #byIds(Class, Set)}, except that the passed set of IDs must not be empty.
-     *
-     * @param entityClass
-     *         the class of a target entity
-     * @param ids
-     *         the IDs of interest of type {@link io.spine.base.Identifier#checkSupported(Class)
-     *         which is supported as identifier}
-     * @param maskPaths
-     *         the ignored mask paths
-     * @return an instance of {@code Query} formed according to the passed parameters
-     * @deprecated Field masks are no longer supported. The query results always contain
-     *         all the fields. Please use {@link #byIds(Class, Set)} instead.
-     */
-    @Deprecated
-    public Query byIdsWithMask(Class<? extends EntityState<?>> entityClass,
-                               Set<?> ids,
-                               String... maskPaths) {
-        checkSpecified(entityClass);
-        checkNotNull(ids);
-        checkArgument(!ids.isEmpty(), "Entity ID set must not be empty.");
-        checkNotNull(maskPaths);
-        return byIds(entityClass, ids);
-    }
-
-    /**
-     * Creates a {@link Query} to read certain entity states by IDs.
-     *
      * <p>Allows specifying a set of identifiers to be used during the {@code Query} processing.
      * The processing results will contain only the entities whose IDs are present among
      * the {@code ids}.
@@ -109,28 +80,6 @@ public final class QueryFactory {
         checkSpecified(entityClass);
         checkNotNull(ids);
         return composeQuery(entityClass, ids, null);
-    }
-
-    /**
-     * Creates a {@link Query} to read all states of a certain entity.
-     *
-     * <p>The mask paths are ignored. The query is the same as the one created
-     * by {@link #all(Class)}.
-     *
-     * @param entityClass
-     *         the class of a target entity
-     * @param maskPaths
-     *         the ignored mask paths
-     * @return an instance of {@code Query} formed according to the passed parameters
-     * @deprecated Field masks are no longer supported. The query results always contain
-     *         all the fields. Please use {@link #all(Class)} instead.
-     */
-    @Deprecated
-    public Query allWithMask(Class<? extends EntityState<?>> entityClass,
-                             String... maskPaths) {
-        checkSpecified(entityClass);
-        checkNotNull(maskPaths);
-        return all(entityClass);
     }
 
     /**

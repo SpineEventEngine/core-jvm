@@ -50,7 +50,6 @@ import static io.spine.protobuf.TypeConverter.toObject;
 import static io.spine.testing.DisplayNames.NOT_ACCEPT_NULLS;
 import static java.lang.String.format;
 import static java.util.Arrays.asList;
-import static java.util.Collections.singleton;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -137,18 +136,6 @@ class TopicBuilderTest {
 
             assertThat(intIdValues)
                  .containsExactly(id1, id2);
-        }
-
-        @Test
-        @DisplayName("ignoring the field mask")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API does nothing.
-        void ignoringFieldMask() {
-            var topic = factory.select(TEST_ENTITY_TYPE)
-                               .withMask("TestEntity.firstField")
-                               .withMask(singleton("TestEntity.secondField"))
-                               .build();
-            assertNotNull(topic);
-            assertFalse(topic.hasFieldMask());
         }
 
         @Test

@@ -242,26 +242,6 @@ class RecordBasedRepositoryTest<E extends AbstractEntity<I, S>, I, S extends Ent
         }
 
         @Test
-        @DisplayName("by IDs ignoring the field mask")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void multipleEntitiesByIdsIgnoringFieldMask() {
-            var count = 10;
-            var entities = createAndStoreEntities(repository(), count);
-
-            List<I> ids = Lists.newLinkedList();
-            for (var i = 0; i < count / 2; i++) {
-                ids.add(entities.get(i)
-                                .id());
-            }
-            var firstFieldOnly = createFirstFieldOnlyMask(entities);
-
-            Collection<E> found = newArrayList(repository().loadAll(ids, firstFieldOnly));
-
-            assertThat(found).hasSize(ids.size());
-            assertThat(entities).containsAtLeastElementsIn(found);
-        }
-
-        @Test
         @DisplayName("by query")
         void entitiesByQuery() {
             var id1 = createId(271);
