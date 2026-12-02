@@ -17,7 +17,6 @@ package io.spine.server.entity.model;
 import com.google.errorprone.annotations.concurrent.LazyInit;
 import io.spine.base.EntityState;
 import io.spine.base.Identifier;
-import io.spine.code.proto.EntityStateOption;
 import io.spine.protobuf.Messages;
 import io.spine.server.entity.DefaultEntityFactory;
 import io.spine.server.entity.Entity;
@@ -27,7 +26,6 @@ import io.spine.server.model.ModelClassValue;
 import io.spine.server.model.ModelError;
 import io.spine.system.server.EntityTypeName;
 import io.spine.type.MessageType;
-import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
@@ -35,7 +33,6 @@ import java.lang.reflect.Constructor;
 import java.util.Objects;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.util.Exceptions.newIllegalStateException;
 
 /**
  * A class of entities.
@@ -76,16 +73,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         this.idClass = idClass(cls);
         this.stateClass = stateClassOf(cls);
         this.entityStateType = TypeUrl.of(stateClass);
-        var descriptor = TypeName.of(stateClass).messageDescriptor();
-        if (EntityStateOption.valueOf(descriptor).isEmpty()) {
-            throw noOptionDefined(cls);
-        }
-    }
-
-    private IllegalStateException noOptionDefined(Class<E> cls) {
-        throw newIllegalStateException("The state message of type `%s` " +
-                                               "corresponding to the entity `%s` " +
-                                               "has no `entity` option defined.", stateClass, cls);
     }
 
     /**
