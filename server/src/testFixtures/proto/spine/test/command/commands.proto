@@ -50,17 +50,6 @@ message CmdAddTask {
     Task task = 2;
 }
 
-message CmdRemoveTask {
-    ProjectId project_id = 1;
-    Task task = 2;
-}
-
-// A command to create a project for duplicate command tests.
-//
-message DCmdCreateProject {
-    ProjectId project_id = 1;
-}
-
 // A command to create a project to test the command posting order.
 //
 // This command is to be sent first.
@@ -70,15 +59,6 @@ message FirstCmdCreateProject {
     ProjectId id = 1;
 
     string name = 2;
-}
-
-// A command to start a project to test the command posting order.
-//
-// This command is to be sent second, as a part of the `FirstCmdCreateProject` handling.
-//
-message SecondCmdStartProject {
-
-    ProjectId id = 1;
 }
 
 message CmdCreateTask {

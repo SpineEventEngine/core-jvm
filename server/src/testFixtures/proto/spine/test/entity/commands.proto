@@ -39,12 +39,3 @@ import "spine/test/entity/project.proto";
 message EntCreateProject {
     ProjectId project_id = 1;
 }
-
-message EntAddTask {
-    ProjectId project_id = 1;
-    Task task = 2;
-}
-
-message EntStartProject {
-    ProjectId project_id = 1;
-}

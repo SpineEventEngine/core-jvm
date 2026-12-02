@@ -60,14 +60,6 @@ message EmptyAggregate {
     string id = 1 [(required) = false];
 }
 
-// A rudimentary projection that has only ID.
-message EmptyProjection {
-
-    option (entity).kind = PROJECTION;
-
-    string id = 1 [(required) = false];
-}
-
 // A rudimentary entity without state data.
 message EmptyEntity {
 
@@ -86,36 +78,6 @@ message StringEntity {
     string value = 2;
 }
 
-// A process that can hold `Any` as its data.
-message AnyProcess {
-
-    option (entity).kind = PROCESS_MANAGER;
-
-    string id = 1 [(required) = false];
-
-    google.protobuf.Any any = 2;
-}
-
-// An aggregate holding `Any` as its data.
-message AnyAggregate {
-
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    google.protobuf.Any any = 2;
-}
-
-// A simple aggregate that holds a string value.
-message StringAggregate {
-
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    string value = 2;
-}
-
 // A projection holding a string value.
 message StringProjection {
 
@@ -124,26 +86,6 @@ message StringProjection {
     string id = 1 [(required) = false];
 
     string value = 2;
-}
-
-// An aggregate holding integer value.
-message Int32Aggregate {
-
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    int32 value = 2;
-}
-
-// A projection holding long value.
-message Int64Projection {
-
-    option (entity).kind = PROJECTION;
-
-    string id = 1 [(required) = false];
-
-    int64 value = 2;
 }
 
 // An aggregate whose IDs are integers.

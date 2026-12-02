@@ -47,11 +47,6 @@ message CmdBusTaskAdded {
     Task task = 2;
 }
 
-message CmdBusTaskRemoved {
-    ProjectId project_id = 1;
-    Task task = 2;
-}
-
 message CmdBusTaskAssigned {
     TaskId task_id = 1;
     core.UserId assignee = 2;
@@ -62,15 +57,5 @@ message CmdBusTaskStarted {
 }
 
 message CmdBusProjectStarted {
-    ProjectId project_id = 1;
-}
-
-message CmdBusMandatoryFieldEvent {
-    ProjectId project_id = 1 [(required) = true];
-}
-
-// An event emitted when a project is created for duplicate command tests.
-//
-message DCmdBusProjectCreated {
     ProjectId project_id = 1;
 }

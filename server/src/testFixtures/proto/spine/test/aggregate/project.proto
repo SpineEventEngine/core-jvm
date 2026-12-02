@@ -52,39 +52,6 @@ message AggProject {
     int32 view_count = 6 [(column) = true, (min).value = "0"];
 }
 
-// An aggregate with a `String` identifier.
-message StringProject {
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    string name = 2;
-    repeated Task task = 3;
-    Status status = 4;
-}
-
-// An aggregate with an `Integer` identifier.
-message IntegerProject {
-    option (entity).kind = AGGREGATE;
-
-    int32 id = 1;
-
-    string name = 2;
-    repeated Task task = 3;
-    Status status = 4;
-}
-
-// An aggregate with a `Long` identifier.
-message LongProject {
-    option (entity).kind = AGGREGATE;
-
-    int64 id = 1;
-
-    string name = 2;
-    repeated Task task = 3;
-    Status status = 4;
-}
-
 message TaskId {
     int32 id = 1;
 }

@@ -35,7 +35,6 @@ option java_outer_classname = "CommandsProto";
 option java_multiple_files = true;
 
 import "spine/core/user_id.proto";
-import "spine/test/client/users/user_account.proto";
 
 message LogInUser {
     core.UserId user = 1;
@@ -43,11 +42,6 @@ message LogInUser {
 
 message LogOutUser {
     core.UserId user = 1;
-}
-
-message CreateUserAccount {
-    core.UserId user = 1;
-    UserAccount account = 2 [(validate) = true, (required) = true];
 }
 
 // A command that is not supported by the backend, and as such should

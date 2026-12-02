@@ -30,11 +30,6 @@ message MRPhotoId {
     string uuid = 1;
 }
 
-message MRVideoId {
-
-    string uuid = 1;
-}
-
 message MRPhoto {
     option (entity).kind = AGGREGATE;
 
@@ -60,48 +55,10 @@ enum MRPhotoType {
     THUMBNAIL = 3;
 }
 
-message MRVideo {
-    option (entity).kind = AGGREGATE;
-
-    MRVideoId id = 1;
-
-    MRPhotoId title_shot = 2 [(validate) = true];
-
-    spine.net.Url file_url = 3 [(validate) = true];
-
-    map<string, spine.net.Url> soundtrack_url = 4 [(validate) = true, (required) = false];
-
-    map<string, spine.net.Url> subtitles_url = 5 [(validate) = true, (required) = false];
-}
-
 // An aggregate that is used to ensure it is NOT available to querying.
 message MRSoundRecord {
     option (entity).kind = AGGREGATE;
     option (internal_type) = true;
 
     string id = 1;
-}
-
-message MRLocalizedVideo {
-    option (entity).kind = PROJECTION;
-
-    MRVideoId id = 1;
-
-    MRPhotoId title_shot = 2 [(validate) = true];
-
-    spine.net.Url file_url = 3 [(validate) = true];
-
-    spine.net.Url sound_track_url = 4 [(validate) = true, (required) = false];
-
-    spine.net.Url subtitles_url = 5 [(validate) = true, (required) = false];
-}
-
-message MRIncompleteAudio {
-    option (entity).kind = ENTITY;
-
-    string id = 1;
-
-    spine.net.Url url = 2;
-
-    reserved 3 to 42;
 }

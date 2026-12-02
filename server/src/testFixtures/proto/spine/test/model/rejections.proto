@@ -35,8 +35,3 @@ option java_package="io.spine.test.model";
 message ModProjectAlreadyExists {
     string id = 1;
 }
-
-message ModCannotAssignOwnerToProject {
-    string project_id = 1;
-    string owner_id = 2;
-}

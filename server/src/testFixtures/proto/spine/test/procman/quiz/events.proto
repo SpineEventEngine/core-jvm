@@ -52,11 +52,6 @@ message PmQuestionSolved {
     PmQuestionId question = 2 [(required) = true];
 }
 
-message PmQuestionAlreadySolved {
-    PmQuizId quiz = 1 [(required) = true];
-    PmQuestionId question = 2 [(required) = true];
-}
-
 message PmQuestionFailed {
     PmQuizId quiz = 1 [(required) = true];
     PmQuestionId question = 2 [(required) = true];

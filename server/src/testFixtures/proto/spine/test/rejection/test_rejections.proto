@@ -33,10 +33,6 @@ option (type_url_prefix) = "type.spine.io";
 option java_package="io.spine.server.type.given.rejection";
 option java_multiple_files = false;
 
-message UnableToLocateKeys {
-    string user = 1;
-}
-
 message PhoneNotFound {
     string user = 1;
 }

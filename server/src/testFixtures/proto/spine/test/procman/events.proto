@@ -78,10 +78,6 @@ message PmIterationCompleted {
     ProjectId project_id = 1;
 }
 
-message PmRetrospectiveScheduled {
-    ProjectId project_id = 1;
-}
-
 message PmIterationPlanned {
     ProjectId project_id = 1;
 

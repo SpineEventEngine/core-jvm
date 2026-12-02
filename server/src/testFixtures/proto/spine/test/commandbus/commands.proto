@@ -35,7 +35,6 @@ option java_package = "io.spine.test.commandbus.command";
 option java_outer_classname = "CommandBusCommandsProto";
 option java_multiple_files = true;
 
-import "spine/core/user_id.proto";
 import "spine/test/commandbus/project.proto";
 
 message CmdBusStartProject {
@@ -56,12 +55,6 @@ message CmdBusAddTask {
 message CmdBusRemoveTask {
     ProjectId project_id = 1;
     Task task = 2;
-}
-
-// A command to create a project for duplicate command tests.
-//
-message DCmdBusCreateProject {
-    ProjectId project_id = 1;
 }
 
 // A command to create a project to test the command posting order.
@@ -88,20 +81,6 @@ message CmdBusCreateTask {
     TaskId task_id = 1;
     Task task = 2;
     bool start = 3;
-}
-
-message CmdBusAssignTask {
-    TaskId task_id = 1;
-    core.UserId assignee = 2;
-}
-
-message CmdBusStartTask {
-    TaskId task_id = 1;
-}
-
-message CmdBusSetTaskDescription {
-    TaskId task_id = 1;
-    string description = 3;
 }
 
 // A command to create multiple labels at once.

@@ -44,12 +44,3 @@ import "google/protobuf/timestamp.proto";
 message Log {
     map<string, string> records = 1;
 }
-
-// An event fired on arrival of a message.
-message MessageReceived {
-
-    // The moment when the message was received.
-    google.protobuf.Timestamp timestamp = 1;
-
-    google.protobuf.Any message = 2;
-}

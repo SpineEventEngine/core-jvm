@@ -34,18 +34,6 @@ option java_package = "io.spine.server.given.model.signature";
 option java_outer_classname = "ModelEventsProto";
 option java_multiple_files = true;
 
-enum Coin {
-    option allow_alias = true;
-
-    C_UNKNOWN = 0;
-
-    OBVERSE = 1;
-    HEADS = 1;
-
-    REVERSE = 2;
-    TAILS = 2;
-}
-
 message CoinTossed {
     int32 number = 1;
 }

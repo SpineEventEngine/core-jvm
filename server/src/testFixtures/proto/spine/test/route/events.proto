@@ -54,8 +54,3 @@ message AccountSuspended {
     option (is).java_type = "UserAccountEvent";
     uint64 id = 1;
 }
-
-message AccountResumed {
-    option (is).java_type = "UserAccountEvent";
-    uint64 id = 1;
-}

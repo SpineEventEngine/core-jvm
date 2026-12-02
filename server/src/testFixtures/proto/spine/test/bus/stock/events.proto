@@ -56,10 +56,3 @@ message PriceDropped {
 
     float percent = 2;
 }
-
-message OfferPublished {
-
-    stock.ShareId share = 1;
-
-    stock.Price initial_price = 2;
-}

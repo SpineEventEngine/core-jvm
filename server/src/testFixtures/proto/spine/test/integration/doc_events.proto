@@ -55,17 +55,6 @@ message TextEdited {
     Edit edit = 2;
 }
 
-message PaperDocumentScanned {
-
-    DocumentId id = 1;
-
-    string text = 2;
-
-    core.UserId owner = 3;
-
-    time.LocalDateTime when_created = 4;
-}
-
 message OpenOfficeDocumentUploaded {
 
     DocumentId id = 1;

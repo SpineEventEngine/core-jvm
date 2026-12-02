@@ -39,12 +39,3 @@ import "spine/test/storage/project.proto";
 message StgProjectCreated {
     StgProjectId project_id = 1;
 }
-
-message StgTaskAdded {
-    StgProjectId project_id = 1;
-    StgTask task = 2;
-}
-
-message StgProjectStarted {
-    StgProjectId project_id = 1;
-}

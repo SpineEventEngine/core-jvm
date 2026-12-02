@@ -53,14 +53,6 @@ message ProjectStarted {
     ProjectId project_id = 1;
 }
 
-message ProjectCompleted {
-    ProjectId project_id = 1;
-}
-
-message ProjectStarred {
-    ProjectId project_id = 1;
-}
-
 message EvTeamProjectAdded {
     EvTeamId team_id = 1;
     ProjectId project_id = 2;

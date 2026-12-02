@@ -53,11 +53,6 @@ message SigStartProject {
     ProjectId id = 1;
 }
 
-message SigStopProject {
-
-    ProjectId id = 1;
-}
-
 message SigCreateTask {
 
     TaskId id = 1;
@@ -88,16 +83,6 @@ message SigAddTaskToProject {
 message SigRemoveTaskFromProject {
     ProjectId id = 1;
     TaskId task = 2;
-}
-
-message SigMoveTask {
-    TaskId id = 1;
-    ProjectId from_project = 2;
-    ProjectId to_project = 3;
-}
-
-message SigDeleteTask {
-    TaskId id = 2;
 }
 
 message SigAssignTask {

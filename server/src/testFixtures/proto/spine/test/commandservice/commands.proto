@@ -34,21 +34,6 @@ option java_package="io.spine.test.commandservice.command";
 option java_outer_classname = "CommandServiceCommandsProto";
 option java_multiple_files = true;
 
-import "spine/test/commandservice/project.proto";
-
-message CsCreateProject {
-    ProjectId project = 1;
-}
-
-message CsAddTask {
-    ProjectId project = 1;
-    Task task = 2;
-}
-
-message CsStartProject {
-    ProjectId project = 1;
-}
-
 // A command that is internal to its bounded context.
 message CsSuspendProject {
     option (internal_type) = true;

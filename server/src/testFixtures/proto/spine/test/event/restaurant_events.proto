@@ -48,11 +48,6 @@ message OrderPaidFor {
     event.Order order = 1;
 }
 
-message OrderCannotBeServed {
-
-    event.Order order = 1;
-}
-
 message CustomerNotified {
 
     event.Order order = 1;

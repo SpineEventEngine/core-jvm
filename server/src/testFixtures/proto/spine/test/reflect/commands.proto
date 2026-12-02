@@ -34,24 +34,12 @@ option java_package="io.spine.test.reflect.command";
 option java_outer_classname = "ReflectCommandsProto";
 option java_multiple_files = true;
 
-import "spine/change/change.proto";
 import "spine/test/reflect/project.proto";
 
 message RefCreateProject {
     ProjectId project_id = 1;
 }
 
-message RefAddTask {
-    ProjectId project_id = 1;
-    Task task = 2;
-}
-
 message RefStartProject {
     ProjectId project_id = 1;
 }
-
-message UpdateProjectName {
-    ProjectId id = 1;
-    spine.change.StringChange name_update = 2;
-}
-

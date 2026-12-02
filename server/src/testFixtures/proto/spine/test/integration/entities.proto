@@ -39,9 +39,3 @@ message BillingAgg {
 
     string id = 1;
 }
-
-message PhotosPm {
-    option (entity) = {kind: PROCESS_MANAGER};
-
-    string id = 1;
-}

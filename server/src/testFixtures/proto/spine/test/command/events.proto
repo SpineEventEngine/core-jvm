@@ -50,11 +50,6 @@ message CmdTaskAdded {
     Task task = 2;
 }
 
-message CmdTaskRemoved {
-    ProjectId project_id = 1;
-    Task task = 2;
-}
-
 message CmdTaskAssigned {
     TaskId task_id = 1;
     core.UserId assignee = 2;
@@ -64,16 +59,6 @@ message CmdTaskStarted {
     TaskId task_id = 1;
 }
 
-message CmdProjectStarted {
-    ProjectId project_id = 1;
-}
-
 message MandatoryFieldEvent {
     ProjectId project_id = 1 [(required) = true];
-}
-
-// An event emitted when a project is created for duplicate command tests.
-//
-message DCmdProjectCreated {
-    ProjectId project_id = 1;
 }

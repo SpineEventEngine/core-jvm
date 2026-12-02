@@ -59,10 +59,6 @@ message RescheduleFlight {
     time.ZonedDateTime scheduled_arrival = 3;
 }
 
-message StartBoarding {
-    FlightId id = 1;
-}
-
 message CompleteBoarding {
     FlightId id = 1;
 }
