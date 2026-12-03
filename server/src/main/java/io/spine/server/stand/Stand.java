@@ -69,7 +69,7 @@ import static io.spine.server.stand.TopicTargets.checkHasTarget;
  * delivering updates to the subscribers when requested by
  * the {@linkplain io.spine.server.SubscriptionService SubscriptionService}.
  *
- * @see <a href="https://spine.io/docs/concepts/diagrams/spine-architecture-diagram-full-screen.html">
+ * @see <a href="https://spine.io/docs/introduction/diagrams/spine-architecture-diagram-full-screen/">
  *     Spine Architecture Diagram</a>
  */
 public class Stand implements Closeable {
