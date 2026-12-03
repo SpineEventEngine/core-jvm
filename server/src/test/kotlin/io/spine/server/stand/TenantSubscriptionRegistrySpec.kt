@@ -137,6 +137,13 @@ internal class TenantSubscriptionRegistrySpec {
 }
 
 /**
+ * Registers the subscription for the given targets of its topic, with no read-side filters
+ * for its updates.
+ */
+private fun SubscriptionRegistry.add(subscription: Subscription, targets: Set<Int>) =
+    add(subscription, targets, ReadSideFilters.none())
+
+/**
  * Creates a callback that ignores the updates.
  *
  * Each call returns a new object, as the registry tells callbacks apart by identity.

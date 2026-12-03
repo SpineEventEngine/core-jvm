@@ -126,24 +126,12 @@ final class SubscriptionRecord implements WithLogging {
     }
 
     /**
-     * Creates a subscription record for the given targets of the subscription topic, with
-     * no read-side filters for the updates.
-     *
-     * @throws IllegalArgumentException
-     *         if there are no targets, or an index is out of the range of the topic targets
-     */
-    @VisibleForTesting
-    static SubscriptionRecord of(Subscription subscription, Set<Integer> targets) {
-        return of(subscription, targets, ReadSideFilters.none());
-    }
-
-    /**
      * Creates a subscription record for all the targets of the subscription topic, with
      * no read-side filters for the updates.
      */
     @VisibleForTesting
     static SubscriptionRecord of(Subscription subscription) {
-        return of(subscription, allTargetsOf(subscription));
+        return of(subscription, allTargetsOf(subscription), ReadSideFilters.none());
     }
 
     /**

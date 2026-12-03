@@ -14,7 +14,6 @@
 
 package io.spine.server.stand;
 
-import io.spine.annotation.VisibleForTesting;
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionId;
 import io.spine.type.TypeUrl;
@@ -67,20 +66,6 @@ interface SubscriptionRegistry {
      *         the targets are empty or out of the range of the topic targets
      */
     void add(Subscription subscription, Set<Integer> targets, ReadSideFilters filters);
-
-    /**
-     * Registers an existing subscription for the given targets of its topic, with
-     * no read-side filters for its updates.
-     *
-     * @throws IllegalArgumentException
-     *         if the registry already has a subscription with the same ID, or
-     *         the targets are empty or out of the range of the topic targets
-     * @see #add(Subscription, Set, ReadSideFilters)
-     */
-    @VisibleForTesting
-    default void add(Subscription subscription, Set<Integer> targets) {
-        add(subscription, targets, ReadSideFilters.none());
-    }
 
     /**
      * Removes the subscription from this registry.

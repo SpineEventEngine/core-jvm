@@ -192,6 +192,11 @@ Also on this branch, on the owner's request: `TargetFilters` in `filters.proto` 
 - spine-ts: take `app_query.proto` and `Execute` from core-jvm as the upstream copy.
 - Test API for App Queries in `server-testlib`; pages in the `documentation` repository.
 
+Filed during the review of PR 3:
+
+- SpineEventEngine/core-jvm#1776: convert `Stand` to Kotlin, and make its `@Internal`
+  methods `internal`. PR 3 added three such methods.
+
 ## Verification
 
 - `./gradlew check dokkaGenerate` before the bump, then

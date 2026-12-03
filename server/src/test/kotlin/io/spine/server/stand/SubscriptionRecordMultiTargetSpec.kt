@@ -23,6 +23,7 @@ import io.kotest.matchers.shouldBe
 import io.spine.client.EntityStateUpdate
 import io.spine.client.Filters.all
 import io.spine.client.Filters.eq
+import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Targets.allOf
 import io.spine.client.Targets.composeTarget
@@ -66,7 +67,7 @@ internal class SubscriptionRecordMultiTargetSpec {
 
     @Test
     fun `report the updates in the order of the targets, whatever order the indexes come in`() {
-        val record = SubscriptionRecord.of(subscription, linkedSetOf(1, 0))
+        val record = recordOf(subscription, linkedSetOf(1, 0))
         val matching = projectWithName(MATCHING)
 
         val updates = record.detectUpdates(stateChangedEnvelope(id, matching, matching))
@@ -102,7 +103,7 @@ internal class SubscriptionRecordMultiTargetSpec {
 
     @Test
     fun `serve only the given targets`() {
-        val record = SubscriptionRecord.of(subscription, setOf(1))
+        val record = recordOf(subscription, setOf(1))
         val other = projectWithName("Other")
 
         record.detectUpdates(stateChangedEnvelope(id, other, other)).shouldBeEmpty()
@@ -112,10 +113,10 @@ internal class SubscriptionRecordMultiTargetSpec {
     @Test
     fun `refuse to serve no targets, or a target the topic does not have`() {
         shouldThrow<IllegalArgumentException> {
-            SubscriptionRecord.of(subscription, setOf())
+            recordOf(subscription, setOf())
         }
         shouldThrow<IllegalArgumentException> {
-            SubscriptionRecord.of(subscription, setOf(3))
+            recordOf(subscription, setOf(3))
         }
     }
 
@@ -124,6 +125,13 @@ internal class SubscriptionRecordMultiTargetSpec {
         val PROJECT_CREATED_TYPE: TypeUrl = TypeUrl.of(ProjectCreated::class.java)
     }
 }
+
+/**
+ * Creates the record of the given subscription for the given targets of its topic, with
+ * no read-side filters for the updates.
+ */
+private fun recordOf(subscription: Subscription, targets: Set<Int>): SubscriptionRecord =
+    SubscriptionRecord.of(subscription, targets, ReadSideFilters.none())
 
 /**
  * Obtains the only entity state update of this subscription update.
