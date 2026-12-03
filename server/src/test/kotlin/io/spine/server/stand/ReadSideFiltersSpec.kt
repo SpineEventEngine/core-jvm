@@ -403,6 +403,64 @@ internal class ReadSideFiltersSpec {
         }
     }
 
+    @Nested inner class
+    `for a message that the reader gets beside the returned one` {
+
+        private val holder = boardPage { title = "Holder" }
+        private val place = ReadSideField("section")
+
+        @Test
+        fun `call only the filters that handle held messages`() {
+            val forReturned = NoteRecorder()
+            val forHeld = NoteRecorder(nested = true)
+            val note = noteOf("beside")
+
+            filtersOf(forReturned, forHeld).applyToHeld(note, holder, place, operation)
+
+            forReturned.notes.shouldBeEmpty()
+            forHeld.notes shouldContainExactly listOf(note)
+        }
+
+        @Test
+        fun `filter the messages that it holds`() {
+            val section = boardSection {
+                notes.add(noteOf("secret"))
+                notes.add(noteOf("kept"))
+            }
+
+            val result = filtersOf(removingNotes("secret"))
+                .applyToHeld(section, holder, place, operation)
+
+            result.shouldNotBeNull().notesList shouldContainExactly listOf(noteOf("kept"))
+        }
+
+        @Test
+        fun `give 'null' if a filter removes it`() {
+            filtersOf(removingNotes("secret"))
+                .applyToHeld(noteOf("secret"), holder, place, operation)
+                .shouldBeNull()
+        }
+
+        @Test
+        fun `give the same message if no filter handles held messages`() {
+            val note = noteOf("beside")
+
+            filtersOf(removingNotes("beside", nested = false))
+                .applyToHeld(note, holder, place, operation) shouldBeSameInstanceAs note
+        }
+
+        @Test
+        fun `tell the given parent and the given place`() {
+            val recorder = NoteRecorder(nested = true)
+
+            filtersOf(recorder).applyToHeld(noteOf("beside"), holder, place, operation)
+
+            val context = recorder.contexts.single()
+            context.parent shouldBeSameInstanceAs holder
+            context.field shouldBe place
+        }
+    }
+
     @Test
     fun `not validate the message that a filter returns`() {
         val withoutText = readSideFilter<Note>(nested = true) { note, _ -> note.withoutText() }
@@ -464,6 +522,18 @@ internal class ReadSideFiltersSpec {
 
             result.shouldBeNull()
             ofApplication.notes.shouldBeEmpty()
+        }
+
+        @Test
+        fun `pass a message beside the returned one through the filters of both places`() {
+            val ofApplication = NoteRecorder(nested = true)
+            val holder = boardPage { title = "Holder" }
+
+            filtersOf(hidingAuthors())
+                .then(filtersOf(ofApplication))
+                .applyToHeld(noteOf("beside"), holder, ReadSideField("featured"), operation)
+
+            ofApplication.notes shouldContainExactly listOf(noteOf("beside").withoutAuthor())
         }
 
         @Test

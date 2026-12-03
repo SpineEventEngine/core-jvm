@@ -15,6 +15,7 @@
 package io.spine.server.stand
 
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.spine.base.Identifier
@@ -23,20 +24,35 @@ import io.spine.client.EntityStateUpdate
 import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Targets.allOf
+import io.spine.core.Command
+import io.spine.core.Event
+import io.spine.core.EventContext
+import io.spine.core.RejectionEventContext
+import io.spine.core.copy
+import io.spine.core.event
 import io.spine.core.eventId
+import io.spine.core.rejectionEventContext
 import io.spine.protobuf.AnyPacker
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectCreatedEnvelope
+import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectId
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectWithName
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.stateChangedEnvelope
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscription
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscriptionProjectId
 import io.spine.server.stand.given.readSideFilter
 import io.spine.server.type.EventEnvelope
+import io.spine.server.type.given.GivenEvent
 import io.spine.test.aggregate.AggProject
+import io.spine.test.aggregate.command.AggStartProject
+import io.spine.test.aggregate.command.aggStartProject
+import io.spine.test.aggregate.command.copy
 import io.spine.test.aggregate.copy
+import io.spine.test.aggregate.rejection.Rejections.AggCannotStartArchivedProject
+import io.spine.test.aggregate.rejection.aggCannotStartArchivedProject
 import io.spine.test.event.ProjectCreated
 import io.spine.test.event.copy
 import io.spine.test.event.projectCreated
+import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -158,6 +174,86 @@ internal class SubscriptionRecordFilteringSpec {
         }
     }
 
+    @Nested inner class
+    `for the context of an event, which here tells about a rejected command,` {
+
+        private val subscription = subscription(allOf(AggCannotStartArchivedProject::class.java))
+        private val command = aggStartProject { projectId = projectId("archived") }
+        private val masked = command.copy { projectId = projectId("masked") }
+
+        @Test
+        @Suppress("DEPRECATION") // The deprecated field of the context may have the command.
+        fun `filter the command in both fields that have it`() {
+            val masking = readSideFilter<AggStartProject>(nested = true) { _, _ -> masked }
+            val record = activeRecord(subscription, masking)
+
+            record.update(rejectionOf(command))
+
+            val rejection = callback.singleEvent().context.rejection
+            AnyPacker.unpack(rejection.command.message) shouldBe masked
+            AnyPacker.unpack(rejection.commandMessage) shouldBe masked
+        }
+
+        @Test
+        fun `not give the command to a filter that handles only returned messages`() {
+            val forReturned = readSideFilter<AggStartProject> { _, _ -> masked }
+            val record = activeRecord(subscription, forReturned)
+            val rejection = rejectionOf(command)
+
+            record.update(rejection)
+
+            callback.singleEvent() shouldBe rejection.outerObject()
+        }
+
+        @Test
+        fun `tell a filter which message holds the command, and in which field`() {
+            val calls = mutableListOf<ReadSideContext>()
+            val recording = readSideFilter<AggStartProject>(nested = true) { command, context ->
+                calls.add(context)
+                command
+            }
+            val record = activeRecord(subscription, recording)
+
+            record.update(rejectionOf(command))
+
+            calls.map { it.field } shouldContainExactly listOf(
+                ReadSideField("command_message"),
+                ReadSideField("message")
+            )
+            calls[0].parent.shouldBeInstanceOf<RejectionEventContext>()
+            calls[1].parent.shouldBeInstanceOf<Command>()
+        }
+
+        @Test
+        fun `give the context to a filter as a message that the event holds`() {
+            val calls = mutableListOf<ReadSideContext>()
+            val recording = readSideFilter<EventContext>(nested = true) { context, call ->
+                calls.add(call)
+                context
+            }
+            val record = activeRecord(subscription, recording)
+            val rejection = rejectionOf(command)
+
+            record.update(rejection)
+
+            val call = calls.first()
+            call.parent shouldBe rejection.outerObject()
+            call.field shouldBe ReadSideField("context")
+        }
+
+        @Test
+        fun `take a message that a filter removes out of the context`() {
+            val removing = readSideFilter<Command>(nested = true) { _, _ -> null }
+            val record = activeRecord(subscription, removing)
+
+            record.update(rejectionOf(command))
+
+            val event = callback.singleEvent()
+            event.context.rejection.hasCommand() shouldBe false
+            event.hasMessage() shouldBe true
+        }
+    }
+
     @Test
     fun `stay known by the callback it is activated with`() {
         val record = activeRecord(subscription(), hidingProjects(SECRET))
@@ -213,6 +309,30 @@ private fun changedTo(state: AggProject): EventEnvelope =
     stateChangedEnvelope(state.id, AggProject.getDefaultInstance(), state)
 
 /**
+ * Creates the event telling that the given command is rejected.
+ *
+ * The context of the event has the command in both fields that may have it: in the current
+ * one, and in the deprecated one.
+ */
+@Suppress("DEPRECATION") // The deprecated field is filled on purpose.
+private fun rejectionOf(message: AggStartProject): EventEnvelope {
+    val rejected = TestActorRequestFactory(SubscriptionRecordFilteringSpec::class.java)
+        .createCommand(message)
+    val rejectionContext = rejectionEventContext {
+        command = rejected
+        commandMessage = rejected.message
+    }
+    val occurred = event {
+        id = GivenEvent.someId()
+        this.message = AnyPacker.pack(
+            aggCannotStartArchivedProject { projectId = message.projectId }
+        )
+        context = GivenEvent.context().copy { rejection = rejectionContext }
+    }
+    return EventEnvelope.of(occurred)
+}
+
+/**
  * Remembers the updates it gets, and counts the cancellations.
  */
 private class UpdateCollector : SubscriptionCallback {
@@ -240,4 +360,10 @@ private class UpdateCollector : SubscriptionCallback {
      */
     fun singleStateUpdate(): EntityStateUpdate =
         received.last().entityUpdates.updateList.single()
+
+    /**
+     * Obtains the only event of the last received update.
+     */
+    fun singleEvent(): Event =
+        received.last().eventUpdates.eventList.single()
 }

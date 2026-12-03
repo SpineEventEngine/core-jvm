@@ -21,6 +21,7 @@ import io.spine.client.SubscriptionUpdate.UpdateCase.EVENT_UPDATES
 import io.spine.client.SubscriptionUpdate.UpdateCase.UPDATE_NOT_SET
 import io.spine.core.Event
 import io.spine.validation.NonValidated
+import com.google.protobuf.Any as AnyProto
 
 /**
  * A [SubscriptionCallback] that applies [read-side filters][ReadSideFilter] to the updates
@@ -29,7 +30,8 @@ import io.spine.validation.NonValidated
  * An entity state that a filter removes turns into the update telling that the entity
  * matches the subscription no more, so that a subscriber who has an earlier state drops it.
  * An event whose message a filter removes is left out, and an update with no events left
- * is not passed.
+ * is not passed. The context of an event that stays is filtered too, as a message that
+ * the event holds.
  *
  * If a filter throws, [accept] throws, and the update is not passed.
  *
@@ -136,20 +138,49 @@ internal class FilteringCallback(
     }
 
     /**
-     * Filters the message of the given event.
+     * Filters the given event: its message, and then its context.
      *
-     * @return The given event if the filters changed nothing, its copy with the changed
-     *   message, or `null` if a filter removed the message.
+     * The message goes to the filters as the message that the subscription returns.
+     *
+     * @return The given event if the filters changed nothing, its copy with what
+     *   the filters changed, or `null` if a filter removed the message.
      */
-    private fun filtered(event: Event, operation: ReadSideOperation): @NonValidated Event? {
-        val message = event.message
-        val result = filters.applyToPacked(message, operation)
-        return when {
-            result == null -> null
-            result === message -> event
-            else -> event.toBuilder()
-                .setMessage(result)
-                .buildPartial()
+    private fun filtered(event: Event, operation: ReadSideOperation): @NonValidated Event? =
+        filters.applyToPacked(event.message, operation)
+            ?.let { message -> withContextFiltered(event, message, operation) }
+
+    /**
+     * Filters the context of the given event, whose message is already filtered.
+     *
+     * The context goes to the filters that handle held messages, as a message that
+     * the event holds. So do the messages that the context holds, such as the command
+     * that a rejection is about.
+     *
+     * @param message The message of the event as the filters left it.
+     * @return The given event if the filters changed nothing in it, or its copy with
+     *   the given message and the filtered context.
+     */
+    private fun withContextFiltered(
+        event: Event,
+        message: AnyProto,
+        operation: ReadSideOperation
+    ): @NonValidated Event {
+        val context = event.context
+        val kept = filters.applyToHeld(context, event, contextField, operation)
+        if (message === event.message && kept === context) {
+            return event
         }
+        val builder = event.toBuilder()
+            .setMessage(message)
+        if (kept == null) builder.clearContext() else builder.setContext(kept)
+        return builder.buildPartial()
+    }
+
+    private companion object {
+
+        /**
+         * The place of the context in an event.
+         */
+        val contextField = ReadSideField("context")
     }
 }

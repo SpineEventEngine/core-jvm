@@ -63,6 +63,10 @@ import com.google.protobuf.Any as AnyProto
  * packed as `Any`. The [context][ReadSideContext] tells which message holds the filtered
  * one, and in which field.
  *
+ * A subscriber to an event type gets each event with its context, and the context holds
+ * messages too. For example, the context of a rejection has the command that was rejected.
+ * These messages also go to a filter created with [nested] set to `true`.
+ *
  * ## Where a filter is added
  *
  * A filter [added to a Bounded Context][io.spine.server.BoundedContextBuilder.addReadSideFilter]

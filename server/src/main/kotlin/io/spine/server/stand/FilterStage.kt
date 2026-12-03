@@ -64,6 +64,27 @@ internal class FilterStage private constructor(
     fun applyTo(message: Message, operation: ReadSideOperation): @NonValidated Message? =
         FilterPass(filters, hasNested, producingContext, operation).returned(message)
 
+    /**
+     * Applies the filters that handle held messages to the given message, which the given
+     * parent holds in the given field, and then to the messages that the given one holds.
+     *
+     * The filters that handle only returned messages are not called.
+     *
+     * @return The message for the reader, or `null` if a filter removed the message.
+     */
+    fun applyToHeld(
+        message: Message,
+        parent: Message,
+        field: ReadSideField,
+        operation: ReadSideOperation
+    ): @NonValidated Message? {
+        if (!hasNested) {
+            return message
+        }
+        val pass = FilterPass(filters, hasNested, producingContext, operation)
+        return pass.held(message, parent, field)
+    }
+
     companion object {
 
         /**
@@ -109,7 +130,7 @@ private class FilterPass(
      *
      * A message packed as `Any` is filtered in place of the `Any`.
      */
-    private fun held(message: Message, parent: Message, field: ReadSideField): Message? {
+    fun held(message: Message, parent: Message, field: ReadSideField): @NonValidated Message? {
         if (message is AnyProto) {
             return packed(message, parent, field)
         }

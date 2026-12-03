@@ -37,6 +37,9 @@ import com.google.protobuf.Any as AnyProto
  * the items of a repeated field in the order of their indexes, and the values of a map in
  * the order of their keys. A held message goes only to the filters that handle held messages.
  *
+ * A message that the reader gets beside the returned one, such as the context of an event,
+ * is filtered as a held message.
+ *
  * The class is `internal`, and its members are public for the Java code of the framework.
  */
 internal class ReadSideFilters private constructor(private val stages: List<FilterStage>) {
@@ -95,6 +98,30 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
             result === message -> packed
             else -> packed.withPayload(result)
         }
+    }
+
+    /**
+     * Applies the filters that handle held messages to the given message, which the reader
+     * gets beside the returned one: the given parent holds it in the given field.
+     *
+     * This is how the context of an event is filtered. A subscription returns the message
+     * of the event, and the event holds the context beside the message.
+     *
+     * @return The given message if the filters changed nothing, its changed copy, or `null`
+     *   if a filter removed the message.
+     * @throws IllegalStateException If a filter throws.
+     */
+    fun <M : Message> applyToHeld(
+        message: M,
+        parent: Message,
+        field: ReadSideField,
+        operation: ReadSideOperation
+    ): @NonValidated M? {
+        val result = stages.fold<FilterStage, Message?>(message) { current, stage ->
+            current?.let { stage.applyToHeld(it, parent, field, operation) }
+        }
+        @Suppress("UNCHECKED_CAST") // A filter returns a message of the type that it got.
+        return result as M?
     }
 
     /**

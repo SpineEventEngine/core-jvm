@@ -133,8 +133,13 @@ SpineEventEngine/base-libraries#978 (Base `2.0.0-SNAPSHOT.472`, in Maven Local s
       `a8376167f5e`); the three reviewers of `pre-pr` on the working tree, findings applied.
 - [x] `clean build dokkaGenerate --no-build-cache` on the final tree: 2845 server tests,
       196 client tests, 0 failures; Dokka for all modules.
-- [ ] Commit the feature, the `(require).fields` change, and the dependency reports;
-      then `pre-pr` for the sentinel of the new HEAD; push; open the pull request.
+- [x] Commit the feature, the `(require).fields` change, and the dependency reports;
+      then `pre-pr` for the sentinel of the new HEAD; push; open the pull request:
+      SpineEventEngine/core-jvm#1775, opened on 2026-12-03.
+- [ ] `./config/pull` on this branch. It waits for `config`: the `config` of 2026-12-03
+      brings Dokka 2.3.0, which fails `dokkaGenerate` here because of two regressions
+      (Kotlin/dokka#4621, Kotlin/dokka#4618). Both are fixed on Dokka `master`, but no
+      release has the fixes. With that `config` and Dokka 2.2.0 the clean build passes.
 
 How the code differs from the design above:
 
@@ -149,6 +154,11 @@ How the code differs from the design above:
   So a reader who may not see the entity still learns its ID. The owner's answer of
   2026-12-03 to this point: "Keep as in TS". The KDoc of `ReadSideFilter` says that
   the update has the ID.
+- A subscriber gets an event with its context, so the context is filtered too (a review
+  finding on #1775). The message of the event stays the returned message. The context is
+  a message that the event holds: it goes to the `nested` filters, and so do the messages
+  in it, such as the command of a rejection in `rejection.command` and in the deprecated
+  `rejection.command_message`.
 
 Review notes kept for later, not acted on:
 
@@ -156,7 +166,10 @@ Review notes kept for later, not acted on:
   `getAllFields()`. If this shows in profiles, walk the message fields of the descriptor
   instead, and create a `ReadSideField` only when a filter is eligible.
 - `ReadSideFilter` checks its type argument with `java.lang.reflect.Modifier.isAbstract()`.
-  This is one reflection call beyond `GenericTypeIndex`. It is reported to the owner.
+  This is one reflection call beyond `GenericTypeIndex`. The owner's answer of 2026-12-03
+  to this point: "I see no problems with this." The call stays.
+- With a `nested` filter installed, the context of every delivered event is walked too,
+  which unpacks the ID of the producer and the IDs of the origin.
 
 Also on this branch, on the owner's request: `TargetFilters` in `filters.proto` moved from
 `(required_field)` to `(require).fields`.
