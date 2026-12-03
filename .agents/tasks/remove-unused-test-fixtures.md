@@ -27,15 +27,16 @@ The second of two PRs for issue #1762: remove the unused declarations of
 
 ## Plan
 
-- [ ] 1. Java and Kotlin: `StorageRecords`, `EngineRepository`, `AnotherProjectAggregate`,
+- [x] 1. Java and Kotlin: `StorageRecords`, `EngineRepository`, `AnotherProjectAggregate`,
   `ProjectCreationRepository`, `ProjectRemovalProcman`, `GivenLifecycleFlags`, and
   `CountingContext.ABOUT`.
-- [ ] 2. Protobuf: the 83 messages and enums of the issue's list, without
+- [x] 2. Protobuf: the 83 messages and enums of the issue's list, without
   `StringProjection` and `TimestampIdAggregate`. Seven files empty out and go:
   `bus/stock/rejections.proto`, `commandservice/events.proto`, `event/rejections.proto`,
   `integration/integration_rejections.proto`, `model/external/events.proto`,
-  `projection/commands.proto`, `reflect/field_test.proto`. Drop imports left unused.
-- [ ] 3. Verify: `./gradlew clean build dokkaGenerate` (proto change); grep that no removed
+  `projection/commands.proto`, `reflect/field_test.proto`. Drop imports left unused
+  (seven: protoc's unused-import warnings do not reach the Gradle log, so check by hand).
+- [x] 3. Verify: `./gradlew clean build dokkaGenerate` (proto change); grep that no removed
   name is left.
 - [ ] 4. Bump `.880` -> `.881`; commit the reports.
 - [ ] 5. `/pre-pr`; open the PR against the first PR's branch. "Part of #1762".
@@ -44,3 +45,7 @@ The second of two PRs for issue #1762: remove the unused declarations of
 ## Log
 
 - 2026-12-02 — drafted with the first PR's plan.
+- 2026-12-03 — steps 1-2 committed. The only remaining mention of a removed name is
+  `ProjectCompleted` in `{@literal}` samples of `Command.java` and `React.java`.
+- 2026-12-03 — `clean build dokkaGenerate` green; test counts as in the first PR
+  (server 2770).
