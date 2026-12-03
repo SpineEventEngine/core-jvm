@@ -21,9 +21,12 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.spine.base.Identifier
 import io.spine.client.EntityId
 import io.spine.client.EntityStateUpdate
+import io.spine.client.Filters.all
+import io.spine.client.Filters.eq
 import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Targets.allOf
+import io.spine.client.Targets.composeTarget
 import io.spine.core.Command
 import io.spine.core.Event
 import io.spine.core.EventContext
@@ -104,6 +107,29 @@ internal class SubscriptionRecordFilteringSpec {
             record.update(changedTo(project))
 
             AnyPacker.unpack(callback.singleStateUpdate().state) shouldBe project
+        }
+
+        @Test
+        fun `not call the filters for an update that has no state`() {
+            val matching = "Matching"
+            val byName = subscription(
+                composeTarget(AggProject::class.java, null, setOf(all(eq("name", matching))))
+            )
+            var calls = 0
+            val counting = readSideFilter<AggProject> { project, _ ->
+                calls++
+                project
+            }
+            val record = activeRecord(byName, counting)
+            val before = projectWithName(matching)
+            val after = before.copy { name = "Renamed" }
+
+            record.update(stateChangedEnvelope(before.id, before, after))
+
+            val update = callback.singleStateUpdate()
+            update.noLongerMatching shouldBe true
+            update.hasState() shouldBe false
+            calls shouldBe 0
         }
 
         @Test
@@ -250,6 +276,18 @@ internal class SubscriptionRecordFilteringSpec {
 
             val event = callback.singleEvent()
             event.context.rejection.hasCommand() shouldBe false
+            event.hasMessage() shouldBe true
+        }
+
+        @Test
+        fun `take the context that a filter removes out of the event`() {
+            val removing = readSideFilter<EventContext>(nested = true) { _, _ -> null }
+            val record = activeRecord(subscription, removing)
+
+            record.update(rejectionOf(command))
+
+            val event = callback.singleEvent()
+            event.hasContext() shouldBe false
             event.hasMessage() shouldBe true
         }
     }
