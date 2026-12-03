@@ -29,8 +29,9 @@ interface CompositeFilterMixin extends CompositeFilterOrBuilder, CompositeMessag
     @Override
     default List<MessageFilter<Message>> filters() {
         var filterList = getFilterList();
-        @SuppressWarnings("unchecked") /* The cast below is safe.
-         `Filter` does implement `MessageFilter<Message>` via `FilterMixin`. */
+        @SuppressWarnings("unchecked") /* The cast below is safe (see
+         https://dev.java/learn/language/fp/generics/intro/#generics-inheritance-subtypes
+         for details). `Filter` does implement `MessageFilter<Message>` via `FilterMixin`. */
         var list = (List<MessageFilter<Message>>) (List<?>) filterList;
         return list;
     }
