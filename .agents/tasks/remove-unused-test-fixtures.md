@@ -35,10 +35,11 @@ The second of two PRs for issue #1762: remove the unused declarations of
   `bus/stock/rejections.proto`, `commandservice/events.proto`, `event/rejections.proto`,
   `integration/integration_rejections.proto`, `model/external/events.proto`,
   `projection/commands.proto`, `reflect/field_test.proto`. Drop imports left unused
-  (seven: protoc's unused-import warnings do not reach the Gradle log, so check by hand).
+  (ten, three of them `google/protobuf` ones: protoc's unused-import warnings do not reach
+  the Gradle log, so check by hand).
 - [x] 3. Verify: `./gradlew clean build dokkaGenerate` (proto change); grep that no removed
   name is left.
-- [ ] 4. Bump `.880` -> `.881`; commit the reports.
+- [x] 4. Bump `.880` -> `.881`; commit the reports.
 - [ ] 5. `/pre-pr`; open the PR against the first PR's branch. "Part of #1762".
 - [ ] Delete this file on merge.
 
@@ -49,3 +50,6 @@ The second of two PRs for issue #1762: remove the unused declarations of
   `ProjectCompleted` in `{@literal}` samples of `Command.java` and `React.java`.
 - 2026-12-03 — `clean build dokkaGenerate` green; test counts as in the first PR
   (server 2770).
+- 2026-12-03 — bumped to `.881`, reports committed. Pre-PR reviewers: three missed
+  `google/protobuf` imports dropped; doc fixes in `command/commands.proto` and
+  `CountingContext.kt` (owner: fix first); copyright headers of the touched files stamped.
