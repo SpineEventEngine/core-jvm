@@ -50,10 +50,7 @@ message CmdAddTask {
     Task task = 2;
 }
 
-// A command to create a project to test the command posting order.
-//
-// This command is to be sent first.
-//
+// A command to create a project, which a commander emits in response to `CmdCreateProject`.
 message FirstCmdCreateProject {
 
     ProjectId id = 1;

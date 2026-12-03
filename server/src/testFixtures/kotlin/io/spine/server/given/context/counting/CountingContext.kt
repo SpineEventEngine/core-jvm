@@ -105,12 +105,12 @@ private class NumberStatsRepository : ProjectionRepository<Int, NumberStatsView,
  * Creates the Counting bounded context.
  *
  * The Counting context generates random numbers in a range and accumulates
- * statistics in [RangeStatsView] and [NumberStatsView] projects.
+ * statistics in [RangeStatsView] and [NumberStatsView] projections.
  *
- * The numbers are generated in response to [GenerateNumbers] command, which is
+ * The numbers are generated in response to the [GenerateNumbers] command, which is
  * handled by [RandomNumberGenerator].
  *
- * This context is a test fixture for [io.spine.server.query.QueryingClientSpec].
+ * This context is a test fixture for `io.spine.server.query.QueryingClientSpec`.
  *
  * ### Implementation note
  *
