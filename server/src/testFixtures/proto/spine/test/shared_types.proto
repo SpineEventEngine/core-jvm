@@ -34,7 +34,6 @@ option java_package="io.spine.server.test.shared";
 option java_outer_classname = "SharedTypesProto";
 option java_multiple_files = true;
 
-import "google/protobuf/any.proto";
 import "google/protobuf/timestamp.proto";
 
 // This file defines messages that can be safely re-used in tests environments that do

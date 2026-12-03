@@ -33,9 +33,6 @@ option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.aggregate.given";
 option java_multiple_files = true;
 
-import "google/protobuf/any.proto";
-import "google/protobuf/timestamp.proto";
-
 //
 // This message is a state of a test aggregate that logs commands and events.
 //
