@@ -17,6 +17,7 @@ package io.spine.server.model
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.spine.base.Identifier.newUuid
 import io.spine.environment.Tests
 import io.spine.server.BoundedContextBuilder
@@ -24,6 +25,7 @@ import io.spine.server.ServerEnvironment
 import io.spine.server.application
 import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.InboxStorage
+import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.entity.AbstractEntity
 import io.spine.server.model.given.filter.CreateProjectCommander
 import io.spine.server.model.given.filter.CreateProjectEventCommander
@@ -37,7 +39,9 @@ import io.spine.server.nodeId
 import io.spine.server.serverEnvironment
 import io.spine.server.storage.StorageFactory
 import io.spine.server.storage.memory.InMemoryStorageFactory
+import io.spine.server.type.EventEnvelope
 import io.spine.test.model.modProjectCreated
+import io.spine.testing.server.TestEventFactory
 import io.spine.testing.server.blackbox.BlackBox
 import java.lang.reflect.InvocationTargetException
 import org.junit.jupiter.api.AfterEach
@@ -130,6 +134,42 @@ internal class FilterSpec {
                 it.receivesEvent(event)
                 inboxStorage.index().hasNext() shouldBe false
             }
+        }
+    }
+
+    @Nested inner class
+    `ignore an event the filters reject, telling why, in a` {
+
+        private val events = TestEventFactory.newInstance(FilterSpec::class.java)
+
+        /**
+         * The event whose ID matches neither the filter of [ProjectCreatedReactor]
+         * nor the one of [CreateProjectEventCommander].
+         */
+        private val rejected = EventEnvelope.of(events.createEvent(modProjectCreated {
+            id = newUuid()
+        }))
+
+        @Test
+        fun `'@React'-or`() {
+            val outcome = ProjectCreatedReactor().dispatch(rejected)
+
+            assertIgnored(outcome, ProjectCreatedReactor::class.java)
+        }
+
+        @Test
+        fun `event-accepting '@Command'-er`() {
+            val outcome = CreateProjectEventCommander().dispatchEvent(rejected)
+
+            assertIgnored(outcome, CreateProjectEventCommander::class.java)
+        }
+
+        private fun assertIgnored(outcome: DispatchOutcome, receiver: Class<*>) {
+            outcome.propagatedSignal shouldBe rejected.messageId()
+            outcome.hasIgnored() shouldBe true
+            val reason = outcome.ignored.reason
+            reason shouldContain "`@Where` filters"
+            reason shouldContain receiver.name
         }
     }
 
