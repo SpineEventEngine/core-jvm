@@ -16,6 +16,8 @@ package io.spine.server.dispatch;
 
 import io.spine.base.Identifier;
 import io.spine.core.MessageId;
+import io.spine.core.Where;
+import io.spine.server.model.ModelClass;
 import io.spine.server.type.CommandEnvelope;
 import io.spine.server.type.EventEnvelope;
 import io.spine.server.type.SignalEnvelope;
@@ -25,6 +27,7 @@ import java.util.Set;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.util.Preconditions2.checkNotEmptyOrBlank;
+import static java.lang.String.format;
 
 /**
  * A utility for working with {@link DispatchOutcome} instances.
@@ -236,5 +239,23 @@ public final class DispatchOutcomes {
                 .setIgnored(ignore)
                 .build();
         return outcome;
+    }
+
+    /**
+     * Returns an outcome telling that the {@linkplain Where argument filters} of the target
+     * rejected the event.
+     *
+     * @param target
+     *         the class of the event receiver
+     * @param event
+     *         the dispatched event
+     */
+    public static DispatchOutcome ignored(ModelClass<?> target, EventEnvelope event) {
+        checkNotNull(target);
+        checkNotNull(event);
+        var reason = format("`@%s` filters in `%s` rejected event %s[%s]",
+                            Where.class.getSimpleName(), target,
+                            event.messageTypeName(), event.id().value());
+        return ignored(event, reason);
     }
 }

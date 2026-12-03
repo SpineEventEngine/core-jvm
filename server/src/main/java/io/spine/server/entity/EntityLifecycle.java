@@ -33,12 +33,10 @@ import io.spine.option.EntityOption;
 import io.spine.server.Identity;
 import io.spine.server.delivery.CatchUpId;
 import io.spine.server.delivery.event.EntityPreparedForCatchUp;
-import io.spine.server.dispatch.BatchDispatchOutcome;
 import io.spine.server.entity.model.EntityClass;
 import io.spine.server.type.CommandEnvelope;
 import io.spine.server.type.EventEnvelope;
 import io.spine.server.type.SignalEnvelope;
-import io.spine.system.server.AggregateHistoryCorrupted;
 import io.spine.system.server.CannotDispatchDuplicateCommand;
 import io.spine.system.server.CannotDispatchDuplicateEvent;
 import io.spine.system.server.CommandTarget;
@@ -57,7 +55,6 @@ import io.spine.system.server.event.EntityStateChanged;
 import io.spine.system.server.event.EntityUnarchived;
 import io.spine.system.server.event.EventDispatchedToReactor;
 import io.spine.system.server.event.EventDispatchedToSubscriber;
-import io.spine.system.server.event.EventImported;
 import io.spine.system.server.event.MigrationApplied;
 import io.spine.system.server.event.TargetAssignedToCommand;
 import io.spine.type.TypeUrl;
@@ -224,23 +221,6 @@ public class EntityLifecycle {
     }
 
     /**
-     * Posts the {@link EventImported} system event.
-     *
-     * @param event
-     *         the imported event
-     */
-    public final void onEventImported(Event event) {
-        var systemEvent = EventImported.newBuilder()
-                .setReceiver(entityId)
-                .setPayload(event)
-                .setWhenImported(currentTime())
-                .setEntityType(typeName)
-                .build();
-        var systemEventOrigin = event.asMessageOrigin();
-        postEvent(systemEvent, systemEventOrigin);
-    }
-
-    /**
      * Posts the {@link EventDispatchedToReactor} system event.
      *
      * @param event
@@ -391,39 +371,6 @@ public class EntityLifecycle {
                 .setDuplicateCommand(command.messageId())
                 .build();
         postEvent(systemEvent);
-    }
-
-    public void onCorruptedState(BatchDispatchOutcome outcome) {
-        var outcomes = outcome.getOutcomeList();
-        var lastSuccessful = MessageId.getDefaultInstance();
-        MessageId erroneous = null;
-        Error error = null;
-        var interruptedCount = 0;
-        for (var dispatchOutcome : outcomes) {
-            if (dispatchOutcome.hasSuccess()) {
-                lastSuccessful = dispatchOutcome.getPropagatedSignal();
-            } else if (dispatchOutcome.hasError()) {
-                erroneous = dispatchOutcome.getPropagatedSignal();
-                error = dispatchOutcome.getError();
-            } else {
-                interruptedCount++;
-            }
-        }
-        if (error == null) {
-            error = Error.getDefaultInstance();
-        }
-        if (erroneous == null) {
-            erroneous = MessageId.getDefaultInstance();
-        }
-        var event = AggregateHistoryCorrupted.newBuilder()
-                .setEntity(entityId)
-                .setEntityType(typeName)
-                .setLastSuccessfulEvent(lastSuccessful)
-                .setErroneousEvent(erroneous)
-                .setError(error)
-                .setInterruptedEvents(interruptedCount)
-                .build();
-        postEvent(event);
     }
 
     private void postIfChanged(EntityRecordChange change,

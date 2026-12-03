@@ -88,6 +88,10 @@ and retained for wire compatibility only: the `IMPORT_EVENT` inbox label
 with its emitter `EntityLifecycle.onEventImported`
 (`EntityLifecycle.java:251`).
 
+> **Amended** (issue #1762, 2026-12-02): the emitter, the `EventImported` message, and the
+> `IMPORT_EVENT` label are removed. No users keep the event stores of system contexts, so
+> nothing needs them for wire compatibility; the label's number and name are reserved.
+
 **Research record (2026-07-05).** Import exists since August 2018 for two
 scenarios (`ImportBus` Javadoc, `ImportBus.java:49-78`): registering facts
 from a legacy or third-party system as the context's own history, and
@@ -671,6 +675,11 @@ every caller at once buys little.
 > `historyDepth`-defaulted (not fail-fast); `historyDepth` remains the guard's
 > window.
 
+> **Amended** (issue #1762, 2026-12-02): the deprecated parameterless forms are removed as of
+> `2.0.0-SNAPSHOT.880`, ahead of v2.0.0 (final). The explicit forms are now named
+> `eventHistoryBackward(depth)` and `eventHistoryContains(depth, predicate)`;
+> `SignalDispatchingEntity` declares them.
+
 ---
 
 ## Public API sketch (signatures only)
@@ -820,6 +829,12 @@ Aggregate#toSnapshot()
 //   spine.system.server.EventImported               + EntityLifecycle#onEventImported (revised D1)
 //   spine.server.delivery.InboxLabel.IMPORT_EVENT   (revised D1)
 ```
+
+> **Amended** (issue #1762, 2026-12-02): removed ahead of v2.0.0 (final), as of
+> `2.0.0-SNAPSHOT.880`: `Aggregate#historyBackward()`, `Aggregate#historyContains(Predicate)`,
+> the `AggregateHistoryCorrupted` and `EventImported` system events with their emitters, and
+> `InboxLabel.IMPORT_EVENT`, whose number and name are reserved. No users keep the event
+> stores of system contexts, so these need not stay for wire compatibility.
 
 **Removed internals** (not public API — deleted, not deprecated):
 `VersionSequence`, `AggregateEndpoint#correctProducedEvents`, `ApplierWatcher`,

@@ -42,6 +42,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static io.spine.base.Identifier.newUuid;
 
 @DisplayName("`SingleThreadInMemSubscriber` should")
+@SuppressWarnings("deprecation") // Testing the deprecated class.
 class SingleThreadInMemSubscriberTest {
 
     /**

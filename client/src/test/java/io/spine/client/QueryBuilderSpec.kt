@@ -224,17 +224,6 @@ internal class QueryBuilderSpec {
         }
 
         @Test
-        @Suppress("DEPRECATION") // Reason: verifies the deprecated no-op; delete with the API.
-        fun `ignoring the field mask`() {
-            val query = factory.select(TEST_ENTITY_TYPE)
-                .withMask("TestEntity.firstField")
-                .withMask(setOf("TestEntity.secondField"))
-                .build()
-
-            query.format shouldBe ResponseFormat.getDefaultInstance()
-        }
-
-        @Test
         fun `by column filter`() {
             val columnName = "myImaginaryColumn"
             val columnValue: Any = 42

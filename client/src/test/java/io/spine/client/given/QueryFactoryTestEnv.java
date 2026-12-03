@@ -56,10 +56,6 @@ public final class QueryFactoryTestEnv {
                            .build();
     }
 
-    public static String[] threeRandomParts() {
-        return new String[]{"some", "random", "paths"};
-    }
-
     public static void checkFormatEmpty(Query query) {
         assertEquals(ResponseFormat.getDefaultInstance(), query.getFormat());
     }

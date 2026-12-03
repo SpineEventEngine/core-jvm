@@ -16,7 +16,6 @@ package io.spine.server.entity;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.OverridingMethodsMustInvokeSuper;
-import com.google.protobuf.FieldMask;
 import io.spine.annotation.Experimental;
 import io.spine.annotation.Internal;
 import io.spine.annotation.VisibleForTesting;
@@ -307,25 +306,6 @@ public abstract class RecordBasedRepository<I, E extends Entity<I, S>, S extends
         var records = storage.readAll(ids);
         var result = transform(records, this::toEntity);
         return result;
-    }
-
-    /**
-     * Loads all the entities in this repository with IDs
-     * contained within the passed {@code ids} values.
-     *
-     * <p>The passed field mask is ignored.
-     *
-     * @param ids
-     *         entity IDs to search for
-     * @param fieldMask
-     *         the ignored field mask
-     * @return all the entities in this repository with the IDs matching the given {@code Iterable}
-     * @deprecated Field masks are no longer supported. Please use {@link #loadAll(Iterable)}.
-     */
-    @Deprecated
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    public Iterator<E> loadAll(Iterable<I> ids, FieldMask fieldMask) {
-        return loadAll(ids);
     }
 
     /**

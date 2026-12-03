@@ -18,6 +18,7 @@ import com.google.common.truth.extensions.proto.ProtoTruth.assertThat
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.spine.base.Error
@@ -330,7 +331,7 @@ internal class AggregateSpec {
         fun `which are uncommitted`() {
             val events = aggregate.uncommittedEvents()
 
-            events.nonEmpty() shouldBe false
+            events.list().shouldBeEmpty()
         }
 
         @Test
@@ -347,9 +348,9 @@ internal class AggregateSpec {
             command(addTask),
             command(startProject)
         )
-        aggregate.uncommittedEvents().nonEmpty() shouldBe true
+        aggregate.uncommittedEvents().list().shouldNotBeEmpty()
         aggregate.commitEvents()
-        aggregate.uncommittedEvents().nonEmpty() shouldBe false
+        aggregate.uncommittedEvents().list().shouldBeEmpty()
     }
 
     // Since the removal of `Aggregate.restore(EntityRecord)` (2026-07-16), an aggregate is

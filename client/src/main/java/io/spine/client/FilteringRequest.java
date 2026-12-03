@@ -163,36 +163,4 @@ FilteringRequest<M extends Message,
         builder().where(filter);
         return self();
     }
-
-    /**
-     * Does nothing.
-     *
-     * <p>Formerly, this method instructed the request to populate only the fields with
-     * the passed names in its results.
-     *
-     * @deprecated Field masks are no longer supported. The results always contain
-     *         all the fields. Please remove the call.
-     */
-    @Deprecated
-    @CanIgnoreReturnValue
-    public B withMask(Iterable<String> fieldNames) {
-        checkNotNull(fieldNames);
-        return self();
-    }
-
-    /**
-     * Does nothing.
-     *
-     * <p>Formerly, this method instructed the request to populate only the fields with
-     * the passed names in its results.
-     *
-     * @deprecated Field masks are no longer supported. The results always contain
-     *         all the fields. Please remove the call.
-     */
-    @Deprecated
-    @CanIgnoreReturnValue
-    public B withMask(String... fieldNames) {
-        checkNotNull(fieldNames);
-        return self();
-    }
 }

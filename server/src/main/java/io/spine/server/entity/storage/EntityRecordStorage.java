@@ -16,7 +16,6 @@ package io.spine.server.entity.storage;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import com.google.protobuf.FieldMask;
 import io.spine.annotation.Internal;
 import io.spine.base.EntityState;
 import io.spine.query.EntityQuery;
@@ -118,22 +117,6 @@ public class EntityRecordStorage<I, S extends EntityState<I>>
     public Iterator<I> index(EntityQuery<I, S, ?> query) {
         var recordQuery = transform(query);
         return index(recordQuery);
-    }
-
-    /**
-     * Reads the entity records by the passed record identifiers.
-     *
-     * <p>The results include the records of both active and non-active entities.
-     *
-     * <p>The passed field mask is ignored.
-     *
-     * @deprecated Field masks are no longer supported. Please use {@link #readAll(Iterable)}.
-     */
-    @Deprecated
-    @Override
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    public Iterator<EntityRecord> readAll(Iterable<I> ids, FieldMask mask) {
-        return readAll(ids);
     }
 
     /**

@@ -45,7 +45,6 @@ import static io.spine.server.storage.given.GivenStorageProject.StgProjectColumn
 import static io.spine.server.storage.given.GivenStorageProject.newState;
 import static io.spine.server.storage.given.DelegatingRecordStorageTestEnv.coupleOfDone;
 import static io.spine.server.storage.given.DelegatingRecordStorageTestEnv.dozenOfRecords;
-import static io.spine.server.storage.given.DelegatingRecordStorageTestEnv.idAndDueDate;
 import static io.spine.test.storage.StgProject.Status.CREATED;
 import static io.spine.test.storage.StgProject.Status.DONE;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -125,17 +124,6 @@ public abstract class DelegatingRecordStorageTest
     class Query {
 
         @Test
-        @DisplayName("a single record ignoring the `FieldMask`")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void singleRecordIgnoringMask() {
-            var record = newState(newId());
-            storage().write(record);
-
-            var result = storage().read(record.getId(), idAndDueDate());
-            assertThat(result).hasValue(record);
-        }
-
-        @Test
         @DisplayName("several records according to the given limit and ordering")
         void allRecordsWithLimitAndOrdering() {
             var oldest = newState(newId(), DONE, add(currentTime(), fromMinutes(0)));
@@ -157,13 +145,12 @@ public abstract class DelegatingRecordStorageTest
         }
 
         @Test
-        @DisplayName("several records by their IDs ignoring the `FieldMask`")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void allByIdsIgnoringMask() {
+        @DisplayName("several records by their IDs")
+        void allByIds() {
             var recordMap = dozenOfRecords();
             storage().writeBatch(recordMap.values());
 
-            var iterator = storage().readAll(recordMap.keySet(), idAndDueDate());
+            var iterator = storage().readAll(recordMap.keySet());
             var actualResults = ImmutableList.copyOf(iterator);
             assertThat(actualResults).containsExactlyElementsIn(recordMap.values());
         }
@@ -390,10 +377,9 @@ public abstract class DelegatingRecordStorageTest
         }
 
         @Test
-        @DisplayName("`read(id, FieldMask)` method")
-        @SuppressWarnings("deprecation") // The deprecated API still checks the storage state.
-        void readIdFieldMask() {
-            assertISE(() -> storage().read(newId(), idAndDueDate()));
+        @DisplayName("`read(id)` method")
+        void readById() {
+            assertISE(() -> storage().read(newId()));
         }
 
         @Test
@@ -414,13 +400,6 @@ public abstract class DelegatingRecordStorageTest
         @SuppressWarnings("DistinctVarargsChecker")
         void readAllByIds() {
             assertISE(() -> storage().readAll(ImmutableSet.of(newId(), newId())));
-        }
-
-        @Test
-        @DisplayName("`readAll(IDs, FieldMask)` method")
-        @SuppressWarnings("deprecation") // The deprecated API still checks the storage state.
-        void readAllByIdsAndMask() {
-            assertISE(() -> storage().readAll(ImmutableSet.of(newId()), idAndDueDate()));
         }
 
         @Test

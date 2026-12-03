@@ -28,13 +28,10 @@ import static io.spine.client.given.QueryFactoryTestEnv.checkFormatEmpty;
 import static io.spine.client.given.QueryFactoryTestEnv.checkIdQueriesEqual;
 import static io.spine.client.given.QueryFactoryTestEnv.checkTargetIsTestEntity;
 import static io.spine.client.given.QueryFactoryTestEnv.threeIds;
-import static io.spine.client.given.QueryFactoryTestEnv.threeRandomParts;
 import static io.spine.client.given.QueryFactoryTestEnv.verifyIdFilter;
-import static java.util.Collections.emptySet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SuppressWarnings({"LocalVariableNamingConvention",
                    "DuplicateStringLiteralInspection"}) // A lot of similar test display names.
@@ -84,41 +81,6 @@ class QueryFactoryTest {
 
             verifyIdFilter(testEntityIds, target.getFilters());
         }
-
-        @Test
-        @DisplayName("`read all` ignoring the mask")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void readAllIgnoringMask() {
-            var readAllQuery = factory.allWithMask(TEST_ENTITY_TYPE, threeRandomParts());
-            assertNotNull(readAllQuery);
-
-            checkFiltersEmpty(readAllQuery);
-            checkTargetIsTestEntity(readAllQuery);
-            checkFormatEmpty(readAllQuery);
-        }
-
-        @Test
-        @DisplayName("`read by IDs` ignoring the mask")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void readByIdsIgnoringMask() {
-            var testEntityIds = threeIds();
-            var readByIdsQuery = factory.byIdsWithMask(TEST_ENTITY_TYPE,
-                                                       testEntityIds, threeRandomParts());
-            assertNotNull(readByIdsQuery);
-
-            var target = checkTargetIsTestEntity(readByIdsQuery);
-
-            verifyIdFilter(testEntityIds, target.getFilters());
-            checkFormatEmpty(readByIdsQuery);
-        }
-    }
-
-    @Test
-    @DisplayName("fail to create query with mask when id list is empty")
-    @SuppressWarnings("deprecation") // The deprecated API keeps its argument checks.
-    void failForEmptyIds() {
-        assertThrows(IllegalArgumentException.class,
-                     () -> factory.byIdsWithMask(TEST_ENTITY_TYPE, emptySet(), "", ""));
     }
 
     @Nested

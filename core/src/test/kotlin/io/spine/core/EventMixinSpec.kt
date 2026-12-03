@@ -121,26 +121,6 @@ internal class EventMixinSpec {
         set.first() shouldBe event
     }
 
-    @Suppress("DEPRECATION")
-    @Test
-    fun `return the root command ID via deprecated method`() {
-        val cmdId = CommandId.generate()
-        val originMsgId = messageId {
-            id = AnyPacker.pack(cmdId)
-            typeUrl = MessageIdMixin.COMMAND_ID_TYPE_URL
-        }
-        val pastMessage = origin {
-            message = originMsgId
-            actorContext = actorContext()
-        }
-        val eventCtx = EventContext.newBuilder()
-            .setPastMessage(pastMessage)
-            .setTimestamp(currentTime())
-            .buildPartial()
-        val event = buildEvent(eventCtx)
-        event.rootCommandId() shouldBe cmdId
-    }
-
     @Test
     fun `return event ID value as string`() {
         val id = Events.generateId()

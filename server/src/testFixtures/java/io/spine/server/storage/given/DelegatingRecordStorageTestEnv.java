@@ -17,7 +17,6 @@ package io.spine.server.storage.given;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import com.google.protobuf.FieldMask;
 import com.google.protobuf.Timestamp;
 import io.spine.test.storage.StgProject;
 import io.spine.test.storage.StgProjectId;
@@ -43,17 +42,6 @@ public final class DelegatingRecordStorageTestEnv {
         return StgProjectId.newBuilder()
                            .setId(newUuid())
                            .build();
-    }
-
-    /**
-     * Creates the field mask that only has {@code ID} and {@code due_date} fields.
-     */
-    public static FieldMask idAndDueDate() {
-        return FieldMask.newBuilder()
-                        .addPaths("id")
-                        .addPaths(dueDate().name()
-                                           .value())
-                        .build();
     }
 
     /**

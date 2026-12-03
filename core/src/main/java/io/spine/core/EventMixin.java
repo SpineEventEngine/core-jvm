@@ -71,25 +71,6 @@ interface EventMixin
     }
 
     /**
-     * Obtains the ID of the root command, which led to this event.
-     *
-     * <p>In case the {@code Event} is a reaction to another {@code Event},
-     * the identifier of the very first command in this chain is returned.
-     *
-     * @return the root command ID
-     * @throws IllegalStateException
-     *         if the root signal is not a command
-     * @deprecated If an event is imported, it does not have a command ID and this method fails.
-     *         Use {@link #rootMessage()}.
-     */
-    @Deprecated
-    default CommandId rootCommandId() throws IllegalStateException {
-        return context().getPastMessage()
-                        .root()
-                        .asCommandId();
-    }
-
-    /**
      * Checks if this event is a rejection.
      *
      * @return {@code true} if the given event is a rejection, {@code false} otherwise

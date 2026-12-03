@@ -106,38 +106,6 @@ message RoutingFailed {
     base.Error error = 3 [(required) = true];
 }
 
-// Retained for wire compatibility; no longer emitted.
-//
-// Formerly emitted when an Aggregate could not load its history because an error occurred
-// while replaying historical events. Event-sourced loading was removed during the
-// event-sourcing cutover — aggregates no longer replay events to load their state — so this
-// kind of load-time corruption can no longer occur.
-//
-message AggregateHistoryCorrupted {
-
-    // The Aggregate ID.
-    core.MessageId entity = 1;
-
-    // The type of the Aggregate.
-    EntityTypeName entity_type = 2;
-
-    // The ID of the last event that could be applied successfully.
-    core.MessageId last_successful_event = 3;
-
-    // The ID of the event that caused an error.
-    core.MessageId erroneous_event = 4;
-
-    // The error that occurred while applying the `erroneous_event`.
-    base.Error error = 5;
-
-    // The number of events that come after the `erroneous_event` in the Aggregate history.
-    //
-    // The events are not applied to the Aggregate when loading, i.e. applying these events
-    // was interrupted.
-    //
-    uint32 interrupted_events = 6;
-}
-
 // An event emitted when the `EventBus` does not accept an event because the event fails
 // validation.
 message EventValidationFailed {

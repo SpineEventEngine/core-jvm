@@ -41,7 +41,6 @@ import java.util.function.Supplier;
 
 import static io.spine.server.dispatch.DispatchOutcomes.ignored;
 import static io.spine.util.Suppliers2.memoize;
-import static java.lang.String.format;
 
 /**
  * An abstract base for all classes that may produce events in response to other events.
@@ -100,7 +99,6 @@ public abstract class AbstractEventReactor
                                 .evaluate(() -> reactAndPost(event));
     }
 
-    @SuppressWarnings("FloggerLogString" /* Re-using the logged message. */)
     private DispatchOutcome reactAndPost(EventEnvelope event) {
         var method = thisClass.reactorOf(event);
         if (method.isPresent()) {
@@ -112,11 +110,9 @@ public abstract class AbstractEventReactor
                     .handle();
             return outcome;
         } else {
-            var eventId = event.id();
-            var msg = format("Reactor `%s` filtered out and ignored event %s[ID: %s].",
-                             thisClass, event.messageClass(), eventId.value());
-            logger().atDebug().log(() -> msg);
-            return ignored(event, msg);
+            var outcome = ignored(thisClass, event);
+            logger().atDebug().log(() -> outcome.getIgnored().getReason());
+            return outcome;
         }
     }
 

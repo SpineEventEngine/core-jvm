@@ -85,17 +85,6 @@ public class ActorRequestFactory {
     }
 
     /**
-     * Obtains the offset of the time zone in which the actor works.
-     *
-     * @deprecated please use {@link #zoneId()} instead
-     * @return default instance always
-     */
-    @Deprecated
-    public io.spine.time.ZoneOffset zoneOffset() {
-        return io.spine.time.ZoneOffset.getDefaultInstance();
-    }
-
-    /**
      * Obtains the ID of the time zone in which the actor works.
      */
     public ZoneId zoneId() {
@@ -108,22 +97,6 @@ public class ActorRequestFactory {
      */
     public @Nullable TenantId tenantId() {
         return tenantId;
-    }
-
-    /**
-     * Creates a copy of this factory placed at a new time zone.
-     *
-     * @deprecated please use {@link #switchTimeZone(ZoneId)}
-     */
-    @Deprecated
-    public ActorRequestFactory switchTimeZone(io.spine.time.ZoneOffset ignored, ZoneId zoneId) {
-        checkNotNull(ignored);
-        checkNotNull(zoneId);
-        var result = newBuilder().setActor(actor())
-                            .setZoneId(zoneId)
-                            .setTenantId(tenantId())
-                            .build();
-        return result;
     }
 
     /**

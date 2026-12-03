@@ -16,7 +16,6 @@ package io.spine.server.storage;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import com.google.protobuf.FieldMask;
 import com.google.protobuf.Message;
 import io.spine.annotation.Internal;
 import io.spine.client.ResponseFormat;
@@ -101,27 +100,6 @@ public abstract class RecordStorage<I, R extends Message> extends AbstractStorag
     }
 
     /**
-     * Reads the message record by the passed identifier.
-     *
-     * <p>The passed field mask is ignored.
-     *
-     * @param id
-     *         the identifier of the message record to read
-     * @param mask
-     *         the ignored field mask
-     * @return the record with the given identifier,
-     *         or {@code Optional.empty()} if no record is found by the ID
-     * @throws IllegalStateException
-     *         if the storage was closed before
-     * @deprecated Field masks are no longer supported. Please use {@link #read(Object)}.
-     */
-    @Deprecated
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    protected Optional<R> read(I id, FieldMask mask) {
-        return read(id);
-    }
-
-    /**
      * Reads all message records in the storage.
      *
      * <p>This method should be used with the performance and memory considerations in mind.
@@ -151,28 +129,6 @@ public abstract class RecordStorage<I, R extends Message> extends AbstractStorag
         checkNotClosed();
         var query = toQuery(ids);
         return readAll(query);
-    }
-
-    /**
-     * Reads all the message records according to the passed record identifiers.
-     *
-     * <p>The response contains only the records that were found.
-     *
-     * <p>The passed field mask is ignored.
-     *
-     * @param ids
-     *         the identifiers of the records to read
-     * @param mask
-     *         the ignored field mask
-     * @return the iterator over the records
-     * @throws IllegalStateException
-     *         if the storage was closed before
-     * @deprecated Field masks are no longer supported. Please use {@link #readAll(Iterable)}.
-     */
-    @Deprecated
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    protected Iterator<R> readAll(Iterable<I> ids, FieldMask mask) {
-        return readAll(ids);
     }
 
     /**
@@ -262,36 +218,10 @@ public abstract class RecordStorage<I, R extends Message> extends AbstractStorag
     }
 
     /**
-     * Creates a new query that targets the single record with the specified ID.
-     *
-     * <p>The passed field mask is ignored.
-     *
-     * @deprecated Field masks are no longer supported. Please use {@link #toQuery(Object)}.
-     */
-    @Deprecated
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    protected RecordQuery<I, R> toQuery(I id, FieldMask mask) {
-        return toQuery(id);
-    }
-
-    /**
      * Creates a new query for the targets that have one of the passed identifiers.
      */
     protected RecordQuery<I, R> toQuery(Iterable<I> ids) {
         return queryBuilder().id().in(ids).build();
-    }
-
-    /**
-     * Creates a new query for the targets that have one of the passed identifiers.
-     *
-     * <p>The passed field mask is ignored.
-     *
-     * @deprecated Field masks are no longer supported. Please use {@link #toQuery(Iterable)}.
-     */
-    @Deprecated
-    @SuppressWarnings("InlineMeSuggester" /* Must stay overridable until removed. */)
-    protected RecordQuery<I, R> toQuery(Iterable<I> ids, FieldMask mask) {
-        return toQuery(ids);
     }
 
     /**

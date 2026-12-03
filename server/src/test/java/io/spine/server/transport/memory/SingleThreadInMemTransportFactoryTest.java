@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import static com.google.common.truth.Truth.assertThat;
 
 @DisplayName("`SingleThreadInMemTransportFactory` should")
+@SuppressWarnings("deprecation") // Testing the deprecated class.
 class SingleThreadInMemTransportFactoryTest {
 
     private TransportFactory transportFactory;

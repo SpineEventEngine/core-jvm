@@ -15,10 +15,7 @@
 package io.spine.server.entity
 
 import com.google.common.testing.EqualsTester
-import com.google.protobuf.FieldMask
-import com.google.protobuf.fieldMask
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.server.BoundedContext
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.given.organizations.Organization
@@ -50,41 +47,6 @@ internal class DefaultConverterSpec {
     @AfterEach
     fun tearDown() {
         context.close()
-    }
-
-    @Test
-    @Suppress("DEPRECATION") // Reason: verifies the deprecated no-op; delete with the API.
-    fun `have the default 'FieldMask'`() {
-        converter.fieldMask() shouldBe FieldMask.getDefaultInstance()
-    }
-
-    @Test
-    @Suppress("DEPRECATION") // Reason: verifies the deprecated no-op; delete with the API.
-    fun `return itself when given a 'FieldMask'`() {
-        val mask = fieldMask { paths += "foo.bar" }
-
-        converter.withFieldMask(mask) shouldBeSameInstanceAs converter
-    }
-
-    @Test
-    @Suppress("DEPRECATION") // Reason: verifies the deprecated no-op; delete with the API.
-    fun `ignore the 'FieldMask' passed to the deprecated constructor`() {
-        val legacy = object : StorageConverter<OrganizationId, TestEntity, Organization>(
-            converter.entityStateType(),
-            converter.entityFactory(),
-            fieldMask { paths += "foo.bar" }
-        ) {
-            override fun updateBuilder(builder: EntityRecord.Builder, entity: TestEntity) = Unit
-
-            override fun injectState(
-                entity: TestEntity,
-                state: Organization,
-                entityRecord: EntityRecord
-            ) = Unit
-        }
-
-        legacy.fieldMask() shouldBe FieldMask.getDefaultInstance()
-        legacy shouldBe converter
     }
 
     @Test

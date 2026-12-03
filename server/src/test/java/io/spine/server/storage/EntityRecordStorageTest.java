@@ -14,7 +14,6 @@
 
 package io.spine.server.storage;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.spine.base.EntityState;
@@ -42,11 +41,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.collect.Sets.newHashSet;
 import static com.google.common.truth.Truth.assertThat;
-import static com.google.protobuf.util.FieldMaskUtil.fromFieldNumbers;
 import static io.spine.protobuf.AnyPacker.unpack;
 import static io.spine.server.ContextSpec.singleTenant;
 import static io.spine.server.storage.given.EntityRecordStorageTestEnv.TestCounterEntity.PROJECT_VERSION_TIMESTAMP;
@@ -67,7 +64,6 @@ import static io.spine.test.storage.StgProject.Status.DONE;
 import static io.spine.test.storage.StgProject.Status.DONE_VALUE;
 import static io.spine.testing.TestValues.nullRef;
 import static java.util.stream.Collectors.toList;
-import static java.util.stream.IntStream.range;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -149,62 +145,6 @@ public class EntityRecordStorageTest
     @Nested
     @DisplayName("read")
     class Read {
-
-        @Test
-        @DisplayName("single record ignoring the field mask")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void singleRecordIgnoringMask() {
-            var id = newId();
-            var record = newStorageRecord(id);
-            var storage = storage();
-            storage.write(id, record);
-
-            EntityState<StgProjectId> state = newState(id);
-            var idMask = fromFieldNumbers(state.getClass(), 1);
-
-            var optional = storage.read(id, idMask);
-            assertTrue(optional.isPresent());
-            assertThat(optional.get()).isEqualTo(record);
-        }
-
-        @Test
-        @DisplayName("multiple records ignoring the field mask")
-        @SuppressWarnings("deprecation") // Checking that the deprecated API ignores the mask.
-        void multipleRecordsIgnoringMask() {
-            var storage = storage();
-            var recordCount = 10;
-            var ids =
-                    range(0, recordCount).mapToObj(i -> newId())
-                                         .collect(toImmutableList());
-            var stateClass = writeRandomRecords(storage, ids);
-
-            var halfSize = recordCount / 2;
-            List<StgProjectId> halfOfIds = ids.subList(0, halfSize);
-
-            var fieldMask = fromFieldNumbers(stateClass, 2);
-            var iterator = storage.readAll(halfOfIds, fieldMask);
-            List<EntityRecord> actualRecords = ImmutableList.copyOf(iterator);
-
-            assertThat(actualRecords).hasSize(halfSize);
-            var fullRecords = ImmutableList.copyOf(storage.readAll(halfOfIds));
-            assertThat(actualRecords).containsExactlyElementsIn(fullRecords);
-        }
-
-        @SuppressWarnings("rawtypes")
-        private Class<? extends EntityState>
-        writeRandomRecords(EntityRecordStorage<StgProjectId, StgProject> storage,
-                           List<StgProjectId> ids) {
-            Class<? extends EntityState> stateClass = null;
-            for (var id : ids) {
-                EntityState<StgProjectId> state = newState(id);
-                if (stateClass == null) {
-                    stateClass = state.getClass();
-                }
-                var record = newRecord(id, state);
-                storage.write(id, record);
-            }
-            return stateClass;
-        }
 
         @Test
         @DisplayName("archived records if specified")

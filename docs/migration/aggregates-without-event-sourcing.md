@@ -216,9 +216,9 @@ Route external facts through standard idioms instead:
 | Bulk seeding / data migration | storage-level state writes (the record is the source of truth) |
 | Test arrangement | real commands and events through `BlackBox` |
 
-**Retained for wire compatibility** (proto/journal readers keep working): the
-`InboxLabel.IMPORT_EVENT` label, the `EventImported` system event and its emitter
-`EntityLifecycle.onEventImported`. New code should not use them.
+As of `2.0.0-SNAPSHOT.880`, the `InboxLabel.IMPORT_EVENT` label and the `EventImported`
+system event are removed as well. Earlier 2.0 snapshots kept them for wire compatibility,
+though nothing produced either one.
 
 ## 4. Version advances +1 per command, not per event
 
@@ -303,10 +303,10 @@ The count is **events**, not commands — after the version change above, one co
 several events sharing one version. History is loaded lazily from the journal tail, sized to
 the request.
 
-The parameterless `historyBackward()` and `historyContains(Predicate)` are **deprecated but
-still work**, delegating with a fixed `depth` of 100 — regardless of any
-`setEventHistoryDepth(n)` you configure. Their effective window changes from "everything since the last snapshot" to
-"the last 100 events." Move to the explicit forms and state the window your logic needs.
+The parameterless `historyBackward()` and `historyContains(Predicate)` are **removed**
+(as of `2.0.0-SNAPSHOT.880`). While deprecated, they read the last 100 events, regardless of
+any `setEventHistoryDepth(n)` you configured. Move to the explicit forms and state the window
+your logic needs; `eventHistoryBackward(100)` keeps the window the parameterless form had.
 
 ## 7. Snapshot configuration is removed
 
@@ -435,13 +435,11 @@ The legacy records stay on disk as inert data; the current runtime does not read
   each former part a plain `Aggregate`, and coordinate the aggregates with a `ProcessManager`
 - `AggregateClass.applierOf(EventEnvelope)` (as of `2.0.0-SNAPSHOT.750`) — nothing invokes
   appliers any more, so there is no replacement
-
-**Deprecated** (still compile; removed in v2.0.0):
-
-- `Aggregate.historyBackward()` / `historyContains(Predicate)` →
+- `Aggregate.historyBackward()` / `historyContains(Predicate)` (as of `2.0.0-SNAPSHOT.880`) →
   `eventHistoryBackward(depth)` / `eventHistoryContains(depth, predicate)` (§6)
+- `InboxLabel.IMPORT_EVENT` and the `EventImported` and `AggregateHistoryCorrupted` system
+  events (as of `2.0.0-SNAPSHOT.880`) — nothing produced them after the cutover (§3)
 
 **Retained for wire compatibility** (do not use in new code): the `Snapshot`,
-`AggregateHistory`, `AggregateEventRecord`, and `AggregateEventRecordId` proto messages
-and the `InboxLabel.IMPORT_EVENT` label — all marked `deprecated` in the proto;
-the `EventImported` and `AggregateHistoryCorrupted` system events with their emitters.
+`AggregateHistory`, `AggregateEventRecord`, and `AggregateEventRecordId` proto messages —
+all marked `deprecated` in the proto.

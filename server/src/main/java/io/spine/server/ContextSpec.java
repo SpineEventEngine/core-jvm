@@ -108,7 +108,10 @@ public final class ContextSpec {
     /**
      * Returns a single-tenant version of this instance, if it is multi-tenant, or
      * this instance if it is single-tenant.
+     *
+     * @deprecated The framework does not call this method. It will be removed.
      */
+    @Deprecated
     public ContextSpec toSingleTenant() {
         if (isMultiTenant()) {
             var result = singleTenant(name.getValue());

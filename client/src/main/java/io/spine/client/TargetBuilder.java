@@ -264,42 +264,6 @@ public abstract class TargetBuilder<T extends Message, B extends TargetBuilder<T
         return self();
     }
 
-    /**
-     * Does nothing.
-     *
-     * <p>Formerly, this method set the entity fields to retrieve.
-     *
-     * @param fieldNames
-     *         the ignored names of the fields
-     * @return self for method chaining
-     * @deprecated Field masks are no longer supported. The results always contain
-     *         all the fields. Please remove the call.
-     */
-    @Deprecated
-    @CanIgnoreReturnValue
-    public B withMask(Iterable<String> fieldNames) {
-        checkNotNull(fieldNames);
-        return self();
-    }
-
-    /**
-     * Does nothing.
-     *
-     * <p>Formerly, this method set the entity fields to retrieve.
-     *
-     * @param fieldNames
-     *         the ignored names of the fields
-     * @return self for method chaining
-     * @deprecated Field masks are no longer supported. The results always contain
-     *         all the fields. Please remove the call.
-     */
-    @Deprecated
-    @CanIgnoreReturnValue
-    public B withMask(String... fieldNames) {
-        checkNotNull(fieldNames);
-        return self();
-    }
-
     public abstract T build();
 
     @Override

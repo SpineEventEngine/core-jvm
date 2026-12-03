@@ -31,7 +31,11 @@ import io.spine.server.transport.Subscriber;
 /**
  * The implementation of {@link io.spine.server.transport.TransportFactory TransportFactory}
  * that uses {@linkplain SingleThreadInMemSubscriber single-thread subscribers}.
+ *
+ * @deprecated Please use {@link InMemoryTransportFactory} instead.
+ *         This class will be removed.
  */
+@Deprecated
 public class SingleThreadInMemTransportFactory extends InMemoryTransportFactory {
 
     protected SingleThreadInMemTransportFactory() {
