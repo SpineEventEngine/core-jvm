@@ -1,28 +1,17 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
+
 syntax = "proto3";
 
 package spine.test.shared;
@@ -34,7 +23,6 @@ option java_package="io.spine.server.test.shared";
 option java_outer_classname = "SharedTypesProto";
 option java_multiple_files = true;
 
-import "google/protobuf/any.proto";
 import "google/protobuf/timestamp.proto";
 
 // This file defines messages that can be safely re-used in tests environments that do
@@ -60,14 +48,6 @@ message EmptyAggregate {
     string id = 1 [(required) = false];
 }
 
-// A rudimentary projection that has only ID.
-message EmptyProjection {
-
-    option (entity).kind = PROJECTION;
-
-    string id = 1 [(required) = false];
-}
-
 // A rudimentary entity without state data.
 message EmptyEntity {
 
@@ -86,36 +66,6 @@ message StringEntity {
     string value = 2;
 }
 
-// A process that can hold `Any` as its data.
-message AnyProcess {
-
-    option (entity).kind = PROCESS_MANAGER;
-
-    string id = 1 [(required) = false];
-
-    google.protobuf.Any any = 2;
-}
-
-// An aggregate holding `Any` as its data.
-message AnyAggregate {
-
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    google.protobuf.Any any = 2;
-}
-
-// A simple aggregate that holds a string value.
-message StringAggregate {
-
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    string value = 2;
-}
-
 // A projection holding a string value.
 message StringProjection {
 
@@ -124,26 +74,6 @@ message StringProjection {
     string id = 1 [(required) = false];
 
     string value = 2;
-}
-
-// An aggregate holding integer value.
-message Int32Aggregate {
-
-    option (entity).kind = AGGREGATE;
-
-    string id = 1 [(required) = false];
-
-    int32 value = 2;
-}
-
-// A projection holding long value.
-message Int64Projection {
-
-    option (entity).kind = PROJECTION;
-
-    string id = 1 [(required) = false];
-
-    int64 value = 2;
 }
 
 // An aggregate whose IDs are integers.

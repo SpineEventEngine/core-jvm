@@ -35,9 +35,3 @@ message CreateCustomer {
     // Customer data.
     Customer customer = 2;
 }
-
-// The command to reset CustomerId generator when a new date is started.
-// The ID generator should start a new date with the customer number equal to 1.
-message ResetCustomerCounter {
-    // This command message does not have field because it's an imperative to the system internals.
-}
