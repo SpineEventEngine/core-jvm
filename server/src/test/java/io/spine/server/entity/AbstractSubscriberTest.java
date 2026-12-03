@@ -22,6 +22,7 @@ import io.spine.core.MessageId;
 import io.spine.core.UserId;
 import io.spine.server.Application;
 import io.spine.server.BoundedContext;
+import io.spine.server.BoundedContextBuilder;
 import io.spine.server.event.model.InsufficientVisibilityError;
 import io.spine.server.given.groups.FilteredStateSubscriber;
 import io.spine.server.given.groups.Group;
@@ -140,9 +141,12 @@ class AbstractSubscriberTest {
     }
 
     @Test
-    @DisplayName("fail to subscribe to entity states with insufficient visibility level")
-    void failOnInsufficientVisibility() {
-        assertThrows(InsufficientVisibilityError.class, HiddenEntitySubscriber::new);
+    @DisplayName("fail to join a context that does not serve the internal state it subscribes to")
+    void failOnInternalStateOfAnotherContext() {
+        // `HiddenParticipant` declares the deprecated `NONE` visibility, which makes it internal.
+        var builder = BoundedContextBuilder.assumingTests()
+                .addEventDispatcher(new HiddenEntitySubscriber());
+        assertThrows(InsufficientVisibilityError.class, builder::build);
     }
 
     private static MessageId messageIdWithType(Class<? extends Message> type) {

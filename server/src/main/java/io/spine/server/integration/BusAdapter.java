@@ -20,17 +20,20 @@ import io.spine.base.EntityState;
 import io.spine.base.EventMessage;
 import io.spine.core.Ack;
 import io.spine.core.Event;
+import io.spine.logging.WithLogging;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.EventBus;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 
 import static io.spine.core.Events.toExternal;
+import static io.spine.server.entity.model.StateClass.isInternalState;
+import static java.lang.String.format;
 
 /**
  * An adapter between the {@link IntegrationBroker} and the {@link EventBus}.
  */
-final class BusAdapter {
+final class BusAdapter implements WithLogging {
 
     private final IntegrationBroker broker;
 
@@ -48,12 +51,31 @@ final class BusAdapter {
         targetBus.post(toExternal(event), ackObserver);
     }
 
+    /**
+     * Starts publishing the messages of the given class to other contexts, unless the class is
+     * an internal entity state.
+     */
     void register(Class<? extends Message> messageClass) {
+        if (isInternalState(messageClass)) {
+            logger().atWarning().log(() -> format(
+                    "Ignored a request of another Bounded Context for the updates of `%s`:" +
+                            " the state is internal to this context.",
+                    messageClass.getName()));
+            return;
+        }
         var dispatcher = createDispatcher(messageClass);
         targetBus.register(dispatcher);
     }
 
+    /**
+     * Stops publishing the messages of the given class to other contexts.
+     *
+     * @see #register(Class)
+     */
     void unregister(Class<? extends Message> messageClass) {
+        if (isInternalState(messageClass)) {
+            return;
+        }
         var dispatcher = createDispatcher(messageClass);
         targetBus.unregister(dispatcher);
     }

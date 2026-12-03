@@ -16,7 +16,6 @@ package io.spine.server.entity;
 
 import com.google.errorprone.annotations.OverridingMethodsMustInvokeSuper;
 import io.spine.annotation.Internal;
-import io.spine.annotation.SPI;
 import io.spine.annotation.VisibleForTesting;
 import io.spine.base.Routable;
 import io.spine.core.SignalContext;
@@ -35,7 +34,6 @@ import io.spine.server.type.SignalEnvelope;
 import io.spine.system.server.RoutingFailed;
 import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
-import org.checkerframework.dataflow.qual.Pure;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Iterator;
@@ -697,37 +695,12 @@ public abstract class Repository<I, E extends Entity<I, ?>>
         checkNotNull(id);
         var writeSide = context().systemClient()
                                  .writeSide();
-        var eventFilter = eventFilter();
         var lifecycle = EntityLifecycle.newBuilder()
                 .setEntityId(id)
                 .setEntityType(entityModelClass())
                 .setSystemWriteSide(writeSide)
-                .setEventFilter(eventFilter)
                 .build();
         return lifecycle;
-    }
-
-    /**
-     * Creates an {@link EventFilter} for this repository.
-     *
-     * <p>All the events posted by this repository, domain, and system are first passed through this
-     * filter.
-     *
-     * <p>By default, the filter allows all the events to be posted. For entities that do not allow
-     * state subscription, the {@link io.spine.system.server.event.EntityStateChanged} event is
-     * filtered out. Override this method to change this behaviour.
-     *
-     * @return an {@link EventFilter} to apply to all posted events
-     * @implNote This method may be called many times for a single repository. It is reasonable that
-     *           it does not re-initialize the filter each time. Also, it is necessary that
-     *           the filter returned from this method is always (at least effectively) the same.
-     *           See {@link Pure @Pure} for the details on the expected behaviour.
-     */
-    @SPI
-    @Pure
-    public EventFilter eventFilter() {
-        var entityClass = entityModelClass();
-        return EntityStateChangedFilter.forType(entityClass);
     }
 
     /**

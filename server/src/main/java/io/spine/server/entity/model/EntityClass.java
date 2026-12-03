@@ -21,7 +21,6 @@ import io.spine.protobuf.Messages;
 import io.spine.server.entity.DefaultEntityFactory;
 import io.spine.server.entity.Entity;
 import io.spine.server.entity.EntityFactory;
-import io.spine.server.entity.EntityVisibility;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.model.ModelError;
@@ -34,7 +33,6 @@ import java.lang.reflect.Constructor;
 import java.util.Objects;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.util.Exceptions.newIllegalStateException;
 
 /**
  * A class of entities.
@@ -62,9 +60,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
     /** Type of the entity state. */
     private final TypeUrl entityStateType;
 
-    /** Provides info on operations that can see entities of this class. */
-    private final EntityVisibility visibility;
-
     /** The default state of entities of this class. */
     @LazyInit
     private volatile @MonotonicNonNull EntityState<?> defaultState;
@@ -78,14 +73,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         this.idClass = idClass(cls);
         this.stateClass = stateClassOf(cls);
         this.entityStateType = TypeUrl.of(stateClass);
-        this.visibility = EntityVisibility.of(stateClass)
-                                          .orElseThrow(() -> noOptionDefined(cls));
-    }
-
-    private IllegalStateException noOptionDefined(Class<E> cls) {
-        throw newIllegalStateException("The state message of type `%s` " +
-                                               "corresponding to the entity `%s` " +
-                                               "has no `entity` option defined.", stateClass, cls);
     }
 
     /**
@@ -173,13 +160,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         var descriptor = defaultState().getDescriptorForType();
         var result = new MessageType(descriptor);
         return result;
-    }
-
-    /**
-     * Obtains the visibility of this entity type as declared in the Protobuf definition.
-     */
-    public final EntityVisibility visibility() {
-        return visibility;
     }
 
     /**

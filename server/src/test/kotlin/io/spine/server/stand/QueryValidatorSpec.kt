@@ -14,6 +14,7 @@
 
 package io.spine.server.stand
 
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -21,23 +22,51 @@ import io.spine.client.OrderBy.Direction.ASCENDING
 import io.spine.client.Query
 import io.spine.client.orderBy
 import io.spine.client.responseFormat
+import io.spine.server.entity.given.VisibilityGuardTestEnv.HiddenRepository
 import io.spine.server.stand.given.MenuRepository
+import io.spine.test.entity.HiddenAggregate
 import io.spine.test.stand.Menu
 import io.spine.testing.client.TestActorRequestFactory
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
  * Supplements the Java suite `QueryValidatorTest` with the specs of the rule for
- * the query limit.
+ * the query limit, and of the visibility of the query target.
  */
 @DisplayName("`QueryValidator` should")
 internal class QueryValidatorSpec {
 
     private val validator = QueryValidator(
-        InMemoryTypeRegistry.newInstance().apply { register(MenuRepository()) }
+        InMemoryTypeRegistry.newInstance().apply { register(MenuRepository()) },
+        refuseInternal = true
     )
-    private val query: Query = TestActorRequestFactory(javaClass).query().all(Menu::class.java)
+    private val queries = TestActorRequestFactory(javaClass).query()
+    private val query: Query = queries.all(Menu::class.java)
+
+    @Nested inner class
+    `for an internal entity state` {
+
+        private val registry = InMemoryTypeRegistry.newInstance().apply {
+            register(HiddenRepository())
+        }
+        private val internalQuery = queries.all(HiddenAggregate::class.java)
+
+        @Test
+        fun `reject a query that comes through the client API`() {
+            shouldThrow<UnsupportedRequestException> {
+                QueryValidator(registry, refuseInternal = true).validate(internalQuery)
+            }
+        }
+
+        @Test
+        fun `accept a query of an entity of the context`() {
+            shouldNotThrowAny {
+                QueryValidator(registry, refuseInternal = false).validate(internalQuery)
+            }
+        }
+    }
 
     @Test
     fun `accept a limit with ordering`() {

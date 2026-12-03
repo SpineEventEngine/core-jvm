@@ -44,7 +44,6 @@ import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.errorCase
 import io.spine.system.server.HandlerFailedUnexpectedly
 import io.spine.system.server.event.UnknownSubscriptionActivationRequested
-import io.spine.system.server.event.UnsupportedTopicReceived
 import io.spine.test.aggregate.AggProject
 import io.spine.test.aggregate.ProjectId
 import io.spine.test.aggregate.SubProjectList
@@ -283,15 +282,12 @@ internal class SubscriptionServiceMultiTargetSpec {
     `refuse a topic` {
 
         @Test
-        fun `that a serving context does not allow, recording the type there`() {
+        fun `with an internal entity state in one target, recording nothing`() {
             val topic = topicOf(allOf(PROJECT_CREATED), allOf(SecretProject::class.java))
 
             subscribe(topic).errorCase() shouldBe UNSUPPORTED_REQUEST
 
-            val unsupported = customersMonitor.single<UnsupportedTopicReceived>()
-            unsupported.id shouldBe topic.id
-            unsupported.typeUrl shouldBe TypeUrl.of(SecretProject::class.java).value()
-            projectsMonitor.events.shouldBeEmpty()
+            nothingRecorded()
         }
 
         @Test

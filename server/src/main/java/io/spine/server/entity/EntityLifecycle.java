@@ -71,13 +71,12 @@ import java.util.Set;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static io.spine.base.Time.currentTime;
-import static io.spine.server.entity.EventFilter.allowAll;
 
 /**
  * The lifecycle callbacks of an {@link Entity}.
  *
- * <p>On each call, posts from zero to several system commands. See the individual method
- * descriptions for more info about the posted commands.
+ * <p>On each call, posts from zero to several system events. See the individual method
+ * descriptions for more info about the posted events.
  *
  * <p>An instance of {@code EntityLifecycle} is associated with a single instance of an entity.
  *
@@ -92,11 +91,6 @@ public class EntityLifecycle {
      * The {@link SystemWriteSide} that the system messages are posted into.
      */
     private final SystemWriteSide systemWriteSide;
-
-    /**
-     * The {@link EventFilter} applied to system events before posting.
-     */
-    private final EventFilter eventFilter;
 
     /**
      * The message ID of the associated {@link Entity} state.
@@ -116,10 +110,8 @@ public class EntityLifecycle {
     protected EntityLifecycle(Object entityId,
                               TypeUrl entityType,
                               SystemWriteSide writeSide,
-                              EventFilter eventFilter,
                               EntityTypeName typeName) {
         this.systemWriteSide = checkNotNull(writeSide);
-        this.eventFilter = checkNotNull(eventFilter);
         this.typeName = checkNotNull(typeName);
         this.entityId = Identity.ofEntity(entityId, entityType);
     }
@@ -128,7 +120,6 @@ public class EntityLifecycle {
         this(builder.entityId,
              builder.entityType.stateTypeUrl(),
              builder.writeSide,
-             builder.eventFilter,
              builder.entityType.typeName());
     }
 
@@ -147,8 +138,7 @@ public class EntityLifecycle {
     }
 
     /**
-     * Posts the {@link TargetAssignedToCommand}
-     * system command.
+     * Posts the {@link TargetAssignedToCommand} system event.
      *
      * @param commandId
      *         the ID of the command which should be handled by the entity
@@ -169,20 +159,20 @@ public class EntityLifecycle {
     }
 
     /**
-     * Posts the {@link io.spine.system.server.event.CommandDispatchedToHandler} system command.
+     * Posts the {@link CommandDispatchedToHandler} system event.
      *
      * @param command
      *         the dispatched command
      */
     public final void onDispatchCommand(Command command) {
-        var systemCommand = CommandDispatchedToHandler.newBuilder()
+        var systemEvent = CommandDispatchedToHandler.newBuilder()
                 .setReceiver(entityId)
                 .setPayload(command)
                 .setWhenDispatched(currentTime())
                 .setEntityType(typeName)
                 .build();
         var systemEventOrigin = command.asMessageOrigin();
-        postEvent(systemCommand, systemEventOrigin);
+        postEvent(systemEvent, systemEventOrigin);
     }
 
     /**
@@ -223,16 +213,22 @@ public class EntityLifecycle {
      *         the dispatched event
      */
     public final void onDispatchEventToSubscriber(Event event) {
-        var systemCommand = EventDispatchedToSubscriber.newBuilder()
+        var systemEvent = EventDispatchedToSubscriber.newBuilder()
                 .setReceiver(entityId)
                 .setPayload(event)
                 .setWhenDispatched(currentTime())
                 .setEntityType(typeName)
                 .build();
         var origin = event.asMessageOrigin();
-        postEvent(systemCommand, origin);
+        postEvent(systemEvent, origin);
     }
 
+    /**
+     * Posts the {@link EventImported} system event.
+     *
+     * @param event
+     *         the imported event
+     */
     public final void onEventImported(Event event) {
         var systemEvent = EventImported.newBuilder()
                 .setReceiver(entityId)
@@ -251,14 +247,14 @@ public class EntityLifecycle {
      *         the dispatched event
      */
     public final void onDispatchEventToReactor(Event event) {
-        var systemCommand = EventDispatchedToReactor.newBuilder()
+        var systemEvent = EventDispatchedToReactor.newBuilder()
                 .setReceiver(entityId)
                 .setPayload(event)
                 .setWhenDispatched(currentTime())
                 .setEntityType(typeName)
                 .build();
         var origin = event.asMessageOrigin();
-        postEvent(systemCommand, origin);
+        postEvent(systemEvent, origin);
     }
 
     /**
@@ -303,8 +299,8 @@ public class EntityLifecycle {
     /**
      * Posts the {@link MigrationApplied} event.
      *
-     * @return the event or an empty {@code Optional} if the posting was blocked by the
-     *         {@link #eventFilter}
+     * @return the event, or an empty {@code Optional} if an overriding
+     *         {@link #postEvent(EventMessage)} posts nothing
      */
     public final Optional<Event> onMigrationApplied() {
         var systemEvent = MigrationApplied.newBuilder()
@@ -579,15 +575,13 @@ public class EntityLifecycle {
      *         an event to post
      * @param explicitOrigin
      *         the event origin
-     * @return an instance of posted {@code Event} if it was actually posted and an empty
-     *         {@code Optional} if the event was intercepted by the {@link #eventFilter}
+     * @return the posted {@code Event}, or an empty {@code Optional} if an overriding method
+     *         posts nothing
      */
     @CanIgnoreReturnValue
     protected Optional<Event> postEvent(EventMessage event, Origin explicitOrigin) {
-        var filtered = eventFilter.filter(event);
-        var result =
-                filtered.map(systemEvent -> systemWriteSide.postEvent(systemEvent, explicitOrigin));
-        return result;
+        var posted = systemWriteSide.postEvent(event, explicitOrigin);
+        return Optional.of(posted);
     }
 
     /**
@@ -595,14 +589,13 @@ public class EntityLifecycle {
      *
      * @param event
      *         an event to post
-     * @return an instance of posted {@code Event} if it was actually posted and an empty
-     *         {@code Optional} if the event was intercepted by the {@link #eventFilter}
+     * @return the posted {@code Event}, or an empty {@code Optional} if an overriding method
+     *         posts nothing
      */
     @CanIgnoreReturnValue
     protected Optional<Event> postEvent(EventMessage event) {
-        var filtered = eventFilter.filter(event);
-        var result = filtered.map(systemWriteSide::postEvent);
-        return result;
+        var posted = systemWriteSide.postEvent(event);
+        return Optional.of(posted);
     }
 
     /**
@@ -622,7 +615,6 @@ public class EntityLifecycle {
         private @MonotonicNonNull Object entityId;
         private @MonotonicNonNull EntityClass<?> entityType;
         private @MonotonicNonNull SystemWriteSide writeSide;
-        private @MonotonicNonNull EventFilter eventFilter;
 
         /**
          * Prevents direct instantiation.
@@ -648,12 +640,6 @@ public class EntityLifecycle {
             return this;
         }
 
-        @CanIgnoreReturnValue
-        Builder setEventFilter(EventFilter eventFilter) {
-            this.eventFilter = checkNotNull(eventFilter);
-            return this;
-        }
-
         /**
          * Creates a new instance of {@code EntityLifecycle}.
          *
@@ -663,9 +649,6 @@ public class EntityLifecycle {
             checkState(entityId != null);
             checkState(entityType != null);
             checkState(writeSide != null);
-            if (eventFilter == null) {
-                eventFilter = allowAll();
-            }
             return new EntityLifecycle(this);
         }
     }

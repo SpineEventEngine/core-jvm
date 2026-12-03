@@ -30,7 +30,6 @@ message AggTaskId {
 
 message AggTask {
     option (entity).kind = AGGREGATE;
-    option (entity).visibility = FULL;
 
     // The ID of the aggregate.
     //

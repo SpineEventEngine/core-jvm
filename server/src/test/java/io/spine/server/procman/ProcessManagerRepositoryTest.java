@@ -17,7 +17,6 @@ package io.spine.server.procman;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.truth.Correspondence;
-import com.google.protobuf.Timestamp;
 import io.spine.base.CommandMessage;
 import io.spine.base.EventMessage;
 import io.spine.core.Command;
@@ -34,7 +33,6 @@ import io.spine.server.entity.given.Given;
 import io.spine.server.entity.rejection.StandardRejections.EntityAlreadyArchived;
 import io.spine.server.entity.rejection.StandardRejections.EntityAlreadyDeleted;
 import io.spine.server.procman.given.delivery.GivenMessage;
-import io.spine.server.procman.given.repo.EventDiscardingProcManRepository;
 import io.spine.server.procman.given.repo.ProjectCompletion;
 import io.spine.server.procman.given.repo.RandomFillProcess;
 import io.spine.server.procman.given.repo.RememberingSubscriber;
@@ -53,7 +51,6 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.server.type.given.GivenEvent;
 import io.spine.system.server.DiagnosticMonitor;
-import io.spine.system.server.event.EntityStateChanged;
 import io.spine.test.procman.PmDontHandle;
 import io.spine.test.procman.Project;
 import io.spine.test.procman.ProjectId;
@@ -65,8 +62,6 @@ import io.spine.test.procman.event.PmProjectStarted;
 import io.spine.test.procman.event.PmTaskAdded;
 import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.testing.logging.mute.MuteLogging;
-import io.spine.testing.server.blackbox.BlackBox;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +77,6 @@ import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.extensions.proto.ProtoTruth.assertThat;
 import static io.spine.base.Identifier.newUuid;
-import static io.spine.base.Time.currentTime;
 import static io.spine.protobuf.AnyPacker.pack;
 import static io.spine.protobuf.AnyPacker.unpack;
 import static io.spine.server.procman.given.repo.GivenCommandMessage.ID;
@@ -531,57 +525,6 @@ class ProcessManagerRepositoryTest
         var builder = BoundedContextBuilder.assumingTests()
                 .add(new SensoryDeprivedPmRepository());
         assertThrows(IllegalStateException.class, builder::build);
-    }
-
-    @Test
-    @DisplayName("provide `EventFilter` which discards `EntityStateChanged` events")
-    void discardEntityStateChangedEvents() {
-        var filter = repository().eventFilter();
-        var projectId = ProjectId.newBuilder()
-                .setId(newUuid())
-                .build();
-        EventMessage arbitraryEvent = PmTaskAdded.newBuilder()
-                .setProjectId(projectId)
-                .build();
-        assertThat(filter.filter(arbitraryEvent))
-                .isPresent();
-
-        var newState = pack(currentTime());
-        var oldState = pack(Timestamp.getDefaultInstance());
-        var entityId = MessageId.newBuilder()
-                .setTypeUrl(TypeUrl.ofEnclosed(newState)
-                                   .value())
-                .setId(pack(projectId))
-                .build();
-        var discardedEvent = EntityStateChanged.newBuilder()
-                .setEntity(entityId)
-                .setOldState(oldState)
-                .setNewState(newState)
-                .addSignalId(GivenEvent.arbitrary().messageId())
-                .build();
-        assertThat(filter.filter(discardedEvent))
-                .isEmpty();
-    }
-
-    @Test
-    @DisplayName("post all domain events through an `EventFilter`")
-    void postEventsThroughFilter() {
-        var projectId = ProjectId
-                .newBuilder()
-                .setId(newUuid())
-                .build();
-        var command = PmCreateProject
-                .newBuilder()
-                .setProjectId(projectId)
-                .build();
-        // Close `context` first: it serves the entity state type of
-        // `EventDiscardingProcManRepository`.
-        context.close();
-        try (var blackBox = BlackBox.singleTenantWith(new EventDiscardingProcManRepository())) {
-            blackBox.receivesCommand(command)
-                    .assertEvents()
-                    .isEmpty();
-        }
     }
 
     @DisplayName("call `configure()` callback when a `ProcessManager` instance is created")

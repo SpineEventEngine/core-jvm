@@ -1,53 +1,62 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.event.model;
 
-import io.spine.server.entity.EntityVisibility;
+import io.spine.annotation.Internal;
+import io.spine.core.BoundedContextName;
 import io.spine.server.model.ModelError;
 import io.spine.type.TypeName;
 
 import static java.lang.String.format;
 
 /**
- * An exception thrown when trying to subscribe to updates of state of an entity, which is not
- * visible for subscription.
+ * An exception thrown when a receptor of a Bounded Context subscribes to the updates of
+ * an internal entity state that the context does not serve.
+ *
+ * <p>An entity state is internal if its type is marked with the {@code (internal_type)} option.
+ * Without this option, a state is also internal if its deprecated {@code (entity).visibility}
+ * is {@code NONE}, or, with no visibility either, if its file has the {@code (internal_all)}
+ * option.
  */
 public final class InsufficientVisibilityError extends ModelError {
 
     private static final long serialVersionUID = 0L;
 
-    InsufficientVisibilityError(TypeName entityType,
-                                EntityVisibility entityVisibility) {
-        super(formatMessage(entityType, entityVisibility));
+    /**
+     * Creates a new instance.
+     *
+     * @param stateType
+     *         the type of the internal entity state
+     * @param receptor
+     *         the receptor that subscribes to the updates of the state
+     * @param context
+     *         the name of the Bounded Context of the receptor
+     */
+    @Internal
+    public InsufficientVisibilityError(TypeName stateType,
+                                       Object receptor,
+                                       BoundedContextName context) {
+        super(formatMessage(stateType, receptor, context));
     }
 
-    private static String formatMessage(TypeName entityType,
-                                        EntityVisibility entityVisibility) {
-        return format("Cannot subscribe to state updates of `%s`. Entity visibility is %s.",
-                      entityType, entityVisibility);
+    private static String formatMessage(TypeName stateType,
+                                        Object receptor,
+                                        BoundedContextName context) {
+        return format("`%s` cannot subscribe to the updates of `%s`: the state is internal" +
+                              " to the Bounded Context that serves it," +
+                              " and the Bounded Context `%s` does not serve it.",
+                      receptor, stateType, context.getValue());
     }
 }

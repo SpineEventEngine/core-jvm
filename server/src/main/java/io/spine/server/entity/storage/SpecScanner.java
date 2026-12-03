@@ -169,8 +169,8 @@ public final class SpecScanner {
         return r -> {
             var state = r.getState();
             if (state.equals(Any.getDefaultInstance())) {
-                // This may happen for `Aggregate` state,
-                // if its visibility does not allow querying.
+                // A record may have no state, e.g., one stored before
+                // aggregate states were stored regardless of their visibility.
                 return null;
             }
             // The `Any` remembers the unpacked state, so the other

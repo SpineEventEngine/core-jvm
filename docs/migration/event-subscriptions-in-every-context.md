@@ -115,15 +115,14 @@ BoundedContext.singleTenant("Tasks")
 ## 4. Post from a repository through its context
 
 A subclass of `AggregateRepository` or `ProcessManagerRepository` that called `eventBus()` or
-`postEvents()` posts to the `EventBus` of its context instead. Filter the events with
-`eventFilter()` first, if the repository has a filter:
+`postEvents()` posts to the `EventBus` of its context instead:
 
 ```kotlin
 // Before.
 postEvents(events)
 
 // After.
-context().eventBus().post(eventFilter().filter(events))
+context().eventBus().post(events)
 ```
 
 ## Before you deploy

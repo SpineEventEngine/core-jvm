@@ -178,12 +178,10 @@ protected constructor() :
     }
 
     /**
-     * Filters the passed events using the [event filter][eventFilter] of this repository,
-     * and posts the result to the `EventBus` of its context.
+     * Posts the passed events to the `EventBus` of the context of this repository.
      */
     internal fun postEvents(events: Collection<Event>) {
-        val filtered = eventFilter().filter(events)
-        context().eventBus().post(filtered)
+        context().eventBus().post(events)
     }
 
     /**

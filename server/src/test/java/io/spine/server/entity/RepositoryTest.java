@@ -104,13 +104,6 @@ class RepositoryTest {
         assertNotNull(repository.storage());
     }
 
-    @Test
-    @DisplayName("provide default event filter")
-    void provideDefaultEventFilter() {
-        var filter = repository.eventFilter();
-        assertNotNull(filter);
-    }
-
     @Nested
     @DisplayName("prohibit overwriting already set context")
     class OverwritingContext {

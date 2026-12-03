@@ -24,7 +24,8 @@ the `config` submodule and must be reviewed in the `config` repository, not
 here. In those consumer repositories, skip them without comment:
 
 - `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
-- `.agents/**` (except `.agents/project.md`)
+- `.agents/**` (except `.agents/project.md`, and the repo's own memories:
+  `.agents/memory/**` other than `.agents/memory/README.md`)
 - `.claude/**`, `.idea/**`, `.junie/**`
 - `.github/copilot-instructions.md`
 - `buildSrc/**` (except `buildSrc/src/main/kotlin/module.gradle.kts`)

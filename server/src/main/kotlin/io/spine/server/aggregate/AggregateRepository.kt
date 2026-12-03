@@ -226,7 +226,7 @@ protected constructor() :
      */
     @Internal
     override fun doStore(entity: A) {
-        // Since the cutover the state is persisted independently of visibility, but still only
+        // Since the cutover the state is persisted whether it is internal or not, but still only
         // for an aggregate that was actually modified. Persisting an untouched instance would
         // overwrite the stored state of another instance sharing the same ID with a default
         // (empty) record. An unmodified aggregate has no state change and no uncommitted events.
@@ -281,7 +281,7 @@ protected constructor() :
      * Since the event-sourcing cutover, the aggregate is loaded from its latest persisted
      * [state record][io.spine.server.entity.EntityRecord] rather than by replaying its
      * event journal. The record is read directly from the record storage, regardless of
-     * the visibility of the aggregate, so even `NONE`-visibility aggregates load correctly.
+     * whether the state of the aggregate is internal, so internal aggregates load correctly too.
      *
      * @param id The ID of the aggregate.
      * @return The loaded instance or `Optional.empty()` if there is no `Aggregate`

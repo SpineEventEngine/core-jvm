@@ -16,13 +16,17 @@ package io.spine.server.integration;
 
 import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableSet;
+import com.google.protobuf.Message;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.event.EventDispatcher;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
+import io.spine.system.server.event.EntityLifecycleEvent;
+import io.spine.system.server.event.EventDispatchedMixin;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.server.dispatch.DispatchOutcomes.publishedToRemote;
+import static io.spine.server.entity.model.StateClass.isInternalState;
 
 /**
  * A subscriber to local {@code EventBus}, which publishes each matching domestic event to
@@ -45,6 +49,53 @@ final class DomesticEventPublisher implements EventDispatcher {
     @Override
     public ImmutableSet<EventClass> messageClasses() {
         return eventClasses;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Rejects the lifecycle events of the entities whose states are internal to this context,
+     * such as {@code EntityStateChanged} or {@code EntityDeleted}, which carry the state.
+     * Also rejects the system events that carry such a lifecycle event as the dispatched event,
+     * such as {@code EventDispatchedToSubscriber}.
+     */
+    @Override
+    public boolean canDispatch(EventEnvelope event) {
+        return event.isExternal() || !concernsInternalEntity(event.message());
+    }
+
+    /**
+     * Tells if the given message of an event posted in this context is a lifecycle event of
+     * an entity whose state is internal to this context, or a system event that carries such
+     * an event, however deeply nested.
+     *
+     * <p>The search stops at a carried event that came from another context. That event,
+     * with everything nested in it, belongs to the other context, which publishes no events of
+     * its internal entities. The types of its messages may also be unknown here, so the search
+     * does not unpack them.
+     */
+    private static boolean concernsInternalEntity(Message message) {
+        if (message instanceof EntityLifecycleEvent event) {
+            return isOfInternalEntity(event);
+        }
+        if (!(message instanceof EventDispatchedMixin dispatched)) {
+            return false;
+        }
+        var carried = dispatched.getPayload();
+        var fromOtherContext = carried.context()
+                                      .getExternal();
+        return !fromOtherContext && concernsInternalEntity(carried.enclosedMessage());
+    }
+
+    /**
+     * Tells if the given lifecycle event, posted in this context, is of an entity whose state
+     * is internal.
+     */
+    private static boolean isOfInternalEntity(EntityLifecycleEvent event) {
+        // The event is posted in this context, for an entity it serves, so the type is known.
+        var stateClass = event.entityType()
+                              .getMessageClass();
+        return isInternalState(stateClass);
     }
 
     @Override

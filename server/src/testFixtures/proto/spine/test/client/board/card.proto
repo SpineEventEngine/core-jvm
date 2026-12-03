@@ -30,7 +30,7 @@ message CardId {
 
 // A card on a board, with the columns that client subscriptions filter by.
 message Card {
-    option (entity) = { kind: AGGREGATE visibility: SUBSCRIBE };
+    option (entity).kind = AGGREGATE;
 
     CardId id = 1;
 

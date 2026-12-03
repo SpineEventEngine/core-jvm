@@ -20,26 +20,25 @@ import io.spine.validation.Validate;
 
 import java.util.Set;
 
-import static io.spine.option.EntityOption.Visibility.SUBSCRIBE;
 import static java.lang.String.format;
 
 /**
  * Validates the {@linkplain Topic} instances submitted to {@linkplain Stand}.
  *
- * <p>The {@code Stand} allows subscribing to a target of an entity type that it exposes for
- * subscription, and to a target of any event type.
+ * <p>The {@code Stand} allows subscribing to a target of an entity type that it serves,
+ * unless the type is internal, and to a target of any event type.
  */
 final class TopicValidator extends AbstractTargetValidator<Topic> {
 
     TopicValidator(TypeRegistry typeRegistry) {
-        super(SUBSCRIBE, typeRegistry);
+        super(typeRegistry);
     }
 
     /**
      * Tells whether the {@code Stand} allows subscribing to the given target.
      */
     boolean allows(Target target) {
-        var exposedEntity = typeRegistryContains(target) && visibilitySufficient(target);
+        var exposedEntity = typeRegistryContains(target) && isExposedState(target);
         return exposedEntity || target.ofEvent();
     }
 

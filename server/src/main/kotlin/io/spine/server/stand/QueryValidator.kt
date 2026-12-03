@@ -20,7 +20,6 @@ import io.spine.base.FieldPath
 import io.spine.base.fieldPath
 import io.spine.client.Query
 import io.spine.client.ResponseFormat
-import io.spine.option.EntityOption.Visibility.QUERY
 import io.spine.protobuf.pack
 import io.spine.string.templateString
 import io.spine.type.TypeName
@@ -29,9 +28,14 @@ import io.spine.validation.constraintViolation
 
 /**
  * Validates the [Query] instances submitted to [Stand].
+ *
+ * @param typeRegistry The registry of the entity types that the `Stand` serves.
+ * @param refuseInternal `true` to reject the queries of internal entity states.
  */
-internal class QueryValidator(typeRegistry: TypeRegistry) :
-    AbstractTargetValidator<Query>(QUERY, typeRegistry) {
+internal class QueryValidator(
+    typeRegistry: TypeRegistry,
+    private val refuseInternal: Boolean
+) : AbstractTargetValidator<Query>(typeRegistry) {
 
     /**
      * Validates the request by the type-specific rules.
@@ -61,7 +65,7 @@ internal class QueryValidator(typeRegistry: TypeRegistry) :
 
     override fun isSupported(request: Query): Boolean {
         val target = request.target
-        return typeRegistryContains(target) && visibilitySufficient(target)
+        return typeRegistryContains(target) && (!refuseInternal || isExposedState(target))
     }
 
     override fun errorMessage(request: Query): String {

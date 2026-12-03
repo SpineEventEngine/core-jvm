@@ -22,7 +22,6 @@ import io.spine.core.Ack;
 import io.spine.core.Event;
 import io.spine.server.BoundedContextBuilder;
 import io.spine.server.aggregate.given.repo.AnemicAggregateRepository;
-import io.spine.server.aggregate.given.repo.EventDiscardingAggregateRepository;
 import io.spine.server.aggregate.given.repo.FailingAggregateRepository;
 import io.spine.server.aggregate.given.repo.ProjectAggregate;
 import io.spine.server.aggregate.given.repo.ReactingAggregate;
@@ -475,34 +474,6 @@ class AggregateRepositoryTest {
                     0, 1, // Results of commands.
                     2  // The result of the `archived` event.
             );
-        }
-
-        @Test
-        @DisplayName("through the repository `EventFilter`")
-        void throughEventFilter() {
-            var id = givenAggregateId(Identifier.newUuid());
-            var create = AggCreateProject.newBuilder()
-                    .setProjectId(id)
-                    .setName("Test Project")
-                    .build();
-            var start = AggStartProject.newBuilder()
-                    .setProjectId(id)
-                    .build();
-            var parent = givenAggregateId(Identifier.newUuid());
-            var archived = AggProjectArchived.newBuilder()
-                    .setProjectId(parent)
-                    .addChildProjectId(id)
-                    .build();
-            // Close `context` first: it serves the entity state type of
-            // `EventDiscardingAggregateRepository`.
-            context.close();
-            var repository = new EventDiscardingAggregateRepository();
-            try (var blackBox = BlackBox.singleTenantWith(repository)) {
-                blackBox.receivesCommands(create, start)
-                        .receivesEvent(archived);
-                blackBox.assertEvents()
-                        .isEmpty();
-            }
         }
 
         private void assertEventVersions(int... expectedVersions) {
