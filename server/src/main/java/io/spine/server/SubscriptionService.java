@@ -115,6 +115,10 @@ import static java.lang.String.format;
  * keeps the subscription in each of them, streams the updates of all of them to the client
  * that activates the subscription, and cancels the subscription in all of them.
  *
+ * <p>The entity states and the events of an update pass the
+ * {@linkplain io.spine.server.stand.ReadSideFilter read-side filters} of the Bounded Context
+ * that delivers the update, and then the filters of the application.
+ *
  * <p>The stream of updates of a subscription completes when the subscription is cancelled.
  * If the gRPC call that activated the subscription is cancelled instead, for example, because
  * its client is gone, the service cancels the subscription.
@@ -453,7 +457,8 @@ public final class SubscriptionService
                 var context = entry.getKey();
                 try {
                     context.stand()
-                           .subscribe(subscription, entry.getValue());
+                           .subscribe(subscription, entry.getValue(),
+                                      readSideFiltersFor(context));
                 } catch (RuntimeException e) {
                     cancelIn(registered, subscription, this);
                     fail(context, topic, e, observer);

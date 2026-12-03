@@ -18,6 +18,8 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue
 import io.spine.server.app.ApplicationLog
 import io.spine.server.app.DefaultLog
 import io.spine.server.integration.ThirdPartyContext
+import io.spine.server.stand.ReadSideFilter
+import io.spine.server.stand.ReadSideFilters
 import io.spine.server.tenant.DefaultTenantStorage
 import io.spine.server.tenant.TenantIndex
 import io.spine.util.runAll
@@ -69,6 +71,12 @@ import io.spine.util.withSuppressed
  * so the [Builder] checks its name against the names of the contexts. An application of
  * third-party contexts alone is refused: it needs at least one Bounded Context.
  *
+ * ## Read-side filters
+ *
+ * A [ReadSideFilter] [added][Builder.addReadSideFilter] to the builder handles the messages
+ * that the gRPC services of the application return to readers, whichever Bounded Context
+ * supplies them.
+ *
  * ## Closing
  *
  * [Closing][close] the application closes its third-party contexts, then its Bounded Contexts,
@@ -104,7 +112,14 @@ public class Application private constructor(
     /**
      * The log of the issues that concern none of the contexts of the application.
      */
-    private val log: ApplicationLog
+    private val log: ApplicationLog,
+
+    /**
+     * The read-side filters of the application, which its gRPC services apply after
+     * the filters of the Bounded Context that serves a request.
+     */
+    @get:JvmName("readSideFilters")
+    internal val readSideFilters: ReadSideFilters
 ) : Closeable {
 
     /**
@@ -211,6 +226,11 @@ public class Application private constructor(
          * The third-party contexts, in the order of adding.
          */
         private val thirdParty = mutableListOf<ThirdPartyContext>()
+
+        /**
+         * The read-side filters of the application, in the order of adding.
+         */
+        private val readSideFilters = mutableListOf<ReadSideFilter<*>>()
 
         private var built = false
 
@@ -343,6 +363,24 @@ public class Application private constructor(
         }
 
         /**
+         * Adds a filter for the messages that the gRPC services of the application return
+         * to readers.
+         *
+         * The filter handles the entity states that the services return to queries, and
+         * the entity states and events that they deliver to subscriptions. The filter gets
+         * a message after the filters of the Bounded Context that serves the request.
+         * The filters of one message type run in the order of adding.
+         *
+         * @return This builder, for call chaining.
+         */
+        @CanIgnoreReturnValue
+        public fun addReadSideFilter(filter: ReadSideFilter<*>): Builder {
+            checkNotBuilt()
+            readSideFilters.add(filter)
+            return this
+        }
+
+        /**
          * Creates the application, and builds its Bounded Contexts in the order of adding.
          *
          * Before building any context, checks that no two contexts have one name, or the name
@@ -394,7 +432,8 @@ public class Application private constructor(
                 registry = registry,
                 thirdParty = thirdParty.toList(),
                 index = index,
-                log = log ?: DefaultLog
+                log = log ?: DefaultLog,
+                readSideFilters = ReadSideFilters.of(readSideFilters)
             )
         }
 

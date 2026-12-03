@@ -52,8 +52,8 @@ final class MultiTenantSubscriptionRegistry implements SubscriptionRegistry {
     }
 
     @Override
-    public void add(Subscription subscription, Set<Integer> targets) {
-        registrySlice().add(subscription, targets);
+    public void add(Subscription subscription, Set<Integer> targets, ReadSideFilters filters) {
+        registrySlice().add(subscription, targets, filters);
     }
 
     @Override

@@ -35,6 +35,7 @@ import io.spine.server.app.RefusedRequest;
 import io.spine.server.app.TenantGate;
 import io.spine.server.app.UnsupportedRequestRejected;
 import io.spine.server.stand.InvalidRequestException;
+import io.spine.server.stand.ReadSideFilters;
 import io.spine.server.stand.UnsupportedRequestException;
 import io.spine.server.transport.Statuses;
 import io.spine.type.TypeName;
@@ -630,6 +631,17 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
     private String serviceName() {
         var result = service.getClass().getSimpleName();
         return result;
+    }
+
+    /**
+     * Obtains the read-side filters of the application for the messages that the given
+     * bounded context supplies.
+     *
+     * <p>The filters apply after the filters of the context.
+     */
+    final ReadSideFilters readSideFiltersFor(BoundedContext context) {
+        return application.readSideFilters()
+                          .producedBy(context.name());
     }
 
     /**

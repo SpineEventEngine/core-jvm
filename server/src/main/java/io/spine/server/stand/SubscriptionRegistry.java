@@ -14,6 +14,7 @@
 
 package io.spine.server.stand;
 
+import io.spine.annotation.VisibleForTesting;
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionId;
 import io.spine.type.TypeUrl;
@@ -52,15 +53,34 @@ interface SubscriptionRegistry {
      * Contexts may share subscriptions. Each registry serves the targets that its Bounded
      * Context serves.
      *
+     * <p>The updates of the subscription pass the given filters before they reach
+     * the callback with which the subscription is activated.
+     *
      * @param subscription
      *         the existing subscription
      * @param targets
      *         the indexes of the topic targets to serve
+     * @param filters
+     *         the read-side filters for the updates of the subscription
      * @throws IllegalArgumentException
      *         if the registry already has a subscription with the same ID, or
      *         the targets are empty or out of the range of the topic targets
      */
-    void add(Subscription subscription, Set<Integer> targets);
+    void add(Subscription subscription, Set<Integer> targets, ReadSideFilters filters);
+
+    /**
+     * Registers an existing subscription for the given targets of its topic, with
+     * no read-side filters for its updates.
+     *
+     * @throws IllegalArgumentException
+     *         if the registry already has a subscription with the same ID, or
+     *         the targets are empty or out of the range of the topic targets
+     * @see #add(Subscription, Set, ReadSideFilters)
+     */
+    @VisibleForTesting
+    default void add(Subscription subscription, Set<Integer> targets) {
+        add(subscription, targets, ReadSideFilters.none());
+    }
 
     /**
      * Removes the subscription from this registry.

@@ -1,0 +1,71 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+syntax = "proto3";
+
+package spine.test.stand;
+
+import "spine/options.proto";
+import "google/protobuf/any.proto";
+
+option (type_url_prefix) = "type.spine.io";
+option java_package = "io.spine.test.stand";
+option java_outer_classname = "BoardProto";
+option java_multiple_files = true;
+
+// A note on a board.
+//
+// The read-side filters of the tests handle the messages of this type.
+//
+message Note {
+
+    // The text of the note.
+    string text = 1 [(required) = true];
+
+    // The name of the author of the note.
+    string author = 2;
+}
+
+// A page of a board, which holds notes in the fields of every kind.
+message BoardPage {
+
+    string title = 1;
+
+    Note featured = 2;
+
+    repeated Note notes = 3;
+
+    map<string, Note> pinned = 4;
+
+    oneof choice {
+        Note chosen = 5;
+        string link = 6;
+    }
+
+    // A note or a section, packed.
+    google.protobuf.Any attachment = 7;
+
+    // The numbers of views by the names of readers, which hold no messages.
+    map<string, int32> views = 8;
+
+    BoardSection section = 9;
+}
+
+// A section of a page, which holds notes one level deeper.
+message BoardSection {
+
+    string name = 1;
+
+    repeated Note notes = 2;
+}

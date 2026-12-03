@@ -63,8 +63,8 @@ final class TenantSubscriptionRegistry implements SubscriptionRegistry {
     }
 
     @Override
-    public void add(Subscription subscription, Set<Integer> targets) {
-        var record = SubscriptionRecord.of(subscription, targets);
+    public void add(Subscription subscription, Set<Integer> targets, ReadSideFilters filters) {
+        var record = SubscriptionRecord.of(subscription, targets, filters);
         var id = subscription.getId();
         lockAndRun(() -> {
             checkArgument(!records.containsKey(id),

@@ -36,6 +36,8 @@ import io.spine.server.entity.Entity;
 import io.spine.server.entity.Repository;
 import io.spine.server.event.EventBus;
 import io.spine.server.event.EventDispatcher;
+import io.spine.server.stand.ReadSideFilter;
+import io.spine.server.stand.ReadSideFilters;
 import io.spine.server.stand.Stand;
 import io.spine.server.storage.StorageFactory;
 import io.spine.server.trace.TracerFactory;
@@ -54,6 +56,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -153,6 +156,9 @@ public final class BoundedContextBuilder implements WithLogging {
 
     /** Repositories to be registered with the Bounded Context being built after its creation. */
     private final Collection<Repository<?, ?>> repositories = new ArrayList<>();
+
+    /** The read-side filters of the context being built, in the order of adding. */
+    private final List<ReadSideFilter<?>> readSideFilters = new ArrayList<>();
 
     private @Nullable Consumer<BoundedContext> onBeforeClose = null;
 
@@ -409,6 +415,23 @@ public final class BoundedContextBuilder implements WithLogging {
     public BoundedContextBuilder addEventFilter(BusFilter<EventEnvelope> filter) {
         checkNotNull(filter);
         eventBus.appendFilter(filter);
+        return this;
+    }
+
+    /**
+     * Adds a filter for the messages that the context returns to readers.
+     *
+     * <p>The filter handles the entity states that the context returns to the queries of
+     * clients, and the entity states and events that it delivers to their subscriptions.
+     * The filters of one message type run in the order of adding.
+     *
+     * @param filter
+     *         the filter to add
+     */
+    @CanIgnoreReturnValue
+    public BoundedContextBuilder addReadSideFilter(ReadSideFilter<?> filter) {
+        checkNotNull(filter);
+        readSideFilters.add(filter);
         return this;
     }
 
@@ -1024,8 +1047,11 @@ public final class BoundedContextBuilder implements WithLogging {
     }
 
     private Stand createStand(@Nullable Stand systemStand) {
+        var filters = ReadSideFilters.of(readSideFilters)
+                                     .producedBy(name());
         var result = Stand.newBuilder()
-                .setMultiTenant(isMultiTenant());
+                .setMultiTenant(isMultiTenant())
+                .setReadSideFilters(filters);
         if (systemStand != null) {
             result.withSubscriptionRegistryFrom(systemStand);
         }

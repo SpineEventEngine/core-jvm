@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.stream.IntStream;
 
 import static com.google.common.base.Preconditions.checkArgument;
+import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static io.spine.server.stand.TopicTargets.checkHasTarget;
@@ -48,11 +49,20 @@ import static java.lang.String.format;
  * <p>The record activates, updates, and cancels the subscription one at a time, so that
  * a callback receives no update after it is told about the cancellation. A callback may
  * call the registry, so the registry calls these methods only outside its lock.
+ *
+ * <p>An update passes the read-side filters of the record before it reaches the callback.
+ * The filters may change the messages that the update carries. An update of events that has
+ * no events left does not reach the callback. Neither does an update on which a filter fails.
  */
 final class SubscriptionRecord implements WithLogging {
 
     private final Subscription subscription;
     private final ImmutableListMultimap<TypeUrl, UpdateHandler> handlers;
+
+    /**
+     * The read-side filters for the updates of the subscription.
+     */
+    private final ReadSideFilters filters;
 
     /**
      * The callback that the record was last activated with, or {@code null} if the record
@@ -68,9 +78,12 @@ final class SubscriptionRecord implements WithLogging {
      */
     private boolean cancelled = false;
 
-    private SubscriptionRecord(Subscription s, ImmutableList<UpdateHandler> handlers) {
+    private SubscriptionRecord(Subscription s,
+                               ImmutableList<UpdateHandler> handlers,
+                               ReadSideFilters filters) {
         this.subscription = s;
         this.handlers = Multimaps.index(handlers, UpdateHandler::eventType);
+        this.filters = filters;
     }
 
     /**
@@ -87,10 +100,15 @@ final class SubscriptionRecord implements WithLogging {
      *         the subscription to serve
      * @param targets
      *         the indexes of the topic targets to serve
+     * @param filters
+     *         the read-side filters for the updates of the subscription
      * @throws IllegalArgumentException
      *         if there are no targets, or an index is out of the range of the topic targets
      */
-    static SubscriptionRecord of(Subscription subscription, Set<Integer> targets) {
+    static SubscriptionRecord of(Subscription subscription,
+                                 Set<Integer> targets,
+                                 ReadSideFilters filters) {
+        checkNotNull(filters);
         checkArgument(!targets.isEmpty(),
                       "A subscription record must serve at least one target.");
         var topic = subscription.getTopic();
@@ -104,11 +122,24 @@ final class SubscriptionRecord implements WithLogging {
                 handlers.addAll(entityHandlers(subscription, index));
             }
         }
-        return new SubscriptionRecord(subscription, handlers.build());
+        return new SubscriptionRecord(subscription, handlers.build(), filters);
     }
 
     /**
-     * Creates a subscription record for all the targets of the subscription topic.
+     * Creates a subscription record for the given targets of the subscription topic, with
+     * no read-side filters for the updates.
+     *
+     * @throws IllegalArgumentException
+     *         if there are no targets, or an index is out of the range of the topic targets
+     */
+    @VisibleForTesting
+    static SubscriptionRecord of(Subscription subscription, Set<Integer> targets) {
+        return of(subscription, targets, ReadSideFilters.none());
+    }
+
+    /**
+     * Creates a subscription record for all the targets of the subscription topic, with
+     * no read-side filters for the updates.
      */
     @VisibleForTesting
     static SubscriptionRecord of(Subscription subscription) {
@@ -153,6 +184,10 @@ final class SubscriptionRecord implements WithLogging {
      * the subscription no more, and is {@linkplain SubscriptionCallback#onCancelled() told}
      * about it.
      *
+     * <p>If the record has read-side filters, the handlers deliver the updates through
+     * them. The record still remembers the given callback, which is the one that
+     * the registry looks the record up by.
+     *
      * @param callback
      *         the action to attach to the record
      * @return {@code true} if the record is activated, {@code false} if the subscription is
@@ -163,8 +198,9 @@ final class SubscriptionRecord implements WithLogging {
             return false;
         }
         var displaced = this.callback;
+        var delivery = filters.isEmpty() ? callback : new FilteringCallback(callback, filters);
         for (var handler : handlers()) {
-            handler.setCallback(callback);
+            handler.setCallback(delivery);
         }
         this.callback = callback;
         if (displaced != null && displaced != callback) {
