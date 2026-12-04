@@ -15,11 +15,14 @@
 package io.spine.client;
 
 import com.google.common.collect.ImmutableList;
+import com.google.protobuf.Message;
+import io.spine.base.AppQueryMessage;
 import io.spine.base.CommandMessage;
 import io.spine.base.EntityState;
 import io.spine.base.EventMessage;
 import io.spine.core.UserId;
 import io.spine.query.EntityQuery;
+import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.type.PubPreconditions.requirePublished;
@@ -35,7 +38,8 @@ import static io.spine.type.PubPreconditions.requirePublished;
  * <p>A client request may be customized using fluent API provided by the classes derived
  * from {@link ClientRequestBase}.
  *
- * <p>Some features such as running an {@link EntityQuery} are available
+ * <p>Some features such as running an {@link EntityQuery} or
+ * an {@linkplain #run(AppQueryMessage) Application Query} are available
  * {@linkplain #run(EntityQuery) directly from this class}.
  *
  * @see Client
@@ -113,5 +117,45 @@ public class ClientRequest extends ClientRequestBase {
         var request = new QueryRequest<>(this, query);
         var results = request.run();
         return results;
+    }
+
+    /**
+     * Runs the Application Query with the given {@code Query} message, and returns
+     * its {@code Response}.
+     *
+     * <p>An Application Query is a read that the application declares itself, as
+     * the messages {@code Query} and {@code Response} nested in one message. The server
+     * finds the handler of the query by the type of the {@code Query} message.
+     *
+     * <p>Usage example:
+     * <pre>
+     *
+     * var query = ReadBoardStats.Query.newBuilder()
+     *         .setBoard(boardId)
+     *         .build();
+     * ReadBoardStats.Response stats = client.onBehalfOf(currentUser).run(query);
+     * </pre>
+     *
+     * <p>If the server refuses the query, or fails to execute it, the call throws
+     * {@link io.grpc.StatusRuntimeException}. Its
+     * {@linkplain io.spine.grpc.StreamObservers#errorCaseOf(Throwable) error case} tells
+     * the kind of the problem.
+     *
+     * @param query
+     *         the {@code Query} message of the Application Query
+     * @param <R>
+     *         the type of the {@code Response} message of the Application Query
+     * @return the response, or {@code null} if the server has a read-side filter that
+     *         removed the response
+     * @throws IllegalArgumentException
+     *         if the given message is not declared as the {@code Query} message of
+     *         an Application Query, with a {@code Response} message beside it
+     */
+    public <R extends Message> @Nullable R run(AppQueryMessage<R> query) {
+        checkNotNull(query);
+        requirePublished(query);
+        var request = new AppQueryRequest<>(this, query);
+        var response = request.run();
+        return response;
     }
 }

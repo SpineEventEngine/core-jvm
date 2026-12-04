@@ -296,6 +296,14 @@ public final class Client implements AutoCloseable {
         return result;
     }
 
+    /**
+     * Executes the Application Query with the {@code QueryService}.
+     */
+    AppQueryResponse execute(AppQuery query) {
+        var result = queryService.execute(query);
+        return result;
+    }
+
     private static UserId user(String value) {
         checkNotEmptyOrBlank(value);
         return UserId.newBuilder()
