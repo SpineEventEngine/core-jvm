@@ -69,7 +69,7 @@ import static io.spine.server.stand.TopicTargets.checkHasTarget;
  * delivering updates to the subscribers when requested by
  * the {@linkplain io.spine.server.SubscriptionService SubscriptionService}.
  *
- * @see <a href="https://spine.io/docs/concepts/diagrams/spine-architecture-diagram-full-screen.html">
+ * @see <a href="https://spine.io/docs/introduction/diagrams/spine-architecture-diagram-full-screen/">
  *     Spine Architecture Diagram</a>
  */
 public class Stand implements Closeable {
@@ -108,11 +108,17 @@ public class Stand implements Closeable {
     private final QueryValidator insideQueryValidator;
     private final SubscriptionValidator subscriptionValidator;
 
+    /**
+     * The read-side filters of the context of this {@code Stand}.
+     */
+    private final ReadSideFilters readSideFilters;
+
     private final EventTap eventTap;
 
     private Stand(Builder builder) {
         super();
         this.multiTenant = builder.isMultiTenant();
+        this.readSideFilters = builder.readSideFilters;
         this.subscriptionRegistry = builder.subscriptionRegistry();
         this.typeRegistry = builder.typeRegistry();
         this.topicValidator = builder.topicValidator();
@@ -166,6 +172,9 @@ public class Stand implements Closeable {
      * them holds the targets of the topic that it serves, so that an update of a target
      * comes from the context that serves the target.
      *
+     * <p>The updates of the subscription pass the {@linkplain ReadSideFilter read-side
+     * filters} of the context of this {@code Stand} before they reach the subscriber.
+     *
      * @param subscription
      *         an existing subscription
      * @param targets
@@ -181,8 +190,38 @@ public class Stand implements Closeable {
      */
     public void subscribe(Subscription subscription, Set<Integer> targets)
             throws InvalidRequestException, UnsupportedRequestException {
+        subscribe(subscription, targets, ReadSideFilters.none());
+    }
+
+    /**
+     * Registers the inactive subscription as {@link #subscribe(Subscription, Set)} does.
+     *
+     * <p>The updates of the subscription also pass the given filters, after the filters of
+     * the context of this {@code Stand}.
+     *
+     * @param subscription
+     *         an existing subscription
+     * @param targets
+     *         the indexes of the topic targets to serve
+     * @param outerFilters
+     *         the filters to apply after the filters of the context
+     * @throws InvalidRequestException
+     *         if the topic fails validation
+     * @throws UnsupportedRequestException
+     *         if this {@code Stand} does not allow subscribing to one of the given targets
+     * @throws IllegalArgumentException
+     *         if this {@code Stand} already has the subscription, or the targets are empty
+     *         or out of the range of the topic targets
+     */
+    @Internal
+    public void subscribe(Subscription subscription,
+                          Set<Integer> targets,
+                          ReadSideFilters outerFilters)
+            throws InvalidRequestException, UnsupportedRequestException {
         checkNotNull(subscription);
         checkNotNull(targets);
+        checkNotNull(outerFilters);
+        var filters = readSideFilters.then(outerFilters);
         var topic = subscription.getTopic();
         for (int index : targets) {
             checkHasTarget(topic, index);
@@ -194,7 +233,7 @@ public class Stand implements Closeable {
         var op = new TenantAwareOperation(tenantId) {
             @Override
             public void run() {
-                subscriptionRegistry.add(subscription, targets);
+                subscriptionRegistry.add(subscription, targets, filters);
             }
         };
         op.execute();
@@ -363,7 +402,9 @@ public class Stand implements Closeable {
      * <p>The query results are fed to an instance
      * of {@link StreamObserver}&lt;{@link QueryResponse}&gt;.
      *
-     * <p>Serves the queries that come through the client API.
+     * <p>Serves the queries that come through the client API. The entity states pass
+     * the {@linkplain ReadSideFilter read-side filters} of the context of this {@code Stand}
+     * before they reach the observer.
      *
      * @param query
      *         the instance of query
@@ -376,13 +417,44 @@ public class Stand implements Closeable {
      */
     public void execute(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
+        execute(query, responseObserver, ReadSideFilters.none());
+    }
+
+    /**
+     * Reads the entity states as {@link #execute(Query, StreamObserver)} does.
+     *
+     * <p>The states also pass the given filters, after the filters of the context of
+     * this {@code Stand}.
+     *
+     * @param query
+     *         the instance of query
+     * @param responseObserver
+     *         the observer to feed the query results to
+     * @param outerFilters
+     *         the filters to apply after the filters of the context
+     * @throws InvalidRequestException
+     *         if the query fails validation
+     * @throws UnsupportedRequestException
+     *         if this {@code Stand} does not expose the target type of the query
+     */
+    @Internal
+    public void execute(Query query,
+                        StreamObserver<QueryResponse> responseObserver,
+                        ReadSideFilters outerFilters)
+            throws InvalidRequestException, UnsupportedRequestException {
+        checkNotNull(outerFilters);
         queryValidator.validate(query);
-        run(query, responseObserver);
+        run(query, responseObserver, readSideFilters.then(outerFilters));
     }
 
     /**
      * Reads the entity states requested by a query of an entity of the context of
      * this {@code Stand}, internal states included.
+     *
+     * <p>The entity states pass the {@linkplain ReadSideFilter read-side filters} of
+     * the context before they reach the observer, as the states that
+     * {@link #execute(Query, StreamObserver)} reads do. So the entity gets what the actor of
+     * the query may see.
      *
      * @param query
      *         the instance of query
@@ -397,10 +469,16 @@ public class Stand implements Closeable {
     public void executeFromInside(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
         insideQueryValidator.validate(query);
-        run(query, responseObserver);
+        run(query, responseObserver, readSideFilters);
     }
 
-    private void run(Query query, StreamObserver<QueryResponse> responseObserver) {
+    /**
+     * Reads the entity states that the query asks for, passes them through the given
+     * filters, and feeds the response to the observer.
+     */
+    private void run(Query query,
+                     StreamObserver<QueryResponse> responseObserver,
+                     ReadSideFilters filters) {
         var type = query.targetType();
         var queryProcessor = processorFor(type);
 
@@ -412,7 +490,7 @@ public class Stand implements Closeable {
                         .addAllMessage(readResult)
                         .setResponse(Responses.ok())
                         .build();
-                responseObserver.onNext(response);
+                responseObserver.onNext(filters.applyToStates(response, query()));
                 responseObserver.onCompleted();
             }
         };
@@ -498,10 +576,25 @@ public class Stand implements Closeable {
         private @MonotonicNonNull QueryValidator queryValidator;
         private @MonotonicNonNull SubscriptionValidator subscriptionValidator;
 
+        /**
+         * The read-side filters of the context of the {@code Stand} to build.
+         */
+        private ReadSideFilters readSideFilters = ReadSideFilters.none();
+
         @CanIgnoreReturnValue
         @Internal
         public Builder setMultiTenant(boolean multiTenant) {
             this.multiTenant = multiTenant;
+            return this;
+        }
+
+        /**
+         * Sets the read-side filters of the context of the {@code Stand} to build.
+         */
+        @CanIgnoreReturnValue
+        @Internal
+        public Builder setReadSideFilters(ReadSideFilters filters) {
+            this.readSideFilters = checkNotNull(filters);
             return this;
         }
 

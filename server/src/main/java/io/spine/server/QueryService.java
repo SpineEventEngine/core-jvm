@@ -50,6 +50,10 @@ import static java.lang.String.format;
  * the {@linkplain Application#tenantIndex() tenant index} of the application, and a query to
  * a single-tenant context must have no tenant.
  *
+ * <p>The entity states of a response pass the
+ * {@linkplain io.spine.server.stand.ReadSideFilter read-side filters} of the Bounded Context
+ * that serves the query, and then the filters of the application.
+ *
  * <p>For asynchronous read-side updates please see {@link SubscriptionService}.
  */
 public final class QueryService
@@ -148,7 +152,7 @@ public final class QueryService
                              @Nullable Object params) {
             try {
                 context.stand()
-                       .execute(query, observer);
+                       .execute(query, observer, readSideFiltersFor(context));
             } catch (InvalidRequestException e) {
                 var failed = QueryValidationFailed.newBuilder()
                         .setId(query.getId())

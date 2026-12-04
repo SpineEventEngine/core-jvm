@@ -79,4 +79,28 @@ object DocumentationSettings {
          */
         const val lineSuffix: String = "#L"
     }
+
+    /**
+     * Links to the Java SE API specification published by
+     * [OpenJDK](https://openjdk.org/projects/jdk/).
+     *
+     * Dokka links to Oracle's JDK documentation by default.
+     * The Spine SDK links to the specification published by OpenJDK instead.
+     */
+    object JavaApi {
+
+        /**
+         * Obtains the root URL of the Java SE API specification of the given [version].
+         */
+        fun url(version: Int): String =
+            "https://cr.openjdk.org/~iris/se/$version/latestSpec/api/"
+
+        /**
+         * Obtains the URL of the `element-list` file of the Java SE API specification
+         * of the given [version].
+         *
+         * The file lists the modules and packages the specification documents.
+         */
+        fun elementListUrl(version: Int): String = "${url(version)}element-list"
+    }
 }

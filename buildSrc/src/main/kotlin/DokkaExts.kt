@@ -157,7 +157,13 @@ private fun DokkaSourceSetSpec.configureSourceSet(config: SourceSetConfig) {
         remoteLineSuffix.set(DocumentationSettings.SourceLink.lineSuffix)
     }
 
-    jdkVersion.set(BuildSettings.javaVersion.asInt())
+    val javaVersion = BuildSettings.javaVersion.asInt()
+    jdkVersion.set(javaVersion)
+    // Dokka points its `jdk` link to Oracle's JDK documentation. Point it to OpenJDK instead.
+    externalDocumentationLinks.named("jdk").configure {
+        url(DocumentationSettings.JavaApi.url(javaVersion))
+        packageListUrl(DocumentationSettings.JavaApi.elementListUrl(javaVersion))
+    }
     skipEmptyPackages.set(true)
 
     documentedVisibilities.set(

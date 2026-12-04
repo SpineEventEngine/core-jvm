@@ -17,6 +17,7 @@ package io.spine.server.procman
 import io.spine.annotation.VisibleForTesting
 import io.spine.base.EntityState
 import io.spine.base.ProcessManagerState
+import io.spine.core.ActorContext
 import io.spine.logging.WithLogging
 import io.spine.server.BoundedContext
 import io.spine.server.command.Commander
@@ -30,6 +31,7 @@ import io.spine.server.query.Querying
 import io.spine.server.query.QueryingClient
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
+import io.spine.server.type.SignalEnvelope
 import io.spine.util.Exceptions.newIllegalStateException
 import io.spine.validation.ValidatingBuilder
 
@@ -79,6 +81,12 @@ public abstract class ProcessManager<I : Any,
     private var context: BoundedContext? = null
 
     /**
+     * The actor context of the signal that this process manager handles at the moment,
+     * or `null` if it handles no signal.
+     */
+    private var signalActor: ActorContext? = null
+
+    /**
      * Creates a new instance.
      */
     protected constructor() : super()
@@ -109,6 +117,17 @@ public abstract class ProcessManager<I : Any,
      * Returns a new instance of [QueryingClient] for querying the state of entities
      * of the specified type.
      *
+     * While the process manager handles a command or an event, the client reads on behalf of
+     * the actor of this signal: its queries have the actor, the tenant, and the time zone of
+     * the signal. The entity states pass
+     * the [read-side filters][io.spine.server.stand.ReadSideFilter] of the Bounded Context,
+     * so the process manager gets what this actor may see. If a filter removes a state,
+     * the client does not return it. If a filter fails, the call of the client throws.
+     *
+     * When the process manager handles no signal, the client reads on behalf of
+     * the process manager itself. In a multi-tenant context, it then reads the entity states
+     * of the current tenant.
+     *
      * @param P The type of the entity state.
      * @param type The entity state type.
      * @return A new instance of `QueryingClient`.
@@ -117,7 +136,26 @@ public abstract class ProcessManager<I : Any,
         val context = checkNotNull(context) {
             "The process manager `$this` is not attached to a Bounded Context yet."
         }
-        return QueryingClient(context, type, toString())
+        val actor = signalActor
+        return if (actor != null) {
+            QueryingClient(context, type, actor)
+        } else {
+            QueryingClient(context, type, toString())
+        }
+    }
+
+    /**
+     * Runs the given block, which handles the given signal, so that [select] called from
+     * the block reads on behalf of the actor of the signal.
+     */
+    private inline fun <R> handling(signal: SignalEnvelope<*, *, *>, block: () -> R): R {
+        val previous = signalActor
+        signalActor = signal.actorContext()
+        try {
+            return block()
+        } finally {
+            signalActor = previous
+        }
     }
 
     final override fun modelClass(): ProcessManagerClass<*> = asProcessManagerClass(javaClass)
@@ -149,10 +187,10 @@ public abstract class ProcessManager<I : Any,
      *   *if* the process manager *handles* the command; the outcome of the substitution,
      *   if the process manager substitutes the command.
      */
-    override fun dispatchCommand(command: CommandEnvelope): DispatchOutcome {
+    override fun dispatchCommand(command: CommandEnvelope): DispatchOutcome = handling(command) {
         val thisClass: ProcessManagerClass<*> = thisClass()
         val commandClass = command.messageClass()
-        return when {
+        when {
             thisClass.handlesCommand(commandClass) ->
                 thisClass.receptorOf(command)
                     .invoke(this, command)
@@ -185,11 +223,11 @@ public abstract class ProcessManager<I : Any,
      *  - an empty outcome if the process manager generates one or more commands
      *    in response to the event.
      */
-    override fun dispatchEvent(event: EventEnvelope): DispatchOutcome {
+    override fun dispatchEvent(event: EventEnvelope): DispatchOutcome = handling(event) {
         val thisClass: ProcessManagerClass<*> = thisClass()
         val eventClass = event.messageClass()
         val reactorMethod = thisClass.reactorOf(event)
-        return when {
+        when {
             thisClass.reactsOnEvent(eventClass) && reactorMethod.isPresent ->
                 reactorMethod.get().invoke(this, event)
 

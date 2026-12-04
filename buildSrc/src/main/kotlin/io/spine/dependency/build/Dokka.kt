@@ -22,6 +22,11 @@ object Dokka {
     /**
      * When changing the version, also change the version used in the
      * `buildSrc/build.gradle.kts`.
+     *
+     * Pinned to `2.2.0`: Dokka `2.3.0` has two regressions for projects that
+     * mix Java and Kotlin, [#4618](https://github.com/Kotlin/dokka/issues/4618) and
+     * [#4621](https://github.com/Kotlin/dokka/issues/4621). Stay on `2.2.0` until
+     * a Dokka release includes both fixes.
      */
     const val version = "2.2.0"
 

@@ -17,28 +17,61 @@ package io.spine.server.query
 import io.grpc.stub.StreamObserver
 import io.spine.base.EntityState
 import io.spine.base.Identifier
+import io.spine.client.ActorRequestFactory
 import io.spine.client.Query
 import io.spine.client.QueryResponse
 import io.spine.client.actorRequestFactory
+import io.spine.collect.theOnly
+import io.spine.core.ActorContext
+import io.spine.core.TenantId
 import io.spine.core.userId
 import io.spine.protobuf.AnyPacker
+import io.spine.protobuf.isNotDefault
 import io.spine.server.BoundedContext
-import io.spine.collect.theOnly
+import io.spine.server.tenant.TenantFunction
 import java.util.*
 
 /**
  * A builder for queries to the states of entities.
  *
+ * The queries read from inside the given Bounded Context, so they also get the states
+ * that the context does not serve to its clients. The states pass
+ * the [read-side filters][io.spine.server.stand.ReadSideFilter] of the context, which
+ * get the actor of the query as the reader.
+ *
  * @param T the type of entity states to query.
  */
-public class QueryingClient<T : EntityState<*>>(
+public class QueryingClient<T : EntityState<*>> private constructor(
     private val context: BoundedContext,
     private val type: Class<T>,
-    actorName: String
+    private val factory: ActorRequestFactory
 ) {
 
-    private val actor = userId { value = actorName }
-    private val factory = actorRequestFactory(actor)
+    /**
+     * Creates a client that reads on behalf of the actor with the given name.
+     *
+     * In a multi-tenant context, each query of the client reads the entity states of
+     * the current tenant. It is the tenant for which the calling code runs, for example,
+     * the tenant of the signal that the code handles. If there is no current tenant,
+     * the query fails with `IllegalStateException`.
+     *
+     * @param context The Bounded Context to read from.
+     * @param type The class of the entity states to query.
+     * @param actorName The name of the actor of the queries.
+     */
+    public constructor(context: BoundedContext, type: Class<T>, actorName: String) :
+            this(context, type, actorRequestFactory(userId { value = actorName }))
+
+    /**
+     * Creates a client that reads on behalf of the given actor: the queries get the actor,
+     * the tenant, and the time zone of the given actor context.
+     *
+     * @param context The Bounded Context to read from.
+     * @param type The class of the entity states to query.
+     * @param actor The actor context of the signal on behalf of which the client reads.
+     */
+    internal constructor(context: BoundedContext, type: Class<T>, actor: ActorContext) :
+            this(context, type, ActorRequestFactory.fromContext(actor))
 
     /**
      * Obtains a state of an entity by its ID.
@@ -99,12 +132,46 @@ public class QueryingClient<T : EntityState<*>>(
     }
 
     private fun buildQuery(id: Any? = null): Query {
-        val queries = factory.query()
+        val queries = requests().query()
         return if (id == null) {
             queries.all(type)
         } else {
             queries.byIds(type, setOf(id))
         }
+    }
+
+    /**
+     * Obtains the factory that creates the queries of this client.
+     *
+     * A query to a multi-tenant context must name a tenant. A query without a tenant reads
+     * the records of the single-tenant mode, and finds nothing. So if the actor of this
+     * client has no tenant, the queries to a multi-tenant context get the current tenant.
+     *
+     * @throws IllegalStateException If the context is multi-tenant, the actor of this client
+     *   has no tenant, and there is no current tenant.
+     */
+    private fun requests(): ActorRequestFactory {
+        val tenantNamed = factory.tenantId()?.isNotDefault() ?: false
+        if (tenantNamed || !context.isMultiTenant) {
+            return factory
+        }
+        return ActorRequestFactory.newBuilder()
+            .setActor(factory.actor())
+            .setZoneId(factory.zoneId())
+            .setTenantId(currentTenant())
+            .build()
+    }
+
+    /**
+     * Obtains the tenant for which the calling code runs in the multi-tenant [context].
+     *
+     * @throws IllegalStateException If there is no current tenant.
+     */
+    private fun currentTenant(): TenantId {
+        val function = object : TenantFunction<TenantId>(/* multiTenant = */ true) {
+            override fun apply(tenant: TenantId): TenantId = tenant
+        }
+        return checkNotNull(function.execute())
     }
 
     /**

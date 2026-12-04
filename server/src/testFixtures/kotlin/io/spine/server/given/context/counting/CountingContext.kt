@@ -25,6 +25,7 @@ import io.spine.server.given.context.counting.event.numberGenerated
 import io.spine.server.projection.Projection
 import io.spine.server.projection.ProjectionRepository
 import io.spine.server.route.EventRouting
+import io.spine.server.stand.ReadSideFilter
 import io.spine.testing.TestValues.random
 
 /**
@@ -124,9 +125,16 @@ private class NumberStatsRepository : ProjectionRepository<Int, NumberStatsView,
  * A production implementation of similar cases should prefer a bigger event containing
  * all information (provided [size limit](https://stackoverflow.com/a/34186672) is met),
  * or the series of events containing chunks of information.
+ *
+ * @param filters The read-side filters of the context.
+ * @param multiTenant Tells if the context is multi-tenant.
  */
-fun createCountingContext(): BoundedContext = assumingTests("Counting").apply {
+fun createCountingContext(
+    vararg filters: ReadSideFilter<*>,
+    multiTenant: Boolean = false
+): BoundedContext = assumingTests("Counting", multiTenant).apply {
     addAssignee(RandomNumberGenerator())
     add(RangeStatsRepository())
     add(NumberStatsRepository())
+    filters.forEach { addReadSideFilter(it) }
 }.build()

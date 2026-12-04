@@ -52,15 +52,20 @@ interface SubscriptionRegistry {
      * Contexts may share subscriptions. Each registry serves the targets that its Bounded
      * Context serves.
      *
+     * <p>The updates of the subscription pass the given filters before they reach
+     * the callback with which the subscription is activated.
+     *
      * @param subscription
      *         the existing subscription
      * @param targets
      *         the indexes of the topic targets to serve
+     * @param filters
+     *         the read-side filters for the updates of the subscription
      * @throws IllegalArgumentException
      *         if the registry already has a subscription with the same ID, or
      *         the targets are empty or out of the range of the topic targets
      */
-    void add(Subscription subscription, Set<Integer> targets);
+    void add(Subscription subscription, Set<Integer> targets, ReadSideFilters filters);
 
     /**
      * Removes the subscription from this registry.

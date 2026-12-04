@@ -24,7 +24,7 @@ package io.spine.dependency.local
     "unused" /* Some subprojects do not use all Logging artifacts. */,
 )
 object Logging {
-    const val version = "2.0.0-SNAPSHOT.429"
+    const val version = "2.0.0-SNAPSHOT.430"
     const val group = Spine.group
 
     const val loggingArtifact = "spine-logging"
@@ -58,6 +58,5 @@ object Logging {
     )
     const val middleware = "$group:spine-logging-middleware:$version"
 
-    internal const val platformGenerator = "$group:spine-logging-platform-generator:$version"
     internal const val jvmDefaultPlatform = "$group:spine-logging-jvm-default-platform:$version"
 }
