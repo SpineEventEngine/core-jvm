@@ -1,6 +1,6 @@
 ---
 slug: app-queries-read-filters
-branch: claude/app-queries-read-filters-bb0934
+branch: app-queries
 owner: claude
 status: in-progress
 started: 2026-12-03
@@ -109,13 +109,14 @@ Four pull requests:
 | 1 | base-libraries | `AppQueryMessage<R>`, `MessageFile.QUERIES` | none |
 | 2 | core-jvm-compiler | `app-query` plugin, `forAppQueries { }`, `app-query-tests` | 1 published |
 | 3 | core-jvm | Read-side filters (`.883`) | none |
-| 4 | core-jvm | Application Queries | 1, 2 published; 3 merged |
+| 4 | core-jvm | Application Queries (`.884`) | 1, 2 published; 3 merged |
 
 PRs 1 and 2 each run in a session of their own repository. PR 1 is
-SpineEventEngine/base-libraries#978 (Base `2.0.0-SNAPSHOT.472`, in Maven Local since
-2026-12-03). The session for PR 2 started on 2026-12-03 and builds against that local Base.
+SpineEventEngine/base-libraries#978: merged, Base `2.0.0-SNAPSHOT.472` is published.
+PR 2 is SpineEventEngine/core-jvm-compiler#145 (CoreJvm Compiler `2.0.0-SNAPSHOT.124`,
+in Maven Local): not merged on 2026-12-04. PR 3 is SpineEventEngine/core-jvm#1775: merged.
 
-### PR 3: read-side filters (this branch)
+### PR 3: read-side filters (merged, #1775)
 
 - [x] `ReadSideFilter`, `ReadSideContext`, `ReadSideOperation`, `ReadSideField`, and
       the engine `ReadSideFilters` (with `FilterStage`) in
@@ -189,17 +190,56 @@ Review notes kept for later, not acted on:
 Also on this branch, on the owner's request: `TargetFilters` in `filters.proto` moved from
 `(required_field)` to `(require).fields`.
 
-### PR 4: Application Queries (after PRs 1–3)
+### PR 4: Application Queries (branch `app-queries`)
 
-- [ ] `app_query.proto`, `QueryService.Execute`, `RefusedRequest.app_query`.
-- [ ] `AppQueryHandler`, `AppQueryContext`, dispatch, `Application.Builder.add(handler)`.
-- [ ] `ClientRequest.run()`.
-- [ ] `ReadSideOperation` for an App Query; `ReadSideContext.enclosingAppQuery`. Give
-      the new property a default getter (`get() = null`), as `actorContext` has:
-      `ReadSideContext` is a public interface that tests of filters may implement.
-      Also word the KDoc of `producingContext` for a response that no single context
-      supplies.
-- [ ] Bump Base and CoreJvm Compiler; specs; client round trip.
+- [x] `app_query.proto`, `QueryService.Execute`, `RefusedRequest.app_query`, and
+      the log event `AppQueryExecutionFailed`.
+- [x] `AppQueryHandler`, `AppQueryContext`, dispatch, `Application.Builder.add(handler)`.
+- [x] `ClientRequest.run()` and `QueryFactory.appQuery()`.
+- [x] `ReadSideOperation.AppQueryExecution`; `ReadSideContext.enclosingAppQuery` with
+      a default getter; the KDoc of `producingContext` for a response that no single
+      context supplies.
+- [x] Base `.472`, Compiler `.091`, CoreJvm Compiler `.124`; specs; client round trip.
+
+How it is built:
+
+- `QueryService` has a second delegate, `AppQueryDelegate`. It extends `ServiceDelegate`
+  with an empty type dictionary, so every Application Query goes to `serveNoContext()`.
+  The checks of the type and of the tenant are those of `ServiceDelegate`.
+- `AppQueryExecutor` does the rest: it validates the request, finds the handler, unpacks
+  and validates the `Query`, runs the handler, and applies the filters of the application
+  to the response. It returns one of four outcomes, and the delegate answers the client.
+- A read of a handler goes through the delegate of `QueryService.Read`, with
+  the Application Query as `params`. So the read passes every check of a query of
+  a client, and the filters of the context. The filters of the application skip it.
+  `Stand.execute()` got the fourth parameter for the enclosing Application Query.
+- A refused read throws `RefusedReadException` in the handler. If the handler does not
+  catch it, the Application Query is answered with the error case of the read.
+- Any other exception of a handler answers `INTERNAL_ERROR` and is written to the log as
+  `AppQueryExecutionFailed`. This includes a checked exception, which a Kotlin handler may
+  throw without declaring it, and `InterruptedException`, after which the thread stays
+  interrupted. A `null` returned by a Java handler fails the query the same way.
+  The first version caught only `RuntimeException`; the Kotlin review before the pull
+  request found the gap.
+- The tenant of an Application Query, if given, must be registered in the application,
+  also if the handler reads nothing. Spine TS checks the tenant only at each read.
+- One Application Query cannot join a multi-tenant and a single-tenant context: a read
+  has the tenant of the Application Query, and a single-tenant context refuses a query
+  with a tenant.
+- `AppQueryHandler` does not call `Modifier.isAbstract()`. A handler whose type argument
+  is not a generated class fails when its type URL is taken, with a message that names
+  the handler.
+- The records of a refused read name the `Query` that the server made for it. The client
+  never saw its ID. The log record of the refused Application Query names the state type
+  and the ID of the Application Query.
+
+Not in PR 4: an in-process call such as `application.query()`, a limit of results per
+read, and a guard against using `AppQueryContext` after the handler returns. Spine TS has
+all three.
+
+CI of PR 4 fails until core-jvm-compiler#145 is merged and CoreJvm Compiler `.124` is
+published. `config` still has the older versions of Base and the compilers, so
+`./config/pull` rolls them back until `config` is updated.
 
 ## Follow-ups to file as issues
 
