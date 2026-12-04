@@ -18,6 +18,8 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue
 import io.spine.server.app.ApplicationLog
 import io.spine.server.app.DefaultLog
 import io.spine.server.integration.ThirdPartyContext
+import io.spine.server.query.AppQueryHandler
+import io.spine.server.query.AppQueryHandlers
 import io.spine.server.stand.ReadSideFilter
 import io.spine.server.stand.ReadSideFilters
 import io.spine.server.tenant.DefaultTenantStorage
@@ -71,11 +73,19 @@ import io.spine.util.withSuppressed
  * so the [Builder] checks its name against the names of the contexts. An application of
  * third-party contexts alone is refused: it needs at least one Bounded Context.
  *
+ * ## Application Queries
+ *
+ * An [AppQueryHandler] [added][Builder.add] to the builder executes the Application Queries
+ * of one type: the reads that the application declares itself. A handler may read from
+ * several Bounded Contexts, so it is added to the application, and not to a context.
+ * An Application Query has one handler in an application, so the [Builder] throws
+ * [DuplicateAppQueryHandlerException] if two handlers execute the queries of one type.
+ *
  * ## Read-side filters
  *
  * A [ReadSideFilter] [added][Builder.addReadSideFilter] to the builder handles the messages
  * that the gRPC services of the application return to readers, whichever Bounded Context
- * supplies them.
+ * supplies them. It also handles the responses of Application Queries.
  *
  * ## Closing
  *
@@ -115,11 +125,10 @@ public class Application private constructor(
     private val log: ApplicationLog,
 
     /**
-     * The read-side filters of the application, which its gRPC services apply after
-     * the filters of the Bounded Context that serves a request.
+     * The read-side parts of the application: its read-side filters, and the handlers of
+     * its Application Queries.
      */
-    @get:JvmName("readSideFilters")
-    internal val readSideFilters: ReadSideFilters
+    private val readSide: ReadSide
 ) : Closeable {
 
     /**
@@ -127,6 +136,20 @@ public class Application private constructor(
      */
     @Volatile
     private var open = true
+
+    /**
+     * The read-side filters of the application, which its gRPC services apply after
+     * the filters of the Bounded Context that serves a request.
+     */
+    @get:JvmName("readSideFilters")
+    internal val readSideFilters: ReadSideFilters
+        get() = readSide.filters
+
+    /**
+     * The handlers of the Application Queries of the application.
+     */
+    internal val appQueryHandlers: AppQueryHandlers
+        get() = readSide.appQueryHandlers
 
     /**
      * Obtains the Bounded Contexts of the application, in the order of their building.
@@ -163,7 +186,8 @@ public class Application private constructor(
      * of the application.
      *
      * The gRPC services of the application write there when they refuse a request before
-     * it reaches a Bounded Context. The application may write its own records too.
+     * it reaches a Bounded Context, and when they refuse or fail an Application Query,
+     * which no Bounded Context serves. The application may write its own records too.
      *
      * Unless another log is [set][Builder.setApplicationLog] when the application is built,
      * the records are written with Spine Logging.
@@ -231,6 +255,11 @@ public class Application private constructor(
          * The read-side filters of the application, in the order of adding.
          */
         private val readSideFilters = mutableListOf<ReadSideFilter<*>>()
+
+        /**
+         * The handlers of Application Queries, in the order of adding.
+         */
+        private val appQueryHandlers = mutableListOf<AppQueryHandler<*, *>>()
 
         private var built = false
 
@@ -363,6 +392,22 @@ public class Application private constructor(
         }
 
         /**
+         * Adds the handler that executes the Application Queries of one type.
+         *
+         * The `QueryService` of the application passes the queries of the type to
+         * the handler. An application has one handler for a type: if two handlers of one
+         * type are added, [build] fails.
+         *
+         * @return This builder, for call chaining.
+         */
+        @CanIgnoreReturnValue
+        public fun add(handler: AppQueryHandler<*, *>): Builder {
+            checkNotBuilt()
+            appQueryHandlers.add(handler)
+            return this
+        }
+
+        /**
          * Adds a filter for the messages that the gRPC services of the application return
          * to readers.
          *
@@ -370,6 +415,10 @@ public class Application private constructor(
          * the entity states and events that they deliver to subscriptions. The filter gets
          * a message after the filters of the Bounded Context that serves the request.
          * The filters of one message type run in the order of adding.
+         *
+         * The filter also handles the responses of Application Queries. It does not handle
+         * the entity states that the handler of an Application Query reads: the filters of
+         * the Bounded Contexts that serve those reads do.
          *
          * The filter does not handle what a process manager reads with `select()`.
          * The filters of the Bounded Context of the process manager handle those reads.
@@ -389,7 +438,8 @@ public class Application private constructor(
          * Before building any context, checks that no two contexts have one name, or the name
          * of the System context of another one, that no two contexts serve one entity
          * state type, and that no two contexts handle commands of one type. The names of
-         * the third-party contexts are checked against the names of the Bounded Contexts. If
+         * the third-party contexts are checked against the names of the Bounded Contexts.
+         * Also checks that no two handlers execute the Application Queries of one type. If
          * building a context fails, closes the contexts built before it.
          *
          * Once the Bounded Contexts are built, attaches the third-party contexts to
@@ -406,6 +456,8 @@ public class Application private constructor(
          * @throws DuplicateEntityStateException If two contexts have repositories of one
          *   entity state type.
          * @throws DuplicateCommandHandlerException If two contexts handle commands of one type.
+         * @throws DuplicateAppQueryHandlerException If two handlers execute the Application
+         *   Queries of one type.
          */
         public fun build(): Application {
             checkNotBuilt()
@@ -420,6 +472,7 @@ public class Application private constructor(
             }
             thirdParty.forEach { checkNotAttached(it) }
             checkUnique(contexts, thirdParty.map { it.name })
+            val handlers = AppQueryHandlers.of(appQueryHandlers)
             // Before building, so that an environment with no transport builds no context.
             val transport = if (thirdParty.isEmpty()) null else environment.transportFactory()
             check(environment.owned.compareAndSet(false, true)) {
@@ -436,7 +489,7 @@ public class Application private constructor(
                 thirdParty = thirdParty.toList(),
                 index = index,
                 log = log ?: DefaultLog,
-                readSideFilters = ReadSideFilters.of(readSideFilters)
+                readSide = ReadSide(ReadSideFilters.of(readSideFilters), handlers)
             )
         }
 
@@ -467,19 +520,6 @@ public class Application private constructor(
         }
 
         /**
-         * Throws if another application has the given third-party context.
-         *
-         * A third-party context publishes its events to the contexts of one application,
-         * which closes it.
-         */
-        private fun checkNotAttached(context: ThirdPartyContext) {
-            check(!context.isAttached) {
-                "The third-party context `${context.name.value}` already belongs" +
-                        " to another application."
-            }
-        }
-
-        /**
          * Throws if this builder has already built an application.
          */
         private fun checkNotBuilt() {
@@ -496,5 +536,29 @@ public class Application private constructor(
          */
         @JvmStatic
         public fun newBuilder(): Builder = Builder()
+    }
+}
+
+/**
+ * The read-side parts of an application.
+ *
+ * @property filters The read-side filters of the application.
+ * @property appQueryHandlers The handlers of the Application Queries of the application.
+ */
+private class ReadSide(
+    val filters: ReadSideFilters,
+    val appQueryHandlers: AppQueryHandlers
+)
+
+/**
+ * Throws if another application has the given third-party context.
+ *
+ * A third-party context publishes its events to the contexts of one application,
+ * which closes it.
+ */
+private fun checkNotAttached(context: ThirdPartyContext) {
+    check(!context.isAttached) {
+        "The third-party context `${context.name.value}` already belongs" +
+                " to another application."
     }
 }
