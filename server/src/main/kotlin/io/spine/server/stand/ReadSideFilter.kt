@@ -22,8 +22,8 @@ import com.google.protobuf.Any as AnyProto
 /**
  * A policy for the messages of one Protobuf type on their way to a reader.
  *
- * Before a query or a subscription returns a message of the type [M], the filter gets
- * the message and tells what the reader receives:
+ * Before a query, an Application Query, or a subscription returns a message of
+ * the type [M], the filter gets the message and tells what the reader receives:
  *
  *  - the same message, to pass it as it is;
  *  - another message of the same type, for example, one with some fields cleared;
@@ -56,7 +56,9 @@ import com.google.protobuf.Any as AnyProto
  *
  * A query to an entity type returns the states of entities. A subscription to an entity
  * type delivers the states too, and a subscription to an event type delivers the messages
- * of events. A filter gets those of them that have its type.
+ * of events. An Application Query returns the `Response` message that its
+ * [handler][io.spine.server.query.AppQueryHandler] creates. A filter gets those of them
+ * that have its type.
  *
  * A filter created with [nested] set to `true` also gets the messages of its type that
  * the returned messages hold: in a field, in a repeated field, as a value of a map, or
@@ -72,18 +74,25 @@ import com.google.protobuf.Any as AnyProto
  * A filter [added to a Bounded Context][io.spine.server.BoundedContextBuilder.addReadSideFilter]
  * handles what the context returns to the queries and the subscriptions of clients.
  * It also handles the entity states that a process manager of the context reads with
- * [select()][io.spine.server.procman.ProcessManager.select].
+ * [select()][io.spine.server.procman.ProcessManager.select], and the entity states that
+ * a handler of an Application Query reads from the context.
  *
  * A filter [added to an application][io.spine.server.Application.Builder.addReadSideFilter]
  * handles what the gRPC services of the application return, after the filters of the context
- * that served the request. It does not handle what a process manager reads.
+ * that served the request. It also handles the response of an Application Query, which
+ * no filter of a context gets. It does not handle what a process manager reads, and it
+ * does not handle the entity states that a handler of an Application Query reads:
+ * the handler gets them as the filters of their context left them.
  *
  * ## Who the reader is
  *
  * The [actor context][ReadSideContext.actorContext] of a call tells who reads. For a query
  * or a subscription of a client, it is the actor of the request. For a query of a process
  * manager, it is the actor of the command or the event that the process manager handles.
- * So a process manager gets what this actor may see.
+ * So a process manager gets what this actor may see. For an Application Query, and for
+ * each read of its handler, it is the actor of the Application Query.
+ * The [context][ReadSideContext.enclosingAppQuery] of a call tells if the read is made by
+ * such a handler.
  *
  * The filters of one message type run in the order of adding. Each of them gets the message
  * that the previous filter returned, and the first filter that returns `null` removes
@@ -91,7 +100,9 @@ import com.google.protobuf.Any as AnyProto
  *
  * ## What the reader gets instead of a removed message
  *
- *  - The response to a query does not have the entity state.
+ *  - The response to a query does not have the entity state. A handler of an Application
+ *    Query does not get this state either.
+ *  - The answer to an Application Query has no `Response` message.
  *  - A subscriber to an entity type gets the update telling that the entity matches
  *    the subscription no more. The update has the ID of the entity, so that a subscriber
  *    who got an earlier state can drop it.
@@ -106,7 +117,9 @@ import com.google.protobuf.Any as AnyProto
  *
  * If a filter throws, the reader does not get the message: the query fails, and the update
  * of the subscription is not delivered. If the failed query is a query of a process manager,
- * the process manager fails to handle its signal.
+ * the process manager fails to handle its signal. An Application Query fails if a filter
+ * throws on its response. If a filter throws on a read of its handler, the handler gets
+ * [RefusedReadException][io.spine.server.query.RefusedReadException].
  *
  * The message that a filter returns is not validated, so a filter may clear a field that
  * is required.
