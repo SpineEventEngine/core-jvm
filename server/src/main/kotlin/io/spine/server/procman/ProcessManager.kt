@@ -125,7 +125,8 @@ public abstract class ProcessManager<I : Any,
      * the client does not return it. If a filter fails, the call of the client throws.
      *
      * When the process manager handles no signal, the client reads on behalf of
-     * the process manager itself.
+     * the process manager itself. In a multi-tenant context, it then reads the entity states
+     * of the current tenant.
      *
      * @param P The type of the entity state.
      * @param type The entity state type.

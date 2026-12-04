@@ -127,10 +127,12 @@ private class NumberStatsRepository : ProjectionRepository<Int, NumberStatsView,
  * or the series of events containing chunks of information.
  *
  * @param filters The read-side filters of the context.
+ * @param multiTenant Tells if the context is multi-tenant.
  */
 fun createCountingContext(
-    vararg filters: ReadSideFilter<*>
-): BoundedContext = assumingTests("Counting").apply {
+    vararg filters: ReadSideFilter<*>,
+    multiTenant: Boolean = false
+): BoundedContext = assumingTests("Counting", multiTenant).apply {
     addAssignee(RandomNumberGenerator())
     add(RangeStatsRepository())
     add(NumberStatsRepository())

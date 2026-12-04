@@ -171,7 +171,9 @@ How the code differs from the design above:
   a multi-tenant context `select()` found no states. Its query named no tenant, and
   `TenantAware` replaces a missing tenant with the ID of the single tenant, not with
   the current one. `ProcessManagerReadSideFilterSpec` runs in a multi-tenant context.
-  A `QueryingClient` created with an actor name still names no tenant.
+  A `QueryingClient` created with an actor name has no tenant of its own. In
+  a multi-tenant context its queries now name the current tenant, and fail if there is
+  none. Before, such a client also found no states.
 
 Review notes kept for later, not acted on:
 
