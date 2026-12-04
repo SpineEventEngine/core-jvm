@@ -14,6 +14,7 @@
 
 package io.spine.gradle.javadoc
 
+import DocumentationSettings
 import io.spine.gradle.javadoc.JavadocConfig.tags
 import java.io.File
 import org.gradle.api.JavaVersion
@@ -48,11 +49,16 @@ fun TaskContainer.javadocTask(): TaskProvider<Javadoc> = javadocTask("javadoc")
 object JavadocConfig {
 
     /**
+     * The version of Java Standard Library API to which the documentation links.
+     */
+    private const val standardLibraryVersion = 11
+
+    /**
      * Link to the documentation for Java 11 Standard Library API.
      *
-     * Oracle JDK SE 11 is used for the reference.
+     * The Java SE 11 API specification published by OpenJDK is used for the reference.
      */
-    private const val standardLibraryAPI = "https://docs.oracle.com/en/java/javase/11/docs/api/"
+    private val standardLibraryAPI = DocumentationSettings.JavaApi.url(standardLibraryVersion)
 
     @Suppress("MemberVisibilityCanBePrivate") // opened to be visible from docs.
     val tags = listOf(
@@ -154,7 +160,7 @@ object JavadocConfig {
      * This documentation is used to be referenced to when navigating to the types from the
      * standard library (`String`, `List`, etc.).
      *
-     * OpenJDK SE 11 is used for the reference.
+     * The Java SE 11 API specification published by OpenJDK is used for the reference.
      */
     private fun linkStandardLibraryAPI(docletOptions: StandardJavadocDocletOptions) {
         docletOptions.addStringOption("link", standardLibraryAPI)

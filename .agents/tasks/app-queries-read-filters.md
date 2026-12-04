@@ -135,10 +135,10 @@ SpineEventEngine/base-libraries#978 (Base `2.0.0-SNAPSHOT.472`, in Maven Local s
 - [x] Commit the feature, the `(require).fields` change, and the dependency reports;
       then `pre-pr` for the sentinel of the new HEAD; push; open the pull request:
       SpineEventEngine/core-jvm#1775, opened on 2026-12-03.
-- [ ] `./config/pull` on this branch. It waits for `config`: the `config` of 2026-12-03
-      brings Dokka 2.3.0, which fails `dokkaGenerate` here because of two regressions
-      (Kotlin/dokka#4621, Kotlin/dokka#4618). Both are fixed on Dokka `master`, but no
-      release has the fixes. With that `config` and Dokka 2.2.0 the clean build passes.
+- [x] `./config/pull` on this branch: `config` is at `a1a43384`, which holds Dokka at
+      2.2.0 (SpineEventEngine/config#854). Dokka 2.3.0 fails `dokkaGenerate` here because
+      of two regressions (Kotlin/dokka#4621, Kotlin/dokka#4618), and no Dokka release has
+      the fixes. The clean build with Dokka passes: 2874 server tests, 0 failures.
 
 How the code differs from the design above:
 
