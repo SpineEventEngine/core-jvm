@@ -35,10 +35,12 @@ check covers code compiled without the compiler.
 
 - Rules, for a handler class `C`: a method annotated with a receptor annotation is misplaced if
   (1) the kind does not read the annotation, wherever in the hierarchy the method is declared;
-  or (2) a superclass declares it with an annotation the kind reads, and `C` declares no
+  or (2) a supertype declares it with an annotation the kind reads, and `C` declares no
   override with the same annotation (private and static methods are always reported).
-  Overrides match by name and by assignable parameter types, so the generic contract of
-  `SingleCommandAssignee` stays valid.
+  The hierarchy is `C`, its superclasses below the kind's base class, and the interfaces
+  these implement, transitively. Overrides match by name and by exact parameter types once
+  the supertype's type variables are resolved, so generic contracts such as
+  `SingleCommandAssignee` stay valid.
 - `CommanderClass.delegateFor()` builds a commander class for process managers, so the
   commander check runs only on the `asCommanderClass()` path.
 
@@ -63,6 +65,21 @@ check covers code compiled without the compiler.
   commands": commanders handle commands with `@Command`, so the latter contradicted the hint.
 - The reason for an unread `@React` is "do not react to events", not "do not react on events"
   (idiomatic; suggested by the compiler session, which pins the same text).
+- The inherited-receptor advice is "Override the method in `C`, or move it there if it cannot
+  be overridden, and annotate it with `@X`." (the owner's choice, 2026-12-04): the former
+  "Override the method in `C` and annotate the override" could not be followed for a `final`
+  (Kotlin's default), `private`, or `static` superclass method.
+- The inherited-receptor text says "declared in a supertype of `C`", not "a superclass of",
+  since interfaces are checked too (below).
+
+## Interfaces (the owner's choice, 2026-12-04)
+
+- Both rules apply to the methods (abstract, default, static, private) of the interfaces that
+  `C` or its superclasses below the base class implement, directly or through other
+  interfaces. Without this, an interface default method with a receptor annotation, a likely
+  way around the new rejection of inherited receptors, would be silently dead.
+- No interface declares a receptor in core-jvm, core-jvm-compiler, examples, delivery,
+  chat-bot, gcloud-jvm, or jdbc-storage (5,377 files scanned).
 
 ## Review fixes
 
@@ -71,14 +88,6 @@ check covers code compiled without the compiler.
   the superclass type variables are resolved for the class (Guava `TypeToken`), so an overload
   with a narrower parameter no longer counts as an override.
 - `receptors` and `receptorAnnotations` are immutable for Java callers too.
-
-## Open
-
-- The inherited-receptor text says "Override the method in `C`", which a `final` (Kotlin's
-  default), `private`, or `static` superclass method cannot be. The text is shared with the
-  compiler, which pins it.
-- Interfaces are not walked: a default method with a receptor annotation in an interface that
-  a handler class implements is still never called, without an error.
 
 ## Follow-ups
 
@@ -97,4 +106,9 @@ check covers code compiled without the compiler.
 - [x] `./gradlew build dokkaGenerate` green after the review fixes: `:server:test` 2910,
   `:server-testlib:test` 162, `:server-otel:test` 22, all passing; `:server:detekt` 0 findings
   (2026-12-04).
-- [x] `2.0.0-SNAPSHOT.884` published to Maven Local for the compiler session (20:25 WET).
+- [x] Interfaces: `MisplacedReceptorSpec` 26 of 26, `HandlerKindSpec` 13 of 13; without the
+  interface walk, exactly the 2 interface rejection cases fail (2026-12-04).
+- [x] `./gradlew build dokkaGenerate` green with interfaces: `:server:test` 2913,
+  `:server-testlib:test` 162, `:server-otel:test` 22, all passing; detekt 0 findings. One
+  earlier run failed a timing case of `InMemoryCatchUpTest` that passed on re-run (2026-12-04).
+- [x] `2.0.0-SNAPSHOT.884` republished to Maven Local for the compiler session (20:54 WET).

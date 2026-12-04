@@ -31,11 +31,14 @@ import io.spine.server.model.given.receptor.AssigningReactor
 import io.spine.server.model.given.receptor.BoundContractAssignee
 import io.spine.server.model.given.receptor.BroadReactingBaseProcess
 import io.spine.server.model.given.receptor.CommandingSubscriber
+import io.spine.server.model.given.receptor.GenericMixinProcess
+import io.spine.server.model.given.receptor.MixinInheritingProcess
 import io.spine.server.model.given.receptor.NarrowReactingProcess
 import io.spine.server.model.given.receptor.PrivateReactorBaseProcess
 import io.spine.server.model.given.receptor.PrivateReactorShadowingProcess
 import io.spine.server.model.given.receptor.ReactingBaseProcess
 import io.spine.server.model.given.receptor.ReactingCommander
+import io.spine.server.model.given.receptor.ReactingMixin
 import io.spine.server.model.given.receptor.ReactingProcess
 import io.spine.server.model.given.receptor.ReactingProjection
 import io.spine.server.model.given.receptor.ReactorInheritingProcess
@@ -46,6 +49,8 @@ import io.spine.server.model.given.receptor.SubscriberInheritingProcess
 import io.spine.server.model.given.receptor.SubscribersOnlyProcess
 import io.spine.server.model.given.receptor.SubscribingAggregate
 import io.spine.server.model.given.receptor.SubscribingAssignee
+import io.spine.server.model.given.receptor.SubscribingMixin
+import io.spine.server.model.given.receptor.SubscribingMixinProcess
 import io.spine.server.model.given.receptor.SubscribingBaseProcess
 import io.spine.server.model.given.receptor.SubscribingProcess
 import io.spine.server.model.given.receptor.SubscribingProcessRepository
@@ -221,9 +226,10 @@ internal class MisplacedReceptorSpec {
         error.message shouldBe "The process manager class `$process` has a method" +
                 " that would never be called:" +
                 "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
-                " `@React`, but it is declared in a superclass of `$process`, and only" +
+                " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
-                " in `$process` and annotate the override with `@React`."
+                " in `$process`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@React`."
     }
 
     @Test
@@ -237,9 +243,10 @@ internal class MisplacedReceptorSpec {
         error.message shouldBe "The command assignee class `$assignee` has a method" +
                 " that would never be called:" +
                 "\n - The method `$superclass.handle(PmCreateProject)` is annotated with" +
-                " `@Assign`, but it is declared in a superclass of `$assignee`, and only" +
+                " `@Assign`, but it is declared in a supertype of `$assignee`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
-                " in `$assignee` and annotate the override with `@Assign`."
+                " in `$assignee`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@Assign`."
     }
 
     @Test
@@ -281,9 +288,10 @@ internal class MisplacedReceptorSpec {
         error.message shouldBe "The process manager class `$process` has a method" +
                 " that would never be called:" +
                 "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
-                " `@React`, but it is declared in a superclass of `$process`, and only" +
+                " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
-                " in `$process` and annotate the override with `@React`."
+                " in `$process`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@React`."
     }
 
     @Test
@@ -297,9 +305,49 @@ internal class MisplacedReceptorSpec {
         error.message shouldBe "The process manager class `$process` has a method" +
                 " that would never be called:" +
                 "\n - The method `$superclass.on(EventMessage)` is annotated with" +
-                " `@React`, but it is declared in a superclass of `$process`, and only" +
+                " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
-                " in `$process` and annotate the override with `@React`."
+                " in `$process`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@React`."
+    }
+
+    @Test
+    fun `reject a receptor inherited from an interface`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(MixinInheritingProcess::class.java)
+        }
+
+        val process = MixinInheritingProcess::class.java.name
+        val mixin = ReactingMixin::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$mixin.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is declared in a supertype of `$process`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$process`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@React`."
+    }
+
+    @Test
+    fun `reject a receptor of an interface which the class does not read`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(SubscribingMixinProcess::class.java)
+        }
+
+        val process = SubscribingMixinProcess::class.java.name
+        val mixin = SubscribingMixin::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$mixin.on(PmTaskAdded)` is annotated with `@Subscribe`," +
+                " but process managers do not subscribe to events, so the method would" +
+                " never be called. Please use `@React` to handle events in a process manager."
+    }
+
+    @Test
+    fun `accept a receptor which overrides a generic interface method`() {
+        val processClass = asProcessManagerClass(GenericMixinProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
     }
 
     @Test

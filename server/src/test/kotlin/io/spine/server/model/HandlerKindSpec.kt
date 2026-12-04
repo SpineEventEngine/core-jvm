@@ -132,9 +132,10 @@ internal class HandlerKindSpec {
         PROCESS_MANAGER.inheritedReceptor("`com.acme.BaseProcess.on(TaskDone)`",
             React::class.java, "`com.acme.TaskProcess`") shouldBe
                 "The method `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`," +
-                " but it is declared in a superclass of `com.acme.TaskProcess`, and only" +
+                " but it is declared in a supertype of `com.acme.TaskProcess`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
-                " in `com.acme.TaskProcess` and annotate the override with `@React`."
+                " in `com.acme.TaskProcess`, or move it there if it cannot be overridden," +
+                " and annotate it with `@React`."
     }
 
     @Test
@@ -142,10 +143,10 @@ internal class HandlerKindSpec {
         PROJECTION.inheritedReceptor("`com.acme.BaseView.on(TaskDone)`",
             Subscribe::class.java, "`com.acme.TaskView`", noun = "function") shouldBe
                 "The function `com.acme.BaseView.on(TaskDone)` is annotated with" +
-                " `@Subscribe`, but it is declared in a superclass of `com.acme.TaskView`," +
+                " `@Subscribe`, but it is declared in a supertype of `com.acme.TaskView`," +
                 " and only the receptors declared in the class itself are called. Override" +
-                " the function in `com.acme.TaskView` and annotate the override" +
-                " with `@Subscribe`."
+                " the function in `com.acme.TaskView`, or move it there if it cannot be" +
+                " overridden, and annotate it with `@Subscribe`."
     }
 
     @Test

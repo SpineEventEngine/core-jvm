@@ -36,13 +36,17 @@ import io.spine.server.projection.Projection
  * [Assign], [Command], [React], or [Subscribe] would never be called. So, for a handler
  * class `C` of some kind, such a method is misplaced if:
  *
- *  1. The kind does not read its annotation, whichever class in the hierarchy of `C`
+ *  1. The kind does not read its annotation, whichever type in the hierarchy of `C`
  *     declares the method. See [unreadReceptor].
- *  2. A superclass of `C` declares the method with an annotation that the kind reads,
+ *  2. A supertype of `C` declares the method with an annotation that the kind reads,
  *     and `C` declares no method that overrides it and carries the same annotation.
  *     A `private` or a `static` method cannot be overridden, so it is always misplaced.
  *     A method marked with [ContractFor][io.spine.core.ContractFor] is no exception.
  *     See [inheritedReceptor].
+ *
+ * The hierarchy of `C` here is `C` itself, its superclasses up to the base class of
+ * the kind, and the interfaces these classes implement, directly or through other
+ * interfaces.
  *
  * The base classes of the kinds do not derive from one another, so a class is
  * of one kind at most. See [of].
@@ -189,16 +193,20 @@ public enum class HandlerKind(
     }
 
     /**
-     * Describes a method that a superclass of a handler class declares with
-     * a receptor annotation which this kind reads.
+     * Describes a method that a supertype of a handler class, a superclass or
+     * an interface, declares with a receptor annotation which this kind reads.
      *
      * For example:
      * ```
      * The method `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`,
-     * but it is declared in a superclass of `com.acme.TaskProcess`, and only
+     * but it is declared in a supertype of `com.acme.TaskProcess`, and only
      * the receptors declared in the class itself are called. Override the method in
-     * `com.acme.TaskProcess` and annotate the override with `@React`.
+     * `com.acme.TaskProcess`, or move it there if it cannot be overridden, and annotate
+     * it with `@React`.
      * ```
+     *
+     * The advice holds for a method that cannot be overridden, such as a `final`,
+     * `private`, or `static` one.
      *
      * @param method The reference to the method, ready for the text,
      *   such as `` `com.acme.BaseProcess.on(TaskDone)` ``.
@@ -218,10 +226,10 @@ public enum class HandlerKind(
             "The ${displayName}s do not read `@${annotation.simpleName}`."
         }
         val used = "`@${annotation.simpleName}`"
-        return "The $noun $method is annotated with $used, but it is declared in a superclass" +
+        return "The $noun $method is annotated with $used, but it is declared in a supertype" +
                 " of $handlerClass, and only the receptors declared in the class itself" +
-                " are called. Override the $noun in $handlerClass and annotate the override" +
-                " with $used."
+                " are called. Override the $noun in $handlerClass, or move it there if it" +
+                " cannot be overridden, and annotate it with $used."
     }
 
     /**

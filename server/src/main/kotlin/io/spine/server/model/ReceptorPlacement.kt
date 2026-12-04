@@ -25,8 +25,9 @@ import java.lang.reflect.Modifier.isStatic
 /**
  * Ensures that the given handler class has no misplaced receptors.
  *
- * Looks at the methods of the class and of its superclasses up to the base class
- * of the kind, and applies the rules described in [HandlerKind].
+ * Looks at the methods of the class, of its superclasses up to the base class of
+ * the kind, and of the interfaces they implement, and applies the rules described
+ * in [HandlerKind].
  *
  * @param cls The handler class to check.
  * @param kind The kind of the handler class.
@@ -34,8 +35,7 @@ import java.lang.reflect.Modifier.isStatic
  */
 internal fun checkReceptorPlacement(cls: Class<*>, kind: HandlerKind) {
     val classReference = Diags.backtick(cls.name)
-    val problems = generateSequence(cls) { it.superclass }
-        .takeWhile { it != kind.baseClass && it != Any::class.java }
+    val problems = cls.typesBelow(kind.baseClass)
         .flatMap { it.declaredMethods.asSequence() }
         .filter { it.isSource() }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
@@ -59,6 +59,27 @@ internal fun checkReceptorPlacement(cls: Class<*>, kind: HandlerKind) {
 }
 
 /**
+ * Obtains this class, its superclasses below the given base class, and the interfaces
+ * these classes implement, directly or through other interfaces.
+ *
+ * The base class, its superclasses, and the interfaces only they implement are not included.
+ */
+private fun Class<*>.typesBelow(baseClass: Class<*>): Sequence<Class<*>> {
+    val classes = generateSequence(this) { it.superclass }
+        .takeWhile { it != baseClass && it != Any::class.java }
+        .toList()
+    val interfaces = LinkedHashSet<Class<*>>()
+    val pending = ArrayDeque(classes.flatMap { it.interfaces.asList() })
+    while (pending.isNotEmpty()) {
+        val type = pending.removeFirst()
+        if (interfaces.add(type)) {
+            pending.addAll(type.interfaces)
+        }
+    }
+    return (classes + interfaces).asSequence()
+}
+
+/**
  * Tells if this method comes from the source code, rather than from the compiler.
  */
 private fun Method.isSource(): Boolean = !isBridge && !isSynthetic
@@ -74,7 +95,7 @@ private fun Method.receptorAnnotations(): List<Class<out Annotation>> =
  * and carries the given annotation.
  *
  * The overriding method has the same name and the same parameter types as the given one,
- * once the type variables of the superclass are resolved for this class. For example,
+ * once the type variables of its supertype are resolved for this class. For example,
  * `handle(C)` of `SingleCommandAssignee<C>` is overridden by `handle(MyCommand)` in
  * a class that extends `SingleCommandAssignee<MyCommand>`.
  */
@@ -94,7 +115,7 @@ private fun Class<*>.overrides(method: Method, annotation: Class<out Annotation>
 
 /**
  * Obtains the parameter types of this method, with the type variables of its declaring
- * class resolved for the given subclass.
+ * class or interface resolved for the given subclass.
  */
 @Suppress("UnstableApiUsage") // `TypeToken` is marked as "beta".
 private fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
@@ -106,7 +127,7 @@ private fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
  * Obtains the name of this method without the suffix that the Kotlin compiler adds
  * to the names of `internal` methods.
  *
- * An override may have a suffix that its superclass method does not have,
+ * An override may have a suffix that the overridden method does not have,
  * or the other way around, such as a `public` override of an `internal` method.
  */
 private fun Method.plainName(): String = name.substringBefore('$')
