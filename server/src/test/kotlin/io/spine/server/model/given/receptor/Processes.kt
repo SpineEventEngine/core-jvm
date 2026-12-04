@@ -18,6 +18,7 @@ import io.spine.base.EventMessage
 import io.spine.core.Subscribe
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
+import io.spine.server.model.given.receptor.other.PackagePrivateReactors
 import io.spine.server.procman.ProcessManager
 import io.spine.server.procman.ProcessManagerRepository
 import io.spine.test.procman.Project
@@ -166,6 +167,48 @@ internal class ReactorWideningProcess(id: ProjectId) : ReactingBaseProcess(id) {
 
     @React
     public override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * A process manager which declares a `@React` method whose name differs from that of
+ * the inherited `@React` method only after a `$` sign.
+ *
+ * The method does not override the inherited one, so the latter is never called.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class DollarNamedReactorProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @React
+    @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
+    fun `on$other`(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * A process manager which declares a `@React` method with the signature of
+ * the package-private `@React` method of its superclass from another package.
+ *
+ * The method does not override the package-private one, so the latter is never called.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class CrossPackageReactingProcess(id: ProjectId) :
+    PackagePrivateReactors.ReactingBase(id) {
+
+    @React
+    fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides a package-private `@React` method of a superclass
+ * from another package, which a class of that package made `public`.
+ */
+internal class WidenedPackageReactorProcess(id: ProjectId) :
+    PackagePrivateReactors.WideningBase(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
 }
 
 /**

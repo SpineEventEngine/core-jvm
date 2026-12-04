@@ -31,6 +31,8 @@ import io.spine.server.model.given.receptor.AssigningReactor
 import io.spine.server.model.given.receptor.BoundContractAssignee
 import io.spine.server.model.given.receptor.BroadReactingBaseProcess
 import io.spine.server.model.given.receptor.CommandingSubscriber
+import io.spine.server.model.given.receptor.CrossPackageReactingProcess
+import io.spine.server.model.given.receptor.DollarNamedReactorProcess
 import io.spine.server.model.given.receptor.GenericMixinProcess
 import io.spine.server.model.given.receptor.MixinInheritingProcess
 import io.spine.server.model.given.receptor.NarrowReactingProcess
@@ -55,6 +57,8 @@ import io.spine.server.model.given.receptor.SubscribingBaseProcess
 import io.spine.server.model.given.receptor.SubscribingProcess
 import io.spine.server.model.given.receptor.SubscribingProcessRepository
 import io.spine.server.model.given.receptor.UnannotatedAssignee
+import io.spine.server.model.given.receptor.WidenedPackageReactorProcess
+import io.spine.server.model.given.receptor.other.PackagePrivateReactors
 import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import io.spine.server.serverEnvironment
@@ -273,6 +277,47 @@ internal class MisplacedReceptorSpec {
     @Test
     fun `accept a 'public' override of an 'internal' receptor`() {
         val processClass = asProcessManagerClass(ReactorWideningProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
+    }
+
+    @Test
+    fun `reject a receptor whose name differs from an inherited one only after a dollar sign`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(DollarNamedReactorProcess::class.java)
+        }
+
+        val process = DollarNamedReactorProcess::class.java.name
+        val superclass = ReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is declared in a supertype of `$process`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$process`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@React`."
+    }
+
+    @Test
+    fun `reject a package-private receptor of a superclass from another package`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(CrossPackageReactingProcess::class.java)
+        }
+
+        val process = CrossPackageReactingProcess::class.java.name
+        val superclass = PackagePrivateReactors.ReactingBase::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is declared in a supertype of `$process`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$process`, or move it there if it cannot be overridden, and annotate" +
+                " it with `@React`."
+    }
+
+    @Test
+    fun `accept an override of a package-private receptor made 'public' in its package`() {
+        val processClass = asProcessManagerClass(WidenedPackageReactorProcess::class.java)
 
         processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
     }

@@ -38,9 +38,10 @@ check covers code compiled without the compiler.
   or (2) a supertype declares it with an annotation the kind reads, and `C` declares no
   override with the same annotation (private and static methods are always reported).
   The hierarchy is `C`, its superclasses below the kind's base class, and the interfaces
-  these implement, transitively. Overrides match by name and by exact parameter types once
-  the supertype's type variables are resolved, so generic contracts such as
-  `SingleCommandAssignee` stay valid.
+  these implement, transitively. Overriding follows the JVM: the same name and the exact
+  parameter types once the supertype's type variables are resolved (so generic contracts
+  such as `SingleCommandAssignee` stay valid), a package-private method only from its own
+  package, and transitively through a class in between.
 - `CommanderClass.delegateFor()` builds a commander class for process managers, so the
   commander check runs only on the `asCommanderClass()` path.
 
@@ -82,15 +83,20 @@ check covers code compiled without the compiler.
 
 ## Review fixes
 
-- Overrides match by the name without the Kotlin `internal` suffix (a `public` override of an
-  `internal` method is `on` plus a bridge `on$module`), and by the exact parameter types once
-  the superclass type variables are resolved for the class (Guava `TypeToken`), so an overload
-  with a narrower parameter no longer counts as an override.
+- Overrides match by the exact parameter types once the superclass type variables are
+  resolved for the class (Guava `TypeToken`), so an overload with a narrower parameter no
+  longer counts as an override.
 - `receptors` and `receptorAnnotations` are immutable for Java callers too.
 - Pre-PR review (2026-12-04): `reads()` is `internal`, as the public `receptors` answers
   the same question and the compiler iterates it for rule 2; the error text and
   the override matching share one `Method.plainName()`; `HandlerKindSpec` names
   the arguments of the texts.
+- Copilot on PR #1780: names match exactly, not up to a `$` sign, which merged unrelated
+  names and `internal` names of different modules. A `public` override of an `internal`
+  method (`on` plus a bridge `on$module`) is recognized by the bridge with the exact name.
+  A package-private method is overridden only from its own package, or through a class of
+  that package which overrides it. Package-private methods need Java fixtures
+  (`given/receptor/other/PackagePrivateReactors.java`): Kotlin has none.
 
 ## Follow-ups
 
