@@ -127,14 +127,21 @@ public class ClientRequest extends ClientRequestBase {
      * the messages {@code Query} and {@code Response} nested in one message. The server
      * finds the handler of the query by the type of the {@code Query} message.
      *
-     * <p>Usage example:
-     * <pre>
+     * <p>Usage example in Kotlin:
+     * <pre>{@code
+     * val query = ReadBoardStatsKt.query {
+     *     board = boardId
+     * }
+     * val stats: ReadBoardStats.Response? = client.onBehalfOf(currentUser).run(query)
+     * }</pre>
      *
+     * <p>In Java:
+     * <pre>{@code
      * var query = ReadBoardStats.Query.newBuilder()
      *         .setBoard(boardId)
      *         .build();
      * ReadBoardStats.Response stats = client.onBehalfOf(currentUser).run(query);
-     * </pre>
+     * }</pre>
      *
      * <p>If the server refuses the query, or fails to execute it, the call throws
      * {@link io.grpc.StatusRuntimeException}. Its
