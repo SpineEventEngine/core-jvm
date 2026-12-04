@@ -35,6 +35,7 @@ import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.tenant.TenantIndex
 import io.spine.server.tenant.given.InMemoryTenantIndex
 import io.spine.server.transport.memory.InMemoryTransportFactory
+import io.spine.test.client.app.CountActiveUsersHandler
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -112,6 +113,18 @@ internal class ApplicationSpec {
                 shouldThrow<IllegalStateException> {
                     builder.build()
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `refuse a handler of Application Queries after it is built`() {
+        val builder = Application.newBuilder()
+            .setServerEnvironment(serverEnvironment {})
+            .add(BoundedContextBuilder.assumingTests())
+        builder.build().use {
+            shouldThrow<IllegalStateException> {
+                builder.add(CountActiveUsersHandler())
             }
         }
     }
@@ -241,15 +254,19 @@ internal class ApplicationSpec {
         val index = InMemoryTenantIndex()
         val builder = BoundedContextBuilder.assumingTests()
 
+        val handler = CountActiveUsersHandler()
+
         val app = application {
             serverEnvironment = serverEnvironment {}
             tenantIndex = index
             add(builder)
+            add(handler)
         }
 
         app.use {
             it.contexts().single().name() shouldBe builder.name()
             it.tenantIndex() shouldBeSameInstanceAs index
+            it.appQueryHandlers.find(handler.queryType) shouldBeSameInstanceAs handler
         }
     }
 

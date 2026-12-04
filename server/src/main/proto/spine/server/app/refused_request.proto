@@ -25,11 +25,15 @@ option java_outer_classname = "RefusedRequestProto";
 option java_multiple_files = true;
 
 import "spine/core/command.proto";
+import "spine/client/app_query.proto";
 import "spine/client/query.proto";
 import "spine/client/subscription.proto";
 
 // A request to the gRPC services of an application that the services refused before
 // it reached a Bounded Context.
+//
+// It may also be an Application Query that the application refused to execute.
+//
 message RefusedRequest {
 
     // The refused request.
@@ -53,5 +57,8 @@ message RefusedRequest {
 
         // A subscription that a client asked the `SubscriptionService` to cancel.
         client.Subscription subscription_cancellation = 5;
+
+        // An Application Query sent to the `QueryService`.
+        client.AppQuery app_query = 6;
     }
 }
