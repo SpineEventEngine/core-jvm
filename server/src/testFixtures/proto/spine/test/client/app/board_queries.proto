@@ -1,0 +1,63 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+syntax = "proto3";
+
+package spine.test.client.app;
+
+import "spine/options.proto";
+
+option (type_url_prefix) = "type.spine.io";
+option java_package = "io.spine.test.client.app";
+option java_outer_classname = "BoardQueriesProto";
+option java_multiple_files = true;
+
+import "spine/test/client/board/card.proto";
+
+// Reads the cards of the board that have the given status, and the number of the users
+// that are active now.
+//
+// The cards come from the Board context, and the number of the users comes from
+// the Users context.
+//
+message ReadBoardStats {
+
+    message Query {
+
+        // The status of the cards to read.
+        board.CardStatus status = 1 [(required) = true];
+    }
+
+    message Response {
+
+        // The cards that have the status of the query.
+        repeated board.Card card = 1;
+
+        // The number of the users that are active now.
+        int64 active_users = 2;
+    }
+}
+
+// Counts the users that are active now.
+message CountActiveUsers {
+
+    message Query {
+    }
+
+    message Response {
+
+        // The number of the users that are active now.
+        int64 count = 1;
+    }
+}
