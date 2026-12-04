@@ -25,13 +25,18 @@ import io.spine.client.AppQueryResponse
 import io.spine.client.Query
 import io.spine.client.QueryResponse
 import io.spine.core.ErrorCase.INTERNAL_ERROR
+import io.spine.core.ErrorCase.TENANT_ERROR
 import io.spine.core.TenantId
 import io.spine.logging.Level.Companion.ERROR
+import io.spine.logging.Level.Companion.WARNING
+import io.spine.protobuf.isNotDefault
 import io.spine.server.AppQueryOutcome.Answered
 import io.spine.server.AppQueryOutcome.Failed
 import io.spine.server.AppQueryOutcome.NotHandled
 import io.spine.server.AppQueryOutcome.Refused
 import io.spine.server.app.RefusedRequest
+import io.spine.server.app.RequestOfUnregisteredTenantRejected
+import io.spine.server.app.requestOfUnregisteredTenantRejected
 import io.spine.type.TypeUrl
 
 /**
@@ -43,6 +48,8 @@ import io.spine.type.TypeUrl
  *
  *  1. The type of the `Query` message must be known to the server, and must not be internal.
  *  2. The tenant of the query, if any, must be registered in the application.
+ *     An application without multi-tenant contexts has no tenants, so it refuses
+ *     a query with a tenant.
  *  3. The [AppQueryExecutor] validates the query, finds its handler, and runs it.
  *
  * A problem with a query is written to the [log][Application.log] of the application.
@@ -63,6 +70,11 @@ internal class AppQueryDelegate(
 ) {
 
     private val executor = AppQueryExecutor(application, reads)
+
+    /**
+     * The name of the service, for the records of the log.
+     */
+    private val serviceName: String = service.javaClass.simpleName
 
     override fun enclosedMessageTypes(request: AppQuery): ImmutableList<TypeUrl> =
         ImmutableList.of(TypeUrl.parse(request.message.typeUrl))
@@ -114,7 +126,7 @@ internal class AppQueryDelegate(
         observer: StreamObserver<AppQueryResponse>,
         params: Any?
     ) {
-        if (!admittedToAll(request, observer)) {
+        if (!tenantKnown(request, observer)) {
             return
         }
         when (val outcome = executor.execute(request)) {
@@ -130,4 +142,55 @@ internal class AppQueryDelegate(
             }
         }
     }
+
+    /**
+     * Checks that the tenant of the query, if any, is a tenant of the application.
+     *
+     * An application without multi-tenant Bounded Contexts has no tenants, so it refuses
+     * a query with a tenant. It does so without asking its tenant index: such
+     * an application does not create one. In an application with a multi-tenant context,
+     * the tenant must be registered.
+     *
+     * A query without a tenant passes this check, because its handler may need no data
+     * of a tenant. Each read of the handler has its tenant checked by the context that
+     * serves the read.
+     *
+     * @return `true` if the query may be executed. Otherwise, the client is answered
+     *   with `TENANT_ERROR`, and the refusal is written to the log of the application.
+     */
+    private fun tenantKnown(
+        request: AppQuery,
+        observer: StreamObserver<AppQueryResponse>
+    ): Boolean {
+        val tenant = tenantOf(request)
+        val hasTenants = application.contexts().any { it.isMultiTenant }
+        if (tenant.isNotDefault() && !hasTenants) {
+            application.log().logEvent(WARNING) {
+                queryWithTenantRejected(refusedRequest(request), tenant, serviceName)
+            }
+            respondWithError(request, TENANT_ERROR, observer)
+            return false
+        }
+        return admittedToAll(request, observer)
+    }
 }
+
+/**
+ * Creates the record of an Application Query that has a tenant, and is refused by
+ * an application that has no multi-tenant Bounded Contexts.
+ *
+ * @param request The refused query.
+ * @param tenant The tenant of the query.
+ * @param service The name of the service that refused the query.
+ */
+private fun queryWithTenantRejected(
+    request: RefusedRequest,
+    tenant: TenantId,
+    service: String
+): RequestOfUnregisteredTenantRejected =
+    requestOfUnregisteredTenantRejected {
+        this.request = request
+        this.tenant = tenant
+        reason = "`$service` rejected the Application Query, since it has a tenant, and" +
+                " the application has no multi-tenant Bounded Contexts."
+    }

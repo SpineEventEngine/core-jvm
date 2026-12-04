@@ -47,7 +47,6 @@ import io.spine.test.client.app.CountActiveUsers
 import io.spine.test.client.board.Card
 import io.spine.test.client.board.CardStatus.DONE
 import io.spine.test.client.tasks.CTask
-import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach
@@ -168,9 +167,14 @@ internal class AppQueryContextSpec {
         @Test
         fun `'TENANT_ERROR' for a single-tenant context, if the Application Query has a tenant`() {
             val refused = RefusedRead { it.run(Card.query().build()) }
-            val board = serve { add(refused) }
-            val tenant = tenantId { value = "Tenant of a single-tenant application" }
-            val requests = TestActorRequestFactory(javaClass, tenant)
+            // The application accepts a query with a tenant because of its multi-tenant
+            // context. The Board context, which the handler reads, is single-tenant.
+            val board = serve {
+                add(BoundedContext.multiTenant("Secrets").add(SecretProjectRepository()))
+                add(refused)
+            }
+            val tenant = tenantId { value = "Tenant of the multi-tenant context" }
+            val requests = board.requestsOf(tenant)
 
             board.execute(board.appQuery(CountActiveUsers.Query.getDefaultInstance(), requests))
 

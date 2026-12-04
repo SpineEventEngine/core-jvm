@@ -30,6 +30,7 @@ import io.spine.core.ErrorCase.INTERNAL_ERROR
 import io.spine.core.ErrorCase.INVALID_REQUEST
 import io.spine.core.ErrorCase.TENANT_ERROR
 import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
+import io.spine.core.TenantId
 import io.spine.core.tenantId
 import io.spine.logging.Level.Companion.ERROR
 import io.spine.logging.Level.Companion.WARNING
@@ -42,6 +43,7 @@ import io.spine.server.given.appQueryHandler
 import io.spine.server.given.cardsWith
 import io.spine.server.given.errorCase
 import io.spine.server.query.AppQueryHandler
+import io.spine.server.tenant.TenantIndex
 import io.spine.test.client.app.CountActiveUsers
 import io.spine.test.client.app.ReadBoardStats
 import io.spine.test.projection.BankAccount
@@ -146,6 +148,34 @@ internal class QueryServiceAppQueryErrorCaseSpec {
             rejected.tenant shouldBe stranger
             rejected.hasContext() shouldBe false
         }
+
+        @Test
+        fun `it has a tenant, and the application has no multi-tenant contexts`() {
+            val board = serve()
+            val tenant = tenantId { value = "Tenant of a single-tenant application" }
+            val query = board.appQuery(by = TestActorRequestFactory(javaClass, tenant))
+
+            board.refusalOf(query) shouldBe TENANT_ERROR
+
+            val (level, rejected) = board.log.single<RequestOfUnregisteredTenantRejected>()
+            level shouldBe WARNING
+            rejected.request.appQuery shouldBe query
+            rejected.tenant shouldBe tenant
+            rejected.hasContext() shouldBe false
+            rejected.reason shouldContain "no multi-tenant"
+        }
+    }
+
+    @Test
+    fun `not ask the tenant index of an application that has no multi-tenant contexts`() {
+        val board = serve { tenantIndex = FailingTenantIndex() }
+        val tenant = tenantId { value = "Tenant that no index is asked about" }
+        val query = board.appQuery(by = TestActorRequestFactory(javaClass, tenant))
+
+        // If the index were asked, its failure would give `INTERNAL_ERROR`.
+        board.refusalOf(query) shouldBe TENANT_ERROR
+
+        board.log.single<RequestOfUnregisteredTenantRejected>()
     }
 
     @Nested inner class
@@ -278,12 +308,18 @@ internal class QueryServiceAppQueryErrorCaseSpec {
      * another handler is given.
      *
      * The created application is closed after the test.
+     *
+     * @param configure Sets up the application further.
      */
     private fun serve(
         handler: AppQueryHandler<*, *> = countingHandler(),
-        multiTenant: Boolean = false
+        multiTenant: Boolean = false,
+        configure: Application.Builder.() -> Unit = {}
     ): BoardServer {
-        val result = BoardServer(multiTenant) { add(handler) }
+        val result = BoardServer(multiTenant) {
+            add(handler)
+            configure()
+        }
         server = result
         return result
     }
@@ -305,6 +341,26 @@ internal class QueryServiceAppQueryErrorCaseSpec {
             calls++
             ReadBoardStats.Response.getDefaultInstance()
         }
+}
+
+/**
+ * A tenant index that fails when it is asked about the tenants.
+ *
+ * An application without multi-tenant contexts creates no tenant index, so its services
+ * must not ask for one.
+ */
+private class FailingTenantIndex : TenantIndex {
+
+    override fun keep(id: TenantId): Unit = fail()
+
+    override fun all(): Set<TenantId> = fail()
+
+    override fun isOpen(): Boolean = true
+
+    override fun close() = Unit
+
+    private fun fail(): Nothing =
+        error("An application without multi-tenant contexts must not ask its tenant index.")
 }
 
 /**
