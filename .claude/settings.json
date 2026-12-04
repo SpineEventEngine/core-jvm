@@ -62,8 +62,7 @@
       "Bash(git merge:*)",
       "Bash(git cherry-pick:*)",
       "Bash(./gradlew publish:*)",
-      "Bash(./gradlew uploadArtifacts:*)",
-      "Bash(./gradlew clean:*)"
+      "Bash(./gradlew uploadArtifacts:*)"
     ]
   },
   "hooks": {
