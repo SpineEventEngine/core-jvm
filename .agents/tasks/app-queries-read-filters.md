@@ -241,11 +241,17 @@ CI of PR 4 fails until core-jvm-compiler#145 is merged and CoreJvm Compiler `.12
 published. `config` still has the older versions of Base and the compilers, so
 `./config/pull` rolls them back until `config` is updated.
 
-## Follow-ups to file as issues
+## Follow-up issues
 
-- Verified reader identity (admission SPI, principal, authority facts).
-- spine-ts: take `app_query.proto` and `Execute` from core-jvm as the upstream copy.
-- Test API for App Queries in `server-testlib`; pages in the `documentation` repository.
+Both are in the v2.0 project:
+
+- SpineEventEngine/core-jvm#1778: the verified identity of the reader (admission of
+  a reader, the principal, authority facts).
+- SpineEventEngine/core-jvm#1779: the test API for App Queries in `server-testlib`, and
+  the pages in the `documentation` repository.
+
+Not an issue: spine-ts does not take `app_query.proto` and `Execute` from core-jvm.
+It works on its own copies of the Proto files on purpose.
 
 Filed during the review of PR 3:
 
