@@ -18,6 +18,8 @@ import io.spine.server.command.AbstractAssignee;
 import io.spine.server.model.ModelClassValue;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.HandlerKind.COMMAND_ASSIGNEE;
+import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides message-handling information on an {@code Assignee} class.
@@ -39,6 +41,7 @@ public final class AssigneeClass<C extends AbstractAssignee>
 
     private AssigneeClass(Class<C> cls) {
         super(cls, new AssigneeSignature());
+        checkReceptorPlacement(cls, COMMAND_ASSIGNEE);
     }
 
     /**

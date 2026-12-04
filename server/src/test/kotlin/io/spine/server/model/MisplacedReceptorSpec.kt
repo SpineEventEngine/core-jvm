@@ -1,0 +1,360 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.model
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
+import io.spine.server.BoundedContextBuilder
+import io.spine.server.aggregate.model.AggregateClass.asAggregateClass
+import io.spine.server.application
+import io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
+import io.spine.server.command.model.CommanderClass.asCommanderClass
+import io.spine.server.event.model.EventReactorClass.asReactorClass
+import io.spine.server.event.model.EventSubscriberClass.asEventSubscriberClass
+import io.spine.server.model.given.receptor.AssigneeContract
+import io.spine.server.model.given.receptor.AssigningAggregate
+import io.spine.server.model.given.receptor.AssigningCommander
+import io.spine.server.model.given.receptor.AssigningReactor
+import io.spine.server.model.given.receptor.BoundContractAssignee
+import io.spine.server.model.given.receptor.BroadReactingBaseProcess
+import io.spine.server.model.given.receptor.CommandingSubscriber
+import io.spine.server.model.given.receptor.NarrowReactingProcess
+import io.spine.server.model.given.receptor.PrivateReactorBaseProcess
+import io.spine.server.model.given.receptor.PrivateReactorShadowingProcess
+import io.spine.server.model.given.receptor.ReactingBaseProcess
+import io.spine.server.model.given.receptor.ReactingCommander
+import io.spine.server.model.given.receptor.ReactingProcess
+import io.spine.server.model.given.receptor.ReactingProjection
+import io.spine.server.model.given.receptor.ReactorInheritingProcess
+import io.spine.server.model.given.receptor.ReactorOverridingProcess
+import io.spine.server.model.given.receptor.ReactorWideningProcess
+import io.spine.server.model.given.receptor.SingleAssignee
+import io.spine.server.model.given.receptor.SubscriberInheritingProcess
+import io.spine.server.model.given.receptor.SubscribersOnlyProcess
+import io.spine.server.model.given.receptor.SubscribingAggregate
+import io.spine.server.model.given.receptor.SubscribingAssignee
+import io.spine.server.model.given.receptor.SubscribingBaseProcess
+import io.spine.server.model.given.receptor.SubscribingProcess
+import io.spine.server.model.given.receptor.SubscribingProcessRepository
+import io.spine.server.model.given.receptor.UnannotatedAssignee
+import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
+import io.spine.server.projection.model.ProjectionClass.asProjectionClass
+import io.spine.server.serverEnvironment
+import io.spine.server.singleTenantContext
+import io.spine.server.type.CommandClass
+import io.spine.server.type.EventClass
+import io.spine.test.aggregate.command.AggCreateProject
+import io.spine.test.procman.command.PmCreateProject
+import io.spine.test.procman.event.PmProjectCreated
+import io.spine.test.procman.event.PmProjectStarted
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+
+@DisplayName("The check of receptor placement should")
+internal class MisplacedReceptorSpec {
+
+    @Test
+    fun `reject '@Subscribe' in a process manager, naming the class and the method`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(SubscribingProcess::class.java)
+        }
+
+        val process = SubscribingProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
+                " but process managers do not subscribe to events, so the method would" +
+                " never be called. Please use `@React` to handle events in a process manager."
+    }
+
+    @Test
+    fun `reject '@Subscribe' in an aggregate`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asAggregateClass(SubscribingAggregate::class.java)
+        }
+
+        val aggregate = SubscribingAggregate::class.java.name
+        error.message shouldBe "The aggregate class `$aggregate` has a method" +
+                " that would never be called:" +
+                "\n - The method `$aggregate.on(PmProjectCreated)` is annotated with" +
+                " `@Subscribe`, but aggregates do not subscribe to events, so the method" +
+                " would never be called. Please use `@React` to handle events in an aggregate."
+    }
+
+    @Test
+    fun `reject '@React' in a projection`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProjectionClass(ReactingProjection::class.java)
+        }
+
+        val projection = ReactingProjection::class.java.name
+        error.message shouldBe "The projection class `$projection` has a method" +
+                " that would never be called:" +
+                "\n - The method `$projection.on(PmProjectCreated)` is annotated with" +
+                " `@React`, but projections do not react to events, so the method would" +
+                " never be called. Please use `@Subscribe` to handle events in a projection."
+    }
+
+    @Test
+    fun `reject '@Assign' in an event reactor`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asReactorClass(AssigningReactor::class.java)
+        }
+
+        val reactor = AssigningReactor::class.java.name
+        error.message shouldBe "The event reactor class `$reactor` has a method" +
+                " that would never be called:" +
+                "\n - The method `$reactor.handle(PmCreateProject)` is annotated with" +
+                " `@Assign`, but event reactors are not command assignees, so the method" +
+                " would never be called."
+    }
+
+    @Test
+    fun `reject '@Command' in an event subscriber`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asEventSubscriberClass(CommandingSubscriber::class.java)
+        }
+
+        val subscriber = CommandingSubscriber::class.java.name
+        error.message shouldBe "The event subscriber class `$subscriber` has a method" +
+                " that would never be called:" +
+                "\n - The method `$subscriber.on(PmProjectCreated)` is annotated with" +
+                " `@Command`, but event subscribers do not generate commands, so the method" +
+                " would never be called."
+    }
+
+    @Test
+    fun `reject '@Subscribe' in a command assignee`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asCommandAssigneeClass(SubscribingAssignee::class.java)
+        }
+
+        val assignee = SubscribingAssignee::class.java.name
+        error.message shouldBe "The command assignee class `$assignee` has a method" +
+                " that would never be called:" +
+                "\n - The method `$assignee.on(PmProjectCreated)` is annotated with" +
+                " `@Subscribe`, but command assignees do not subscribe to events, so the method" +
+                " would never be called."
+    }
+
+    @Test
+    fun `reject '@React' in a commander`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asCommanderClass(ReactingCommander::class.java)
+        }
+
+        val commander = ReactingCommander::class.java.name
+        error.message shouldBe "The commander class `$commander` has a method" +
+                " that would never be called:" +
+                "\n - The method `$commander.on(PmProjectCreated)` is annotated with" +
+                " `@React`, but commanders do not react to events, so the method would" +
+                " never be called. Please use `@Command` to handle events in a commander."
+    }
+
+    @Test
+    fun `reject '@Assign' in a commander`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asCommanderClass(AssigningCommander::class.java)
+        }
+
+        val commander = AssigningCommander::class.java.name
+        error.message shouldBe "The commander class `$commander` has a method" +
+                " that would never be called:" +
+                "\n - The method `$commander.handle(PmCreateProject)` is annotated with" +
+                " `@Assign`, but commanders are not command assignees, so the method would" +
+                " never be called. Please use `@Command` to handle commands in a commander."
+    }
+
+    @Test
+    fun `list every misplaced method in order, whatever its visibility`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(SubscribersOnlyProcess::class.java)
+        }
+
+        val process = SubscribersOnlyProcess::class.java.name
+        val reason = "is annotated with `@Subscribe`, but process managers do not subscribe" +
+                " to events, so the method would never be called." +
+                " Please use `@React` to handle events in a process manager."
+        error.message shouldBe "The process manager class `$process` has methods" +
+                " that would never be called:" +
+                "\n - The method `$process.on(PmProjectCreated)` $reason" +
+                "\n - The method `$process.on(PmTaskAdded)` $reason"
+    }
+
+    @Test
+    fun `reject a receptor which the class does not read, declared in a superclass`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(SubscriberInheritingProcess::class.java)
+        }
+
+        val process = SubscriberInheritingProcess::class.java.name
+        val superclass = SubscribingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@Subscribe`, but process managers do not subscribe to events, so the method" +
+                " would never be called. Please use `@React` to handle events in" +
+                " a process manager."
+    }
+
+    @Test
+    fun `reject a receptor inherited from a superclass`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(ReactorInheritingProcess::class.java)
+        }
+
+        val process = ReactorInheritingProcess::class.java.name
+        val superclass = ReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is declared in a superclass of `$process`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$process` and annotate the override with `@React`."
+    }
+
+    @Test
+    fun `reject a contract overridden without the receptor annotation`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asCommandAssigneeClass(UnannotatedAssignee::class.java)
+        }
+
+        val assignee = UnannotatedAssignee::class.java.name
+        val superclass = AssigneeContract::class.java.name
+        error.message shouldBe "The command assignee class `$assignee` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.handle(PmCreateProject)` is annotated with" +
+                " `@Assign`, but it is declared in a superclass of `$assignee`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$assignee` and annotate the override with `@Assign`."
+    }
+
+    @Test
+    fun `accept a receptor which overrides an inherited one with the same annotation`() {
+        val processClass = asProcessManagerClass(ReactorOverridingProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
+    }
+
+    @Test
+    fun `accept a receptor which implements a generic contract`() {
+        val assigneeClass = asCommandAssigneeClass(SingleAssignee::class.java)
+
+        assigneeClass.commands() shouldBe setOf(CommandClass.from(PmCreateProject::class.java))
+    }
+
+    @Test
+    fun `accept a receptor which implements a generic contract bound by a superclass`() {
+        val assigneeClass = asCommandAssigneeClass(BoundContractAssignee::class.java)
+
+        assigneeClass.commands() shouldBe setOf(CommandClass.from(PmCreateProject::class.java))
+    }
+
+    @Test
+    fun `accept a 'public' override of an 'internal' receptor`() {
+        val processClass = asProcessManagerClass(ReactorWideningProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
+    }
+
+    @Test
+    fun `reject a 'private' receptor of a superclass, even if the class declares its own`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(PrivateReactorShadowingProcess::class.java)
+        }
+
+        val process = PrivateReactorShadowingProcess::class.java.name
+        val superclass = PrivateReactorBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is declared in a superclass of `$process`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$process` and annotate the override with `@React`."
+    }
+
+    @Test
+    fun `reject a receptor which a class overloads, rather than overrides`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(NarrowReactingProcess::class.java)
+        }
+
+        val process = NarrowReactingProcess::class.java.name
+        val superclass = BroadReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$superclass.on(EventMessage)` is annotated with" +
+                " `@React`, but it is declared in a superclass of `$process`, and only" +
+                " the receptors declared in the class itself are called. Override the method" +
+                " in `$process` and annotate the override with `@React`."
+    }
+
+    @Test
+    fun `reject a process manager class added to a context`() {
+        shouldThrow<MisplacedReceptorError> {
+            applicationOf(singleTenantContext("SubscribingProcesses") {
+                add(SubscribingProcess::class.java)
+            })
+        }
+    }
+
+    @Test
+    fun `reject the repository of such process managers when the context is built`() {
+        shouldThrow<MisplacedReceptorError> {
+            applicationOf(singleTenantContext("SubscribingProcessRepository") {
+                add(SubscribingProcessRepository())
+            })
+        }
+    }
+
+    @Test
+    fun `reject an aggregate class added to a context`() {
+        shouldThrow<MisplacedReceptorError> {
+            applicationOf(singleTenantContext("SubscribingAggregates") {
+                add(SubscribingAggregate::class.java)
+            })
+        }
+    }
+
+    @Test
+    fun `accept a process manager which reacts to events`() {
+        val processClass = asProcessManagerClass(ReactingProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectCreated::class.java)).shouldBeTrue()
+        applicationOf(singleTenantContext("ReactingProcesses") {
+            add(ReactingProcess::class.java)
+        })
+    }
+
+    @Test
+    fun `accept an aggregate which handles commands`() {
+        val aggregateClass = asAggregateClass(AssigningAggregate::class.java)
+
+        aggregateClass.commands() shouldBe setOf(CommandClass.from(AggCreateProject::class.java))
+        applicationOf(singleTenantContext("AssigningAggregates") {
+            add(AssigningAggregate::class.java)
+        })
+    }
+
+    /**
+     * Builds an application of the given context and closes it at once.
+     */
+    private fun applicationOf(context: BoundedContextBuilder) =
+        application {
+            serverEnvironment = serverEnvironment {}
+            add(context)
+        }.close()
+}

@@ -25,6 +25,8 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.HandlerKind.EVENT_REACTOR;
+import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides information on an {@link EventReactor} class.
@@ -49,6 +51,7 @@ public final class EventReactorClass<S extends EventReactor> extends ModelClass<
 
     private EventReactorClass(Class<? extends S> cls) {
         super(cls);
+        checkReceptorPlacement(cls, EVENT_REACTOR);
         this.reactors = ReceptorMap.create(cls, new EventReactorSignature());
         this.events = reactors.messageClasses();
     }

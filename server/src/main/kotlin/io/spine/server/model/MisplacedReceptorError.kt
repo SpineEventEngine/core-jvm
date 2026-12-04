@@ -1,0 +1,54 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.model
+
+import io.spine.string.Diags
+import java.io.Serial
+
+/**
+ * An error thrown when a handler class has methods marked with receptor annotations
+ * that the class would never call.
+ *
+ * See [HandlerKind] for the rules which tell where a receptor belongs.
+ *
+ * @param handlerClass The handler class.
+ * @param kind The kind of the handler class.
+ * @param problems The descriptions of the misplaced receptors, one per method and
+ *   annotation, as [HandlerKind] gives them.
+ */
+public class MisplacedReceptorError internal constructor(
+    handlerClass: Class<*>,
+    kind: HandlerKind,
+    problems: Collection<String>
+) : ModelError(messageOf(handlerClass, kind, problems)) {
+
+    private companion object {
+
+        @Serial
+        private const val serialVersionUID: Long = 0L
+
+        private fun messageOf(
+            handlerClass: Class<*>,
+            kind: HandlerKind,
+            problems: Collection<String>
+        ): String {
+            val type = Diags.backtick(handlerClass.name)
+            val methods = if (problems.size == 1) "a method" else "methods"
+            val lines = problems.sorted().joinToString(separator = "") { "\n - $it" }
+            return "The ${kind.displayName} class $type has $methods" +
+                    " that would never be called:$lines"
+        }
+    }
+}

@@ -27,6 +27,8 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.HandlerKind.COMMANDER;
+import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides information on message handling for a class of {@link Commander}s.
@@ -45,7 +47,11 @@ public final class CommanderClass<C extends Commander>
      */
     @SuppressWarnings("unchecked") // `asCommanderClass()` accepts only classes of commanders.
     private static final ModelClassValue<CommanderClass<?>> classValue =
-            new ModelClassValue<>(cls -> new CommanderClass<>((Class<AbstractCommander>) cls));
+            new ModelClassValue<>(cls -> {
+                // Not in the constructor: `delegateFor()` serves process managers too.
+                checkReceptorPlacement(cls, COMMANDER);
+                return new CommanderClass<>((Class<AbstractCommander>) cls);
+            });
 
     private final EventReceivingClassDelegate<C, CommandingReaction> delegate;
 

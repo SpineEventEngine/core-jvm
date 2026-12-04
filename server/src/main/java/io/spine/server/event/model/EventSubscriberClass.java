@@ -26,6 +26,8 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.HandlerKind.EVENT_SUBSCRIBER;
+import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides type information on an {@link EventSubscriber} class.
@@ -49,6 +51,7 @@ public final class EventSubscriberClass<S extends EventSubscriber> extends Model
 
     private EventSubscriberClass(Class<S> cls) {
         super(cls);
+        checkReceptorPlacement(cls, EVENT_SUBSCRIBER);
         this.delegate = new EventReceivingClassDelegate<>(cls, new SubscriberSignature());
     }
 

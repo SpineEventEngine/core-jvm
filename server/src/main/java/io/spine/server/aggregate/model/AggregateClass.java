@@ -27,6 +27,8 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.HandlerKind.AGGREGATE;
+import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides message-handling information on an {@code Aggregate} class.
@@ -51,6 +53,7 @@ public class AggregateClass<A extends Aggregate<?, ?, ?>>
     /** Creates a new instance. */
     protected AggregateClass(Class<A> cls) {
         super(checkNotNull(cls));
+        checkReceptorPlacement(cls, AGGREGATE);
         this.delegate = new ReactorClassDelegate<>(cls);
     }
 
