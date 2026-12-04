@@ -110,8 +110,10 @@ internal class HandlerKindSpec {
 
     @Test
     fun `describe a receptor which the kind does not read`() {
-        PROCESS_MANAGER.unreadReceptor("`com.acme.TaskProcess.on(TaskAdded)`",
-            Subscribe::class.java) shouldBe
+        PROCESS_MANAGER.unreadReceptor(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotation = Subscribe::class.java
+        ) shouldBe
                 "The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with" +
                 " `@Subscribe`, but process managers do not subscribe to events, so the method" +
                 " would never be called. Please use `@React` to handle events in" +
@@ -120,8 +122,11 @@ internal class HandlerKindSpec {
 
     @Test
     fun `describe a receptor of a Kotlin function which the kind does not read`() {
-        EVENT_REACTOR.unreadReceptor("`com.acme.TaskReactor.handle(AddTask)`",
-            Assign::class.java, noun = "function") shouldBe
+        EVENT_REACTOR.unreadReceptor(
+            method = "`com.acme.TaskReactor.handle(AddTask)`",
+            annotation = Assign::class.java,
+            noun = "function"
+        ) shouldBe
                 "The function `com.acme.TaskReactor.handle(AddTask)` is annotated with" +
                 " `@Assign`, but event reactors are not command assignees, so the function" +
                 " would never be called."
@@ -129,8 +134,11 @@ internal class HandlerKindSpec {
 
     @Test
     fun `describe a receptor inherited from a superclass`() {
-        PROCESS_MANAGER.inheritedReceptor("`com.acme.BaseProcess.on(TaskDone)`",
-            React::class.java, "`com.acme.TaskProcess`") shouldBe
+        PROCESS_MANAGER.inheritedReceptor(
+            method = "`com.acme.BaseProcess.on(TaskDone)`",
+            annotation = React::class.java,
+            handlerClass = "`com.acme.TaskProcess`"
+        ) shouldBe
                 "The method `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`," +
                 " but it is declared in a supertype of `com.acme.TaskProcess`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
@@ -140,8 +148,12 @@ internal class HandlerKindSpec {
 
     @Test
     fun `describe a receptor of a Kotlin function inherited from a superclass`() {
-        PROJECTION.inheritedReceptor("`com.acme.BaseView.on(TaskDone)`",
-            Subscribe::class.java, "`com.acme.TaskView`", noun = "function") shouldBe
+        PROJECTION.inheritedReceptor(
+            method = "`com.acme.BaseView.on(TaskDone)`",
+            annotation = Subscribe::class.java,
+            handlerClass = "`com.acme.TaskView`",
+            noun = "function"
+        ) shouldBe
                 "The function `com.acme.BaseView.on(TaskDone)` is annotated with" +
                 " `@Subscribe`, but it is declared in a supertype of `com.acme.TaskView`," +
                 " and only the receptors declared in the class itself are called. Override" +
@@ -152,24 +164,31 @@ internal class HandlerKindSpec {
     @Test
     fun `not describe an annotation which the kind reads as unread`() {
         shouldThrow<IllegalArgumentException> {
-            PROCESS_MANAGER.unreadReceptor("`com.acme.TaskProcess.on(TaskAdded)`",
-                React::class.java)
+            PROCESS_MANAGER.unreadReceptor(
+                method = "`com.acme.TaskProcess.on(TaskAdded)`",
+                annotation = React::class.java
+            )
         }
     }
 
     @Test
     fun `not describe an annotation which marks no receptor as unread`() {
         shouldThrow<IllegalArgumentException> {
-            PROCESS_MANAGER.unreadReceptor("`com.acme.TaskProcess.on(TaskAdded)`",
-                Deprecated::class.java)
+            PROCESS_MANAGER.unreadReceptor(
+                method = "`com.acme.TaskProcess.on(TaskAdded)`",
+                annotation = Deprecated::class.java
+            )
         }
     }
 
     @Test
     fun `not describe an annotation which the kind does not read as inherited`() {
         shouldThrow<IllegalArgumentException> {
-            PROCESS_MANAGER.inheritedReceptor("`com.acme.BaseProcess.on(TaskDone)`",
-                Subscribe::class.java, "`com.acme.TaskProcess`")
+            PROCESS_MANAGER.inheritedReceptor(
+                method = "`com.acme.BaseProcess.on(TaskDone)`",
+                annotation = Subscribe::class.java,
+                handlerClass = "`com.acme.TaskProcess`"
+            )
         }
     }
 

@@ -122,12 +122,3 @@ private fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
     val type = TypeToken.of(subclass)
     return genericParameterTypes.map { type.resolveType(it).rawType }
 }
-
-/**
- * Obtains the name of this method without the suffix that the Kotlin compiler adds
- * to the names of `internal` methods.
- *
- * An override may have a suffix that the overridden method does not have,
- * or the other way around, such as a `public` override of an `internal` method.
- */
-private fun Method.plainName(): String = name.substringBefore('$')

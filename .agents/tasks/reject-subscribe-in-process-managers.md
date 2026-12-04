@@ -50,8 +50,7 @@ check covers code compiled without the compiler.
    `inheritedReceptor()`, `of()`, `receptorAnnotations`, `SUPPRESSION_ID = "MisplacedReceptor"`
    (honored only at compile time).
 2. `ReceptorPlacement.checkReceptorPlacement(cls, kind)` (internal) walks the hierarchy and
-   throws `MisplacedReceptorError` (public `ModelError`, moved from
-   `procman.model.SubscriberInProcessManagerError`).
+   throws `MisplacedReceptorError` (public `ModelError`).
 3. One call per model class: `AggregateClass`, `ProcessManagerClass`, `ProjectionClass`,
    `EventReactorClass`, `EventSubscriberClass`, `AssigneeClass`, `CommanderClass`.
 4. Fixtures fixed earlier on this branch: `CommandDispatcherRegistryTestEnv.NoCommandsProcessManager`
@@ -88,6 +87,10 @@ check covers code compiled without the compiler.
   the superclass type variables are resolved for the class (Guava `TypeToken`), so an overload
   with a narrower parameter no longer counts as an override.
 - `receptors` and `receptorAnnotations` are immutable for Java callers too.
+- Pre-PR review (2026-12-04): `reads()` is `internal`, as the public `receptors` answers
+  the same question and the compiler iterates it for rule 2; the error text and
+  the override matching share one `Method.plainName()`; `HandlerKindSpec` names
+  the arguments of the texts.
 
 ## Follow-ups
 

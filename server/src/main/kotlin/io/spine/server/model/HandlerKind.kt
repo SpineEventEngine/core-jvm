@@ -156,7 +156,7 @@ public enum class HandlerKind(
     /**
      * Tells if the classes of this kind call the methods marked with the given annotation.
      */
-    public fun reads(annotation: Class<out Annotation>): Boolean = annotation in receptors
+    internal fun reads(annotation: Class<out Annotation>): Boolean = annotation in receptors
 
     /**
      * Describes a method marked with a receptor annotation which this kind does not read.
