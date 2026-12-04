@@ -15,7 +15,10 @@
 package io.spine.server.event.model;
 
 import com.google.common.collect.ImmutableSet;
+import io.spine.server.event.AbstractEventReactor;
 import io.spine.server.event.EventReactor;
+import io.spine.server.event.React;
+import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.model.ReceptorMap;
@@ -29,9 +32,16 @@ import static com.google.common.base.Preconditions.checkNotNull;
 /**
  * Provides information on an {@link EventReactor} class.
  *
+ * <p>Event reactors react to events with {@link React @React}.
+ *
  * @param <S>
  *         the type of event reactors
  */
+@HandlerKind(
+        name = "event reactor",
+        baseClass = AbstractEventReactor.class,
+        receptors = React.class
+)
 public final class EventReactorClass<S extends EventReactor> extends ModelClass<S>
         implements ReactingClass {
 

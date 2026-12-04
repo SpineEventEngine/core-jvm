@@ -27,8 +27,6 @@
 package io.spine.server.bc.given;
 
 import io.spine.core.CommandContext;
-import io.spine.core.EventContext;
-import io.spine.core.Subscribe;
 import io.spine.server.command.Assign;
 import io.spine.server.procman.ProcessManager;
 import io.spine.test.bc.BcEmptyProcess;
@@ -48,11 +46,5 @@ public class ProjectProcessManager
         return BcProjectCreated.newBuilder()
                                .setProjectId(command.getProjectId())
                                .build();
-    }
-
-    @Subscribe
-    @SuppressWarnings("unused")
-    public void on(BcProjectCreated event, EventContext ctx) {
-        // Do nothing, just watch.
     }
 }
