@@ -15,6 +15,7 @@
 package io.spine.server.procman.model;
 
 import com.google.common.collect.ImmutableSet;
+import io.spine.core.Subscribe;
 import io.spine.server.command.model.CommandSubstituter;
 import io.spine.server.command.model.CommanderClass;
 import io.spine.server.command.model.CommandingReaction;
@@ -30,9 +31,12 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.Sets.union;
+import static java.util.Arrays.stream;
 
 /**
  * Provides message-handling information on a {@code ProcessManager} class.
@@ -59,12 +63,41 @@ public final class ProcessManagerClass<P extends ProcessManager<?, ?, ?>>
 
     private ProcessManagerClass(Class<P> cls) {
         super(cls);
+        checkNoSubscribers(cls);
         this.reactorDelegate = new ReactorClassDelegate<>(cls);
         this.commanderDelegate = CommanderClass.delegateFor(cls);
     }
 
     /**
+     * Ensures that the given class of process managers and its superclasses declare
+     * no methods annotated with {@link Subscribe @Subscribe}.
+     *
+     * <p>A process manager handles events with
+     * {@link io.spine.server.event.React @React} methods. It never calls
+     * a {@code @Subscribe} method, whatever its access modifier and whichever
+     * class in the hierarchy declares it.
+     *
+     * @throws SubscriberInProcessManagerError
+     *         if there are such methods
+     */
+    private static void checkNoSubscribers(Class<?> cls) {
+        var subscribers = Stream.<Class<?>>iterate(
+                        cls, c -> !ProcessManager.class.equals(c), Class::getSuperclass)
+                .flatMap(c -> stream(c.getDeclaredMethods()))
+                .filter(m -> !m.isBridge() && !m.isSynthetic())
+                .filter(m -> m.isAnnotationPresent(Subscribe.class))
+                .collect(toImmutableList());
+        if (!subscribers.isEmpty()) {
+            throw new SubscriberInProcessManagerError(cls, subscribers);
+        }
+    }
+
+    /**
      * Obtains the process manager class for the passed raw class.
+     *
+     * @throws SubscriberInProcessManagerError
+     *         if the class or its superclasses declare methods annotated
+     *         with {@link Subscribe @Subscribe}
      */
     public static <P extends ProcessManager<?, ?, ?>>
     ProcessManagerClass<P> asProcessManagerClass(Class<P> cls) {

@@ -31,11 +31,12 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Multimap;
 import com.google.protobuf.Message;
 import io.spine.core.CommandContext;
-import io.spine.core.Subscribe;
 import io.spine.server.command.AbstractAssignee;
 import io.spine.server.command.Assign;
 import io.spine.server.commandbus.CommandDispatcher;
 import io.spine.server.dispatch.DispatchOutcome;
+import io.spine.server.event.NoReaction;
+import io.spine.server.event.React;
 import io.spine.server.procman.ProcessManager;
 import io.spine.server.procman.ProcessManagerRepository;
 import io.spine.server.type.CommandClass;
@@ -75,12 +76,13 @@ public class CommandDispatcherRegistryTestEnv {
             messagesDelivered.put(state().getId(), commandOrEventMsg);
         }
 
-        @Subscribe
-        void on(CmdBusProjectCreated event) {
+        @React
+        NoReaction on(CmdBusProjectCreated event) {
             // Keep the event message for further inspection in tests.
             keep(event);
 
             handleProjectCreated(event.getProjectId());
+            return noReaction();
         }
 
         private void handleProjectCreated(ProjectId projectId) {
@@ -91,12 +93,13 @@ public class CommandDispatcherRegistryTestEnv {
             builder().mergeFrom(newState);
         }
 
-        @Subscribe
-        void on(CmdBusTaskAdded event) {
+        @React
+        NoReaction on(CmdBusTaskAdded event) {
             keep(event);
 
             var task = event.getTask();
             handleTaskAdded(task);
+            return noReaction();
         }
 
         private void handleTaskAdded(Task task) {
@@ -106,11 +109,12 @@ public class CommandDispatcherRegistryTestEnv {
             builder().mergeFrom(newState);
         }
 
-        @Subscribe
-        void on(CmdBusProjectStarted event) {
+        @React
+        NoReaction on(CmdBusProjectStarted event) {
             keep(event);
 
             handleProjectStarted();
+            return noReaction();
         }
 
         private void handleProjectStarted() {
