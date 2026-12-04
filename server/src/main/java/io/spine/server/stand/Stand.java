@@ -451,7 +451,10 @@ public class Stand implements Closeable {
      * Reads the entity states requested by a query of an entity of the context of
      * this {@code Stand}, internal states included.
      *
-     * <p>No read-side filters apply to the states that this method reads.
+     * <p>The entity states pass the {@linkplain ReadSideFilter read-side filters} of
+     * the context before they reach the observer, as the states that
+     * {@link #execute(Query, StreamObserver)} reads do. So the entity gets what the actor of
+     * the query may see.
      *
      * @param query
      *         the instance of query
@@ -466,7 +469,7 @@ public class Stand implements Closeable {
     public void executeFromInside(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
         insideQueryValidator.validate(query);
-        run(query, responseObserver, ReadSideFilters.none());
+        run(query, responseObserver, readSideFilters);
     }
 
     /**

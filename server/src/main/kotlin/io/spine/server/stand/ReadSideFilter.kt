@@ -71,9 +71,19 @@ import com.google.protobuf.Any as AnyProto
  *
  * A filter [added to a Bounded Context][io.spine.server.BoundedContextBuilder.addReadSideFilter]
  * handles what the context returns to the queries and the subscriptions of clients.
+ * It also handles the entity states that a process manager of the context reads with
+ * [select()][io.spine.server.procman.ProcessManager.select].
+ *
  * A filter [added to an application][io.spine.server.Application.Builder.addReadSideFilter]
  * handles what the gRPC services of the application return, after the filters of the context
- * that served the request.
+ * that served the request. It does not handle what a process manager reads.
+ *
+ * ## Who the reader is
+ *
+ * The [actor context][ReadSideContext.actorContext] of a call tells who reads. For a query
+ * or a subscription of a client, it is the actor of the request. For a query of a process
+ * manager, it is the actor of the command or the event that the process manager handles.
+ * So a process manager gets what this actor may see.
  *
  * The filters of one message type run in the order of adding. Each of them gets the message
  * that the previous filter returned, and the first filter that returns `null` removes
@@ -95,7 +105,8 @@ import com.google.protobuf.Any as AnyProto
  * a subscription, so it should return quickly. Several threads may call it at the same time.
  *
  * If a filter throws, the reader does not get the message: the query fails, and the update
- * of the subscription is not delivered.
+ * of the subscription is not delivered. If the failed query is a query of a process manager,
+ * the process manager fails to handle its signal.
  *
  * The message that a filter returns is not validated, so a filter may clear a field that
  * is required.

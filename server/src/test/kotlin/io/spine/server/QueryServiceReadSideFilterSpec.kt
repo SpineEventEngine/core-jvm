@@ -14,6 +14,7 @@
 
 package io.spine.server
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -140,7 +141,7 @@ internal class QueryServiceReadSideFilterSpec {
         }
 
         @Test
-        fun `a query of an entity of the context, which passes no filters`() {
+        fun `a query of an entity of the context, which passes only the filters of the context`() {
             serve(
                 ofContext = listOf(hidingProject(hidden)),
                 ofApplication = listOf(hidingProject(shown))
@@ -150,7 +151,17 @@ internal class QueryServiceReadSideFilterSpec {
 
             context.stand().executeFromInside(projectsQuery(), observer)
 
-            observer.projects().map { it.id }.toSet() shouldBe setOf(hidden, shown)
+            observer.projects().map { it.id } shouldContainExactly listOf(shown)
+        }
+
+        @Test
+        fun `a failure of a filter on a query of an entity of the context`() {
+            serve(ofContext = listOf(failingOnProject(hidden)))
+            create(hidden)
+
+            shouldThrow<IllegalStateException> {
+                context.stand().executeFromInside(projectsQuery(), memoizingObserver())
+            }
         }
     }
 

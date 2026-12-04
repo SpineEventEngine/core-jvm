@@ -33,6 +33,9 @@ public sealed interface ReadSideOperation {
     /**
      * The execution of a query to the states of entities.
      *
+     * The query comes from a client, or from a process manager that reads the states
+     * on behalf of the actor of the signal that it handles.
+     *
      * @property query The executed query.
      */
     public class QueryExecution(public val query: Query) : ReadSideOperation {

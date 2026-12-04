@@ -371,6 +371,9 @@ public class Application private constructor(
          * a message after the filters of the Bounded Context that serves the request.
          * The filters of one message type run in the order of adding.
          *
+         * The filter does not handle what a process manager reads with `select()`.
+         * The filters of the Bounded Context of the process manager handle those reads.
+         *
          * @return This builder, for call chaining.
          */
         @CanIgnoreReturnValue

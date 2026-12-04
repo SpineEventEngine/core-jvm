@@ -15,6 +15,7 @@
 package io.spine.server.query
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -26,11 +27,15 @@ import io.spine.server.given.context.counting.RangeStats
 import io.spine.server.given.context.counting.command.generateNumbers
 import io.spine.server.given.context.counting.createCountingContext
 import io.spine.server.given.context.counting.range
+import io.spine.server.stand.ReadSideContext
 import io.spine.server.stand.UnsupportedRequestException
+import io.spine.server.stand.given.readSideFilter
 import io.spine.testing.client.TestActorRequestFactory
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 @DisplayName("`QueryingClient` should")
@@ -45,10 +50,22 @@ internal class QueryingClientSpec {
         private lateinit var context: BoundedContext
         private lateinit var range: Range
 
+        /**
+         * Passes the statistics of a range as they are.
+         */
+        private val passing: (RangeStats, ReadSideContext) -> RangeStats? = { stats, _ -> stats }
+
+        /**
+         * Tells what the read-side filter of the context does with the statistics of a range.
+         */
+        private var onRangeStats = passing
+
         @JvmStatic
         @BeforeAll
         fun initContext() {
-            context = createCountingContext()
+            context = createCountingContext(
+                readSideFilter<RangeStats> { stats, context -> onRangeStats(stats, context) }
+            )
             range = range {
                 minValue = -100
                 maxValue = 100
@@ -68,6 +85,11 @@ internal class QueryingClientSpec {
         fun shutDown() {
             context.close()
         }
+    }
+
+    @AfterEach
+    fun passRangeStats() {
+        onRangeStats = passing
     }
 
     @Test
@@ -107,6 +129,46 @@ internal class QueryingClientSpec {
         val query = TestActorRequestFactory(javaClass).query().all(RangeStats::class.java)
         shouldThrow<UnsupportedRequestException> {
             context.stand().execute(query, StreamObservers.noOpObserver())
+        }
+    }
+
+    @Nested inner class
+    `given a read-side filter of the context` {
+
+        @Test
+        fun `read on behalf of the actor of the given context`() {
+            val reader = TestActorRequestFactory(javaClass).newActorContext()
+            val readers = mutableListOf<ReadSideContext>()
+            onRangeStats = { stats, context ->
+                readers.add(context)
+                stats
+            }
+            val client = QueryingClient(context, RangeStats::class.java, reader)
+
+            client.findById(range) shouldNotBe null
+
+            val actorContext = readers.single().actorContext
+            actorContext.actor shouldBe reader.actor
+            actorContext.zoneId shouldBe reader.zoneId
+        }
+
+        @Test
+        fun `not return a state that the filter removes`() {
+            onRangeStats = { _, _ -> null }
+            val client = QueryingClient(context, RangeStats::class.java, actor)
+
+            client.findById(range) shouldBe null
+            client.all().shouldBeEmpty()
+        }
+
+        @Test
+        fun `fail if the filter fails`() {
+            onRangeStats = { _, _ -> error("The filter fails on purpose.") }
+            val client = QueryingClient(context, RangeStats::class.java, actor)
+
+            shouldThrow<IllegalStateException> {
+                client.findById(range)
+            }
         }
     }
 }

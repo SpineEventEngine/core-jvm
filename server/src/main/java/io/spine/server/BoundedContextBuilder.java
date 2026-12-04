@@ -423,7 +423,11 @@ public final class BoundedContextBuilder implements WithLogging {
      *
      * <p>The filter handles the entity states that the context returns to the queries of
      * clients, and the entity states and events that it delivers to their subscriptions.
-     * The filters of one message type run in the order of adding.
+     * It also handles the entity states that a process manager of the context reads with
+     * {@link io.spine.server.procman.ProcessManager#select(Class) select()}, on behalf of
+     * the actor of the signal that the process manager handles.
+     *
+     * <p>The filters of one message type run in the order of adding.
      *
      * @param filter
      *         the filter to add

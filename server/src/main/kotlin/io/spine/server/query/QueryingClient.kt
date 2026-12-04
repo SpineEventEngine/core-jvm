@@ -17,9 +17,11 @@ package io.spine.server.query
 import io.grpc.stub.StreamObserver
 import io.spine.base.EntityState
 import io.spine.base.Identifier
+import io.spine.client.ActorRequestFactory
 import io.spine.client.Query
 import io.spine.client.QueryResponse
 import io.spine.client.actorRequestFactory
+import io.spine.core.ActorContext
 import io.spine.core.userId
 import io.spine.protobuf.AnyPacker
 import io.spine.server.BoundedContext
@@ -29,16 +31,42 @@ import java.util.*
 /**
  * A builder for queries to the states of entities.
  *
+ * The queries read from inside the given Bounded Context, so they also get the states
+ * that the context does not serve to its clients. The states pass
+ * the [read-side filters][io.spine.server.stand.ReadSideFilter] of the context, which
+ * get the actor of the query as the reader.
+ *
  * @param T the type of entity states to query.
  */
-public class QueryingClient<T : EntityState<*>>(
+public class QueryingClient<T : EntityState<*>> private constructor(
     private val context: BoundedContext,
     private val type: Class<T>,
-    actorName: String
+    private val factory: ActorRequestFactory
 ) {
 
-    private val actor = userId { value = actorName }
-    private val factory = actorRequestFactory(actor)
+    /**
+     * Creates a client that reads on behalf of the actor with the given name.
+     *
+     * The queries of the client name no tenant, so the client reads the entity states of
+     * a single-tenant context.
+     *
+     * @param context The Bounded Context to read from.
+     * @param type The class of the entity states to query.
+     * @param actorName The name of the actor of the queries.
+     */
+    public constructor(context: BoundedContext, type: Class<T>, actorName: String) :
+            this(context, type, actorRequestFactory(userId { value = actorName }))
+
+    /**
+     * Creates a client that reads on behalf of the given actor: the queries get the actor,
+     * the tenant, and the time zone of the given actor context.
+     *
+     * @param context The Bounded Context to read from.
+     * @param type The class of the entity states to query.
+     * @param actor The actor context of the signal on behalf of which the client reads.
+     */
+    internal constructor(context: BoundedContext, type: Class<T>, actor: ActorContext) :
+            this(context, type, ActorRequestFactory.fromContext(actor))
 
     /**
      * Obtains a state of an entity by its ID.

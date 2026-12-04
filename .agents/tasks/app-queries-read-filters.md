@@ -87,12 +87,10 @@ The 2020 draft "Named Queries" (core-jvm-compiler#35) asked for the first one.
 | Event subscription | event message; removed event is not delivered | same |
 | App Query child read | yes | no |
 | App Query response | no | yes, also nested |
-| `ProcessManager.select()` | no | no |
+| `ProcessManager.select()` | yes, for the actor of the handled signal | no |
 
 Differences from TS, on purpose:
 
-- Inside reads (`executeFromInside`) are not filtered: a filter guards what leaves
-  the context.
 - `filter()` blocks. For a subscription it runs on the thread that delivers the update.
 - A failing filter never lets the message through. A query answers `INTERNAL_ERROR`.
   A subscription update is withheld and the failure is logged, as `UpdateHandler` does when
@@ -127,8 +125,9 @@ SpineEventEngine/base-libraries#978 (Base `2.0.0-SNAPSHOT.472`, in Maven Local s
 - [x] `Application.Builder.addReadSideFilter()`; `QueryService` and `SubscriptionService`
       apply the application filters.
 - [x] Specs: engine traversal, query path, both subscription kinds, the two levels and
-      their order, failure handling, unfiltered `select()`. 61 tests; with filtering
-      switched off in `Stand` and `SubscriptionRecord`, 19 of them fail.
+      their order, failure handling. 61 tests; with filtering switched off in `Stand` and
+      `SubscriptionRecord`, 19 of them fail. The reads of `select()` got their specs after
+      the review: `ProcessManagerReadSideFilterSpec`, and new tests in `QueryingClientSpec`.
 - [x] `check dokkaGenerate` (2838 server tests, 0 failures); version `.883` (commit
       `a8376167f5e`); the three reviewers of `pre-pr` on the working tree, findings applied.
 - [x] `clean build dokkaGenerate --no-build-cache` on the final tree: 2845 server tests,
@@ -159,6 +158,20 @@ How the code differs from the design above:
   a message that the event holds: it goes to the `nested` filters, and so do the messages
   in it, such as the command of a rejection in `rejection.command` and in the deprecated
   `rejection.command_message`.
+- Reads from inside a context are filtered, as in TS. The first version of PR 3 left them
+  unfiltered. The review of #1775 by armiol (2026-12-04) asked to filter in all cases:
+  the filters tell what the actor may see, inside a context or outside it.
+  `Stand.executeFromInside()` applies the filters of the context, and not the filters of
+  the application. `ProcessManager.select()` reads on behalf of the actor of the signal
+  that the process manager handles: the query has the actor, the tenant, and the time zone
+  of the signal. Before, the query named the process manager itself as the actor.
+  A failing filter fails the method that handles the signal. Loading and storing of
+  entities, and the states delivered to `@Subscribe` methods, stay unfiltered.
+- The tenant in the query of `select()` also fixes a defect that `master` has: in
+  a multi-tenant context `select()` found no states. Its query named no tenant, and
+  `TenantAware` replaces a missing tenant with the ID of the single tenant, not with
+  the current one. `ProcessManagerReadSideFilterSpec` runs in a multi-tenant context.
+  A `QueryingClient` created with an actor name still names no tenant.
 
 Review notes kept for later, not acted on:
 
