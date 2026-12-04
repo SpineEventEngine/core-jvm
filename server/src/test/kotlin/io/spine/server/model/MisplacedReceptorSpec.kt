@@ -22,6 +22,7 @@ import io.spine.server.aggregate.model.AggregateClass.asAggregateClass
 import io.spine.server.application
 import io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
 import io.spine.server.command.model.CommanderClass.asCommanderClass
+import io.spine.server.entity.model.EntityClass.asEntityClass
 import io.spine.server.event.model.EventReactorClass.asReactorClass
 import io.spine.server.event.model.EventSubscriberClass.asEventSubscriberClass
 import io.spine.server.model.given.receptor.AssigneeContract
@@ -82,10 +83,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val process = SubscribingProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
-                " but process managers do not subscribe to events, so the method would" +
+                "\n - The function `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
+                " but process managers do not subscribe to events, so the function would" +
                 " never be called. Please use `@React` to handle events in a process manager."
     }
 
@@ -96,10 +97,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val aggregate = SubscribingAggregate::class.java.name
-        error.message shouldBe "The aggregate class `$aggregate` has a method" +
+        error.message shouldBe "The aggregate class `$aggregate` has a function" +
                 " that would never be called:" +
-                "\n - The method `$aggregate.on(PmProjectCreated)` is annotated with" +
-                " `@Subscribe`, but aggregates do not subscribe to events, so the method" +
+                "\n - The function `$aggregate.on(PmProjectCreated)` is annotated with" +
+                " `@Subscribe`, but aggregates do not subscribe to events, so the function" +
                 " would never be called. Please use `@React` to handle events in an aggregate."
     }
 
@@ -110,10 +111,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val projection = ReactingProjection::class.java.name
-        error.message shouldBe "The projection class `$projection` has a method" +
+        error.message shouldBe "The projection class `$projection` has a function" +
                 " that would never be called:" +
-                "\n - The method `$projection.on(PmProjectCreated)` is annotated with" +
-                " `@React`, but projections do not react to events, so the method would" +
+                "\n - The function `$projection.on(PmProjectCreated)` is annotated with" +
+                " `@React`, but projections do not react to events, so the function would" +
                 " never be called. Please use `@Subscribe` to handle events in a projection."
     }
 
@@ -124,10 +125,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val reactor = AssigningReactor::class.java.name
-        error.message shouldBe "The event reactor class `$reactor` has a method" +
+        error.message shouldBe "The event reactor class `$reactor` has a function" +
                 " that would never be called:" +
-                "\n - The method `$reactor.handle(PmCreateProject)` is annotated with" +
-                " `@Assign`, but event reactors are not command assignees, so the method" +
+                "\n - The function `$reactor.handle(PmCreateProject)` is annotated with" +
+                " `@Assign`, but event reactors are not command assignees, so the function" +
                 " would never be called."
     }
 
@@ -138,10 +139,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val subscriber = CommandingSubscriber::class.java.name
-        error.message shouldBe "The event subscriber class `$subscriber` has a method" +
+        error.message shouldBe "The event subscriber class `$subscriber` has a function" +
                 " that would never be called:" +
-                "\n - The method `$subscriber.on(PmProjectCreated)` is annotated with" +
-                " `@Command`, but event subscribers do not generate commands, so the method" +
+                "\n - The function `$subscriber.on(PmProjectCreated)` is annotated with" +
+                " `@Command`, but event subscribers do not generate commands, so the function" +
                 " would never be called."
     }
 
@@ -152,10 +153,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val assignee = SubscribingAssignee::class.java.name
-        error.message shouldBe "The command assignee class `$assignee` has a method" +
+        error.message shouldBe "The command assignee class `$assignee` has a function" +
                 " that would never be called:" +
-                "\n - The method `$assignee.on(PmProjectCreated)` is annotated with" +
-                " `@Subscribe`, but command assignees do not subscribe to events, so the method" +
+                "\n - The function `$assignee.on(PmProjectCreated)` is annotated with" +
+                " `@Subscribe`, but command assignees do not subscribe to events, so the function" +
                 " would never be called."
     }
 
@@ -166,10 +167,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val commander = ReactingCommander::class.java.name
-        error.message shouldBe "The commander class `$commander` has a method" +
+        error.message shouldBe "The commander class `$commander` has a function" +
                 " that would never be called:" +
-                "\n - The method `$commander.on(PmProjectCreated)` is annotated with" +
-                " `@React`, but commanders do not react to events, so the method would" +
+                "\n - The function `$commander.on(PmProjectCreated)` is annotated with" +
+                " `@React`, but commanders do not react to events, so the function would" +
                 " never be called. Please use `@Command` to handle events in a commander."
     }
 
@@ -180,10 +181,10 @@ internal class MisplacedReceptorSpec {
         }
 
         val commander = AssigningCommander::class.java.name
-        error.message shouldBe "The commander class `$commander` has a method" +
+        error.message shouldBe "The commander class `$commander` has a function" +
                 " that would never be called:" +
-                "\n - The method `$commander.handle(PmCreateProject)` is annotated with" +
-                " `@Assign`, but commanders are not command assignees, so the method would" +
+                "\n - The function `$commander.handle(PmCreateProject)` is annotated with" +
+                " `@Assign`, but commanders are not command assignees, so the function would" +
                 " never be called. Please use `@Command` to handle commands in a commander."
     }
 
@@ -195,12 +196,12 @@ internal class MisplacedReceptorSpec {
 
         val process = SubscribersOnlyProcess::class.java.name
         val reason = "is annotated with `@Subscribe`, but process managers do not subscribe" +
-                " to events, so the method would never be called." +
+                " to events, so the function would never be called." +
                 " Please use `@React` to handle events in a process manager."
-        error.message shouldBe "The process manager class `$process` has methods" +
+        error.message shouldBe "The process manager class `$process` has functions" +
                 " that would never be called:" +
-                "\n - The method `$process.on(PmProjectCreated)` $reason" +
-                "\n - The method `$process.on(PmTaskAdded)` $reason"
+                "\n - The function `$process.on(PmProjectCreated)` $reason" +
+                "\n - The function `$process.on(PmTaskAdded)` $reason"
     }
 
     @Test
@@ -211,10 +212,10 @@ internal class MisplacedReceptorSpec {
 
         val process = SubscriberInheritingProcess::class.java.name
         val superclass = SubscribingBaseProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
-                " `@Subscribe`, but process managers do not subscribe to events, so the method" +
+                "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@Subscribe`, but process managers do not subscribe to events, so the function" +
                 " would never be called. Please use `@React` to handle events in" +
                 " a process manager."
     }
@@ -227,11 +228,11 @@ internal class MisplacedReceptorSpec {
 
         val process = ReactorInheritingProcess::class.java.name
         val superclass = ReactingBaseProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
-                " the receptors declared in the class itself are called. Override the method" +
+                " the receptors declared in the class itself are called. Override the function" +
                 " in `$process`, or move it there if it cannot be overridden, and annotate" +
                 " it with `@React`."
     }
@@ -244,11 +245,11 @@ internal class MisplacedReceptorSpec {
 
         val assignee = UnannotatedAssignee::class.java.name
         val superclass = AssigneeContract::class.java.name
-        error.message shouldBe "The command assignee class `$assignee` has a method" +
+        error.message shouldBe "The command assignee class `$assignee` has a function" +
                 " that would never be called:" +
-                "\n - The method `$superclass.handle(PmCreateProject)` is annotated with" +
+                "\n - The function `$superclass.handle(PmCreateProject)` is annotated with" +
                 " `@Assign`, but it is declared in a supertype of `$assignee`, and only" +
-                " the receptors declared in the class itself are called. Override the method" +
+                " the receptors declared in the class itself are called. Override the function" +
                 " in `$assignee`, or move it there if it cannot be overridden, and annotate" +
                 " it with `@Assign`."
     }
@@ -289,11 +290,11 @@ internal class MisplacedReceptorSpec {
 
         val process = DollarNamedReactorProcess::class.java.name
         val superclass = ReactingBaseProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
-                " the receptors declared in the class itself are called. Override the method" +
+                " the receptors declared in the class itself are called. Override the function" +
                 " in `$process`, or move it there if it cannot be overridden, and annotate" +
                 " it with `@React`."
     }
@@ -306,7 +307,7 @@ internal class MisplacedReceptorSpec {
 
         val process = CrossPackageReactingProcess::class.java.name
         val superclass = PackagePrivateReactors.ReactingBase::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
                 "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
@@ -330,11 +331,11 @@ internal class MisplacedReceptorSpec {
 
         val process = PrivateReactorShadowingProcess::class.java.name
         val superclass = PrivateReactorBaseProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
+                "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
-                " the receptors declared in the class itself are called. Override the method" +
+                " the receptors declared in the class itself are called. Override the function" +
                 " in `$process`, or move it there if it cannot be overridden, and annotate" +
                 " it with `@React`."
     }
@@ -347,11 +348,11 @@ internal class MisplacedReceptorSpec {
 
         val process = NarrowReactingProcess::class.java.name
         val superclass = BroadReactingBaseProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$superclass.on(EventMessage)` is annotated with" +
+                "\n - The function `$superclass.on(EventMessage)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
-                " the receptors declared in the class itself are called. Override the method" +
+                " the receptors declared in the class itself are called. Override the function" +
                 " in `$process`, or move it there if it cannot be overridden, and annotate" +
                 " it with `@React`."
     }
@@ -364,11 +365,11 @@ internal class MisplacedReceptorSpec {
 
         val process = MixinInheritingProcess::class.java.name
         val mixin = ReactingMixin::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$mixin.on(PmProjectStarted)` is annotated with" +
+                "\n - The function `$mixin.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
-                " the receptors declared in the class itself are called. Override the method" +
+                " the receptors declared in the class itself are called. Override the function" +
                 " in `$process`, or move it there if it cannot be overridden, and annotate" +
                 " it with `@React`."
     }
@@ -381,10 +382,10 @@ internal class MisplacedReceptorSpec {
 
         val process = SubscribingMixinProcess::class.java.name
         val mixin = SubscribingMixin::class.java.name
-        error.message shouldBe "The process manager class `$process` has a method" +
+        error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
-                "\n - The method `$mixin.on(PmTaskAdded)` is annotated with `@Subscribe`," +
-                " but process managers do not subscribe to events, so the method would" +
+                "\n - The function `$mixin.on(PmTaskAdded)` is annotated with `@Subscribe`," +
+                " but process managers do not subscribe to events, so the function would" +
                 " never be called. Please use `@React` to handle events in a process manager."
     }
 
@@ -440,6 +441,13 @@ internal class MisplacedReceptorSpec {
         applicationOf(singleTenantContext("AssigningAggregates") {
             add(AssigningAggregate::class.java)
         })
+    }
+
+    @Test
+    fun `check a class only in a model class which declares a kind`() {
+        val entityClass = asEntityClass(SubscribingProcess::class.java)
+
+        entityClass.rawClass() shouldBe SubscribingProcess::class.java
     }
 
     /**

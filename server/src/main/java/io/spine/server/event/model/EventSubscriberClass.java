@@ -15,9 +15,12 @@
 package io.spine.server.event.model;
 
 import com.google.common.collect.ImmutableSet;
+import io.spine.core.Subscribe;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.entity.model.StateSubscribingClass;
+import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.event.EventSubscriber;
+import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.type.EventClass;
@@ -26,15 +29,20 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.HandlerKind.EVENT_SUBSCRIBER;
-import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides type information on an {@link EventSubscriber} class.
  *
+ * <p>Event subscribers subscribe to events with {@link Subscribe @Subscribe}.
+ *
  * @param <S>
  *         the type of event subscribers
  */
+@HandlerKind(
+        name = "event subscriber",
+        baseClass = AbstractSubscriber.class,
+        receptors = Subscribe.class
+)
 public final class EventSubscriberClass<S extends EventSubscriber> extends ModelClass<S>
     implements EventReceiverClass, SubscribingClass, StateSubscribingClass {
 
@@ -51,7 +59,6 @@ public final class EventSubscriberClass<S extends EventSubscriber> extends Model
 
     private EventSubscriberClass(Class<S> cls) {
         super(cls);
-        checkReceptorPlacement(cls, EVENT_SUBSCRIBER);
         this.delegate = new EventReceivingClassDelegate<>(cls, new SubscriberSignature());
     }
 

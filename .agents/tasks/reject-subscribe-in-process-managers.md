@@ -98,7 +98,45 @@ check covers code compiled without the compiler.
   that package which overrides it. Package-private methods need Java fixtures
   (`given/receptor/other/PackagePrivateReactors.java`): Kotlin has none.
 
+## Redesign: kinds declared by their model classes (done, 2026-12-04)
+
+The owner does not want `HandlerKind` to gather and seal what every handler class can do,
+nor a hierarchy of kinds parallel to the model classes. Each model class declares its kind
+in a class annotation and checks itself with it.
+
+1. `HandlerKind` is a public `annotation class` (`RUNTIME`, on classes): `name`,
+   `baseClass`, `receptors`. Its companion keeps `SUPPRESSION_ID` and `receptorAnnotations`,
+   and lists the kinds of the seven model classes in `all` (the owner's choice: no separate
+   index object). `all` is lazy, so the runtime check, which reads `receptorAnnotations`,
+   never reads the list.
+2. The texts are extension functions of the annotation (the file facade `HandlerKinds` for
+   Java); `reads()` and `handlerKind()`, which reads the annotation of a model class, are
+   internal. The hint is derived: an unread event annotation hints at the first of
+   `@React`, `@Subscribe`, `@Command` that the kind reads; an unread `@Assign` hints at
+   the first of `@Assign`, `@Command`. This gives the hints of the former enum for all
+   seven kinds.
+3. Each model class carries `@HandlerKind(...)`, one element per line, with the facts of
+   the former constants and their docs moved to its Javadoc. The `ModelClass` constructor
+   checks the raw class by the kind of `getClass()` (the owner's choice: one call, up in
+   the hierarchy). `@HandlerKind` is `@Inherited`, so subclasses such as those of
+   `AggregateClass` keep their kind. A model class without a kind (`EntityClass`, the
+   delegates) checks nothing, nor does one whose raw class does not derive from the base
+   class of its kind: the commander class to which a process manager class delegates.
+4. The compile-time check reads `HandlerKind.all`. Reading an annotation loads a model class
+   but does not initialize it.
+
+## Nouns (2026-12-04)
+
+The texts call a method of Kotlin code a function. `HandlerKind.JAVA_NOUN` ("method") and
+`HandlerKind.KOTLIN_NOUN` ("function") replace the string literals; the `noun` of the texts
+defaults to `JAVA_NOUN`. The runtime tells a Kotlin class by `@kotlin.Metadata`: each item
+takes the noun of the declaring class, and the header of `MisplacedReceptorError` that of
+the handler class. Before, the runtime said "method" even for Kotlin classes.
+
 ## Follow-ups
+
+- Move `indefiniteArticle()` and `withIndefiniteArticle()` (`server/.../model/CharSequenceExts.kt`,
+  `internal` for now) to `io.spine.string` of base-libraries, next to `String.pluralize()`.
 
 - core-jvm-compiler adopts `HandlerKind` (both rules, the suppression); it builds against
   `2.0.0-SNAPSHOT.884` from Maven Local until core-jvm publishes.
@@ -121,3 +159,7 @@ check covers code compiled without the compiler.
   `:server-testlib:test` 162, `:server-otel:test` 22, all passing; detekt 0 findings. One
   earlier run failed a timing case of `InMemoryCatchUpTest` that passed on re-run (2026-12-04).
 - [x] `2.0.0-SNAPSHOT.884` republished to Maven Local for the compiler session (20:54 WET).
+- [x] Kinds in an annotation, the check in `ModelClass`, the nouns, and the article utility:
+  `./gradlew build dokkaGenerate` green; `:server:test` 2926 (`HandlerKindSpec` 17,
+  `MisplacedReceptorSpec` 30, `CharSequenceExtsSpec` 5), `:server-testlib:test` 162,
+  `:server-otel:test` 22, all passing; detekt 0 findings (2026-12-04).

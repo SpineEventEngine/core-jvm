@@ -37,19 +37,21 @@ import java.lang.reflect.Modifier.isStatic
  */
 internal fun checkReceptorPlacement(cls: Class<*>, kind: HandlerKind) {
     val classReference = Diags.backtick(cls.name)
-    val problems = cls.typesBelow(kind.baseClass)
+    val problems = cls.typesBelow(kind.baseClass.java)
         .flatMap { it.declaredMethods.asSequence() }
         .filter { it.isSource() }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
         .mapNotNull { (method, annotation) ->
             val reference = Diags.backtick(method.reference())
+            val noun = method.declaringClass.methodNoun()
             when {
-                !kind.reads(annotation) -> kind.unreadReceptor(reference, annotation)
+                !kind.reads(annotation) -> kind.unreadReceptor(reference, annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     kind.inheritedReceptor(
                         method = reference,
                         annotation = annotation,
-                        handlerClass = classReference
+                        handlerClass = classReference,
+                        noun = noun
                     )
                 else -> null
             }

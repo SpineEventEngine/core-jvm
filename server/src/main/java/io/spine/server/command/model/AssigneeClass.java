@@ -15,18 +15,25 @@
 package io.spine.server.command.model;
 
 import io.spine.server.command.AbstractAssignee;
+import io.spine.server.command.Assign;
+import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClassValue;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.HandlerKind.COMMAND_ASSIGNEE;
-import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides message-handling information on an {@code Assignee} class.
  *
+ * <p>Command assignees handle commands with {@link Assign @Assign}.
+ *
  * @param <C>
  *         the type of command assignees
  */
+@HandlerKind(
+        name = "command assignee",
+        baseClass = AbstractAssignee.class,
+        receptors = Assign.class
+)
 public final class AssigneeClass<C extends AbstractAssignee>
         extends AbstractCommandHandlingClass<C, AssigneeReceptor> {
 
@@ -41,7 +48,6 @@ public final class AssigneeClass<C extends AbstractAssignee>
 
     private AssigneeClass(Class<C> cls) {
         super(cls, new AssigneeSignature());
-        checkReceptorPlacement(cls, COMMAND_ASSIGNEE);
     }
 
     /**

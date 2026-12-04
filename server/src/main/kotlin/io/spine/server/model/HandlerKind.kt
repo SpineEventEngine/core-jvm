@@ -12,24 +12,28 @@
  * and limitations under the License.
  */
 
+@file:JvmName("HandlerKinds")
+
 package io.spine.server.model
 
 import com.google.common.collect.ImmutableSet
 import io.spine.core.Subscribe
-import io.spine.server.aggregate.Aggregate
-import io.spine.server.command.AbstractAssignee
-import io.spine.server.command.AbstractCommander
+import io.spine.server.aggregate.model.AggregateClass
 import io.spine.server.command.Assign
 import io.spine.server.command.Command
-import io.spine.server.event.AbstractEventReactor
-import io.spine.server.event.AbstractSubscriber
+import io.spine.server.command.model.AssigneeClass
+import io.spine.server.command.model.CommanderClass
 import io.spine.server.event.React
-import io.spine.server.procman.ProcessManager
-import io.spine.server.projection.Projection
+import io.spine.server.event.model.EventReactorClass
+import io.spine.server.event.model.EventSubscriberClass
+import io.spine.server.procman.model.ProcessManagerClass
+import io.spine.server.projection.model.ProjectionClass
+import java.lang.annotation.Inherited
+import kotlin.reflect.KClass
 
 /**
- * A kind of classes that handle messages, with the receptor annotations
- * the classes of the kind read.
+ * Declares the kind of handler classes which a model class describes,
+ * with the receptor annotations the handler classes of the kind call.
  *
  * A handler class calls only the methods it declares itself and only if they carry
  * the receptor annotations of its kind. Any other method annotated with
@@ -48,207 +52,26 @@ import io.spine.server.projection.Projection
  * the kind, and the interfaces these classes implement, directly or through other
  * interfaces.
  *
- * The base classes of the kinds do not derive from one another, so a class is
- * of one kind at most. See [of].
- *
  * The runtime rejects a handler class with misplaced receptors when it builds the model
- * of the class. The CoreJvm Compiler checks the same rules when it compiles the class,
- * and reports them with the same wording. Each check gives the references to methods
- * and classes in its own format.
+ * of the class: [ModelClass] checks the handler classes of the kind it declares.
+ * The subclasses of a model class inherit its kind. The CoreJvm Compiler checks
+ * the same rules when it compiles the class, and reports them with the same wording.
+ * Each check gives the references to methods and classes in its own format.
+ * See [HandlerKind.all] for the kinds both checks know.
  *
+ * @property name The name of the kind for diagnostic messages, such as "process manager".
  * @property baseClass The class from which all the classes of the kind derive.
  * @property receptors The annotations of the receptors that the classes of the kind call.
  */
-public enum class HandlerKind(
-    public val baseClass: Class<*>,
-    public val receptors: Set<Class<out Annotation>>,
-
-    /**
-     * The annotation of the receptors that handle events,
-     * or `null` if the classes of the kind do not handle events.
-     */
-    private val eventReceptor: Class<out Annotation>?,
-
-    /**
-     * The annotation of the receptors that handle commands,
-     * or `null` if the classes of the kind do not handle commands.
-     */
-    private val commandReceptor: Class<out Annotation>?
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+@MustBeDocumented
+@Inherited
+public annotation class HandlerKind(
+    val name: String,
+    val baseClass: KClass<*>,
+    val receptors: Array<KClass<out Annotation>>
 ) {
-
-    /**
-     * Aggregates handle commands with [Assign] and react to events with [React].
-     */
-    AGGREGATE(
-        baseClass = Aggregate::class.java,
-        receptors = annotations(Assign::class.java, React::class.java),
-        eventReceptor = React::class.java,
-        commandReceptor = Assign::class.java
-    ),
-
-    /**
-     * Process managers handle commands with [Assign], react to events with [React],
-     * and generate commands with [Command].
-     */
-    PROCESS_MANAGER(
-        baseClass = ProcessManager::class.java,
-        receptors = annotations(Assign::class.java, React::class.java, Command::class.java),
-        eventReceptor = React::class.java,
-        commandReceptor = Assign::class.java
-    ),
-
-    /**
-     * Projections subscribe to events with [Subscribe].
-     */
-    PROJECTION(
-        baseClass = Projection::class.java,
-        receptors = annotations(Subscribe::class.java),
-        eventReceptor = Subscribe::class.java,
-        commandReceptor = null
-    ),
-
-    /**
-     * Event reactors react to events with [React].
-     */
-    EVENT_REACTOR(
-        baseClass = AbstractEventReactor::class.java,
-        receptors = annotations(React::class.java),
-        eventReceptor = React::class.java,
-        commandReceptor = null
-    ),
-
-    /**
-     * Event subscribers subscribe to events with [Subscribe].
-     */
-    EVENT_SUBSCRIBER(
-        baseClass = AbstractSubscriber::class.java,
-        receptors = annotations(Subscribe::class.java),
-        eventReceptor = Subscribe::class.java,
-        commandReceptor = null
-    ),
-
-    /**
-     * Command assignees handle commands with [Assign].
-     */
-    COMMAND_ASSIGNEE(
-        baseClass = AbstractAssignee::class.java,
-        receptors = annotations(Assign::class.java),
-        eventReceptor = null,
-        commandReceptor = Assign::class.java
-    ),
-
-    /**
-     * Commanders generate commands with [Command], in response to commands or to events.
-     */
-    COMMANDER(
-        baseClass = AbstractCommander::class.java,
-        receptors = annotations(Command::class.java),
-        eventReceptor = Command::class.java,
-        commandReceptor = Command::class.java
-    );
-
-    /**
-     * The name of the kind for diagnostic messages, such as "process manager".
-     */
-    internal val displayName: String
-        get() = name.lowercase().replace('_', ' ')
-
-    /**
-     * Tells if the classes of this kind call the methods marked with the given annotation.
-     */
-    internal fun reads(annotation: Class<out Annotation>): Boolean = annotation in receptors
-
-    /**
-     * Describes a method marked with a receptor annotation which this kind does not read.
-     *
-     * For example:
-     * ```
-     * The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@Subscribe`,
-     * but process managers do not subscribe to events, so the method would never be called.
-     * Please use `@React` to handle events in a process manager.
-     * ```
-     *
-     * @param method The reference to the method, ready for the text,
-     *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
-     * @param annotation The receptor annotation of the method.
-     * @param noun The word for the method, such as "function" for Kotlin.
-     * @throws IllegalArgumentException If the annotation is not one of
-     *   the [receptorAnnotations], or if this kind reads it.
-     */
-    public fun unreadReceptor(
-        method: String,
-        annotation: Class<out Annotation>,
-        noun: String = "method"
-    ): String {
-        require(annotation in receptorAnnotations) {
-            "`@${annotation.simpleName}` is not a receptor annotation."
-        }
-        require(!reads(annotation)) {
-            "The ${displayName}s read `@${annotation.simpleName}`."
-        }
-        val used = "`@${annotation.simpleName}`"
-        return "The $noun $method is annotated with $used, but ${displayName}s" +
-                " ${notReading(annotation)}, so the $noun would never be called." +
-                hintFor(annotation)
-    }
-
-    /**
-     * Describes a method that a supertype of a handler class, a superclass or
-     * an interface, declares with a receptor annotation which this kind reads.
-     *
-     * For example:
-     * ```
-     * The method `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`,
-     * but it is declared in a supertype of `com.acme.TaskProcess`, and only
-     * the receptors declared in the class itself are called. Override the method in
-     * `com.acme.TaskProcess`, or move it there if it cannot be overridden, and annotate
-     * it with `@React`.
-     * ```
-     *
-     * The advice holds for a method that cannot be overridden, such as a `final`,
-     * `private`, or `static` one.
-     *
-     * @param method The reference to the method, ready for the text,
-     *   such as `` `com.acme.BaseProcess.on(TaskDone)` ``.
-     * @param annotation The receptor annotation of the method.
-     * @param handlerClass The reference to the handler class, ready for the text,
-     *   such as `` `com.acme.TaskProcess` ``.
-     * @param noun The word for the method, such as "function" for Kotlin.
-     * @throws IllegalArgumentException If this kind does not read the annotation.
-     */
-    public fun inheritedReceptor(
-        method: String,
-        annotation: Class<out Annotation>,
-        handlerClass: String,
-        noun: String = "method"
-    ): String {
-        require(reads(annotation)) {
-            "The ${displayName}s do not read `@${annotation.simpleName}`."
-        }
-        val used = "`@${annotation.simpleName}`"
-        return "The $noun $method is annotated with $used, but it is declared in a supertype" +
-                " of $handlerClass, and only the receptors declared in the class itself" +
-                " are called. Override the $noun in $handlerClass, or move it there if it" +
-                " cannot be overridden, and annotate it with $used."
-    }
-
-    /**
-     * Suggests the annotation which this kind reads instead of the given one,
-     * if there is such an annotation.
-     */
-    private fun hintFor(annotation: Class<out Annotation>): String {
-        val (receptor, messages) = when (annotation) {
-            Subscribe::class.java, React::class.java -> eventReceptor to "events"
-            Assign::class.java -> commandReceptor to "commands"
-            else -> null to ""
-        }
-        if (receptor == null) {
-            return ""
-        }
-        val article = if (displayName.first() in VOWELS) "an" else "a"
-        return " Please use `@${receptor.simpleName}` to handle $messages" +
-                " in $article $displayName."
-    }
 
     /**
      * Provides the common definitions for all the kinds.
@@ -266,12 +89,24 @@ public enum class HandlerKind(
          */
         public const val SUPPRESSION_ID: String = "MisplacedReceptor"
 
-        private const val VOWELS = "aeiou"
+        /**
+         * The word for a method declared in Java code, to pass as the `noun` of the texts.
+         */
+        public const val JAVA_NOUN: String = "method"
+
+        /**
+         * The word for a method declared in Kotlin code, to pass as the `noun` of the texts.
+         *
+         * Kotlin calls methods functions.
+         */
+        public const val KOTLIN_NOUN: String = "function"
 
         /**
          * All the annotations that mark receptors.
+         *
+         * The set is immutable for Java callers too.
          */
-        public val receptorAnnotations: Set<Class<out Annotation>> = annotations(
+        public val receptorAnnotations: Set<Class<out Annotation>> = ImmutableSet.of(
             Assign::class.java,
             Command::class.java,
             React::class.java,
@@ -279,36 +114,193 @@ public enum class HandlerKind(
         )
 
         /**
-         * Obtains the kind of the given class.
+         * All the kinds of handler classes, as their model classes declare them.
          *
-         * @return the kind whose base class is a superclass of the given one, or the class
-         *   itself, or `null` if the class is not a handler class.
-         */
-        public fun of(cls: Class<*>): HandlerKind? =
-            entries.firstOrNull { it.baseClass.isAssignableFrom(cls) }
-
-        /**
-         * Tells why the classes of a kind never call the methods marked
-         * with the given annotation.
+         * The base classes of the kinds do not derive from one another, so a handler class
+         * is of one kind at most.
          *
-         * The text for [Assign] does not say "do not handle commands",
-         * as commanders handle commands with [Command].
+         * The compile-time check of misplaced receptors knows only the kinds listed here.
+         * So, the model class of a new kind of handler classes should be added here.
+         *
+         * The kinds are read on the first access. Reading them loads the model classes,
+         * but does not initialize them. The runtime check does not use this list,
+         * as each model class reads its own kind.
          */
-        private fun notReading(annotation: Class<out Annotation>): String =
-            when (annotation) {
-                Subscribe::class.java -> "do not subscribe to events"
-                React::class.java -> "do not react to events"
-                Assign::class.java -> "are not command assignees"
-                Command::class.java -> "do not generate commands"
-                else -> error("`@${annotation.simpleName}` is not a receptor annotation.")
-            }
+        public val all: List<HandlerKind> by lazy {
+            listOf(
+                AggregateClass::class.java,
+                ProcessManagerClass::class.java,
+                ProjectionClass::class.java,
+                EventReactorClass::class.java,
+                EventSubscriberClass::class.java,
+                AssigneeClass::class.java,
+                CommanderClass::class.java
+            ).map { it.handlerKind() }
+        }
     }
 }
 
 /**
- * Creates an immutable set of the given annotation types, in the given order.
- *
- * The set is immutable for Java callers too, so the rules of the kinds cannot be changed.
+ * Tells if the classes of this kind call the methods marked with the given annotation.
  */
-private fun annotations(vararg types: Class<out Annotation>): Set<Class<out Annotation>> =
-    ImmutableSet.copyOf(types)
+internal fun HandlerKind.reads(annotation: Class<out Annotation>): Boolean =
+    receptors.any { it.java == annotation }
+
+/**
+ * Obtains the word for the methods declared in this class: [HandlerKind.KOTLIN_NOUN]
+ * if the class comes from Kotlin code, and [HandlerKind.JAVA_NOUN] otherwise.
+ *
+ * The Kotlin compiler marks the classes it generates with [Metadata].
+ */
+internal fun Class<*>.methodNoun(): String =
+    if (isAnnotationPresent(Metadata::class.java)) {
+        HandlerKind.KOTLIN_NOUN
+    } else {
+        HandlerKind.JAVA_NOUN
+    }
+
+/**
+ * Obtains the kind of handler classes which this model class declares.
+ *
+ * @throws IllegalStateException If the class is not annotated with [HandlerKind].
+ */
+internal fun Class<*>.handlerKind(): HandlerKind =
+    checkNotNull(getAnnotation(HandlerKind::class.java)) {
+        "The model class `$name` is not annotated with `@${HandlerKind::class.java.simpleName}`."
+    }
+
+/**
+ * Describes a method marked with a receptor annotation which this kind does not read.
+ *
+ * For example:
+ * ```
+ * The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@Subscribe`,
+ * but process managers do not subscribe to events, so the method would never be called.
+ * Please use `@React` to handle events in a process manager.
+ * ```
+ *
+ * @param method The reference to the method, ready for the text,
+ *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
+ * @param annotation The receptor annotation of the method.
+ * @param noun The word for the method: [HandlerKind.KOTLIN_NOUN] for Kotlin code,
+ *   [HandlerKind.JAVA_NOUN] otherwise.
+ * @throws IllegalArgumentException If the annotation is not one of
+ *   the [receptor annotations][HandlerKind.receptorAnnotations], or if this kind reads it.
+ */
+public fun HandlerKind.unreadReceptor(
+    method: String,
+    annotation: Class<out Annotation>,
+    noun: String = HandlerKind.JAVA_NOUN
+): String {
+    require(annotation in HandlerKind.receptorAnnotations) {
+        "`@${annotation.simpleName}` is not a receptor annotation."
+    }
+    require(!reads(annotation)) {
+        "The ${name}s read `@${annotation.simpleName}`."
+    }
+    val used = "`@${annotation.simpleName}`"
+    return "The $noun $method is annotated with $used, but ${name}s" +
+            " ${notReading(annotation)}, so the $noun would never be called." +
+            hintFor(annotation)
+}
+
+/**
+ * Describes a method that a supertype of a handler class, a superclass or
+ * an interface, declares with a receptor annotation which this kind reads.
+ *
+ * For example:
+ * ```
+ * The method `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`,
+ * but it is declared in a supertype of `com.acme.TaskProcess`, and only
+ * the receptors declared in the class itself are called. Override the method in
+ * `com.acme.TaskProcess`, or move it there if it cannot be overridden, and annotate
+ * it with `@React`.
+ * ```
+ *
+ * The advice holds for a method that cannot be overridden, such as a `final`,
+ * `private`, or `static` one.
+ *
+ * @param method The reference to the method, ready for the text,
+ *   such as `` `com.acme.BaseProcess.on(TaskDone)` ``.
+ * @param annotation The receptor annotation of the method.
+ * @param handlerClass The reference to the handler class, ready for the text,
+ *   such as `` `com.acme.TaskProcess` ``.
+ * @param noun The word for the method: [HandlerKind.KOTLIN_NOUN] for Kotlin code,
+ *   [HandlerKind.JAVA_NOUN] otherwise.
+ * @throws IllegalArgumentException If this kind does not read the annotation.
+ */
+public fun HandlerKind.inheritedReceptor(
+    method: String,
+    annotation: Class<out Annotation>,
+    handlerClass: String,
+    noun: String = HandlerKind.JAVA_NOUN
+): String {
+    require(reads(annotation)) {
+        "The ${name}s do not read `@${annotation.simpleName}`."
+    }
+    val used = "`@${annotation.simpleName}`"
+    return "The $noun $method is annotated with $used, but it is declared in a supertype" +
+            " of $handlerClass, and only the receptors declared in the class itself" +
+            " are called. Override the $noun in $handlerClass, or move it there if it" +
+            " cannot be overridden, and annotate it with $used."
+}
+
+/**
+ * The annotations of the receptors that handle events, in the order of preference
+ * for a hint.
+ *
+ * [Command] comes last: a receptor marked with it reacts to an event only by
+ * generating commands.
+ */
+private val eventReceptors: List<Class<out Annotation>> = listOf(
+    React::class.java,
+    Subscribe::class.java,
+    Command::class.java
+)
+
+/**
+ * The annotations of the receptors that handle commands, in the order of preference
+ * for a hint.
+ */
+private val commandReceptors: List<Class<out Annotation>> = listOf(
+    Assign::class.java,
+    Command::class.java
+)
+
+/**
+ * Suggests the annotation which this kind reads instead of the given one,
+ * if there is such an annotation.
+ *
+ * For an annotation of event receptors, it is the first of [eventReceptors] that
+ * this kind reads. For [Assign], it is the first of [commandReceptors].
+ * There is no hint for [Command].
+ */
+private fun HandlerKind.hintFor(annotation: Class<out Annotation>): String {
+    val (candidates, messages) = when (annotation) {
+        Subscribe::class.java, React::class.java -> eventReceptors to "events"
+        Assign::class.java -> commandReceptors to "commands"
+        else -> emptyList<Class<out Annotation>>() to ""
+    }
+    val receptor = candidates.firstOrNull { reads(it) }
+    if (receptor == null) {
+        return ""
+    }
+    return " Please use `@${receptor.simpleName}` to handle $messages" +
+            " in ${name.withIndefiniteArticle()}."
+}
+
+/**
+ * Tells why the classes of a kind never call the methods marked
+ * with the given annotation.
+ *
+ * The text for [Assign] does not say "do not handle commands",
+ * as commanders handle commands with [Command].
+ */
+private fun notReading(annotation: Class<out Annotation>): String =
+    when (annotation) {
+        Subscribe::class.java -> "do not subscribe to events"
+        React::class.java -> "do not react to events"
+        Assign::class.java -> "are not command assignees"
+        Command::class.java -> "do not generate commands"
+        else -> error("`@${annotation.simpleName}` is not a receptor annotation.")
+    }

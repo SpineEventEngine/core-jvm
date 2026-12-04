@@ -16,10 +16,13 @@ package io.spine.server.aggregate.model;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.aggregate.Aggregate;
+import io.spine.server.command.Assign;
 import io.spine.server.entity.model.AssigneeEntityClass;
+import io.spine.server.event.React;
 import io.spine.server.event.model.EventReactorMethod;
 import io.spine.server.event.model.ReactingClass;
 import io.spine.server.event.model.ReactorClassDelegate;
+import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
@@ -27,14 +30,20 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.HandlerKind.AGGREGATE;
-import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides message-handling information on an {@code Aggregate} class.
  *
+ * <p>Aggregates handle commands with {@link Assign @Assign} and react to events
+ * with {@link React @React}.
+ *
  * @param <A> the type of aggregates
  */
+@HandlerKind(
+        name = "aggregate",
+        baseClass = Aggregate.class,
+        receptors = {Assign.class, React.class}
+)
 public class AggregateClass<A extends Aggregate<?, ?, ?>>
         extends AssigneeEntityClass<A>
         implements ReactingClass {
@@ -53,7 +62,6 @@ public class AggregateClass<A extends Aggregate<?, ?, ?>>
     /** Creates a new instance. */
     protected AggregateClass(Class<A> cls) {
         super(checkNotNull(cls));
-        checkReceptorPlacement(cls, AGGREGATE);
         this.delegate = new ReactorClassDelegate<>(cls);
     }
 

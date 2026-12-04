@@ -15,6 +15,7 @@
 package io.spine.server.model
 
 import io.spine.string.Diags
+import io.spine.string.pluralize
 import java.io.Serial
 
 /**
@@ -45,9 +46,14 @@ public class MisplacedReceptorError internal constructor(
             problems: Collection<String>
         ): String {
             val type = Diags.backtick(handlerClass.name)
-            val methods = if (problems.size == 1) "a method" else "methods"
+            val noun = handlerClass.methodNoun()
+            val methods = if (problems.size == 1) {
+                noun.withIndefiniteArticle()
+            } else {
+                noun.pluralize(problems.size)
+            }
             val lines = problems.sorted().joinToString(separator = "") { "\n - $it" }
-            return "The ${kind.displayName} class $type has $methods" +
+            return "The ${kind.name} class $type has $methods" +
                     " that would never be called:$lines"
         }
     }

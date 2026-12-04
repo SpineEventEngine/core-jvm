@@ -15,6 +15,7 @@
 package io.spine.server.projection.model;
 
 import com.google.common.collect.ImmutableSet;
+import io.spine.core.Subscribe;
 import io.spine.server.entity.model.EntityClass;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.entity.model.StateSubscribingClass;
@@ -23,6 +24,7 @@ import io.spine.server.event.model.EventReceivingClassDelegate;
 import io.spine.server.event.model.SubscriberMethod;
 import io.spine.server.event.model.SubscriberSignature;
 import io.spine.server.event.model.SubscribingClass;
+import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.projection.Projection;
 import io.spine.server.type.EventClass;
@@ -31,15 +33,20 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.HandlerKind.PROJECTION;
-import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides type information on a projection class.
  *
+ * <p>Projections subscribe to events with {@link Subscribe @Subscribe}.
+ *
  * @param <P>
  *         the type of projections
  */
+@HandlerKind(
+        name = "projection",
+        baseClass = Projection.class,
+        receptors = Subscribe.class
+)
 public final class ProjectionClass<P extends Projection<?, ?, ?>>
         extends EntityClass<P>
         implements EventReceiverClass, SubscribingClass, StateSubscribingClass {
@@ -57,7 +64,6 @@ public final class ProjectionClass<P extends Projection<?, ?, ?>>
 
     private ProjectionClass(Class<P> cls) {
         super(cls);
-        checkReceptorPlacement(cls, PROJECTION);
         this.delegate = new EventReceivingClassDelegate<>(cls, new SubscriberSignature());
     }
 

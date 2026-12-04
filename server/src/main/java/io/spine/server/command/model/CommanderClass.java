@@ -16,9 +16,11 @@ package io.spine.server.command.model;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.command.AbstractCommander;
+import io.spine.server.command.Command;
 import io.spine.server.command.Commander;
 import io.spine.server.event.model.EventReceiverClass;
 import io.spine.server.event.model.EventReceivingClassDelegate;
+import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.EventClass;
@@ -27,15 +29,21 @@ import io.spine.server.type.EventEnvelope;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.HandlerKind.COMMANDER;
-import static io.spine.server.model.ReceptorPlacement.checkReceptorPlacement;
 
 /**
  * Provides information on message handling for a class of {@link Commander}s.
  *
+ * <p>Commanders generate commands with {@link Command @Command}, in response to commands
+ * or to events.
+ *
  * @param <C>
  *         the type of commanders
  */
+@HandlerKind(
+        name = "commander",
+        baseClass = AbstractCommander.class,
+        receptors = Command.class
+)
 public final class CommanderClass<C extends Commander>
         extends AbstractCommandHandlingClass<C, CommandSubstituter>
         implements EventReceiverClass {
@@ -47,11 +55,7 @@ public final class CommanderClass<C extends Commander>
      */
     @SuppressWarnings("unchecked") // `asCommanderClass()` accepts only classes of commanders.
     private static final ModelClassValue<CommanderClass<?>> classValue =
-            new ModelClassValue<>(cls -> {
-                // Not in the constructor: `delegateFor()` serves process managers too.
-                checkReceptorPlacement(cls, COMMANDER);
-                return new CommanderClass<>((Class<AbstractCommander>) cls);
-            });
+            new ModelClassValue<>(cls -> new CommanderClass<>((Class<AbstractCommander>) cls));
 
     private final EventReceivingClassDelegate<C, CommandingReaction> delegate;
 

@@ -17,85 +17,83 @@ package io.spine.server.model
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.spine.core.Subscribe
 import io.spine.server.aggregate.Aggregate
+import io.spine.server.aggregate.model.AggregateClass
 import io.spine.server.command.AbstractAssignee
 import io.spine.server.command.AbstractCommander
 import io.spine.server.command.Assign
-import io.spine.server.command.AsyncAssignee
-import io.spine.server.command.AsyncCommander
 import io.spine.server.command.Command
+import io.spine.server.command.model.CommanderClass
+import io.spine.server.entity.model.EntityClass
 import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
-import io.spine.server.event.AsyncEventReactor
-import io.spine.server.event.AsyncSubscriber
-import io.spine.server.event.EventReactor
 import io.spine.server.event.React
-import io.spine.server.model.HandlerKind.AGGREGATE
-import io.spine.server.model.HandlerKind.COMMANDER
-import io.spine.server.model.HandlerKind.COMMAND_ASSIGNEE
-import io.spine.server.model.HandlerKind.EVENT_REACTOR
-import io.spine.server.model.HandlerKind.EVENT_SUBSCRIBER
-import io.spine.server.model.HandlerKind.PROCESS_MANAGER
-import io.spine.server.model.HandlerKind.PROJECTION
+import io.spine.server.event.model.EventReactorClass
 import io.spine.server.model.given.receptor.ReactingProcess
-import io.spine.server.model.given.receptor.ReactingProjection
+import io.spine.server.model.given.receptor.other.PackagePrivateReactors
 import io.spine.server.procman.ProcessManager
+import io.spine.server.procman.model.ProcessManagerClass
 import io.spine.server.projection.Projection
+import io.spine.server.projection.model.ProjectionClass
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 @DisplayName("`HandlerKind` should")
 internal class HandlerKindSpec {
 
-    @Test
-    fun `obtain the kind of a base class, and of a class derived from it`() {
-        HandlerKind.of(Aggregate::class.java) shouldBe AGGREGATE
-        HandlerKind.of(ProcessManager::class.java) shouldBe PROCESS_MANAGER
-        HandlerKind.of(ReactingProcess::class.java) shouldBe PROCESS_MANAGER
-        HandlerKind.of(Projection::class.java) shouldBe PROJECTION
-        HandlerKind.of(ReactingProjection::class.java) shouldBe PROJECTION
-        HandlerKind.of(AbstractEventReactor::class.java) shouldBe EVENT_REACTOR
-        HandlerKind.of(AsyncEventReactor::class.java) shouldBe EVENT_REACTOR
-        HandlerKind.of(AbstractSubscriber::class.java) shouldBe EVENT_SUBSCRIBER
-        HandlerKind.of(AsyncSubscriber::class.java) shouldBe EVENT_SUBSCRIBER
-        HandlerKind.of(AbstractAssignee::class.java) shouldBe COMMAND_ASSIGNEE
-        HandlerKind.of(AsyncAssignee::class.java) shouldBe COMMAND_ASSIGNEE
-        HandlerKind.of(AbstractCommander::class.java) shouldBe COMMANDER
-        HandlerKind.of(AsyncCommander::class.java) shouldBe COMMANDER
-    }
+    private val processManager = ProcessManagerClass::class.java.handlerKind()
+    private val projection = ProjectionClass::class.java.handlerKind()
+    private val eventReactor = EventReactorClass::class.java.handlerKind()
 
     @Test
-    fun `obtain no kind for a class which is not a handler class`() {
-        HandlerKind.of(Any::class.java).shouldBeNull()
-        HandlerKind.of(String::class.java).shouldBeNull()
-        HandlerKind.of(EventReactor::class.java).shouldBeNull()
+    fun `list the kinds which the model classes of handler classes declare`() {
+        HandlerKind.all.map { it.name to it.baseClass } shouldBe listOf(
+            "aggregate" to Aggregate::class,
+            "process manager" to ProcessManager::class,
+            "projection" to Projection::class,
+            "event reactor" to AbstractEventReactor::class,
+            "event subscriber" to AbstractSubscriber::class,
+            "command assignee" to AbstractAssignee::class,
+            "commander" to AbstractCommander::class
+        )
     }
 
     @Test
     fun `have base classes which do not derive from one another`() {
-        HandlerKind.entries.forEach { kind ->
-            HandlerKind.entries.filter { it != kind }.forEach { other ->
-                kind.baseClass.isAssignableFrom(other.baseClass).shouldBeFalse()
+        HandlerKind.all.forEach { kind ->
+            HandlerKind.all.filter { it != kind }.forEach { other ->
+                kind.baseClass.java.isAssignableFrom(other.baseClass.java).shouldBeFalse()
             }
         }
     }
 
     @Test
     fun `tell which receptor annotations each kind reads`() {
-        AGGREGATE.receptors shouldBe setOf(Assign::class.java, React::class.java)
-        PROCESS_MANAGER.receptors shouldBe
-                setOf(Assign::class.java, React::class.java, Command::class.java)
-        PROJECTION.receptors shouldBe setOf(Subscribe::class.java)
-        EVENT_REACTOR.receptors shouldBe setOf(React::class.java)
-        EVENT_SUBSCRIBER.receptors shouldBe setOf(Subscribe::class.java)
-        COMMAND_ASSIGNEE.receptors shouldBe setOf(Assign::class.java)
-        COMMANDER.receptors shouldBe setOf(Command::class.java)
+        HandlerKind.all.associate { kind ->
+            kind.name to kind.receptors.map { it.java }.toSet()
+        } shouldBe mapOf(
+            "aggregate" to setOf(Assign::class.java, React::class.java),
+            "process manager" to setOf(Assign::class.java, React::class.java, Command::class.java),
+            "projection" to setOf(Subscribe::class.java),
+            "event reactor" to setOf(React::class.java),
+            "event subscriber" to setOf(Subscribe::class.java),
+            "command assignee" to setOf(Assign::class.java),
+            "commander" to setOf(Command::class.java)
+        )
 
-        PROCESS_MANAGER.reads(React::class.java).shouldBeTrue()
-        PROCESS_MANAGER.reads(Subscribe::class.java).shouldBeFalse()
+        processManager.reads(React::class.java).shouldBeTrue()
+        processManager.reads(Subscribe::class.java).shouldBeFalse()
+    }
+
+    @Test
+    fun `read only the receptor annotations`() {
+        HandlerKind.all.forEach { kind ->
+            HandlerKind.receptorAnnotations shouldContainAll kind.receptors.map { it.java }
+        }
     }
 
     @Test
@@ -109,8 +107,30 @@ internal class HandlerKindSpec {
     }
 
     @Test
+    fun `be inherited by the subclasses of a model class`() {
+        CustomAggregateClass::class.java.handlerKind().name shouldBe "aggregate"
+    }
+
+    @Test
+    fun `not be obtained from a model class which does not declare it`() {
+        val error = shouldThrow<IllegalStateException> {
+            EntityClass::class.java.handlerKind()
+        }
+
+        error.message shouldContain EntityClass::class.java.name
+    }
+
+    @Test
+    fun `call methods functions in Kotlin code`() {
+        HandlerKind.KOTLIN_NOUN shouldBe "function"
+        HandlerKind.JAVA_NOUN shouldBe "method"
+        ReactingProcess::class.java.methodNoun() shouldBe HandlerKind.KOTLIN_NOUN
+        PackagePrivateReactors::class.java.methodNoun() shouldBe HandlerKind.JAVA_NOUN
+    }
+
+    @Test
     fun `describe a receptor which the kind does not read`() {
-        PROCESS_MANAGER.unreadReceptor(
+        processManager.unreadReceptor(
             method = "`com.acme.TaskProcess.on(TaskAdded)`",
             annotation = Subscribe::class.java
         ) shouldBe
@@ -122,10 +142,10 @@ internal class HandlerKindSpec {
 
     @Test
     fun `describe a receptor of a Kotlin function which the kind does not read`() {
-        EVENT_REACTOR.unreadReceptor(
+        eventReactor.unreadReceptor(
             method = "`com.acme.TaskReactor.handle(AddTask)`",
             annotation = Assign::class.java,
-            noun = "function"
+            noun = HandlerKind.KOTLIN_NOUN
         ) shouldBe
                 "The function `com.acme.TaskReactor.handle(AddTask)` is annotated with" +
                 " `@Assign`, but event reactors are not command assignees, so the function" +
@@ -133,8 +153,20 @@ internal class HandlerKindSpec {
     }
 
     @Test
+    fun `hint at the receptor which generates commands on events in a commander`() {
+        CommanderClass::class.java.handlerKind().unreadReceptor(
+            method = "`com.acme.TaskCommander.on(TaskAdded)`",
+            annotation = React::class.java
+        ) shouldBe
+                "The method `com.acme.TaskCommander.on(TaskAdded)` is annotated with" +
+                " `@React`, but commanders do not react to events, so the method" +
+                " would never be called. Please use `@Command` to handle events in" +
+                " a commander."
+    }
+
+    @Test
     fun `describe a receptor inherited from a superclass`() {
-        PROCESS_MANAGER.inheritedReceptor(
+        processManager.inheritedReceptor(
             method = "`com.acme.BaseProcess.on(TaskDone)`",
             annotation = React::class.java,
             handlerClass = "`com.acme.TaskProcess`"
@@ -148,11 +180,11 @@ internal class HandlerKindSpec {
 
     @Test
     fun `describe a receptor of a Kotlin function inherited from a superclass`() {
-        PROJECTION.inheritedReceptor(
+        projection.inheritedReceptor(
             method = "`com.acme.BaseView.on(TaskDone)`",
             annotation = Subscribe::class.java,
             handlerClass = "`com.acme.TaskView`",
-            noun = "function"
+            noun = HandlerKind.KOTLIN_NOUN
         ) shouldBe
                 "The function `com.acme.BaseView.on(TaskDone)` is annotated with" +
                 " `@Subscribe`, but it is declared in a supertype of `com.acme.TaskView`," +
@@ -164,7 +196,7 @@ internal class HandlerKindSpec {
     @Test
     fun `not describe an annotation which the kind reads as unread`() {
         shouldThrow<IllegalArgumentException> {
-            PROCESS_MANAGER.unreadReceptor(
+            processManager.unreadReceptor(
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = React::class.java
             )
@@ -174,7 +206,7 @@ internal class HandlerKindSpec {
     @Test
     fun `not describe an annotation which marks no receptor as unread`() {
         shouldThrow<IllegalArgumentException> {
-            PROCESS_MANAGER.unreadReceptor(
+            processManager.unreadReceptor(
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = Deprecated::class.java
             )
@@ -184,7 +216,7 @@ internal class HandlerKindSpec {
     @Test
     fun `not describe an annotation which the kind does not read as inherited`() {
         shouldThrow<IllegalArgumentException> {
-            PROCESS_MANAGER.inheritedReceptor(
+            processManager.inheritedReceptor(
                 method = "`com.acme.BaseProcess.on(TaskDone)`",
                 annotation = Subscribe::class.java,
                 handlerClass = "`com.acme.TaskProcess`"
@@ -197,3 +229,9 @@ internal class HandlerKindSpec {
         HandlerKind.SUPPRESSION_ID shouldBe "MisplacedReceptor"
     }
 }
+
+/**
+ * A model class which inherits the kind of [AggregateClass].
+ */
+private abstract class CustomAggregateClass(cls: Class<Aggregate<*, *, *>>) :
+    AggregateClass<Aggregate<*, *, *>>(cls)
