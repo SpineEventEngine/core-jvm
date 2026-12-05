@@ -190,6 +190,11 @@ internal class AppQueryExecutor(
      * and packs what the filters leave into the answer.
      *
      * The answer has no message if a filter removes the response.
+     *
+     * The filters report any exception of a filter as an `IllegalStateException`, also
+     * a checked one, and keep the thread interrupted if the filter was interrupted. So
+     * catching `RuntimeException` here is enough to tell a failure of a filter from
+     * a failure of the handler.
      */
     @Suppress("TooGenericExceptionCaught") // A filter is the code of the application.
     private fun answerWith(response: Message, request: AppQuery): AppQueryOutcome =

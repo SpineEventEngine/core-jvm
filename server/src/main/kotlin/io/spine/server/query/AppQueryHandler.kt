@@ -92,10 +92,10 @@ import io.spine.type.TypeUrl
  * Several threads may call it at the same time. So a handler keeps nothing about a query
  * in its fields.
  *
- * If a handler throws, the client gets `INTERNAL_ERROR`, and the failure is written to
- * the [log][io.spine.server.Application.log] of the application. A refused read throws
- * [RefusedReadException]. If the handler does not catch it, the client gets the error case
- * of the refusal.
+ * If a handler throws an [Exception], the client gets `INTERNAL_ERROR`, and the failure
+ * is written to the [log][io.spine.server.Application.log] of the application. A refused
+ * read throws [RefusedReadException]. If the handler does not catch it, the client gets
+ * the error case of the refusal.
  *
  * @param Q The type of the `Query` messages that the handler executes.
  * @param R The type of the `Response` messages that the handler returns.

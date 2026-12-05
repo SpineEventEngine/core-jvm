@@ -37,6 +37,7 @@ import io.spine.test.client.app.ReadBoardStats
 import io.spine.test.client.app.ReadBoardStatsHandler
 import io.spine.test.client.board.Card
 import io.spine.testing.logging.mute.MuteLogging
+import java.io.IOException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -181,6 +182,38 @@ internal class QueryServiceAppQueryReadSideFilterSpec {
             failed.query shouldBe request
             failed.reason shouldContain "read-side filters"
         }
+
+        @Test
+        fun `recording a checked exception of a filter as a failure of the filters`() {
+            val failing = readSideFilter<ReadBoardStats.Response> { _, _ ->
+                throw IOException("The filter fails on purpose.")
+            }
+            val board = serve(ofApplication = listOf(failing))
+            val request = board.appQuery()
+
+            board.failToExecute(request).errorCase() shouldBe INTERNAL_ERROR
+
+            board.log.single<AppQueryExecutionFailed>().second.shouldBlameFilters()
+        }
+
+        @Test
+        fun `keeping the thread interrupted if a filter is interrupted`() {
+            val interrupted = readSideFilter<ReadBoardStats.Response> { _, _ ->
+                throw InterruptedException("The filter is interrupted on purpose.")
+            }
+            val board = serve(ofApplication = listOf(interrupted))
+            val request = board.appQuery()
+
+            val failure = try {
+                board.failToExecute(request)
+            } finally {
+                // Clears the flag, so that the thread of the test is not left interrupted.
+                Thread.interrupted() shouldBe true
+            }
+
+            failure.errorCase() shouldBe INTERNAL_ERROR
+            board.log.single<AppQueryExecutionFailed>().second.shouldBlameFilters()
+        }
     }
 
     @Test
@@ -212,6 +245,15 @@ internal class QueryServiceAppQueryReadSideFilterSpec {
         server = result
         return result
     }
+}
+
+/**
+ * Asserts that this record tells that the read-side filters failed, and not the handler
+ * of the Application Query.
+ */
+private fun AppQueryExecutionFailed.shouldBlameFilters() {
+    reason shouldContain "read-side filters"
+    error.message shouldContain "The read-side filter"
 }
 
 /**
