@@ -18,8 +18,10 @@ import com.google.protobuf.Message
 import io.grpc.inprocess.InProcessServerBuilder
 import io.grpc.stub.StreamObserver
 import io.spine.client.grpc.QueryServiceGrpc
+import io.spine.core.Response
 import io.spine.core.Responses
 import io.spine.protobuf.AnyPacker
+import io.spine.validation.NonValidated
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit.SECONDS
 
@@ -27,7 +29,7 @@ import java.util.concurrent.TimeUnit.SECONDS
  * An in-process server that has a stub of the query service, and the [client]
  * connected to it.
  *
- * The stub answers every Application Query with the status `OK` and the messages that
+ * The stub answers every Application Query with the [status] and the messages that
  * the given function returns. It does not serve the queries of entity states.
  *
  * @param configureClient Configures the builder of the [client], for example,
@@ -45,6 +47,15 @@ internal class StubQueryServer(
      * The Application Queries that the stub received, in their order.
      */
     val executed: MutableList<AppQuery> = CopyOnWriteArrayList()
+
+    /**
+     * The status of the answers of the stub: `OK`, unless a test sets another one.
+     *
+     * A test may set a status that breaks the constraints of its type, to answer in a way
+     * in which a server of this framework does not.
+     */
+    @Volatile
+    var status: @NonValidated Response = Responses.ok()
 
     private val server = InProcessServerBuilder.forName(name)
         .directExecutor()
@@ -73,9 +84,9 @@ internal class StubQueryServer(
         ) {
             executed += request
             val response = AppQueryResponse.newBuilder()
-                .setResponse(Responses.ok())
+                .setResponse(status)
                 .addAllMessage(answer(request).map(AnyPacker::pack))
-                .build()
+                .buildPartial()
             responseObserver.onNext(response)
             responseObserver.onCompleted()
         }

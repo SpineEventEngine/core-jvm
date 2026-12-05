@@ -15,9 +15,15 @@
 package io.spine.client
 
 import com.google.protobuf.Message
+import io.grpc.Status.Code.UNKNOWN
+import io.grpc.StatusRuntimeException
+import io.grpc.protobuf.StatusProto
 import io.spine.base.AppQueryMessage
+import io.spine.core.Response
+import io.spine.core.Status
 import io.spine.protobuf.AnyPacker
 import io.spine.type.TypeUrl
+import com.google.rpc.Status as RpcStatus
 
 /**
  * Runs an Application Query, and obtains its response.
@@ -44,16 +50,18 @@ internal class AppQueryRequest<R : Message>(
      *
      * @return The response, or `null` if the answer has no message, because a read-side
      *   filter of the server removed the response.
-     * @throws io.grpc.StatusRuntimeException If the server refuses the query, or fails to
-     *   execute it.
-     * @throws IllegalStateException If the answer has more than one message, or a message
-     *   of a type other than the `Response` declared for the query.
+     * @throws StatusRuntimeException If the server refuses the query, or fails to execute
+     *   it. The server tells it by failing the call, or in the status of the answer.
+     * @throws IllegalStateException If the answer has no status, more than one message,
+     *   or a message of a type other than the `Response` declared for the query.
      */
     fun run(): R? {
         val query = client().requestOf(user())
             .query()
             .appQuery(message)
-        val answers = client().execute(query).messageList
+        val answer = client().execute(query)
+        checkExecuted(answer.response)
+        val answers = answer.messageList
         check(answers.size <= 1) {
             "The answer to the Application Query `${message.typeName()}` must have at most" +
                     " one message. Got: ${answers.size}."
@@ -67,6 +75,48 @@ internal class AppQueryRequest<R : Message>(
         @Suppress("UNCHECKED_CAST") // The type of the message is checked above.
         return AnyPacker.unpack(packed) as R
     }
+
+    /**
+     * Checks that the given status of the answer tells that the server executed the query.
+     *
+     * A server reports a problem by failing the call. A server may also complete the call,
+     * and report the problem in the status of the answer. Then this function throws
+     * the exception that carries the error case in the same way, so that the caller of
+     * [run] handles both cases alike.
+     *
+     * @throws StatusRuntimeException If the status reports an error.
+     * @throws IllegalStateException If the answer has no status.
+     */
+    private fun checkExecuted(response: Response) {
+        if (response.isOk) {
+            return
+        }
+        check(response.isError) {
+            "The answer to the Application Query `${message.typeName()}` must have" +
+                    " a status."
+        }
+        throw failureWith(response.status)
+    }
+}
+
+/**
+ * Creates the exception telling that the server answered an Application Query with
+ * the given error status.
+ *
+ * The exception carries the status in the same way as the exception of a failed call
+ * does, so that [errorCaseOf][io.spine.grpc.StreamObservers.errorCaseOf] reads the error
+ * case from it. The gRPC code is `UNKNOWN`, because the server did not fail the call
+ * and so gave no code.
+ */
+private fun failureWith(status: Status): StatusRuntimeException {
+    val reported = RpcStatus.newBuilder()
+        .setCode(UNKNOWN.value())
+        .setMessage(
+            "The server answered the Application Query with the error `${status.errorCase}`."
+        )
+        .addDetails(AnyPacker.pack(status))
+        .build()
+    return StatusProto.toStatusRuntimeException(reported)
 }
 
 /**

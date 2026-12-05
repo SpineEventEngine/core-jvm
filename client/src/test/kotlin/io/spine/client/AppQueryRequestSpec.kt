@@ -15,12 +15,19 @@
 package io.spine.client
 
 import com.google.protobuf.Message
+import io.grpc.StatusRuntimeException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.optional.shouldBePresent
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.base.AppQueryMessage
+import io.spine.core.ErrorCase.TENANT_ERROR
+import io.spine.core.Response
+import io.spine.core.Responses.errorWith
+import io.spine.core.response
 import io.spine.core.tenantId
+import io.spine.grpc.StreamObservers.errorCaseOf
 import io.spine.protobuf.AnyPacker
 import io.spine.test.client.FindTestEntities
 import io.spine.test.client.TestEntityName
@@ -80,8 +87,31 @@ internal class AppQueryRequestSpec {
         server.client.asGuest().run(query).shouldBeNull()
     }
 
+    @Test
+    fun `throw the error that the answer reports in its status`() {
+        server.status = response { status = errorWith(TENANT_ERROR) }
+
+        val failure = shouldThrow<StatusRuntimeException> {
+            server.client.asGuest().run(query)
+        }
+
+        errorCaseOf(failure).shouldBePresent() shouldBe TENANT_ERROR
+    }
+
     @Nested inner class
     `fail if the answer has` {
+
+        @Test
+        fun `no status`() {
+            server.status = Response.getDefaultInstance()
+
+            val error = shouldThrow<IllegalStateException> {
+                server.client.asGuest().run(query)
+            }
+
+            error.message shouldContain "must have a status"
+            error.message shouldContain "spine.test.queries.FindTestEntities.Query"
+        }
 
         @Test
         fun `more than one message`() {
