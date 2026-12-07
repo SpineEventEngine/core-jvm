@@ -59,7 +59,7 @@ import static io.spine.util.Suppliers2.memoize;
  */
 @Receptors(React.class)
 public abstract class AbstractEventReactor
-        implements EventProducer, EventDispatcher, ContextAware, WithLogging {
+        implements EventReceiver, EventProducer, EventDispatcher, ContextAware, WithLogging {
 
     private final EventReactorClass<?> thisClass;
     private final Supplier<MessageId> eventAnchor;

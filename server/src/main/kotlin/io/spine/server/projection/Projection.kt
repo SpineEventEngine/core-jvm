@@ -49,8 +49,8 @@ public abstract class Projection<I : Any,
                                  M : ProjectionState<I>,
                                  B : ValidatingBuilder<M>> :
     TransactionalEntity<I, M, B>,
-    EventPlayer,
     EventReceiver,
+    EventPlayer,
     WithLogging {
 
     /**

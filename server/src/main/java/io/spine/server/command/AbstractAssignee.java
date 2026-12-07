@@ -16,7 +16,6 @@ package io.spine.server.command;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.core.Version;
-import io.spine.server.EventProducer;
 import io.spine.server.command.model.AssigneeClass;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
@@ -54,7 +53,7 @@ import static io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
 @Receptors(Assign.class)
 public abstract class AbstractAssignee
         extends AbstractCommandDispatcher
-        implements EventProducer {
+        implements CommandReceiver {
 
     private final AssigneeClass<?> thisClass = asCommandAssigneeClass(getClass());
 

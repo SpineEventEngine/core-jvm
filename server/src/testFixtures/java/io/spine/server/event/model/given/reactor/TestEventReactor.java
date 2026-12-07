@@ -18,6 +18,7 @@ import com.google.protobuf.Any;
 import io.spine.base.Identifier;
 import io.spine.core.Version;
 import io.spine.server.EventProducer;
+import io.spine.server.event.EventReceiver;
 import io.spine.testing.server.model.ModelTests;
 
 import java.lang.reflect.Method;
@@ -28,7 +29,7 @@ import java.lang.reflect.Method;
  * <p>The derived classes must declare a method named {@link #REACTOR_METHOD_NAME "react()"}
  * with appropriate arguments.
  */
-public class TestEventReactor implements EventProducer {
+public class TestEventReactor implements EventReceiver, EventProducer {
 
     private static final String REACTOR_METHOD_NAME = "react";
 

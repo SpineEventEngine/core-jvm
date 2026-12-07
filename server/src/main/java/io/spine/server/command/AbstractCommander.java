@@ -23,7 +23,6 @@ import io.spine.core.Version;
 import io.spine.core.Versions;
 import io.spine.logging.WithLogging;
 import io.spine.server.BoundedContext;
-import io.spine.server.EventProducer;
 import io.spine.server.command.model.CommanderClass;
 import io.spine.server.commandbus.CommandBus;
 import io.spine.server.dispatch.DispatchOutcome;
@@ -61,7 +60,8 @@ import static io.spine.server.dispatch.DispatchOutcomes.ignored;
 @Receptors(io.spine.server.command.Command.class)
 public abstract class AbstractCommander
         extends AbstractCommandDispatcher
-        implements EventProducer, EventReceiver, EventDispatcherDelegate, WithLogging {
+        implements CommandReceiver, EventReceiver, CommandProducer, EventDispatcherDelegate,
+                   WithLogging {
 
     private final CommanderClass<?> thisClass = asCommanderClass(getClass());
     @LazyInit

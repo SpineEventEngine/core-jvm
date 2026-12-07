@@ -20,6 +20,7 @@ import io.spine.core.EventContext;
 import io.spine.core.Version;
 import io.spine.core.Versions;
 import io.spine.server.EventProducer;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.event.React;
 import io.spine.test.event.model.ConferenceAnnounced;
 import io.spine.test.event.model.SpeakerJoined;
@@ -35,7 +36,7 @@ import io.spine.time.LocalDates;
  *
  * @see io.spine.server.event.model.EventReactorClassTest
  */
-public class ConferenceSetup implements EventProducer {
+public class ConferenceSetup implements EventReceiver, EventProducer {
 
     private static final Any id = Identifier.pack(ConferenceSetup.class.getName());
 

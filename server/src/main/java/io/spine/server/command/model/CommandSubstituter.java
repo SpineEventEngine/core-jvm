@@ -14,7 +14,7 @@
 
 package io.spine.server.command.model;
 
-import io.spine.server.EventProducer;
+import io.spine.server.command.CommandReceiver;
 import io.spine.server.dispatch.Success;
 import io.spine.server.model.IllegalOutcomeException;
 import io.spine.server.model.ParameterSpec;
@@ -29,8 +29,8 @@ import static java.lang.String.format;
  * A method that produces one or more command messages in response to an incoming command.
  */
 public final class CommandSubstituter
-        extends CommandReceptor<EventProducer>
-        implements CommandingMethod<EventProducer, CommandClass, CommandEnvelope> {
+        extends CommandReceptor<CommandReceiver>
+        implements CommandingMethod<CommandReceiver, CommandClass, CommandEnvelope> {
 
     CommandSubstituter(Method method, ParameterSpec<CommandEnvelope> paramSpec) {
         super(method, paramSpec);
