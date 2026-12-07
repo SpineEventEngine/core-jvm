@@ -19,12 +19,15 @@ import io.spine.base.Error
 import io.spine.core.MessageId
 import io.spine.server.aggregate.model.AggregateClass
 import io.spine.server.aggregate.model.AggregateClass.asAggregateClass
+import io.spine.server.command.Assign
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.dispatch.dispatchOutcome
 import io.spine.server.entity.DoubleDispatchGuard
 import io.spine.server.entity.SignalDispatchingEntity
 import io.spine.server.event.EventReactor
+import io.spine.server.event.React
+import io.spine.server.model.Receptors
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 import io.spine.validation.ValidatingBuilder
@@ -89,6 +92,7 @@ import io.spine.validation.ValidatingBuilder
  * @param S The type of the state held by the aggregate.
  * @param B The type of the aggregate state builder.
  */
+@Receptors(Assign::class, React::class)
 @Suppress("TooManyFunctions") // The class is a framework base and thus has many functions.
 public abstract class Aggregate<I : Any,
                                 S : AggregateState<I>,

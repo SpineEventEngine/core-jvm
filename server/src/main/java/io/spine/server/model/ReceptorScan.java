@@ -70,12 +70,18 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
     /**
      * Performs the operation.
      *
+     * <p>Skips bridge methods, since they repeat the annotations of the methods they call.
+     * Other synthetic methods are scanned: the Kotlin compiler marks as synthetic the functions
+     * annotated with {@code @JvmSynthetic}, which hides them from Java
+     * code, but not from the framework. The methods the compilers generate carry no receptor
+     * annotations, so the signature skips them.
+     *
      * <p>Multiple calls to this method may cause {@link DuplicateReceptorError}s.
      */
     private ImmutableSetMultimap<DispatchKey, R> perform() {
         var declaredMethods = declaringClass.getDeclaredMethods();
         for (var method : declaredMethods) {
-            if (!method.isBridge() && !method.isSynthetic()) {
+            if (!method.isBridge()) {
                 scanMethod(method);
             }
         }

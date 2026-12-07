@@ -28,8 +28,20 @@ public abstract class ModelClass<T> {
 
     private final Class<?> rawClass;
 
+    /**
+     * Creates a new model class for the given raw class.
+     *
+     * <p>If the raw class is a handler class, ensures that it has no misplaced receptors.
+     * A handler class derives from a class marked with {@link Receptors}, which lists
+     * the receptors the handler class may declare. Any model class of a handler class
+     * checks it, whichever kind of information the model class provides.
+     *
+     * @throws MisplacedReceptorError
+     *         if the raw class is a handler class with misplaced receptors
+     */
     protected ModelClass(Class<? extends T> rawClass) {
         this.rawClass = checkNotNull(rawClass);
+        ReceptorPlacement.checkReceptorPlacement(rawClass);
     }
 
     /**

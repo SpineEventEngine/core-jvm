@@ -1,0 +1,340 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.model.given.receptor
+
+import io.spine.base.EventMessage
+import io.spine.core.Subscribe
+import io.spine.server.event.NoReaction
+import io.spine.server.event.React
+import io.spine.server.model.given.receptor.other.PackagePrivateReactors
+import io.spine.server.procman.ProcessManager
+import io.spine.server.procman.ProcessManagerRepository
+import io.spine.test.procman.Project
+import io.spine.test.procman.ProjectId
+import io.spine.test.procman.event.PmProjectCreated
+import io.spine.test.procman.event.PmProjectStarted
+import io.spine.test.procman.event.PmTaskAdded
+
+/**
+ * A process manager which reacts to events, as a process manager should.
+ */
+internal class ReactingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which declares a `@Subscribe` method next to a `@React` one.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class SubscribingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+
+    @Subscribe
+    fun on(event: PmTaskAdded) {
+        alter { addTask(event.task) }
+    }
+}
+
+/**
+ * The repository of [SubscribingProcess]es.
+ */
+internal class SubscribingProcessRepository :
+    ProcessManagerRepository<ProjectId, SubscribingProcess, Project>()
+
+/**
+ * A process manager which declares only `@Subscribe` methods, an `internal` and
+ * a `private` one.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class SubscribersOnlyProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @Subscribe
+    internal fun on(event: PmProjectCreated) {
+        alter { id = event.projectId }
+    }
+
+    // The process manager never calls it, as the tests show.
+    @Suppress("unused")
+    @Subscribe
+    private fun on(event: PmTaskAdded) {
+        alter { addTask(event.task) }
+    }
+}
+
+/**
+ * An abstract process manager which declares a `@Subscribe` method.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal abstract class SubscribingBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @Subscribe
+    fun on(event: PmProjectStarted) {
+        alter {
+            id = event.projectId
+            status = Project.Status.STARTED
+        }
+    }
+}
+
+/**
+ * A process manager which inherits a `@Subscribe` method from its superclass.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class SubscriberInheritingProcess(id: ProjectId) : SubscribingBaseProcess(id) {
+
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * An abstract process manager which declares a `@React` method.
+ *
+ * Its subclasses call the method only if they override it with a `@React` method.
+ */
+internal abstract class ReactingBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    internal open fun on(event: PmProjectStarted): NoReaction {
+        alter {
+            id = event.projectId
+            status = Project.Status.STARTED
+        }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which inherits a `@React` method without overriding it.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class ReactorInheritingProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides the `@React` method of its superclass
+ * with a `@React` method.
+ */
+internal class ReactorOverridingProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * A process manager which overrides the `internal` `@React` method of its superclass
+ * with a `public` `@React` method.
+ *
+ * The Kotlin compiler gives the names of `internal` methods a suffix, so the two methods
+ * have different names in the bytecode.
+ */
+internal class ReactorWideningProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @React
+    public override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * A process manager which declares a `@React` method whose name differs from that of
+ * the inherited `@React` method only after a `$` sign.
+ *
+ * The method does not override the inherited one, so the latter is never called.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class DollarNamedReactorProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @React
+    @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
+    fun `on$other`(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * An abstract process manager which declares an `internal` `@React` method whose name
+ * has a `$` sign.
+ */
+internal abstract class DollarReactingBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
+    internal open fun `on$custom`(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides the `internal` `@React` method of its superclass,
+ * whose name has a `$` sign, with a `public` `@React` method.
+ *
+ * In the bytecode, the name of the overridden method is the name from the source code,
+ * followed by a `$` sign and the suffix that the Kotlin compiler adds to `internal` methods.
+ */
+internal class DollarReactorWideningProcess(id: ProjectId) : DollarReactingBaseProcess(id) {
+
+    @React
+    @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
+    public override fun `on$custom`(event: PmProjectStarted): NoReaction =
+        super.`on$custom`(event)
+}
+
+/**
+ * A process manager which declares a `@Subscribe` method hidden from Java code.
+ *
+ * The Kotlin compiler marks a method annotated with [JvmSynthetic] as synthetic, as it
+ * marks the methods it generates.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class SyntheticSubscribingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @JvmSynthetic
+    @Subscribe
+    fun on(event: PmTaskAdded) {
+        alter { addTask(event.task) }
+    }
+}
+
+/**
+ * A process manager which reacts to an event in a method hidden from Java code.
+ */
+internal class SyntheticReactingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @JvmSynthetic
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides the `@React` method of its superclass
+ * with a `@React` method hidden from Java code.
+ */
+internal class SyntheticReactorOverridingProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @JvmSynthetic
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * A process manager which declares a `@React` method with the signature of
+ * the package-private `@React` method of its superclass from another package.
+ *
+ * The method does not override the package-private one, so the latter is never called.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class CrossPackageReactingProcess(id: ProjectId) :
+    PackagePrivateReactors.ReactingBase(id) {
+
+    @React
+    fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides a package-private `@React` method of a superclass
+ * from another package, which a class of that package made `public`.
+ */
+internal class WidenedPackageReactorProcess(id: ProjectId) :
+    PackagePrivateReactors.WideningBase(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * An abstract process manager which declares a `private` `@React` method.
+ *
+ * A subclass cannot override the method, so it is never called.
+ */
+internal abstract class PrivateReactorBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    // The process manager never calls it, as the tests show.
+    @Suppress("unused")
+    @React
+    private fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which declares a `@React` method with the same signature as
+ * the `private` one of its superclass.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class PrivateReactorShadowingProcess(id: ProjectId) : PrivateReactorBaseProcess(id) {
+
+    @React
+    internal fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * An abstract process manager which declares a `@React` method accepting any event.
+ */
+internal abstract class BroadReactingBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    internal open fun on(@Suppress("UNUSED_PARAMETER") event: EventMessage): NoReaction =
+        noReaction()
+}
+
+/**
+ * A process manager which overloads the `@React` method of its superclass
+ * with a narrower parameter, rather than overriding it.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class NarrowReactingProcess(id: ProjectId) : BroadReactingBaseProcess(id) {
+
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}

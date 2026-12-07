@@ -28,6 +28,7 @@ import io.spine.server.commandbus.CommandBus;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
 import io.spine.server.event.EventDispatcherDelegate;
+import io.spine.server.model.Receptors;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
 import io.spine.server.type.EventClass;
@@ -44,6 +45,7 @@ import static io.spine.server.dispatch.DispatchOutcomes.ignored;
 /**
  * The abstract base for classes that generate commands in response to incoming messages.
  */
+@Receptors(io.spine.server.command.Command.class)
 public abstract class AbstractCommander
         extends AbstractCommandDispatcher
         implements Commander, EventDispatcherDelegate, WithLogging {

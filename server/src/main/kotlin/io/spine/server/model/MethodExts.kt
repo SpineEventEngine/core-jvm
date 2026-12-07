@@ -1,27 +1,15 @@
 /*
- * Copyright 2025, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 @file:JvmName("Methods")
@@ -30,23 +18,47 @@ package io.spine.server.model
 
 import io.spine.string.Diags
 import java.lang.reflect.Method
+import kotlin.reflect.jvm.kotlinFunction
 
 /**
  * Obtains diagnostic reference to this method.
  *
- * The reference gives the qualified name of the given class and simple names of
- * the parameter types, if any.
+ * The reference gives the qualified name of the given class, the name of the method
+ * without the suffix that the Kotlin compiler adds to the names of `internal` functions,
+ * and simple names of the parameter types, if any.
  */
 public fun Method.reference(): String {
     val declaringClassName = declaringClass.name
     val paramTypes = parameterTypes
         .map { type: Class<*> -> type.simpleName }
     val parameterTypes = Diags.join(paramTypes)
-    return "$declaringClassName.${nameWithoutDollarSuffix()}($parameterTypes)"
+    return "$declaringClassName.${unmangledName()}($parameterTypes)"
 }
 
 /**
- * Obtains the name of the method without the synthetic suffix added by
- * Kotlin compiler to internal methods.
+ * Obtains the name of this method without the mangling that the Kotlin compiler applies
+ * to the names of `internal` functions.
+ *
+ * The compiler adds a `$` sign followed by the name of the module. A name from the source
+ * code may have `$` signs too, and the Java reflection API does not tell `internal` methods
+ * from others. So the name of the function is taken from the Kotlin metadata of the declaring
+ * class, and the suffix is dropped only when this name and a `$` sign start the name of
+ * the method.
+ *
+ * Any other name is returned as is, such as the name of a method declared in Java. A name
+ * with no `$` sign is returned without a look at the metadata.
  */
-private fun Method.nameWithoutDollarSuffix(): String = name.substringBefore('$')
+private fun Method.unmangledName(): String {
+    val sourceName = if ('$' in name) kotlinFunction?.name else null
+    return sourceName?.takeIf { name.startsWith("$it\$") } ?: name
+}
+
+/**
+ * Obtains the parts of the name of this method which precede a `$` sign, the longest first.
+ *
+ * For example, `on$custom$module` gives `on$custom` and `on`.
+ */
+internal fun Method.namePrefixes(): Sequence<String> =
+    generateSequence(name.substringBeforeLast('$', missingDelimiterValue = "")) {
+        it.substringBeforeLast('$', missingDelimiterValue = "")
+    }.takeWhile { it.isNotEmpty() }

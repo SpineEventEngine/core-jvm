@@ -19,6 +19,7 @@ import io.spine.core.Version;
 import io.spine.server.command.model.AssigneeClass;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
+import io.spine.server.model.Receptors;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
 
@@ -49,6 +50,7 @@ import static io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
  * @see io.spine.server.aggregate.Aggregate Aggregate
  * @see io.spine.server.commandbus.CommandDispatcher CommandDispatcher
  */
+@Receptors(Assign.class)
 public abstract class AbstractAssignee
         extends AbstractCommandDispatcher
         implements Assignee {
