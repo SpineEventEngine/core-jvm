@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
 internal class MisplacedReceptorsSpec {
 
     @Test
-    fun `describe a receptor which the base class does not list`() {
+    fun `describe a receptor which the base class does not support`() {
         unsupportedReceptor(
             baseClass = ProcessManager::class.java,
             method = "`com.acme.TaskProcess.on(TaskAdded)`",
@@ -46,7 +46,7 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
-    fun `describe a receptor of a Kotlin function which the base class does not list`() {
+    fun `describe a receptor of a Kotlin function which the base class does not support`() {
         unsupportedReceptor(
             baseClass = AbstractEventReactor::class.java,
             method = "`com.acme.TaskReactor.handle(AddTask)`",
@@ -138,7 +138,7 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
-    fun `not describe an annotation which the base class does not list as inherited`() {
+    fun `not describe an annotation which the base class does not support as inherited`() {
         shouldThrow<IllegalArgumentException> {
             inheritedReceptor(
                 baseClass = ProcessManager::class.java,

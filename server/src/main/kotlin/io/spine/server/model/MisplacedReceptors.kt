@@ -65,7 +65,7 @@ public fun unsupportedReceptor(
 /**
  * Describes a method that a supertype of a handler class, a superclass or
  * an interface, declares with a receptor annotation which the base class of the handler
- * class lists.
+ * class supports.
  *
  * For example:
  * ```
@@ -87,7 +87,7 @@ public fun unsupportedReceptor(
  *   such as `` `com.acme.TaskProcess` ``.
  * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
  *   [MethodNoun.JAVA] otherwise.
- * @throws IllegalArgumentException If the base class does not list the annotation,
+ * @throws IllegalArgumentException If the base class does not support the annotation,
  *   or if the base class does not declare [Receptors].
  */
 public fun inheritedReceptor(
@@ -134,7 +134,7 @@ private val commandReceptors: List<Class<out Annotation>> = listOf(
  * instead of the given one, if there is such an annotation.
  *
  * For an annotation of event receptors, it is the first of [eventReceptors] that
- * this base class lists. For [Assign], it is the first of [commandReceptors].
+ * this base class supports. For [Assign], it is the first of [commandReceptors].
  * There is no hint for [Command].
  */
 private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
@@ -153,7 +153,7 @@ private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
 
 /**
  * Tells why the classes deriving from a base class never call the methods marked
- * with the given annotation, when the base class does not list it.
+ * with the given annotation, when the base class does not support it.
  *
  * The text for [Assign] does not say "do not handle commands",
  * as commanders handle commands with [Command].
