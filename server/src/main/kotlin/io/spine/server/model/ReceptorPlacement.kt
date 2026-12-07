@@ -27,9 +27,8 @@ import java.lang.reflect.Modifier.isStatic
 /**
  * Ensures that the given class has no misplaced receptors, if it is a handler class.
  *
- * Looks at the methods of the class, of its superclasses up to the base class of
- * its kind, and of the interfaces they implement, and applies the rules described
- * in [Receptors].
+ * Looks at the methods of the class, of its superclasses up to its base class, and of
+ * the interfaces they implement, and applies the rules described in [Receptors].
  *
  * Bridge methods are skipped, since they repeat the annotations of the methods they call.
  * Other synthetic methods are checked: the Kotlin compiler marks as synthetic the functions
@@ -40,7 +39,7 @@ import java.lang.reflect.Modifier.isStatic
  * @throws MisplacedReceptorError If the class has misplaced receptors.
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
-    val baseClass = cls.kindBaseClass() ?: return
+    val baseClass = cls.receptingBaseClass() ?: return
     val classReference = Diags.backtick(cls.name)
     val problems = cls.typesBelow(baseClass)
         .flatMap { it.declaredMethods.asSequence() }

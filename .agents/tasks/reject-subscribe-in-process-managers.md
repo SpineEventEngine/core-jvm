@@ -130,7 +130,7 @@ three changes:
    and `AbstractCommandHandlingClass`. The commander delegate of a process manager would also
    still need a rule of its own. With the lookup from the handler class, the delegate finds
    `ProcessManager`, so it checks the process manager by its own rules.
-3. `kindName(baseClass)` takes the simple name of the base class, drops a leading
+3. `receptingClassNoun(baseClass)` (first named `kindName`) takes the simple name of the base class, drops a leading
    `Abstract`, splits it on the camel case (`camelCaseWords()`, an internal reusable
    extension), and lowercases it. Two names changed: "event subscriber" became
    "subscriber", and "command assignee" became "assignee".
@@ -140,6 +140,20 @@ three changes:
    the base class.
 5. The compiler walks the superclasses of a class for `@Receptors` the same way, from source,
    so core-jvm keeps no list of kinds.
+
+## Names without "kind" (the owner's choice, 2026-12-07)
+
+With `HandlerKind` gone, the owner asked to drop "kind" from the names, and chose to split
+the file of the kind functions in two:
+- `ReceptingClasses.kt` (facade `ReceptingClasses`): `receptingBaseClass()` (was
+  `kindBaseClass()`), `receptingClassNoun()` (was `kindName()`), `reads()`, `methodNoun()`;
+- `MisplacedReceptors.kt` (facade `MisplacedReceptors`): `unreadReceptor()`,
+  `inheritedReceptor()`, and their hints.
+
+The KDoc says "the base class lists" where it said "the kind reads". The specs follow
+the files: `ReceptingClassesSpec`, `MisplacedReceptorsSpec`, and `ReceptorPlacementSpec`
+(was `MisplacedReceptorSpec`, renamed so that it is not one letter away from
+`MisplacedReceptorsSpec`).
 
 ## Nouns (2026-12-04)
 
@@ -160,7 +174,7 @@ and dropped its `internal` copy and the spec of it.
 - core-jvm-compiler adopts `@Receptors` and the texts (both rules, the suppression); it builds
   against `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
 - `camelCaseWords()` may move to base-libraries, as the indefinite article did.
-- A `@JvmSynthetic` receptor whose annotation the kind reads is never called either, since
+- A `@JvmSynthetic` receptor whose annotation the base class lists is never called either, since
   `ReceptorScan` skips synthetic methods, yet no rule rejects it. A third rule would need its
   own text, for the compiler too; the owner decides.
 - Dead `@React` methods in `InvalidCommander` / `InvalidSubscriber` (signature-test fixtures)
@@ -199,5 +213,9 @@ and dropped its `internal` copy and the spec of it.
   `:server:detekt` 0 findings (2026-12-07).
 - [x] Copilot's `@JvmSynthetic` and `$`-name findings: the 2 new cases failed before the fix;
   `MisplacedReceptorSpec` 32, `HandlerKindsSpec` 20; `./gradlew build dokkaGenerate` green;
+  `:server:test` 2995, `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162,
+  `:server-otel:test` 22, all passing; `:server:detekt` 0 findings (2026-12-07).
+- [x] Names without "kind": `ReceptingClassesSpec` 9, `MisplacedReceptorsSpec` 11,
+  `ReceptorPlacementSpec` 32, `CharSequenceExtsSpec` 6; `./gradlew build dokkaGenerate` green;
   `:server:test` 2995, `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162,
   `:server-otel:test` 22, all passing; `:server:detekt` 0 findings (2026-12-07).

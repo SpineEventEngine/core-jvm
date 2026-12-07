@@ -77,7 +77,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 @DisplayName("The check of receptor placement should")
-internal class MisplacedReceptorSpec {
+internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Subscribe' in a process manager, naming the class and the method`() {

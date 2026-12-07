@@ -26,7 +26,7 @@ import java.io.Serial
  * See [Receptors] for the rules which tell where a receptor belongs.
  *
  * @param handlerClass The handler class.
- * @param baseClass The base class of the kind of the handler class.
+ * @param baseClass The base class of the handler class, which declares [Receptors].
  * @param problems The descriptions of the misplaced receptors, one per method and
  *   annotation, as [unreadReceptor] and [inheritedReceptor] give them.
  */
@@ -54,7 +54,7 @@ public class MisplacedReceptorError internal constructor(
                 noun.pluralize(problems.size)
             }
             val lines = problems.sorted().joinToString(separator = "") { "\n - $it" }
-            return "The ${kindName(baseClass)} class $type has $methods" +
+            return "The ${receptingClassNoun(baseClass)} class $type has $methods" +
                     " that would never be called:$lines"
         }
     }

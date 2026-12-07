@@ -28,9 +28,9 @@ import kotlin.reflect.KClass
  *
  * The framework marks the base classes of handlers with this annotation, such as
  * [Aggregate][io.spine.server.aggregate.Aggregate] or
- * [ProcessManager][io.spine.server.procman.ProcessManager]. The classes deriving from
- * such a base class are of one kind, and the name of the kind comes from the name of
- * the base class, such as "process manager". See [kindName].
+ * [ProcessManager][io.spine.server.procman.ProcessManager]. A class deriving from such
+ * a base class is a handler class, or a recepting class. The noun for such classes comes
+ * from the name of the base class, such as "process manager". See [receptingClassNoun].
  *
  * The base class of a handler class is the nearest class in its hierarchy, starting with
  * the handler class itself, which declares this annotation. Application classes should
@@ -38,28 +38,28 @@ import kotlin.reflect.KClass
  * but does not change which receptors the framework calls.
  *
  * A handler class calls only the methods it declares itself and only if they carry
- * the receptor annotations of its kind. Any other method annotated with
+ * the receptor annotations its base class lists. Any other method annotated with
  * [Assign], [Command], [React], or [Subscribe] would never be called. So, for a handler
- * class `C` of some kind, such a method is misplaced if:
+ * class `C`, such a method is misplaced if:
  *
- *  1. The kind does not read its annotation, whichever type in the hierarchy of `C`
- *     declares the method. See [unreadReceptor].
- *  2. A supertype of `C` declares the method with an annotation that the kind reads,
- *     and `C` declares no method that overrides it and carries the same annotation.
+ *  1. The base class of `C` does not list its annotation, whichever type in the hierarchy
+ *     of `C` declares the method. See [unreadReceptor].
+ *  2. A supertype of `C` declares the method with an annotation that the base class of `C`
+ *     lists, and `C` declares no method that overrides it and carries the same annotation.
  *     A `private` or a `static` method cannot be overridden, so it is always misplaced.
  *     A method marked with [ContractFor][io.spine.core.ContractFor] is no exception.
  *     See [inheritedReceptor].
  *
- * The hierarchy of `C` here is `C` itself, its superclasses below the base class of
- * the kind, and the interfaces these classes implement, directly or through other
- * interfaces.
+ * The hierarchy of `C` here is `C` itself, its superclasses below its base class, and
+ * the interfaces these classes implement, directly or through other interfaces.
  *
  * The runtime rejects a handler class with misplaced receptors when it builds a model
  * of the class: each [ModelClass] checks the class it describes. The CoreJvm Compiler
  * checks the same rules when it compiles the class, and reports them with the same
  * wording. Each check gives the references to methods and classes in its own format.
  *
- * @property value The annotations of the receptors that the classes of the kind call.
+ * @property value The annotations of the receptors that the classes deriving from
+ *   the annotated class call.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
@@ -70,7 +70,7 @@ public annotation class Receptors(
 ) {
 
     /**
-     * Provides the definitions common for all the kinds of handler classes.
+     * Provides the definitions common for all handler classes.
      */
     public companion object {
 
