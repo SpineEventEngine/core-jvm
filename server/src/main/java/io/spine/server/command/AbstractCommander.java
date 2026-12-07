@@ -102,19 +102,20 @@ public abstract class AbstractCommander
     @Override
     public DispatchOutcome dispatchEvent(EventEnvelope event) {
         var method = thisClass.commanderOn(event);
+        DispatchOutcome outcome;
         if (method.isPresent()) {
-            var outcome = method.get().invoke(this, event);
+            outcome = method.get()
+                            .invoke(this, event);
             DispatchOutcomeHandler
                     .from(outcome)
                     .onCommands(this::postCommands)
                     .onError(error -> onError(event, error))
                     .handle();
-            return outcome;
         } else {
-            var outcome = ignored(thisClass, event);
+            outcome = ignored(thisClass, event);
             logger().atDebug().log(() -> outcome.getIgnored().getReason());
-            return outcome;
         }
+        return outcome;
     }
 
     /**
