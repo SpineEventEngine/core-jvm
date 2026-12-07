@@ -25,6 +25,7 @@ option java_outer_classname = "ApplicationEventsProto";
 option java_multiple_files = true;
 
 import "spine/base/error.proto";
+import "spine/client/app_query.proto";
 import "spine/core/bounded_context.proto";
 import "spine/core/tenant_id.proto";
 import "spine/server/app/refused_request.proto";
@@ -43,6 +44,7 @@ message RequestOfUnregisteredTenantRejected {
     //
     // Not set for a request that every Bounded Context of the application serves,
     // such as a subscription to a topic whose target type no context exposes.
+    // Not set for an Application Query either: the application executes it.
     //
     core.BoundedContextName context = 3;
 
@@ -55,6 +57,8 @@ message RequestOfUnregisteredTenantRejected {
 //
 // The type of the request is known to the application, but is either internal to
 // the framework or not served by any Bounded Context.
+//
+// An Application Query is refused this way if the application has no handler for it.
 //
 message UnsupportedRequestRejected {
 
@@ -79,6 +83,7 @@ message TenantCheckFailed {
     //
     // Not set for a request that every Bounded Context of the application serves,
     // such as a subscription to a topic whose target type no context exposes.
+    // Not set for an Application Query either: the application executes it.
     //
     core.BoundedContextName context = 3;
 
@@ -87,4 +92,21 @@ message TenantCheckFailed {
 
     // Why the request failed, written for a person or an agent reading the log.
     string reason = 5 [(required) = true];
+}
+
+// The `QueryService` of an application failed to execute an Application Query.
+//
+// Either the handler of the query failed, or a read-side filter of the application failed
+// on the response of the handler.
+//
+message AppQueryExecutionFailed {
+
+    // The Application Query that failed.
+    client.AppQuery query = 1 [(required) = true];
+
+    // The error that stopped the query.
+    base.Error error = 2 [(required) = true];
+
+    // Why the query failed, written for a person or an agent reading the log.
+    string reason = 3 [(required) = true];
 }

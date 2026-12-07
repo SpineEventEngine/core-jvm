@@ -24,7 +24,10 @@ const val NAME = "Test Board"
 /**
  * Creates the builder of the Board context, whose cards have columns to filter
  * client subscriptions by.
+ *
+ * @param multiTenant Tells if the context is multi-tenant.
  */
-fun builder(): BoundedContextBuilder =
-    BoundedContext.singleTenant(NAME)
+@JvmOverloads
+fun builder(multiTenant: Boolean = false): BoundedContextBuilder =
+    (if (multiTenant) BoundedContext.multiTenant(NAME) else BoundedContext.singleTenant(NAME))
         .add(CardAggregate::class.java)

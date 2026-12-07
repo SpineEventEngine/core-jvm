@@ -14,8 +14,10 @@
 
 package io.spine.client;
 
+import io.spine.base.AppQueryMessage;
 import io.spine.base.EntityState;
 import io.spine.core.ActorContext;
+import io.spine.protobuf.AnyPacker;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
@@ -26,7 +28,8 @@ import static io.spine.client.Targets.composeTarget;
 import static java.lang.String.format;
 
 /**
- * A factory of {@link Query} instances.
+ * A factory of {@link Query} instances and of {@link AppQuery} instances.
+ * An {@code AppQuery} is a request to execute an Application Query.
  *
  * <p>Uses the supplied {@link ActorRequestFactory} as a source of the query meta information,
  * such as the actor.
@@ -92,6 +95,25 @@ public final class QueryFactory {
     public Query all(Class<? extends EntityState<?>> entityClass) {
         checkSpecified(entityClass);
         return composeQuery(entityClass, null, null);
+    }
+
+    /**
+     * Creates the request to execute an Application Query.
+     *
+     * <p>The request has a new ID, the given message packed, and the actor context of
+     * this factory.
+     *
+     * @param message
+     *         the {@code Query} message of the Application Query
+     * @return the request for the {@code QueryService}
+     */
+    public AppQuery appQuery(AppQueryMessage<?> message) {
+        checkNotNull(message);
+        return AppQuery.newBuilder()
+                .setId(newQueryId())
+                .setMessage(AnyPacker.pack(message))
+                .setContext(actorContext)
+                .build();
     }
 
     private Query composeQuery(Class<? extends EntityState<?>> entityClass,

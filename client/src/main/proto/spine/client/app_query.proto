@@ -1,0 +1,61 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+syntax = "proto3";
+
+package spine.client;
+
+import "spine/options.proto";
+
+option (type_url_prefix) = "type.spine.io";
+option java_multiple_files = true;
+option java_outer_classname = "AppQueryProto";
+option java_package = "io.spine.client";
+
+import "google/protobuf/any.proto";
+
+import "spine/client/query.proto";
+import "spine/core/actor_context.proto";
+import "spine/core/response.proto";
+
+// A request to execute an Application Query.
+//
+// An Application Query is a read that an application declares itself, as two messages
+// nested in one: `Query` holds the request, and `Response` holds the answer.
+//
+message AppQuery {
+
+    // The ID of the request.
+    QueryId id = 1 [(required) = true, (validate) = true];
+
+    // The `Query` message of the Application Query.
+    google.protobuf.Any message = 2 [(required) = true];
+
+    // Tells who asks, on behalf of which tenant, and when the request was made.
+    core.ActorContext context = 3 [(required) = true, (validate) = true];
+}
+
+// The answer to an `AppQuery`.
+message AppQueryResponse {
+
+    // The status of the request.
+    core.Response response = 1 [(required) = true];
+
+    // The `Response` message of the Application Query.
+    //
+    // Empty if a read-side filter of the server removed the response.
+    // Has one message otherwise.
+    //
+    repeated google.protobuf.Any message = 2;
+}

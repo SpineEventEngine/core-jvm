@@ -25,6 +25,11 @@ import io.spine.logging.Level
  * reaches a Bounded Context: for example, a request of a tenant that is not registered in
  * the application, or a request that no Bounded Context of the application serves.
  * Such problems are described with events, such as [RequestOfUnregisteredTenantRejected].
+ *
+ * The problems with Application Queries are written here too, because the application
+ * executes such a query, and not one of its Bounded Contexts. For example,
+ * [AppQueryExecutionFailed] tells that the handler of a query failed.
+ *
  * The application may write its own records too.
  *
  * The arguments other than the level are functions, so that a record of a level that is not

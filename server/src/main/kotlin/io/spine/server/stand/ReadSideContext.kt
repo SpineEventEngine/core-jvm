@@ -15,6 +15,7 @@
 package io.spine.server.stand
 
 import com.google.protobuf.Message
+import io.spine.client.AppQuery
 import io.spine.core.ActorContext
 import io.spine.core.BoundedContextName
 
@@ -25,7 +26,7 @@ import io.spine.core.BoundedContextName
 public interface ReadSideContext {
 
     /**
-     * The query or the subscription that returns the message.
+     * The query, the subscription, or the Application Query that returns the message.
      */
     public val operation: ReadSideOperation
 
@@ -37,8 +38,21 @@ public interface ReadSideContext {
         get() = operation.actorContext
 
     /**
-     * The name of the Bounded Context that supplies the message, or `null` if the name
-     * is not known.
+     * The Application Query whose handler reads the message, or `null` if the read is not
+     * a read of such a handler.
+     *
+     * For the response of an Application Query the property is `null` too:
+     * the [operation] is the Application Query itself.
+     */
+    public val enclosingAppQuery: AppQuery?
+        get() = (operation as? ReadSideOperation.QueryExecution)?.enclosingAppQuery
+
+    /**
+     * The name of the Bounded Context that supplies the message, or `null` if no single
+     * context does, or the name is not known.
+     *
+     * No single context supplies the response of an Application Query: its handler may
+     * read from several contexts.
      */
     public val producingContext: BoundedContextName?
 

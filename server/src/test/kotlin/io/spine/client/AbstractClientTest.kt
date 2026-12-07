@@ -55,6 +55,14 @@ internal abstract class AbstractClientTest {
     protected abstract fun contexts(): List<BoundedContextBuilder>
 
     /**
+     * Adds to the application what a derived test suite needs beside its contexts,
+     * for example, the handlers of Application Queries.
+     *
+     * Adds nothing by default.
+     */
+    protected open fun configure(application: Application.Builder) = Unit
+
+    /**
      * Builds an application of the contexts, and then the server that exposes them.
      */
     @BeforeEach
@@ -63,6 +71,7 @@ internal abstract class AbstractClientTest {
         val serverName = generateServerName()
         application = testApplication {
             contexts().forEach { add(it) }
+            configure(this)
         }
         server = Server.inProcess(serverName)
             .setApplication(application)

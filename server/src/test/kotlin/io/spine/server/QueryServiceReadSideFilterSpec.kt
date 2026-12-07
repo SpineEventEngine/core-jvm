@@ -107,6 +107,7 @@ internal class QueryServiceReadSideFilterSpec {
             read.query shouldBe query
             call.actorContext shouldBe query.context
             call.producingContext shouldBe context.name()
+            call.enclosingAppQuery.shouldBeNull()
         }
     }
 
