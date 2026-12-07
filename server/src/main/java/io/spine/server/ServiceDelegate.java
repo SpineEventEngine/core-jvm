@@ -525,13 +525,16 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
     }
 
     /**
-     * Refuses the request of a type that the server knows, but no bounded context serves.
+     * Refuses the request of a type that the server knows, but neither a bounded context
+     * nor the application serves.
      *
      * <p>Answers with {@link ErrorCase#UNSUPPORTED_REQUEST UNSUPPORTED_REQUEST}, and writes
      * the event that describes the request, with the reason of the refusal, to the log of
      * the application.
      */
-    private void refuseUnsupported(T request, StreamObserver<R> observer, String reason) {
+    protected final void refuseUnsupported(T request,
+                                           StreamObserver<R> observer,
+                                           String reason) {
         log().logEvent(WARNING,
                        () -> unsupported(request, explanation(UNSUPPORTED_REQUEST, reason)));
         respondWithError(request, UNSUPPORTED_REQUEST, observer);

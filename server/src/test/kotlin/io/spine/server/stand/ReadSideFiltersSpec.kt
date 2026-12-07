@@ -39,6 +39,7 @@ import io.spine.server.stand.given.removingNotes
 import io.spine.server.stand.given.withoutAuthor
 import io.spine.server.stand.given.withoutText
 import io.spine.test.aggregate.AggProject
+import io.spine.test.client.app.CountActiveUsers
 import io.spine.test.stand.BoardPage
 import io.spine.test.stand.BoardPage.ChoiceCase.CHOICE_NOT_SET
 import io.spine.test.stand.BoardSection
@@ -589,6 +590,41 @@ internal class ReadSideFiltersSpec {
 
             val read = recorder.contexts.single().operation as ReadSideOperation.QueryExecution
             read.query shouldBe query
+        }
+
+        @Test
+        fun `tell the filters no Application Query for a query of a client`() {
+            val recorder = NoteRecorder()
+
+            filtersOf(recorder).applyToStates(responseOf(noteOf("one")), query)
+
+            recorder.contexts.single().enclosingAppQuery.shouldBeNull()
+        }
+
+        @Test
+        fun `tell the filters the Application Query whose handler runs the query`() {
+            val recorder = NoteRecorder(nested = true)
+            val appQuery = TestActorRequestFactory(javaClass).query()
+                .appQuery(CountActiveUsers.Query.getDefaultInstance())
+            val page = boardPage {
+                title = "Page"
+                notes.add(noteOf("held"))
+            }
+            val response = queryResponse {
+                response = Responses.ok()
+                message.add(entityStateWithVersion {
+                    state = AnyPacker.pack(page)
+                    version = Versions.newVersion(1, query.context.timestamp)
+                })
+            }
+
+            filtersOf(recorder).applyToStates(response, query, appQuery)
+
+            val context = recorder.contexts.single()
+            context.enclosingAppQuery shouldBe appQuery
+            val read = context.operation as ReadSideOperation.QueryExecution
+            read.query shouldBe query
+            read.enclosingAppQuery shouldBe appQuery
         }
 
         /**

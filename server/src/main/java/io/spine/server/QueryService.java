@@ -20,6 +20,8 @@ import io.grpc.BindableService;
 import io.grpc.stub.StreamObserver;
 import io.spine.base.Error;
 import io.spine.base.EventMessage;
+import io.spine.client.AppQuery;
+import io.spine.client.AppQueryResponse;
 import io.spine.client.Query;
 import io.spine.client.QueryResponse;
 import io.spine.client.grpc.QueryServiceGrpc;
@@ -27,6 +29,7 @@ import io.spine.core.TenantId;
 import io.spine.logging.WithLogging;
 import io.spine.server.app.RefusedRequest;
 import io.spine.server.stand.InvalidRequestException;
+import io.spine.server.stand.ReadSideFilters;
 import io.spine.server.stand.UnsupportedRequestException;
 import io.spine.system.server.event.QueryExecutionFailed;
 import io.spine.system.server.event.QueryTenantNotExpected;
@@ -54,6 +57,14 @@ import static java.lang.String.format;
  * {@linkplain io.spine.server.stand.ReadSideFilter read-side filters} of the Bounded Context
  * that serves the query, and then the filters of the application.
  *
+ * <p>The service also {@linkplain #execute(AppQuery, StreamObserver) executes}
+ * Application Queries: the reads that an application declares itself, each with a
+ * {@code Query} and a {@code Response} message. The application executes such a query with
+ * the {@linkplain io.spine.server.query.AppQueryHandler handler} added to it for the type of
+ * the {@code Query}. The handler may read entity states from several Bounded Contexts.
+ * If the Application Query has a tenant, the tenant must be registered in the tenant index
+ * of the application.
+ *
  * <p>For asynchronous read-side updates please see {@link SubscriptionService}.
  */
 public final class QueryService
@@ -61,11 +72,13 @@ public final class QueryService
         implements WithLogging {
 
     private final QueryServiceImpl impl;
+    private final AppQueryDelegate appQueries;
 
     @SuppressWarnings("ThisEscapedInObjectConstruction") // Safe as we're injecting at the end.
     private QueryService(TypeDictionary types, Application application) {
         super();
         this.impl = new QueryServiceImpl(this, types, application);
+        this.appQueries = new AppQueryDelegate(this, application, impl);
     }
 
     /**
@@ -95,6 +108,24 @@ public final class QueryService
         logger().atDebug().log(() -> format(
                 "Incoming query: `%s`.", shortDebugString(query)));
         impl.serve(query, observer, null);
+    }
+
+    /**
+     * Executes the passed Application Query with its handler, returning the response to
+     * the passed observer.
+     *
+     * <p>The answer has the {@code Response} message of the Application Query, or no message
+     * if a read-side filter of the application removed it.
+     *
+     * <p>A query that cannot be executed fails the call with a status that carries only
+     * the {@linkplain io.spine.core.ErrorCase kind} of the problem, as
+     * {@link #read(Query, StreamObserver) read()} does.
+     */
+    @Override
+    public void execute(AppQuery query, StreamObserver<AppQueryResponse> observer) {
+        logger().atDebug().log(() -> format(
+                "Incoming Application Query: `%s`.", shortDebugString(query)));
+        appQueries.serve(query, observer, null);
     }
 
     private static final class QueryServiceImpl extends ServiceDelegate<Query, QueryResponse> {
@@ -150,9 +181,13 @@ public final class QueryService
                              Query query,
                              StreamObserver<QueryResponse> observer,
                              @Nullable Object params) {
+            var enclosing = params instanceof AppQuery appQuery ? appQuery : null;
+            var outerFilters = enclosing == null
+                               ? readSideFiltersFor(context)
+                               : ReadSideFilters.none();
             try {
                 context.stand()
-                       .execute(query, observer, readSideFiltersFor(context));
+                       .execute(query, observer, outerFilters, enclosing);
             } catch (InvalidRequestException e) {
                 var failed = QueryValidationFailed.newBuilder()
                         .setId(query.getId())

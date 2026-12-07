@@ -19,6 +19,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.grpc.stub.StreamObserver;
 import io.spine.annotation.Internal;
 import io.spine.annotation.VisibleForTesting;
+import io.spine.client.AppQuery;
 import io.spine.client.EntityStateWithVersion;
 import io.spine.client.Query;
 import io.spine.client.QueryResponse;
@@ -417,7 +418,7 @@ public class Stand implements Closeable {
      */
     public void execute(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
-        execute(query, responseObserver, ReadSideFilters.none());
+        execute(query, responseObserver, ReadSideFilters.none(), null);
     }
 
     /**
@@ -432,6 +433,9 @@ public class Stand implements Closeable {
      *         the observer to feed the query results to
      * @param outerFilters
      *         the filters to apply after the filters of the context
+     * @param enclosing
+     *         the Application Query whose handler runs the query, or {@code null} if
+     *         the query does not come from such a handler
      * @throws InvalidRequestException
      *         if the query fails validation
      * @throws UnsupportedRequestException
@@ -440,11 +444,12 @@ public class Stand implements Closeable {
     @Internal
     public void execute(Query query,
                         StreamObserver<QueryResponse> responseObserver,
-                        ReadSideFilters outerFilters)
+                        ReadSideFilters outerFilters,
+                        @Nullable AppQuery enclosing)
             throws InvalidRequestException, UnsupportedRequestException {
         checkNotNull(outerFilters);
         queryValidator.validate(query);
-        run(query, responseObserver, readSideFilters.then(outerFilters));
+        run(query, responseObserver, readSideFilters.then(outerFilters), enclosing);
     }
 
     /**
@@ -469,16 +474,20 @@ public class Stand implements Closeable {
     public void executeFromInside(Query query, StreamObserver<QueryResponse> responseObserver)
             throws InvalidRequestException, UnsupportedRequestException {
         insideQueryValidator.validate(query);
-        run(query, responseObserver, readSideFilters);
+        run(query, responseObserver, readSideFilters, null);
     }
 
     /**
      * Reads the entity states that the query asks for, passes them through the given
      * filters, and feeds the response to the observer.
+     *
+     * <p>The filters learn about the given Application Query, if the query comes from
+     * its handler.
      */
     private void run(Query query,
                      StreamObserver<QueryResponse> responseObserver,
-                     ReadSideFilters filters) {
+                     ReadSideFilters filters,
+                     @Nullable AppQuery enclosing) {
         var type = query.targetType();
         var queryProcessor = processorFor(type);
 
@@ -490,7 +499,7 @@ public class Stand implements Closeable {
                         .addAllMessage(readResult)
                         .setResponse(Responses.ok())
                         .build();
-                responseObserver.onNext(filters.applyToStates(response, query()));
+                responseObserver.onNext(filters.applyToStates(response, query(), enclosing));
                 responseObserver.onCompleted();
             }
         };

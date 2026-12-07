@@ -15,6 +15,7 @@
 package io.spine.server.stand
 
 import com.google.protobuf.Message
+import io.spine.client.AppQuery
 import io.spine.client.EntityStateWithVersion
 import io.spine.client.Query
 import io.spine.client.QueryResponse
@@ -127,15 +128,23 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
     /**
      * Applies the filters to the entity states of the given response to the given query.
      *
+     * @param response The response to filter.
+     * @param query The query that the response answers.
+     * @param enclosing The Application Query whose handler runs the [query], or `null` if
+     *   the query does not come from such a handler.
      * @return The given response if the filters changed nothing, or its copy without
      *   the removed states and with the changed ones.
      * @throws IllegalStateException If a filter throws.
      */
-    fun applyToStates(response: QueryResponse, query: Query): @NonValidated QueryResponse {
+    fun applyToStates(
+        response: QueryResponse,
+        query: Query,
+        enclosing: AppQuery? = null
+    ): @NonValidated QueryResponse {
         if (isEmpty) {
             return response
         }
-        val operation = ReadSideOperation.QueryExecution(query)
+        val operation = ReadSideOperation.QueryExecution(query, enclosing)
         val states = response.messageList
         val kept = states.mapNotNull { filtered(it, operation) }
         return if (kept.sameAs(states)) {
