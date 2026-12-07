@@ -143,6 +143,9 @@ three changes:
    the base class.
 5. The compiler walks the superclasses of a class for `@Receptors` the same way, from source,
    so core-jvm keeps no list of kinds.
+6. The Javadoc of the seven model classes stays as on `master`. A paragraph that listed the
+   receptors of each would repeat `@Receptors` on its base class, so the owner had them
+   removed (2026-12-07).
 
 ## Names without "kind" (the owner's choice, 2026-12-07)
 

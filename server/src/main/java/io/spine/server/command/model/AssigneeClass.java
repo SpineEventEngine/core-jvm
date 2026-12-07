@@ -22,8 +22,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 /**
  * Provides message-handling information on an {@code Assignee} class.
  *
- * <p>Command assignees handle commands with {@link io.spine.server.command.Assign @Assign}.
- *
  * @param <C>
  *         the type of command assignees
  */

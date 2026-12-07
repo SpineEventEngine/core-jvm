@@ -37,10 +37,6 @@ import static com.google.common.collect.Sets.union;
 /**
  * Provides message-handling information on a {@code ProcessManager} class.
  *
- * <p>Process managers handle commands with {@link io.spine.server.command.Assign @Assign},
- * react to events with {@link io.spine.server.event.React @React}, and generate commands
- * with {@link io.spine.server.command.Command @Command}.
- *
  * @param <P>
  *         the type of process managers
  */

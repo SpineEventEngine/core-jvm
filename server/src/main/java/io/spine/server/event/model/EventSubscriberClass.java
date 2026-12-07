@@ -30,8 +30,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 /**
  * Provides type information on an {@link EventSubscriber} class.
  *
- * <p>Event subscribers subscribe to events with {@link io.spine.core.Subscribe @Subscribe}.
- *
  * @param <S>
  *         the type of event subscribers
  */

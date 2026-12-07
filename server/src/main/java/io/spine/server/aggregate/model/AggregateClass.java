@@ -31,9 +31,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 /**
  * Provides message-handling information on an {@code Aggregate} class.
  *
- * <p>Aggregates handle commands with {@link io.spine.server.command.Assign @Assign}
- * and react to events with {@link io.spine.server.event.React @React}.
- *
  * @param <A> the type of aggregates
  */
 public class AggregateClass<A extends Aggregate<?, ?, ?>>
