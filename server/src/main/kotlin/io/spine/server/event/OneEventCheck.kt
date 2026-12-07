@@ -1,53 +1,32 @@
 /*
- * Copyright 2025, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.event
 
-import io.spine.base.EventMessage
 import io.spine.server.bus.MessageDispatcher
 import io.spine.string.joinBackticked
 
 /**
- * An interface common to classes that produce zero or more messages in response
- * to an incoming event.
+ * Ensures that this dispatcher accepts exactly one event, as [Reaction] and [Policy] do.
  *
- * The interface does not define functions to allow `protected abstract`
- * methods in the implementing abstract classes to avoid overexposure of
- * the message processing.
- *
- * @param E the type of the event to be processed.
+ * @throws IllegalStateException otherwise.
  */
-public interface Whenever<E : EventMessage> : EventReceiver
-
-context(dispatcher: MessageDispatcher<*, *>)
-internal fun Whenever<*>.checkAcceptsOneEvent() {
-    val events = if (dispatcher is EventDispatcherDelegate) {
-        dispatcher.events()
+internal fun MessageDispatcher<*, *>.checkAcceptsOneEvent() {
+    val events = if (this is EventDispatcherDelegate) {
+        events()
     } else {
-        dispatcher.messageClasses()
+        messageClasses()
     }
     check(events.size == 1) {
         "The class `${this::class.qualifiedName}` should accept exactly one event." +

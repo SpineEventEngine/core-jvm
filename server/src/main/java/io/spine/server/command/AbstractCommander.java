@@ -23,6 +23,7 @@ import io.spine.core.Version;
 import io.spine.core.Versions;
 import io.spine.logging.WithLogging;
 import io.spine.server.BoundedContext;
+import io.spine.server.EventProducer;
 import io.spine.server.command.model.CommanderClass;
 import io.spine.server.commandbus.CommandBus;
 import io.spine.server.dispatch.DispatchOutcome;
@@ -44,11 +45,22 @@ import static io.spine.server.dispatch.DispatchOutcomes.ignored;
 
 /**
  * The abstract base for classes that generate commands in response to incoming messages.
+ *
+ * <p>Examples of use case scenarios:
+ * <ul>
+ *     <li>Converting a command into another (e.g. because of command API changes).
+ *     <li>Splitting a command that holds data for several aggregates into several commands,
+ *     one for each aggregate.
+ *     <li>Issuing a command in response to an event.
+ *     <li>Posting a command to handle a rejection using a command posted on behalf of another user.
+ * </ul>
+ *
+ * @see io.spine.server.command.Command @Command
  */
 @Receptors(io.spine.server.command.Command.class)
 public abstract class AbstractCommander
         extends AbstractCommandDispatcher
-        implements Commander, EventDispatcherDelegate, WithLogging {
+        implements EventProducer, EventDispatcherDelegate, WithLogging {
 
     private final CommanderClass<?> thisClass = asCommanderClass(getClass());
     @LazyInit

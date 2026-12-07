@@ -25,6 +25,7 @@ import io.spine.logging.WithLogging;
 import io.spine.protobuf.TypeConverter;
 import io.spine.server.BoundedContext;
 import io.spine.server.ContextAware;
+import io.spine.server.EventProducer;
 import io.spine.server.Identity;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
@@ -58,7 +59,7 @@ import static io.spine.util.Suppliers2.memoize;
  */
 @Receptors(React.class)
 public abstract class AbstractEventReactor
-        implements EventReactor, EventDispatcher, ContextAware, WithLogging {
+        implements EventProducer, EventDispatcher, ContextAware, WithLogging {
 
     private final EventReactorClass<?> thisClass;
     private final Supplier<MessageId> eventAnchor;

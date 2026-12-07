@@ -19,7 +19,7 @@ import io.spine.base.Identifier;
 import io.spine.core.EventContext;
 import io.spine.core.Version;
 import io.spine.core.Versions;
-import io.spine.server.event.EventReactor;
+import io.spine.server.EventProducer;
 import io.spine.server.event.React;
 import io.spine.test.event.model.ConferenceAnnounced;
 import io.spine.test.event.model.SpeakerJoined;
@@ -28,14 +28,14 @@ import io.spine.test.event.model.TalkSubmissionRequested;
 import io.spine.time.LocalDates;
 
 /**
- * A test environment {@code EventReactor} class.
+ * A test environment event reactor class.
  *
  * <p>Normally, what this class does should be done using a Process Manager.
  * We do it this way here to be able to gather classes of events for the tests.
  *
  * @see io.spine.server.event.model.EventReactorClassTest
  */
-public class ConferenceSetup implements EventReactor {
+public class ConferenceSetup implements EventProducer {
 
     private static final Any id = Identifier.pack(ConferenceSetup.class.getName());
 

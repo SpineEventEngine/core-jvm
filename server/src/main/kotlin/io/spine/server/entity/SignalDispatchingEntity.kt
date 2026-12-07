@@ -22,7 +22,7 @@ import io.spine.change.MessageMismatch
 import io.spine.change.StringMismatch
 import io.spine.change.ValueMismatch
 import io.spine.core.Event
-import io.spine.server.command.Assignee
+import io.spine.server.EventProducer
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
@@ -33,9 +33,8 @@ import java.util.function.Predicate
  * Abstract base for entities that dispatch signals — both commands and events —
  * to their receptors.
  *
- * Such an entity is an [Assignee]: commands are dispatched to the methods
- * [assigned][io.spine.server.command.Assign] to handle them. Events are dispatched
- * to the receptors reacting to them.
+ * Commands are dispatched to the methods [assigned][io.spine.server.command.Assign]
+ * to handle them. Events are dispatched to the receptors reacting to them.
  *
  * This is the entity-level counterpart of [SignalDispatchingRepository]: the repository routes
  * a signal to the target entity, and the entity dispatches it to the matching receptor.
@@ -70,7 +69,7 @@ public abstract class SignalDispatchingEntity<I : Any,
                                               S : EntityState<I>,
                                               B : ValidatingBuilder<S>> :
     TransactionalEntity<I, S, B>,
-    Assignee {
+    EventProducer {
 
     private val recentEventHistory = RecentEventHistory()
 

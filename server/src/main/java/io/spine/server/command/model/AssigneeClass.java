@@ -20,7 +20,8 @@ import io.spine.server.model.ModelClassValue;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
- * Provides message-handling information on an {@code Assignee} class.
+ * Provides message-handling information on a class of command assignees, that is, a class
+ * derived from {@link AbstractAssignee}.
  *
  * <p>Command assignees handle commands with {@link io.spine.server.command.Assign @Assign}.
  *

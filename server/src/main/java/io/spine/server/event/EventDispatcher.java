@@ -20,7 +20,7 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 
 /**
- * {@code EventDispatcher} delivers events to {@linkplain EventReceiver receiving} objects.
+ * {@code EventDispatcher} delivers events to the objects that receive them.
  */
 public interface EventDispatcher
         extends MulticastDispatcher<EventClass, EventEnvelope> {

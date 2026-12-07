@@ -24,7 +24,6 @@ import io.spine.base.Mistake
 import io.spine.core.Event
 import io.spine.core.Subscribe
 import io.spine.protobuf.AnyPacker
-import io.spine.server.event.EventReceiver
 import io.spine.server.event.model.SubscriberSignature
 import io.spine.server.model.AbstractReceptor.firstParamType
 import io.spine.server.model.given.method.OneParamMethod
@@ -227,7 +226,7 @@ internal class AbstractReceptorSpec {
 /**
  * A subscriber whose receptor throws a [Mistake].
  */
-private class MistakenHandler : EventReceiver {
+private class MistakenHandler {
 
     companion object {
         fun method(name: String): Method {

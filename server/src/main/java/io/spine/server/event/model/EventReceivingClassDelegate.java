@@ -16,7 +16,6 @@ package io.spine.server.event.model;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.entity.model.StateClass;
-import io.spine.server.event.EventReceiver;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.Receptor;
 import io.spine.server.model.ReceptorMap;
@@ -35,8 +34,7 @@ import java.util.Optional;
  * @param <R>
  *         the type of the receptors
  */
-public class EventReceivingClassDelegate<T extends EventReceiver,
-                                         R extends Receptor<?, EventClass, ?>>
+public class EventReceivingClassDelegate<T, R extends Receptor<?, EventClass, ?>>
         extends ModelClass<T> {
 
     private final ReceptorMap<EventClass, R> receptors;
