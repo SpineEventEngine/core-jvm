@@ -16,6 +16,7 @@ package io.spine.server.command.model;
 
 import io.spine.base.EventMessage;
 import io.spine.server.dispatch.Success;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.model.AbstractReceptor;
 import io.spine.server.model.ParameterSpec;
 import io.spine.server.type.EventClass;
@@ -27,11 +28,11 @@ import java.lang.reflect.Method;
  * A method that <em>may</em> generate one or more command messages in response to an event.
  */
 public final class CommandingReaction
-        extends AbstractReceptor<Object,
+        extends AbstractReceptor<EventReceiver,
                                  EventMessage,
                                  EventClass,
                                  EventEnvelope>
-        implements CommandingMethod<Object, EventClass, EventEnvelope> {
+        implements CommandingMethod<EventReceiver, EventClass, EventEnvelope> {
 
     CommandingReaction(Method method, ParameterSpec<EventEnvelope> signature) {
         super(method, signature);

@@ -15,6 +15,7 @@
 package io.spine.server.event.model;
 
 import com.google.errorprone.annotations.Immutable;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.model.ParameterSpec;
 import io.spine.server.type.EventEnvelope;
 
@@ -25,7 +26,7 @@ import java.lang.reflect.Method;
  */
 @Immutable
 public final class EventSubscriberMethod extends SubscriberMethod
-        implements RejectionHandler<Object> {
+        implements RejectionHandler<EventReceiver> {
 
     /** Creates a new instance. */
     EventSubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {

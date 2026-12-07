@@ -16,6 +16,7 @@ package io.spine.server.event.model;
 
 import com.google.errorprone.annotations.Immutable;
 import io.spine.base.EventMessage;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.model.AbstractReceptor;
 import io.spine.server.model.MethodParams;
 import io.spine.server.model.ParameterSpec;
@@ -34,11 +35,11 @@ import java.lang.reflect.Method;
  */
 @Immutable
 public abstract class SubscriberMethod
-        extends AbstractReceptor<Object,
+        extends AbstractReceptor<EventReceiver,
                                  EventMessage,
                                  EventClass,
                                  EventEnvelope>
-        implements VoidMethod<Object, EventClass, EventEnvelope> {
+        implements VoidMethod<EventReceiver, EventClass, EventEnvelope> {
 
     protected SubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
         super(method, parameterSpec);

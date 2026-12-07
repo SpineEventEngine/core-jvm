@@ -25,6 +25,7 @@ import io.spine.server.command.Command
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.entity.SignalDispatchingEntity
+import io.spine.server.event.EventReceiver
 import io.spine.server.event.React
 import io.spine.server.model.Receptors
 import io.spine.server.procman.model.ProcessManagerClass
@@ -71,6 +72,7 @@ public abstract class ProcessManager<I : Any,
                                      S : ProcessManagerState<I>,
                                      B : ValidatingBuilder<S>> :
     SignalDispatchingEntity<I, S, B>,
+    EventReceiver,
     Querying,
     WithLogging {
 

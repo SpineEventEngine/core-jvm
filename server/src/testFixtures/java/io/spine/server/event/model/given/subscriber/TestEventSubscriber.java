@@ -14,6 +14,7 @@
 
 package io.spine.server.event.model.given.subscriber;
 
+import io.spine.server.event.EventReceiver;
 import io.spine.testing.server.model.ModelTests;
 
 import java.lang.reflect.Method;
@@ -25,7 +26,7 @@ import java.lang.reflect.Method;
  * {@linkplain #HANDLER_METHOD_NAME single subscriber method}.
  * This reference will be later used for assertions.
  */
-public abstract class TestEventSubscriber {
+public abstract class TestEventSubscriber implements EventReceiver {
 
     private static final String HANDLER_METHOD_NAME = "handle";
 
