@@ -41,8 +41,6 @@ public abstract class SubscriberMethod
                                  EventEnvelope>
         implements VoidMethod<EventReceiver, EventClass, EventEnvelope> {
 
-
-
     protected SubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
         super(method, parameterSpec);
     }
