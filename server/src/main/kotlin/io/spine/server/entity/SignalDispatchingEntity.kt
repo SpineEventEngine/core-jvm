@@ -25,6 +25,7 @@ import io.spine.core.Event
 import io.spine.server.command.CommandReceiver
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.event.EventReceiver
+import io.spine.server.event.NoReaction
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 import io.spine.validation.ValidatingBuilder
@@ -219,6 +220,18 @@ public abstract class SignalDispatchingEntity<I : Any,
      */
     internal fun dispatchEventInTransaction(event: EventEnvelope): DispatchOutcome =
         dispatchEvent(event)
+
+    /**
+     * Obtains the [NoReaction] event message.
+     *
+     * A [reacting][io.spine.server.event.React] method returns this event if there is no value
+     * for the domain to produce an actual event in response. A method
+     * [assigned][io.spine.server.command.Assign] to handle a command cannot return it, as it
+     * must produce at least one event.
+     *
+     * This event is never posted.
+     */
+    protected fun noReaction(): NoReaction = NoReaction.getDefaultInstance()
 
     /**
      * Creates a `ValueMismatch` for the case of discovering a non-default value

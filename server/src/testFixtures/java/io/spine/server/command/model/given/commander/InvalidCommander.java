@@ -84,7 +84,7 @@ public final class InvalidCommander extends AbstractCommander {
 
     @Command
     NoReaction eventResult(SigAssignTask command) {
-        return noReaction();
+        return NoReaction.getDefaultInstance();
     }
 
     @Command

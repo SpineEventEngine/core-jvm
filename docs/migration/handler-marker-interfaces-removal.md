@@ -4,7 +4,8 @@ This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.890`. Four
 that marked the classes handling messages are removed. Classes derived from `AbstractSubscriber`,
 `AbstractEventReactor`, `AbstractCommander`, or `AbstractAssignee` need no changes. The same goes
 for aggregates, process managers, and projections. The only exception is code that overrides
-`doNothing()`, or calls it from outside these classes: see section 3.
+`doNothing()` or `noReaction()`, calls them from outside these classes, or calls the deprecated
+`nothing()`: see section 3.
 
 ## What changed, in one paragraph
 
@@ -14,8 +15,10 @@ the messages it receives, `EventProducer` and the new `CommandProducer` for the 
 produces. The handler base classes, aggregates, process managers, and projections implement them
 directly. The removed interfaces declared no members of their own, apart from
 `Commander.doNothing()`, which `AbstractCommander` and `ProcessManager` now declare themselves.
-A Bounded Context does not register a class by the removed interfaces, nor does the server look
-for them when it finds the methods that handle messages.
+In the same way, `noReaction()` moves from `EventProducer` to the classes with `@React` methods,
+and the deprecated `EventProducer.nothing()` is removed. A Bounded Context does not register
+a class by the removed interfaces, nor does the server look for them when it finds the methods
+that handle messages.
 
 ## At a glance
 
@@ -26,9 +29,11 @@ for them when it finds the methods that handle messages.
 | `io.spine.server.command.Commander` | `AbstractCommander`, `ProcessManager` | `io.spine.server.command.CommandReceiver` and `EventReceiver` |
 | `io.spine.server.command.Assignee` | `AbstractAssignee`, `Aggregate`, `ProcessManager` | `CommandReceiver` |
 | `Commander.doNothing()` | `AbstractCommander`, `ProcessManager` | `doNothing()` of these classes, or `DoNothing.getDefaultInstance()` |
+| `EventProducer.noReaction()` | every `EventProducer` | `noReaction()` of `AbstractEventReactor`, `Aggregate`, and `ProcessManager`, or `NoReaction.getDefaultInstance()` |
+| `EventProducer.nothing()`, deprecated | every `EventProducer` | `noReaction()` |
 
-The last column names the interfaces that the removed one extended. The classes in the second
-column implement them now. A `CommandReceiver` is an `EventProducer`, as it may reject
+For a removed interface, the last column names the interfaces it extended. The classes in
+the second column implement them now. A `CommandReceiver` is an `EventProducer`, as it may reject
 commands. `AbstractCommander` and `ProcessManager` also implement the new
 `io.spine.server.command.CommandProducer`, as their `@Command` methods produce commands.
 
@@ -53,18 +58,24 @@ in place of `Commander`. Where they held handlers of several kinds, use the inte
 them implement: `EventReceiver` for handlers that receive events, `CommandReceiver` for those
 that receive commands, or `EventProducer` for those that produce events or rejections.
 
-## 3. `doNothing()`
+## 3. `doNothing()`, `noReaction()`, and `nothing()`
 
 `AbstractCommander` and `ProcessManager` keep `doNothing()`, now as a `protected final` method.
-Their subclasses call it as before. Code that overrides it, or calls it from outside these
-classes, no longer compiles.
+`noReaction()` moves from `EventProducer` to `AbstractEventReactor`, `Aggregate`, and
+`ProcessManager`, also as a `protected final` method. Their subclasses call these methods as
+before. Code that overrides them, or calls them from outside these classes, no longer compiles.
 
-A class that implemented `Commander` directly creates the `DoNothing` message itself:
+A class that implemented `Commander` or `EventProducer` directly creates the message itself.
+So does a commander or an assignee, which no longer inherits `noReaction()`:
 
 ```java
 // Before.
 return EitherOf3.withC(doNothing());
+return noReaction();
 
 // After.
 return EitherOf3.withC(DoNothing.getDefaultInstance());
+return NoReaction.getDefaultInstance();
 ```
+
+The deprecated `EventProducer.nothing()` is removed. Return `noReaction()` in its place.

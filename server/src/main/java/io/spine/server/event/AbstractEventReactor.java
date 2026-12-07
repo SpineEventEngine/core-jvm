@@ -148,4 +148,18 @@ public abstract class AbstractEventReactor
     public Version version() {
         return Versions.zero();
     }
+
+    /**
+     * Obtains the {@link NoReaction} event message.
+     *
+     * <p>A {@linkplain React reacting} method returns this event if there is no value for
+     * the domain to produce an actual event in response.
+     *
+     * <p>This event is never posted.
+     *
+     * @return the default instance of {@link NoReaction}
+     */
+    protected final NoReaction noReaction() {
+        return NoReaction.getDefaultInstance();
+    }
 }
