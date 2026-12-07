@@ -225,7 +225,7 @@ internal class AbstractReceptorSpec {
 }
 
 /**
- * A subscriber that throws [java.lang.Error] and [kotlin.Error] in the receptors.
+ * A subscriber whose receptor throws a [Mistake].
  */
 private class MistakenHandler : EventReceiver {
 
