@@ -2,8 +2,9 @@
 
 This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.890`. Four interfaces
 that marked the classes handling messages are removed. Classes derived from `AbstractSubscriber`,
-`AbstractEventReactor`, `AbstractCommander`, or `AbstractAssignee` need no changes, unless they
-call `doNothing()`. The same goes for aggregates, process managers, and projections.
+`AbstractEventReactor`, `AbstractCommander`, or `AbstractAssignee` need no changes. The same goes
+for aggregates, process managers, and projections. The only exception is code that overrides
+`doNothing()`, or calls it from outside these classes: see section 3.
 
 ## What changed, in one paragraph
 
@@ -12,8 +13,9 @@ These stay, and say what a class does with messages: `EventReceiver` and `Comman
 the messages it receives, `EventProducer` and the new `CommandProducer` for the messages it
 produces. The handler base classes, aggregates, process managers, and projections implement them
 directly. The removed interfaces declared no members of their own, apart from
-`Commander.doNothing()`. A Bounded Context does not register a class by them, nor does the
-server look for them when it finds the methods that handle messages.
+`Commander.doNothing()`, which `AbstractCommander` and `ProcessManager` now declare themselves.
+A Bounded Context does not register a class by the removed interfaces, nor does the server look
+for them when it finds the methods that handle messages.
 
 ## At a glance
 
@@ -23,7 +25,7 @@ server look for them when it finds the methods that handle messages.
 | `io.spine.server.event.EventReactor` | `AbstractEventReactor`, `Aggregate`, `ProcessManager` | `EventReceiver` and `io.spine.server.EventProducer` |
 | `io.spine.server.command.Commander` | `AbstractCommander`, `ProcessManager` | `io.spine.server.command.CommandReceiver` and `EventReceiver` |
 | `io.spine.server.command.Assignee` | `AbstractAssignee`, `Aggregate`, `ProcessManager` | `CommandReceiver` |
-| `Commander.doNothing()` | `AbstractCommander`, `ProcessManager` | `DoNothing.getDefaultInstance()` |
+| `Commander.doNothing()` | `AbstractCommander`, `ProcessManager` | `doNothing()` of these classes, or `DoNothing.getDefaultInstance()` |
 
 The last column names the interfaces that the removed one extended. The classes in the second
 column implement them now. A `CommandReceiver` is an `EventProducer`, as it may reject
@@ -53,8 +55,11 @@ that receive commands, or `EventProducer` for those that produce events or rejec
 
 ## 3. `doNothing()`
 
-A commander or a process manager that returns `DoNothing` from a `@Command` method now
-creates the `DoNothing` message itself:
+`AbstractCommander` and `ProcessManager` keep `doNothing()`, now as a `protected final` method.
+Their subclasses call it as before. Code that overrides it, or calls it from outside these
+classes, no longer compiles.
+
+A class that implemented `Commander` directly creates the `DoNothing` message itself:
 
 ```java
 // Before.

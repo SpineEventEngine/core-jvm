@@ -83,7 +83,7 @@ public final class ValidCommander extends AbstractCommander {
     @Command
     EitherOf3<SigPauseTask, SigStopTask, DoNothing>
     eitherOf3Result(SigTaskAddedToProject event) {
-        return EitherOf3.withC(DoNothing.getDefaultInstance());
+        return EitherOf3.withC(doNothing());
     }
 
     @Command

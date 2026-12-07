@@ -105,7 +105,7 @@ public final class InvalidCommander extends AbstractCommander {
     @Command
     EitherOf3<SigAssignTask, SigStartTask, DoNothing>
     eitherWithNothing(SigAddTaskToProject command) {
-        return EitherOf3.withC(DoNothing.getDefaultInstance());
+        return EitherOf3.withC(doNothing());
     }
 
     @Command

@@ -23,6 +23,7 @@ import io.spine.server.BoundedContext
 import io.spine.server.command.Assign
 import io.spine.server.command.Command
 import io.spine.server.command.CommandProducer
+import io.spine.server.command.DoNothing
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.entity.SignalDispatchingEntity
@@ -160,6 +161,18 @@ public abstract class ProcessManager<I : Any,
             signalActor = previous
         }
     }
+
+    /**
+     * Obtains the [DoNothing] command message.
+     *
+     * A [commanding][Command] method that reacts to an event or a rejection returns this
+     * command if there is no value for the domain to produce an actual command in response.
+     * A method that substitutes a command cannot return it, as it must produce
+     * another command.
+     *
+     * This command is never posted.
+     */
+    protected fun doNothing(): DoNothing = DoNothing.getDefaultInstance()
 
     final override fun modelClass(): ProcessManagerClass<*> = asProcessManagerClass(javaClass)
 

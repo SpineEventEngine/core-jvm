@@ -129,6 +129,21 @@ public abstract class AbstractCommander
         return Versions.zero();
     }
 
+    /**
+     * Obtains the {@link DoNothing} command message.
+     *
+     * <p>A commanding method that reacts to an event or a rejection returns this command if
+     * there is no value for the domain to produce an actual command in response. A method that
+     * substitutes a command cannot return it, as it must produce another command.
+     *
+     * <p>This command is never posted.
+     *
+     * @return the default instance of {@link DoNothing}
+     */
+    protected final DoNothing doNothing() {
+        return DoNothing.getDefaultInstance();
+    }
+
     private void postCommands(List<Command> commands) {
         commandBus().post(commands, noOpObserver());
     }
