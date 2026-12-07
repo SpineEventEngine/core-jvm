@@ -142,7 +142,7 @@ and dropped its `internal` copy and the spec of it.
 ## Follow-ups
 
 - core-jvm-compiler adopts `HandlerKind` (both rules, the suppression); it builds against
-  `2.0.0-SNAPSHOT.884` from Maven Local until core-jvm publishes.
+  `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
 - Dead `@React` methods in `InvalidCommander` / `InvalidSubscriber` (signature-test fixtures)
   will need the suppression or removal once core-jvm adopts that compiler.
 
@@ -169,3 +169,6 @@ and dropped its `internal` copy and the spec of it.
 - [x] On `base` `.473`, without the `internal` copy: `./gradlew build dokkaGenerate` green;
   `:server:test` 2921, `:server-testlib:test` 162, `:server-otel:test` 22, all passing;
   the dependency reports change only in the `spine-base` version (2026-12-05).
+- [x] After merging `master` (#1777 took `.884`) and re-bumping to `.885`: `./gradlew build
+  dokkaGenerate` green; `:server:test` 2984, `:client:test` 208, `:core:test` 169,
+  `:server-testlib:test` 162, `:server-otel:test` 22, all passing (2026-12-07).
