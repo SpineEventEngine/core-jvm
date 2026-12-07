@@ -15,7 +15,7 @@
 package io.spine.server.event.model.given.classes;
 
 import io.spine.core.Subscribe;
-import io.spine.server.event.EventSubscriber;
+import io.spine.server.event.EventReceiver;
 import io.spine.test.event.model.ConferenceAnnounced;
 import io.spine.test.event.model.SpeakerJoined;
 import io.spine.test.event.model.TalkSubmitted;
@@ -26,7 +26,7 @@ import io.spine.test.event.model.TalkSubmitted;
  * <p>Normally, what this class does would be done by extending {@code Projection}. We do it here
  * this way so that we can expose and collect dispatch information for the purpose of tests.
  */
-public class ConferenceProgram implements EventSubscriber {
+public class ConferenceProgram implements EventReceiver {
 
     @Subscribe // Pretend this is an external event.
     void setConferenceDate(ConferenceAnnounced event) {
