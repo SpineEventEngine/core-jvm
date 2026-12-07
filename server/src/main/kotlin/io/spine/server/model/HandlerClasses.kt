@@ -13,7 +13,7 @@
  */
 
 
-@file:JvmName("ReceptingClasses")
+@file:JvmName("HandlerClasses")
 
 package io.spine.server.model
 
@@ -26,26 +26,26 @@ import io.spine.string.camelCaseWords
 private const val ABSTRACT: String = "Abstract"
 
 /**
- * Obtains the base class of this recepting class: the nearest class, starting with
+ * Obtains the base class of this handler class: the nearest class, starting with
  * this one, which declares [Receptors].
  *
- * @return the base class, or `null` if this class is not a recepting class.
+ * @return the base class, or `null` if this class is not a handler class.
  */
-internal fun Class<*>.receptingBaseClass(): Class<*>? =
+internal fun Class<*>.handlerBaseClass(): Class<*>? =
     generateSequence(this) { it.superclass }
         .firstOrNull { it.getDeclaredAnnotation(Receptors::class.java) != null }
 
 /**
- * Obtains the noun for the recepting classes which derive from the given base class.
+ * Obtains the noun for the handler classes which derive from the given base class.
  *
  * The noun is made of the words of the simple name of the base class, in lower case,
  * without the word "Abstract" at the start. For example, it is "process manager"
  * for `ProcessManager`, and "event reactor" for `AbstractEventReactor`.
  *
- * @param baseClass The base class of the recepting classes, which declares [Receptors].
+ * @param baseClass The base class of the handler classes, which declares [Receptors].
  * @throws IllegalArgumentException If the class does not declare [Receptors].
  */
-public fun receptingClassNoun(baseClass: Class<*>): String {
+public fun handlerClassNoun(baseClass: Class<*>): String {
     requireBaseClass(baseClass)
     val words = baseClass.simpleName.camelCaseWords()
     val nounWords = if (words.firstOrNull() == ABSTRACT) words.drop(1) else words
@@ -72,14 +72,14 @@ private fun requireBaseClass(cls: Class<*>): Receptors =
     }
 
 /**
- * Obtains the word for the methods declared in this class: [Receptors.KOTLIN_NOUN]
- * if the class comes from Kotlin code, and [Receptors.JAVA_NOUN] otherwise.
+ * Obtains the word for the methods declared in this class: [MisplacedReceptorError.KOTLIN_NOUN]
+ * if the class comes from Kotlin code, and [MisplacedReceptorError.JAVA_NOUN] otherwise.
  *
  * The Kotlin compiler marks the classes it generates with [Metadata].
  */
 internal fun Class<*>.methodNoun(): String =
     if (isAnnotationPresent(Metadata::class.java)) {
-        Receptors.KOTLIN_NOUN
+        MisplacedReceptorError.KOTLIN_NOUN
     } else {
-        Receptors.JAVA_NOUN
+        MisplacedReceptorError.JAVA_NOUN
     }

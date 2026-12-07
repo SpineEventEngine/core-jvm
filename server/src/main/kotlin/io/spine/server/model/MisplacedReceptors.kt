@@ -38,8 +38,8 @@ import io.spine.string.withIndefiniteArticle
  * @param method The reference to the method, ready for the text,
  *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
  * @param annotation The receptor annotation of the method.
- * @param noun The word for the method: [Receptors.KOTLIN_NOUN] for Kotlin code,
- *   [Receptors.JAVA_NOUN] otherwise.
+ * @param noun The word for the method: [MisplacedReceptorError.KOTLIN_NOUN] for Kotlin code,
+ *   [MisplacedReceptorError.JAVA_NOUN] otherwise.
  * @throws IllegalArgumentException If the annotation is not one of
  *   [all the receptor annotations][Receptors.all], if the base class lists it,
  *   or if the base class does not declare [Receptors].
@@ -48,12 +48,12 @@ public fun unreadReceptor(
     baseClass: Class<*>,
     method: String,
     annotation: Class<out Annotation>,
-    noun: String = Receptors.JAVA_NOUN
+    noun: String = MisplacedReceptorError.JAVA_NOUN
 ): String {
     require(annotation in Receptors.all) {
         "`@${annotation.simpleName}` is not a receptor annotation."
     }
-    val handler = receptingClassNoun(baseClass)
+    val handler = handlerClassNoun(baseClass)
     require(!baseClass.reads(annotation)) {
         "The ${handler}s read `@${annotation.simpleName}`."
     }
@@ -86,8 +86,8 @@ public fun unreadReceptor(
  * @param annotation The receptor annotation of the method.
  * @param handlerClass The reference to the handler class, ready for the text,
  *   such as `` `com.acme.TaskProcess` ``.
- * @param noun The word for the method: [Receptors.KOTLIN_NOUN] for Kotlin code,
- *   [Receptors.JAVA_NOUN] otherwise.
+ * @param noun The word for the method: [MisplacedReceptorError.KOTLIN_NOUN] for Kotlin code,
+ *   [MisplacedReceptorError.JAVA_NOUN] otherwise.
  * @throws IllegalArgumentException If the base class does not list the annotation,
  *   or if the base class does not declare [Receptors].
  */
@@ -96,10 +96,10 @@ public fun inheritedReceptor(
     method: String,
     annotation: Class<out Annotation>,
     handlerClass: String,
-    noun: String = Receptors.JAVA_NOUN
+    noun: String = MisplacedReceptorError.JAVA_NOUN
 ): String {
     require(baseClass.reads(annotation)) {
-        "The ${receptingClassNoun(baseClass)}s do not read `@${annotation.simpleName}`."
+        "The ${handlerClassNoun(baseClass)}s do not read `@${annotation.simpleName}`."
     }
     val used = "`@${annotation.simpleName}`"
     return "The $noun $method is annotated with $used, but it is declared in a supertype" +
@@ -149,7 +149,7 @@ private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
         return ""
     }
     return " Please use `@${receptor.simpleName}` to handle $messages" +
-            " in ${receptingClassNoun(this).withIndefiniteArticle()}."
+            " in ${handlerClassNoun(this).withIndefiniteArticle()}."
 }
 
 /**

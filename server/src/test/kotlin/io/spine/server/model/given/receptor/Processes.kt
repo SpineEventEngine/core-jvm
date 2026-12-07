@@ -231,6 +231,31 @@ internal class SyntheticSubscribingProcess(id: ProjectId) :
 }
 
 /**
+ * A process manager which reacts to an event in a method hidden from Java code.
+ */
+internal class SyntheticReactingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @JvmSynthetic
+    @React
+    internal fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides the `@React` method of its superclass
+ * with a `@React` method hidden from Java code.
+ */
+internal class SyntheticReactorOverridingProcess(id: ProjectId) : ReactingBaseProcess(id) {
+
+    @JvmSynthetic
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
  * A process manager which declares a `@React` method with the signature of
  * the package-private `@React` method of its superclass from another package.
  *

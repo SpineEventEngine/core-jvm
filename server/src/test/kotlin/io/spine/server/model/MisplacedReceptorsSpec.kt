@@ -51,7 +51,7 @@ internal class MisplacedReceptorsSpec {
             baseClass = AbstractEventReactor::class.java,
             method = "`com.acme.TaskReactor.handle(AddTask)`",
             annotation = Assign::class.java,
-            noun = Receptors.KOTLIN_NOUN
+            noun = MisplacedReceptorError.KOTLIN_NOUN
         ) shouldBe
                 "The function `com.acme.TaskReactor.handle(AddTask)` is annotated with" +
                 " `@Assign`, but event reactors are not command assignees, so the function" +
@@ -106,7 +106,7 @@ internal class MisplacedReceptorsSpec {
             method = "`com.acme.BaseView.on(TaskDone)`",
             annotation = Subscribe::class.java,
             handlerClass = "`com.acme.TaskView`",
-            noun = Receptors.KOTLIN_NOUN
+            noun = MisplacedReceptorError.KOTLIN_NOUN
         ) shouldBe
                 "The function `com.acme.BaseView.on(TaskDone)` is annotated with" +
                 " `@Subscribe`, but it is declared in a supertype of `com.acme.TaskView`," +
@@ -162,6 +162,6 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `provide the ID of the compile-time suppression`() {
-        Receptors.SUPPRESSION_ID shouldBe "MisplacedReceptor"
+        MisplacedReceptorError.SUPPRESSION_ID shouldBe "MisplacedReceptor"
     }
 }

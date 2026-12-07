@@ -31,15 +31,15 @@ import java.lang.reflect.Modifier.isStatic
  * the interfaces they implement, and applies the rules described in [Receptors].
  *
  * Bridge methods are skipped, since they repeat the annotations of the methods they call.
- * Other synthetic methods are checked: the Kotlin compiler marks as synthetic the functions
- * annotated with [JvmSynthetic], and such a function may carry a misplaced receptor too.
+ * Other synthetic methods are checked, as the framework calls them too: the Kotlin compiler
+ * marks as synthetic the functions annotated with [JvmSynthetic].
  *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
  * @throws MisplacedReceptorError If the class has misplaced receptors.
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
-    val baseClass = cls.receptingBaseClass() ?: return
+    val baseClass = cls.handlerBaseClass() ?: return
     val classReference = Diags.backtick(cls.name)
     val problems = cls.typesBelow(baseClass)
         .flatMap { it.declaredMethods.asSequence() }
@@ -92,11 +92,6 @@ private fun Class<*>.typesBelow(baseClass: Class<*>): Sequence<Class<*>> {
     }
     return (classes + interfaces).asSequence()
 }
-
-/**
- * Tells if this method comes from the source code, rather than from the compiler.
- */
-private fun Method.isSource(): Boolean = !isBridge && !isSynthetic
 
 /**
  * Obtains the receptor annotations of this method.
@@ -162,7 +157,7 @@ private fun Class<*>.overrideOf(method: Method): Method? {
     val parameterTypes = method.parameterTypesIn(this)
     return overridingMethod(method.name, parameterTypes)
         ?: declaredMethods.firstOrNull {
-            !it.isSource() && it.name == method.name &&
+            it.isBridge && it.name == method.name &&
                     (it.parameterTypes.asList() == parameterTypes ||
                             it.parameterTypes.contentEquals(method.parameterTypes))
         }?.namePrefixes()
@@ -175,7 +170,7 @@ private fun Class<*>.overrideOf(method: Method): Method? {
  */
 private fun Class<*>.overridingMethod(name: String, parameterTypes: List<Class<*>>): Method? =
     declaredMethods.firstOrNull {
-        it.isSource() &&
+        !it.isBridge &&
                 !isPrivate(it.modifiers) &&
                 !isStatic(it.modifiers) &&
                 it.name == name &&
