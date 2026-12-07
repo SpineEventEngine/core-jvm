@@ -29,8 +29,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * Provides information on a class of event reactors, such as a class derived from
  * {@link io.spine.server.event.AbstractEventReactor AbstractEventReactor}.
  *
- * <p>Event reactors react to events with {@link io.spine.server.event.React @React}.
- *
  * @param <S>
  *         the type of event reactors
  */

@@ -35,8 +35,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
 /**
  * Provides type information on a projection class.
  *
- * <p>Projections subscribe to events with {@link io.spine.core.Subscribe @Subscribe}.
- *
  * @param <P>
  *         the type of projections
  */

@@ -103,6 +103,16 @@ The runtime check covers code compiled without the compiler.
   receptor on such a function is rejected. A source name may have `$` signs too, so a bridge
   calls the method named by the longest part of its name before a `$` sign (`on$custom` plus
   a bridge `on$custom$module`).
+- armiol on PR #1780 (2026-12-07): `plainName()` cut the last `$` sign and what followed
+  from every name, so a misplaced Java method or `public` Kotlin function `on$custom` was
+  reported as `on`. Now the suffix is dropped only when the Kotlin metadata confirms it:
+  the function's name from `kotlinFunction`, plus a `$` sign, starts the method name.
+  `kotlin-reflect` was already on the compile classpath. A name without a `$` sign skips
+  the lookup, and the check builds the reference only for a misplaced receptor, since
+  Kotlin reflection is slow and `internal` receptors are common. `MethodsSpec` covers a Java
+  method (fixture in Java, since Kotlin classes carry metadata), a `public` and two
+  `internal` functions. The owner found the name no longer "plain", so the function became
+  the private `unmangledName()`: the Kotlin docs call that suffix name mangling.
 
 ## Receptors declared by handler base classes (done, 2026-12-07)
 
@@ -117,8 +127,11 @@ three changes:
 
 1. `@Receptors(vararg value)` (public, `RUNTIME`, `@Inherited`) is on `Aggregate`,
    `ProcessManager`, `Projection`, `AbstractEventReactor`, `AbstractSubscriber`,
-   `AbstractAssignee` and `AbstractCommander`. Its companion holds `SUPPRESSION_ID`,
-   `JAVA_NOUN`, `KOTLIN_NOUN`, and `all` (the four receptor annotations).
+   `AbstractAssignee` and `AbstractCommander`. Its companion holds `all` (the four receptor
+   annotations). `SUPPRESSION_ID` is in the companion of `MisplacedReceptorError`: the owner
+   moved it there, as it belongs to the diagnostics, not to the annotation (2026-12-07).
+   The annotation's KDoc likewise keeps the rules and leaves the nouns and the wording to
+   the diagnostics code. The nouns are in `MethodNoun` (see "Nouns").
 2. The base class of a handler class is its nearest class, starting with itself, which
    declares `@Receptors`. The generic parameter does not work here:
    - `EventReactorClass`, `EventSubscriberClass` and `CommanderClass` are bounded by
@@ -130,7 +143,7 @@ three changes:
    and `AbstractCommandHandlingClass`. The commander delegate of a process manager would also
    still need a rule of its own. With the lookup from the handler class, the delegate finds
    `ProcessManager`, so it checks the process manager by its own rules.
-3. `receptingClassNoun(baseClass)` (first named `kindName`) takes the simple name of the base
+3. `handlerClassNoun(baseClass)` (first named `kindName`) takes the simple name of the base
    class, drops a leading `Abstract`, splits it on the camel case (`camelCaseWords()`, now in
    `io.spine.string`), and lowercases it. Two names changed: "event subscriber" became
    "subscriber", and "command assignee" became "assignee".
@@ -140,28 +153,42 @@ three changes:
    the base class.
 5. The compiler walks the superclasses of a class for `@Receptors` the same way, from source,
    so core-jvm keeps no list of kinds.
+6. The Javadoc of the seven model classes stays as on `master`. A paragraph that listed the
+   receptors of each would repeat `@Receptors` on its base class, so the owner had them
+   removed (2026-12-07).
 
 ## Names without "kind" (the owner's choice, 2026-12-07)
 
 With `HandlerKind` gone, the owner asked to drop "kind" from the names, and chose to split
 the file of the kind functions in two:
-- `ReceptingClasses.kt` (facade `ReceptingClasses`): `receptingBaseClass()` (was
-  `kindBaseClass()`), `receptingClassNoun()` (was `kindName()`), `reads()`, `methodNoun()`;
+- `HandlerClasses.kt` (facade `HandlerClasses`): `handlerBaseClass()` (was
+  `kindBaseClass()`), `handlerClassNoun()` (was `kindName()`), `reads()`;
 - `MisplacedReceptors.kt` (facade `MisplacedReceptors`): `unreadReceptor()`,
   `inheritedReceptor()`, and their hints.
 
 The KDoc says "the base class lists" where it said "the kind reads". The specs follow
-the files: `ReceptingClassesSpec`, `MisplacedReceptorsSpec`, and `ReceptorPlacementSpec`
+the files: `HandlerClassesSpec`, `MisplacedReceptorsSpec`, and `ReceptorPlacementSpec`
 (was `MisplacedReceptorSpec`, renamed so that it is not one letter away from
 `MisplacedReceptorsSpec`).
 
+The owner then set the terminology: every kind of processing a message is "handling". So
+the classes are handler classes, and the names say "handler" where they first said
+"recepting" (`ReceptingClasses`, `receptingBaseClass()`, `receptingClassNoun()`). A receptor
+stays the method which handles a message.
+
 ## Nouns (2026-12-04)
 
-The texts call a method of Kotlin code a function. `Receptors.JAVA_NOUN` ("method") and
-`Receptors.KOTLIN_NOUN` ("function") replace the string literals; the `noun` of the texts
-defaults to `JAVA_NOUN`. The runtime tells a Kotlin class by `@kotlin.Metadata`: each item
-takes the noun of the declaring class, and the header of `MisplacedReceptorError` that of
+The texts call a method of Kotlin code a function. The public enum `MethodNoun` holds both
+words, `JAVA` ("method") and `KOTLIN` ("function"), and tells the noun for a class:
+`MethodNoun.of(cls)` answers `KOTLIN` for a class marked with `@kotlin.Metadata`. The `noun`
+of the texts is a `MethodNoun`, `JAVA` by default, and its `toString()` gives the word. Each
+item takes the noun of the declaring class, and the header of `MisplacedReceptorError` that of
 the handler class. Before, the runtime said "method" even for Kotlin classes.
+
+The owner asked to keep the words and the function that picks one in one class, as other
+code may need them too (2026-12-07). An enum fits: the set is closed, so its entries are the
+constants, and a caller can pass no other word. `of()` is public and `@JvmStatic`, as most
+of `:server` is Java.
 
 ## Indefinite article in base-libraries (done, 2026-12-04)
 
@@ -175,13 +202,22 @@ The owner asked for `camelCaseWords()` in base-libraries. It moved to `io.spine.
 (SpineEventEngine/base-libraries#980, `2.0.0-SNAPSHOT.474`). core-jvm depends on `base` `.474`
 and dropped its `internal` copy and the spec of it.
 
+## `@JvmSynthetic` receptors are called (the owner's choice, 2026-12-07)
+
+A `@JvmSynthetic` receptor whose annotation the base class lists passed both rules, yet
+`ReceptorScan` skipped it with every synthetic method, so it was dead. Of rejecting it with
+a third rule or calling it, the owner chose calling it: the annotation hides a function from
+Java code, not from the framework. `ReceptorScan` and the override matching of the check now
+skip only bridges, as the check's scan of methods already did.
+
+Of the 11,520 compiled classes of `server`, every synthetic method with a receptor annotation
+is a bridge or a `@JvmSynthetic` fixture. A probe with a default parameter showed that Kotlin
+does not copy annotations to the `$default` method it generates.
+
 ## Follow-ups
 
 - core-jvm-compiler adopts `@Receptors` and the texts (both rules, the suppression); it builds
   against `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
-- A `@JvmSynthetic` receptor whose annotation the base class lists is never called either, since
-  `ReceptorScan` skips synthetic methods, yet no rule rejects it. A third rule would need its
-  own text, for the compiler too; the owner decides.
 - Dead `@React` methods in `InvalidCommander` / `InvalidSubscriber` (signature-test fixtures)
   will need the suppression or removal once core-jvm adopts that compiler.
 
@@ -229,3 +265,12 @@ and dropped its `internal` copy and the spec of it.
   `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22,
   all passing; `:server:detekt` 0 findings; the dependency reports change only in
   the `base` version (2026-12-07).
+- [x] `@JvmSynthetic` receptors called, the constants moved to `MisplacedReceptorError`, and
+  "handler" names: `HandlerClassesSpec` 9, `MisplacedReceptorsSpec` 11,
+  `ReceptorPlacementSpec` 34; `./gradlew build dokkaGenerate` green; `:server:test` 2991,
+  `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22,
+  all passing; `:server:detekt` 0 findings (2026-12-07).
+- [x] `MethodNoun` holds the nouns and `of()`: `MethodNounSpec` 3, `HandlerClassesSpec` 8,
+  `MisplacedReceptorsSpec` 11, `ReceptorPlacementSpec` 34; `./gradlew build dokkaGenerate`
+  green; `:server:test` 2993, `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162,
+  `:server-otel:test` 22, all passing; `:server:detekt` 0 findings (2026-12-07).

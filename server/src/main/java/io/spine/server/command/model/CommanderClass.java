@@ -31,9 +31,6 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * Provides information on message handling for a class of commanders, such as a class
  * derived from {@link AbstractCommander}.
  *
- * <p>Commanders generate commands with {@link io.spine.server.command.Command @Command},
- * in response to commands or to events.
- *
  * @param <C>
  *         the type of commanders
  */

@@ -31,30 +31,29 @@ import java.lang.reflect.Modifier.isStatic
  * the interfaces they implement, and applies the rules described in [Receptors].
  *
  * Bridge methods are skipped, since they repeat the annotations of the methods they call.
- * Other synthetic methods are checked: the Kotlin compiler marks as synthetic the functions
- * annotated with [JvmSynthetic], and such a function may carry a misplaced receptor too.
+ * Other synthetic methods are checked, as the framework calls them too: the Kotlin compiler
+ * marks as synthetic the functions annotated with [JvmSynthetic].
  *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
  * @throws MisplacedReceptorError If the class has misplaced receptors.
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
-    val baseClass = cls.receptingBaseClass() ?: return
+    val baseClass = cls.handlerBaseClass() ?: return
     val classReference = Diags.backtick(cls.name)
     val problems = cls.typesBelow(baseClass)
         .flatMap { it.declaredMethods.asSequence() }
         .filterNot { it.isBridge }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
         .mapNotNull { (method, annotation) ->
-            val reference = Diags.backtick(method.reference())
-            val noun = method.declaringClass.methodNoun()
+            val noun = MethodNoun.of(method.declaringClass)
             when {
                 !baseClass.reads(annotation) ->
-                    unreadReceptor(baseClass, reference, annotation, noun)
+                    unreadReceptor(baseClass, method.quotedReference(), annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     inheritedReceptor(
                         baseClass = baseClass,
-                        method = reference,
+                        method = method.quotedReference(),
                         annotation = annotation,
                         handlerClass = classReference,
                         noun = noun
@@ -94,15 +93,18 @@ private fun Class<*>.typesBelow(baseClass: Class<*>): Sequence<Class<*>> {
 }
 
 /**
- * Tells if this method comes from the source code, rather than from the compiler.
- */
-private fun Method.isSource(): Boolean = !isBridge && !isSynthetic
-
-/**
  * Obtains the receptor annotations of this method.
  */
 private fun Method.receptorAnnotations(): List<Class<out Annotation>> =
     Receptors.all.filter { isAnnotationPresent(it) }
+
+/**
+ * Obtains the [reference] to this method in backticks.
+ *
+ * The reference is obtained only for a misplaced receptor, since its name may be read
+ * from the Kotlin metadata, which takes time.
+ */
+private fun Method.quotedReference(): String = Diags.backtick(reference())
 
 /**
  * Tells if this class declares a method which overrides the given one
@@ -162,7 +164,7 @@ private fun Class<*>.overrideOf(method: Method): Method? {
     val parameterTypes = method.parameterTypesIn(this)
     return overridingMethod(method.name, parameterTypes)
         ?: declaredMethods.firstOrNull {
-            !it.isSource() && it.name == method.name &&
+            it.isBridge && it.name == method.name &&
                     (it.parameterTypes.asList() == parameterTypes ||
                             it.parameterTypes.contentEquals(method.parameterTypes))
         }?.namePrefixes()
@@ -175,7 +177,7 @@ private fun Class<*>.overrideOf(method: Method): Method? {
  */
 private fun Class<*>.overridingMethod(name: String, parameterTypes: List<Class<*>>): Method? =
     declaredMethods.firstOrNull {
-        it.isSource() &&
+        !it.isBridge &&
                 !isPrivate(it.modifiers) &&
                 !isStatic(it.modifiers) &&
                 it.name == name &&
@@ -198,7 +200,6 @@ private fun Class<*>.mayOverride(method: Method): Boolean {
  * Obtains the parameter types of this method, with the type variables of its declaring
  * class or interface resolved for the given subclass.
  */
-@Suppress("UnstableApiUsage") // `TypeToken` is marked as "beta".
 private fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
     val type = TypeToken.of(subclass)
     return genericParameterTypes.map { type.resolveType(it).rawType }

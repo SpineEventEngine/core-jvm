@@ -34,14 +34,13 @@ import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.React
 import io.spine.server.model.given.receptor.ReactingProcess
-import io.spine.server.model.given.receptor.other.PackagePrivateReactors
 import io.spine.server.procman.ProcessManager
 import io.spine.server.projection.Projection
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-@DisplayName("`ReceptingClasses` should")
-internal class ReceptingClassesSpec {
+@DisplayName("`HandlerClasses` should")
+internal class HandlerClassesSpec {
 
     private val baseClasses = listOf(
         Aggregate::class.java,
@@ -54,8 +53,8 @@ internal class ReceptingClassesSpec {
     )
 
     @Test
-    fun `name recepting classes after their base classes`() {
-        baseClasses.map { receptingClassNoun(it) } shouldBe listOf(
+    fun `name handler classes after their base classes`() {
+        baseClasses.map { handlerClassNoun(it) } shouldBe listOf(
             "aggregate",
             "process manager",
             "projection",
@@ -69,7 +68,7 @@ internal class ReceptingClassesSpec {
     @Test
     fun `tell which receptor annotations each base class lists`() {
         baseClasses.associate { cls ->
-            receptingClassNoun(cls) to cls.declaredReceptors().toSet()
+            handlerClassNoun(cls) to cls.declaredReceptors().toSet()
         } shouldBe mapOf(
             "aggregate" to setOf(Assign::class.java, React::class.java),
             "process manager" to setOf(Assign::class.java, React::class.java, Command::class.java),
@@ -111,33 +110,25 @@ internal class ReceptingClassesSpec {
     }
 
     @Test
-    fun `find the base class of a recepting class`() {
-        ReactingProcess::class.java.receptingBaseClass() shouldBe ProcessManager::class.java
-        AsyncCommander::class.java.receptingBaseClass() shouldBe AbstractCommander::class.java
-        ProcessManager::class.java.receptingBaseClass() shouldBe ProcessManager::class.java
+    fun `find the base class of a handler class`() {
+        ReactingProcess::class.java.handlerBaseClass() shouldBe ProcessManager::class.java
+        AsyncCommander::class.java.handlerBaseClass() shouldBe AbstractCommander::class.java
+        ProcessManager::class.java.handlerBaseClass() shouldBe ProcessManager::class.java
     }
 
     @Test
-    fun `find no base class for a class which is not a recepting class`() {
-        EntityClass::class.java.receptingBaseClass().shouldBeNull()
-        EventProducer::class.java.receptingBaseClass().shouldBeNull()
+    fun `find no base class for a class which is not a handler class`() {
+        EntityClass::class.java.handlerBaseClass().shouldBeNull()
+        EventProducer::class.java.handlerBaseClass().shouldBeNull()
     }
 
     @Test
     fun `give no noun for a class which only inherits the receptors`() {
         val error = shouldThrow<IllegalArgumentException> {
-            receptingClassNoun(ReactingProcess::class.java)
+            handlerClassNoun(ReactingProcess::class.java)
         }
 
         error.message shouldContain ReactingProcess::class.java.name
-    }
-
-    @Test
-    fun `call methods functions in Kotlin code`() {
-        Receptors.KOTLIN_NOUN shouldBe "function"
-        Receptors.JAVA_NOUN shouldBe "method"
-        ReactingProcess::class.java.methodNoun() shouldBe Receptors.KOTLIN_NOUN
-        PackagePrivateReactors::class.java.methodNoun() shouldBe Receptors.JAVA_NOUN
     }
 }
 

@@ -25,6 +25,10 @@ import java.io.Serial
  *
  * See [Receptors] for the rules which tell where a receptor belongs.
  *
+ * The CoreJvm Compiler reports the same problems when it compiles a handler class, with
+ * the same wording. Each check gives the references to methods and classes in its
+ * own format.
+ *
  * @param handlerClass The handler class.
  * @param baseClass The base class of the handler class, which declares [Receptors].
  * @param problems The descriptions of the misplaced receptors, one per method and
@@ -36,7 +40,21 @@ public class MisplacedReceptorError internal constructor(
     problems: Collection<String>
 ) : ModelError(messageOf(handlerClass, baseClass, problems)) {
 
-    private companion object {
+    /**
+     * Provides the definitions which the runtime and the compile-time checks share.
+     */
+    public companion object {
+
+        /**
+         * The ID of the suppression which turns off the compile-time check
+         * of misplaced receptors for a method or a class.
+         *
+         * It is `@Suppress("MisplacedReceptor")` in Kotlin and
+         * `@SuppressWarnings("MisplacedReceptor")` in Java. The runtime ignores it,
+         * so a class with a misplaced receptor is rejected anyway. The suppression
+         * allows compiling such classes for tests.
+         */
+        public const val SUPPRESSION_ID: String = "MisplacedReceptor"
 
         @Serial
         private const val serialVersionUID: Long = 0L
@@ -47,14 +65,14 @@ public class MisplacedReceptorError internal constructor(
             problems: Collection<String>
         ): String {
             val type = Diags.backtick(handlerClass.name)
-            val noun = handlerClass.methodNoun()
+            val noun = MethodNoun.of(handlerClass).word
             val methods = if (problems.size == 1) {
                 noun.withIndefiniteArticle()
             } else {
                 noun.pluralize(problems.size)
             }
             val lines = problems.sorted().joinToString(separator = "") { "\n - $it" }
-            return "The ${receptingClassNoun(baseClass)} class $type has $methods" +
+            return "The ${handlerClassNoun(baseClass)} class $type has $methods" +
                     " that would never be called:$lines"
         }
     }

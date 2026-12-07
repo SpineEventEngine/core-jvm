@@ -23,6 +23,7 @@ import io.spine.server.aggregate.model.AggregateClass.asAggregateClass
 import io.spine.server.application
 import io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
 import io.spine.server.command.model.CommanderClass.asCommanderClass
+import io.spine.server.entity.given.Given
 import io.spine.server.entity.model.EntityClass.asEntityClass
 import io.spine.server.event.model.EventReactorClass.asReactorClass
 import io.spine.server.event.model.EventSubscriberClass.asEventSubscriberClass
@@ -54,25 +55,32 @@ import io.spine.server.model.given.receptor.SubscriberInheritingProcess
 import io.spine.server.model.given.receptor.SubscribersOnlyProcess
 import io.spine.server.model.given.receptor.SubscribingAggregate
 import io.spine.server.model.given.receptor.SubscribingAssignee
+import io.spine.server.model.given.receptor.SubscribingBaseProcess
 import io.spine.server.model.given.receptor.SubscribingMixin
 import io.spine.server.model.given.receptor.SubscribingMixinProcess
-import io.spine.server.model.given.receptor.SubscribingBaseProcess
 import io.spine.server.model.given.receptor.SubscribingProcess
 import io.spine.server.model.given.receptor.SubscribingProcessRepository
+import io.spine.server.model.given.receptor.SyntheticReactingProcess
+import io.spine.server.model.given.receptor.SyntheticReactorOverridingProcess
 import io.spine.server.model.given.receptor.SyntheticSubscribingProcess
 import io.spine.server.model.given.receptor.UnannotatedAssignee
 import io.spine.server.model.given.receptor.WidenedPackageReactorProcess
 import io.spine.server.model.given.receptor.other.PackagePrivateReactors
+import io.spine.server.procman.given.dispatch.PmDispatcher
 import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import io.spine.server.serverEnvironment
 import io.spine.server.singleTenantContext
 import io.spine.server.type.CommandClass
 import io.spine.server.type.EventClass
+import io.spine.server.type.EventEnvelope
 import io.spine.test.aggregate.command.AggCreateProject
 import io.spine.test.procman.command.PmCreateProject
 import io.spine.test.procman.event.PmProjectCreated
 import io.spine.test.procman.event.PmProjectStarted
+import io.spine.test.procman.event.pmProjectCreated
+import io.spine.test.procman.projectId
+import io.spine.testing.server.TestEventFactory
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -302,6 +310,27 @@ internal class ReceptorPlacementSpec {
     @Test
     fun `accept a 'public' override of an 'internal' receptor whose name has a dollar sign`() {
         val processClass = asProcessManagerClass(DollarReactorWideningProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
+    }
+
+    @Test
+    fun `call a receptor hidden from Java`() {
+        val projectId = projectId { id = "synthetic" }
+        val process = Given.processManagerOfClass(SyntheticReactingProcess::class.java)
+            .withId(projectId)
+            .build()
+        val event = TestEventFactory.newInstance(projectId, javaClass)
+            .createEvent(pmProjectCreated { this.projectId = projectId })
+
+        PmDispatcher.dispatch(process, EventEnvelope.of(event))
+
+        process.state().id shouldBe projectId
+    }
+
+    @Test
+    fun `accept an override hidden from Java`() {
+        val processClass = asProcessManagerClass(SyntheticReactorOverridingProcess::class.java)
 
         processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
     }
