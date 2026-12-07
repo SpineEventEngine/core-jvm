@@ -130,9 +130,9 @@ three changes:
    and `AbstractCommandHandlingClass`. The commander delegate of a process manager would also
    still need a rule of its own. With the lookup from the handler class, the delegate finds
    `ProcessManager`, so it checks the process manager by its own rules.
-3. `receptingClassNoun(baseClass)` (first named `kindName`) takes the simple name of the base class, drops a leading
-   `Abstract`, splits it on the camel case (`camelCaseWords()`, an internal reusable
-   extension), and lowercases it. Two names changed: "event subscriber" became
+3. `receptingClassNoun(baseClass)` (first named `kindName`) takes the simple name of the base
+   class, drops a leading `Abstract`, splits it on the camel case (`camelCaseWords()`, now in
+   `io.spine.string`), and lowercases it. Two names changed: "event subscriber" became
    "subscriber", and "command assignee" became "assignee".
 4. The `ModelClass` constructor calls `checkReceptorPlacement(rawClass)`, with no overridable
    method called during construction. Every model class of a handler class checks it, the
@@ -169,11 +169,16 @@ the handler class. Before, the runtime said "method" even for Kotlin classes.
 (SpineEventEngine/base-libraries#979, `2.0.0-SNAPSHOT.473`). core-jvm depends on `base` `.473`
 and dropped its `internal` copy and the spec of it.
 
+## Camel-case words in base-libraries (done, 2026-12-07)
+
+The owner asked for `camelCaseWords()` in base-libraries. It moved to `io.spine.string`
+(SpineEventEngine/base-libraries#980, `2.0.0-SNAPSHOT.474`). core-jvm depends on `base` `.474`
+and dropped its `internal` copy and the spec of it.
+
 ## Follow-ups
 
 - core-jvm-compiler adopts `@Receptors` and the texts (both rules, the suppression); it builds
   against `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
-- `camelCaseWords()` may move to base-libraries, as the indefinite article did.
 - A `@JvmSynthetic` receptor whose annotation the base class lists is never called either, since
   `ReceptorScan` skips synthetic methods, yet no rule rejects it. A third rule would need its
   own text, for the compiler too; the owner decides.
@@ -219,3 +224,8 @@ and dropped its `internal` copy and the spec of it.
   `ReceptorPlacementSpec` 32, `CharSequenceExtsSpec` 6; `./gradlew build dokkaGenerate` green;
   `:server:test` 2995, `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162,
   `:server-otel:test` 22, all passing; `:server:detekt` 0 findings (2026-12-07).
+- [x] On `base` `.474`, without the `internal` `camelCaseWords()`: `./gradlew build
+  dokkaGenerate` green; `:server:test` 2989 (the 6 tests of the dropped spec moved to `base`),
+  `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22,
+  all passing; `:server:detekt` 0 findings; the dependency reports change only in
+  the `base` version (2026-12-07).
