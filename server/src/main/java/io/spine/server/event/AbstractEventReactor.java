@@ -104,19 +104,20 @@ public abstract class AbstractEventReactor
 
     private DispatchOutcome reactAndPost(EventEnvelope event) {
         var method = thisClass.reactorOf(event);
+        DispatchOutcome outcome;
         if (method.isPresent()) {
-            var outcome = method.get().invoke(this, event);
+            outcome = method.get()
+                            .invoke(this, event);
             DispatchOutcomeHandler
                     .from(outcome)
                     .onEvents(eventBus::post)
                     .onError(error -> postFailure(error, event))
                     .handle();
-            return outcome;
         } else {
-            var outcome = ignored(thisClass, event);
+            outcome = ignored(thisClass, event);
             logger().atDebug().log(() -> outcome.getIgnored().getReason());
-            return outcome;
         }
+        return outcome;
     }
 
     private MessageId eventAnchor() {
