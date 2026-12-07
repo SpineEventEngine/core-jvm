@@ -8,12 +8,13 @@ started: 2026-12-07
 
 ## Goal
 
-Remove the public marker interfaces of handler classes, all in PR #1781:
+Remove the public marker interfaces that name kinds of handler classes, all in PR #1781:
 
 - `io.spine.server.event`: `EventSubscriber` (done), `EventReactor`;
-- `io.spine.server.command`: `Commander`, `CommandReceiver`, `Assignee`.
+- `io.spine.server.command`: `Commander`, `Assignee`.
 
-`EventReceiver` stays, as the target type of the receptors that only receive events.
+The markers that say what a class does with messages stay, for documentation:
+`EventReceiver`, `CommandReceiver` and `EventProducer`; a new `CommandProducer` joins them.
 `Whenever` stays too, as it documents the one event its classes receive.
 
 ## Context
@@ -48,8 +49,10 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
   - `EventReceiver` where the receptor only receives events: `SubscriberMethod`,
     `EventSubscriberMethod`, `CommandingReaction`. A first take used `Object`; the owner
     prefers `EventReceiver` as the type argument, so the interface stays.
-  - `EventProducer` where it builds events or rejections: `EventReactorMethod`,
-    `CommandSubstituter`, `AssigneeReceptor`.
+  - `CommandReceiver` where it receives commands: `CommandSubstituter`, as at the base, and
+    `AssigneeReceptor`, in place of `Assignee`. A `CommandReceiver` is an `EventProducer`,
+    which `CommandReceptor` needs for rejections.
+  - `EventProducer` for `EventReactorMethod`, in place of `EventReactor`.
 - `EventReceivingClassDelegate` ties its `T` to the target of its receptors:
   `R extends Receptor<? super T, EventClass, ?>`. It cannot have the `EventReceiver` bound
   of the base, as `ReactorClassDelegate` extends it and serves aggregates. So:
@@ -63,25 +66,32 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
     they are created, and some of them are invalid on purpose.
   - `EventReactorClass<S extends EventProducer>`, on the owner's request: it does not use
     the delegate, but holds `EventReactorMethod`s as `ReactorClassDelegate` does.
-- Base classes implement `EventProducer` in place of a marker where their receptors build
-  events or rejections: `AbstractEventReactor`, `AbstractCommander`, `AbstractAssignee`
-  and `SignalDispatchingEntity`, so `Aggregate` and `ProcessManager` too. Each already
-  has `producerId()` and `version()`.
-- The classes whose receptors take an `EventReceiver` implement it directly:
-  `AbstractSubscriber`, `Projection`, `AbstractCommander` and `ProcessManager`; `Policy`
-  through `AbstractCommander`. `Aggregate`, `AbstractEventReactor` and so `Reaction` were
-  `EventReceiver`s through `EventReactor`, and `Reaction` also through `Whenever`, and no
-  longer are: their
-  receptors (`@Assign`, `@React`) need only `EventProducer`. A first take kept them
-  `EventReceiver`s for compatibility; the owner had it dropped, as an aggregate produces
-  events, not only receives them.
+- The handler classes implement the markers that say what they do with messages, as
+  documentation, receivers first (the owner's rule):
+  - `AbstractSubscriber`, `Projection`: `EventReceiver`;
+  - `AbstractEventReactor`: `EventReceiver, EventProducer`;
+  - `AbstractAssignee`: `CommandReceiver`;
+  - `SignalDispatchingEntity`: `CommandReceiver, EventReceiver`, as it dispatches both to
+    the receptors of `Aggregate` and `ProcessManager`; `Aggregate` adds nothing;
+  - `AbstractCommander`: `CommandReceiver, EventReceiver, CommandProducer`;
+  - `ProcessManager`: `CommandProducer`.
+  `EventProducer` is not listed next to `CommandReceiver`, which extends it.
+- A second take dropped `EventReceiver` from `Aggregate` and `AbstractEventReactor`, as
+  "an aggregate produces events, not only receives them", and then `CommandReceiver`
+  with the other markers. The owner reversed both: the markers document what a class
+  does, and receiving and producing are separate facts.
+- `CommandProducer` is new, not restored: core-jvm never had one. It marks the classes
+  with `@Command` methods. No receptor takes it, as building commands needs nothing from
+  the target.
 - A first take left the model classes unbounded. Once `EventReceiver` was back, the owner
   asked for the bound of `EventReceivingClassDelegate` too, which led to the bounds above.
 - `Whenever<E>` stays, with `checkAcceptsOneEvent()` as its extension: the owner values it
   as the documentation of the one event its classes receive. A first take removed it and
   moved the check to `MessageDispatcher<*, *>` in `OneEventCheck.kt`; the file moved back.
-  It no longer extends `EventReceiver`, as `Reaction`'s receptor needs only
-  `EventProducer`, and `Policy` is an `EventReceiver` through `AbstractCommander`.
+  It extends `EventReceiver`, as at the base: its classes receive events by nature. A
+  second take dropped the supertype, as the Javadoc of `EventReceiver` then excluded
+  classes that produce events; the owner had both restored, and the Javadoc now says
+  "objects that receive events", whatever else they do.
 - `CommandReceptor` and `EventEmitter` keep their type parameter `T extends EventProducer`,
   although every implementation passes `EventProducer`. Dropping it was tried and undone on
   the owner's request.
@@ -133,8 +143,10 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
       `EventReactorClass` too.
 - [x] `./gradlew build dokkaGenerate` on the head commit; push.
 - [x] PR #1781: new title and description.
-- [x] Restore `Whenever` and its check, without the `EventReceiver` supertype; the guide
+- [x] Restore `Whenever` and its check, with the `EventReceiver` supertype; the guide
       and the PR description stop listing it as removed.
+- [x] Restore `CommandReceiver` and add `CommandProducer`; mark the handler classes,
+      receivers first; `EventReceiver` on `Aggregate` and `AbstractEventReactor` again.
 
 ## Log
 
@@ -187,3 +199,13 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
   documentation of the one event its classes receive. `OneEventCheck.kt` moved back to
   `Whenever.kt` (`git mv`); the check keeps the fixed message. `Whenever` no longer extends
   `EventReceiver`, so `Reaction` stays an `EventProducer` only.
+- 2026-12-07 — retitled PR #1781 "Remove five marker interfaces of handler classes". On the
+  owner's request, `Whenever` extends `EventReceiver` again, and the Javadoc of
+  `EventReceiver` no longer excludes classes that produce events.
+- 2026-12-07 — on the owner's request, the markers document what each handler class does
+  with messages: `CommandReceiver` is back (identical to the base, as is
+  `CommandSubstituter`), `CommandProducer` is new, `Aggregate` and `AbstractEventReactor`
+  are `EventReceiver`s again, and the classes list receivers first. Four interfaces are
+  removed now; the guide, the PR description and its title follow.
+- 2026-12-07 — on the owner's request, `EventReceiver` moved up from `Aggregate` and
+  `ProcessManager` to `SignalDispatchingEntity`, which dispatches events to both.
