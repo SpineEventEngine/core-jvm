@@ -1,0 +1,157 @@
+---
+slug: remove-handler-marker-interfaces
+branch: claude/remove-event-subscriber-7b9df0
+owner: claude
+status: in-progress
+started: 2026-12-07
+---
+
+## Goal
+
+Remove the public marker interfaces of handler classes, all in PR #1781:
+
+- `io.spine.server.event`: `EventSubscriber` (done), `EventReactor`, `Whenever`;
+- `io.spine.server.command`: `Commander`, `CommandReceiver`, `Assignee`.
+
+`EventReceiver` stays, as the target type of the receptors that only receive events.
+
+## Context
+
+- `EventSubscriber` declares nothing. It extends `EventReceiver`, which is empty too.
+  PR #803 (2018) added it together with a `CommandHandler` interface, which no longer
+  exists, and gave no reason for either.
+- A Bounded Context never checks for any of them. `BoundedContextBuilder` registers
+  dispatchers and repositories, so a class that only implements a marker cannot be added
+  to a context, and its receptors are never called.
+- The other six declare no members either. `EventReactor`, `Commander`, `CommandReceiver`
+  and `Assignee` only combine other interfaces; `Whenever<E>` does not use its `E`.
+  `Commander` adds `doNothing()`, a shortcut for `DoNothing.getDefaultInstance()`, which
+  the owner does not count as a reason to keep it.
+- Only two receptor types need anything from their target, and both need `EventProducer`:
+  `EventEmitter<T extends EventProducer>` and `CommandReceptor<T extends EventProducer>`.
+  `AbstractReceptor`, `Receptor`, `EventReceptor`, `VoidMethod`, `CommandingMethod`,
+  `ModelClass` and `AbstractCommandHandlingClass` leave the target unbounded.
+- `EventReceiver` bounds `EventReceivingClassDelegate`, `ReactorClassDelegate` and
+  `EventSubscriberClass`, which call nothing on it. `Commander` extends `EventReceiver`
+  only to meet the bound of the delegate in `CommanderClass`.
+- Nothing checks for the interfaces at runtime. Since #1780, the handler base classes
+  declare their receptors with `@Receptors`, and the checks find them by it.
+- GitHub code search over `SpineEventEngine` finds none of the seven names outside
+  core-jvm.
+- `@React` and `@Assign` already say what `EventReactor` and `Assignee` say (`NoReaction`,
+  rejections). The use cases in the Javadoc of `Commander` are documented nowhere else.
+
+## Decision
+
+- Receptor targets:
+  - `EventReceiver` where the receptor only receives events: `SubscriberMethod`,
+    `EventSubscriberMethod`, `CommandingReaction`. A first take used `Object`; the owner
+    prefers `EventReceiver` as the type argument, so the interface stays.
+  - `EventProducer` where it builds events or rejections: `EventReactorMethod`,
+    `CommandSubstituter`, `AssigneeReceptor`.
+- The model classes lose the bounds: `EventReceivingClassDelegate`, `ReactorClassDelegate`,
+  `EventSubscriberClass`, `EventReactorClass`, `CommanderClass` and its `delegateFor()`.
+  `asCommanderClass()` keeps its bound, `AbstractCommander`.
+  - The bound of `EventSubscriberClass` is not `AbstractSubscriber`. With it, the
+    signature test fixtures would become handler classes that build their model when
+    they are created, and some of them are invalid on purpose.
+- Base classes implement `EventProducer` in place of a marker where their receptors build
+  events or rejections: `AbstractEventReactor`, `AbstractCommander`, `AbstractAssignee`
+  and `SignalDispatchingEntity`, so `Aggregate` and `ProcessManager` too. Each already
+  has `producerId()` and `version()`.
+- The classes whose receptors take an `EventReceiver` implement it directly:
+  `AbstractSubscriber`, `Projection`, `AbstractCommander` and `ProcessManager`; `Policy`
+  through `AbstractCommander`. `Aggregate`, `AbstractEventReactor` and so `Reaction` were
+  `EventReceiver`s through `EventReactor` and `Whenever`, and no longer are: their
+  receptors (`@Assign`, `@React`) need only `EventProducer`. A first take kept them
+  `EventReceiver`s for compatibility; the owner had it dropped, as an aggregate produces
+  events, not only receives them.
+- The model classes stay unbounded: the owner asked for `EventReceiver` as a type
+  argument of the receptors, not as a bound.
+- `checkAcceptsOneEvent()` becomes an extension of `MessageDispatcher<*, *>`, as in
+  `Reaction` and `Policy` the dispatcher is the handler itself. `Whenever.kt` moves to
+  `OneEventCheck.kt` in a commit of its own, so that `git log --follow` traces it: the
+  copyright header rewrite makes the edited file too different for rename detection.
+- `CommandReceptor` and `EventEmitter` keep their type parameter `T extends EventProducer`,
+  although every implementation passes `EventProducer`. Dropping it was tried and undone on
+  the owner's request.
+- On the owner's request, the error of `checkAcceptsOneEvent()` names the class by
+  `javaClass.name`, as `KClass.qualifiedName` is `null` for local and anonymous classes. It
+  says "none" for a class that accepts no events, where it said "too many (0)". This
+  happens when `whenever()` lacks the receptor annotation.
+- The use cases from the Javadoc of `Commander` move to the Javadoc of `AbstractCommander`.
+- `doNothing()` goes with `Commander`. The fixtures call `DoNothing.getDefaultInstance()`,
+  as `PolicySpec` and `ReEitherWithNothing` already do.
+- `EventSubscriberTest` keeps its name, as `EventSubscriberClass` and
+  `EventSubscriberMethod` keep the term "event subscriber". Its display name no longer
+  names the interface. The name `AbstractSubscriberTest` is taken by a test in
+  `io.spine.server.entity`.
+- A migration guide: `docs/migration/handler-marker-interfaces-removal.md`.
+- The same PR and version: `.890` is already a breaking bump.
+- The branch is stacked on #1780, which adds `@Receptors` next to the declarations this
+  change edits.
+
+## Plan
+
+- [x] Bump the version: `.890` (breaking; #1780 has `.885`).
+- [x] `SubscriberMethod`, `EventSubscriberMethod`, `EventSubscriberClass`: `EventReceiver`.
+- [x] `AbstractSubscriber` and `Projection` implement `EventReceiver` instead;
+      delete `EventSubscriber`.
+- [x] Test fixtures implement `EventReceiver`; the display name of `EventSubscriberTest`.
+- [x] Verify with `./gradlew build dokkaGenerate`.
+- [x] Run `pre-pr`, push, and open the PR stacked on #1780.
+- [x] Retype the receptors; drop the bounds of the model classes.
+- [x] Base classes: `EventProducer` or nothing in place of the markers; drop `Whenever`
+      from `Reaction` and `Policy`; move `checkAcceptsOneEvent()`.
+- [x] Delete the five interfaces besides `EventReceiver`. Move the use cases of
+      `Commander` to `AbstractCommander`.
+      Reword the docs that link the interfaces: `EventDispatcher`, `EventReactorClass`,
+      `CommanderClass`, `AssigneeClass`, `SignalDispatchingEntity`,
+      `SingleCommandAssignee`, `CreationRetry`.
+- [x] Tests and fixtures: `EventProducer` or nothing in place of the markers; typed
+      `target` fields in `CommandingReactionTest` and `EventReactorMethodTest`;
+      `ReceptingClassesSpec` takes `EventProducer` as its interface without `@Receptors`;
+      `doNothing()` becomes `DoNothing.getDefaultInstance()`; the test name in
+      `ClientSubscriptionsSpec` stops naming `EventReactor`.
+- [x] The migration guide; `event-subscriptions-in-every-context.md` stops naming
+      `EventReactor`.
+- [x] Merge #1780's branch, which moved; resolve `HandlerClassesSpec`.
+- [x] The error of `checkAcceptsOneEvent()`: the JVM class name, and "none" for no events;
+      two cases in `ReactionSpec`.
+- [x] Keep `EventReceiver` as the target of the subscriber and commanding receptors.
+- [ ] `./gradlew build dokkaGenerate`, `pre-pr`, push.
+- [ ] PR #1781: new title and description.
+
+## Log
+
+- 2026-12-07 — branch cut from `origin/claude/reject-subscribe-in-procman-3cf975`
+  (`5508858e78a`, `.885`).
+- 2026-12-07 — the first build failed: `Projection` and `AbstractSubscriber` need
+  `EventReceiver` among their supertypes, as the receptors take it. With that,
+  `./gradlew build dokkaGenerate` is green: `:server:test` 2989 (unchanged),
+  `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22,
+  all passing; `:server:detekt` 0 findings.
+- 2026-12-07 — `pre-pr` passed against #1780's branch: the rerun build gave the same test
+  counts; `spine-code-review`, `kotlin-engineer` and `review-docs` approved with nothing
+  to fix. Opened PR #1781 from `claude/remove-event-subscriber-7b9df0`.
+- 2026-12-07 — the owner asked to remove the other marker interfaces in the same PR.
+  Renamed this file from `remove-event-subscriber.md`.
+- 2026-12-07 — removed the other interfaces; `./gradlew build dokkaGenerate` green with the
+  same counts as before (`:server:test` 2989).
+- 2026-12-07 — #1780's branch moved to `a80c19265d2` (five commits, among them
+  `ReceptingClassesSpec` renamed to `HandlerClassesSpec`). Merged it in; one conflict in
+  `HandlerClassesSpec`. Rebuild green: `:server:test` 2997 (#1780's new tests), the rest
+  unchanged. The reviewers approved; applied the `review-docs` nits to the guide.
+- 2026-12-07 — on the owner's request, fixed the error of `checkAcceptsOneEvent()` (class
+  name and the zero count). The owner then had `T` of `CommandReceptor` and `EventEmitter`
+  kept, and `EventReceiver` restored as the target type in place of `Object`.
+- 2026-12-07 — the build with `EventReceiver` restored was green. On the owner's request,
+  dropped `EventReceiver` from `Aggregate` and `AbstractEventReactor`; the guide now maps
+  each removed interface to what the receptors of its classes need.
+- 2026-12-07 — the build without `EventReceiver` on aggregates and reactors was green.
+  The Javadoc of `EventReceiver` now says which methods need it; `EventDispatcher` keeps
+  the wording of #1780's branch. Committed the owner's single `return` in
+  `AbstractCommander.dispatchEvent()` on its own.
+- 2026-12-07 — the `config` checkout was behind the recorded pointer, `d9461455`
+  (`config`'s `master`, as on core-jvm's `master`). Synced the checkout to it, so the branch
+  records no change to `config`.
