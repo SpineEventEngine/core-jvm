@@ -118,10 +118,10 @@ three changes:
 1. `@Receptors(vararg value)` (public, `RUNTIME`, `@Inherited`) is on `Aggregate`,
    `ProcessManager`, `Projection`, `AbstractEventReactor`, `AbstractSubscriber`,
    `AbstractAssignee` and `AbstractCommander`. Its companion holds `all` (the four receptor
-   annotations). `SUPPRESSION_ID`, `JAVA_NOUN` and `KOTLIN_NOUN` are in the companion of
-   `MisplacedReceptorError`: the owner moved them there, as they belong to the diagnostics,
-   not to the annotation (2026-12-07). The annotation's KDoc likewise keeps the rules and
-   leaves the nouns and the wording to the diagnostics code.
+   annotations). `SUPPRESSION_ID` is in the companion of `MisplacedReceptorError`: the owner
+   moved it there, as it belongs to the diagnostics, not to the annotation (2026-12-07).
+   The annotation's KDoc likewise keeps the rules and leaves the nouns and the wording to
+   the diagnostics code. The nouns are in `MethodNoun` (see "Nouns").
 2. The base class of a handler class is its nearest class, starting with itself, which
    declares `@Receptors`. The generic parameter does not work here:
    - `EventReactorClass`, `EventSubscriberClass` and `CommanderClass` are bounded by
@@ -149,7 +149,7 @@ three changes:
 With `HandlerKind` gone, the owner asked to drop "kind" from the names, and chose to split
 the file of the kind functions in two:
 - `HandlerClasses.kt` (facade `HandlerClasses`): `handlerBaseClass()` (was
-  `kindBaseClass()`), `handlerClassNoun()` (was `kindName()`), `reads()`, `methodNoun()`;
+  `kindBaseClass()`), `handlerClassNoun()` (was `kindName()`), `reads()`;
 - `MisplacedReceptors.kt` (facade `MisplacedReceptors`): `unreadReceptor()`,
   `inheritedReceptor()`, and their hints.
 
@@ -165,12 +165,17 @@ stays the method which handles a message.
 
 ## Nouns (2026-12-04)
 
-The texts call a method of Kotlin code a function. `MisplacedReceptorError.JAVA_NOUN`
-("method") and `MisplacedReceptorError.KOTLIN_NOUN` ("function") replace the string literals;
-the `noun` of the texts defaults to `JAVA_NOUN`. The runtime tells a Kotlin class by
-`@kotlin.Metadata`: each item takes the noun of the declaring class, and the header of
-`MisplacedReceptorError` that of the handler class. Before, the runtime said "method" even for
-Kotlin classes.
+The texts call a method of Kotlin code a function. The public enum `MethodNoun` holds both
+words, `JAVA` ("method") and `KOTLIN` ("function"), and tells the noun for a class:
+`MethodNoun.of(cls)` answers `KOTLIN` for a class marked with `@kotlin.Metadata`. The `noun`
+of the texts is a `MethodNoun`, `JAVA` by default, and its `toString()` gives the word. Each
+item takes the noun of the declaring class, and the header of `MisplacedReceptorError` that of
+the handler class. Before, the runtime said "method" even for Kotlin classes.
+
+The owner asked to keep the words and the function that picks one in one class, as other
+code may need them too (2026-12-07). An enum fits: the set is closed, so its entries are the
+constants, and a caller can pass no other word. `of()` is public and `@JvmStatic`, as most
+of `:server` is Java.
 
 ## Indefinite article in base-libraries (done, 2026-12-04)
 
@@ -252,3 +257,7 @@ does not copy annotations to the `$default` method it generates.
   `ReceptorPlacementSpec` 34; `./gradlew build dokkaGenerate` green; `:server:test` 2991,
   `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22,
   all passing; `:server:detekt` 0 findings (2026-12-07).
+- [x] `MethodNoun` holds the nouns and `of()`: `MethodNounSpec` 3, `HandlerClassesSpec` 8,
+  `MisplacedReceptorsSpec` 11, `ReceptorPlacementSpec` 34; `./gradlew build dokkaGenerate`
+  green; `:server:test` 2993, `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162,
+  `:server-otel:test` 22, all passing; `:server:detekt` 0 findings (2026-12-07).

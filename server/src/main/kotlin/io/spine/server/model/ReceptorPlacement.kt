@@ -47,7 +47,7 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
         .mapNotNull { (method, annotation) ->
             val reference = Diags.backtick(method.reference())
-            val noun = method.declaringClass.methodNoun()
+            val noun = MethodNoun.of(method.declaringClass)
             when {
                 !baseClass.reads(annotation) ->
                     unreadReceptor(baseClass, reference, annotation, noun)
@@ -193,7 +193,6 @@ private fun Class<*>.mayOverride(method: Method): Boolean {
  * Obtains the parameter types of this method, with the type variables of its declaring
  * class or interface resolved for the given subclass.
  */
-@Suppress("UnstableApiUsage") // `TypeToken` is marked as "beta".
 private fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
     val type = TypeToken.of(subclass)
     return genericParameterTypes.map { type.resolveType(it).rawType }

@@ -56,20 +56,6 @@ public class MisplacedReceptorError internal constructor(
          */
         public const val SUPPRESSION_ID: String = "MisplacedReceptor"
 
-        /**
-         * The word for a method declared in Java code, to pass as the `noun`
-         * of [unreadReceptor] and [inheritedReceptor].
-         */
-        public const val JAVA_NOUN: String = "method"
-
-        /**
-         * The word for a method declared in Kotlin code, to pass as the `noun`
-         * of [unreadReceptor] and [inheritedReceptor].
-         *
-         * Kotlin calls methods functions.
-         */
-        public const val KOTLIN_NOUN: String = "function"
-
         @Serial
         private const val serialVersionUID: Long = 0L
 
@@ -79,7 +65,7 @@ public class MisplacedReceptorError internal constructor(
             problems: Collection<String>
         ): String {
             val type = Diags.backtick(handlerClass.name)
-            val noun = handlerClass.methodNoun()
+            val noun = MethodNoun.of(handlerClass).word
             val methods = if (problems.size == 1) {
                 noun.withIndefiniteArticle()
             } else {

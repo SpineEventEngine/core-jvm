@@ -12,7 +12,6 @@
  * and limitations under the License.
  */
 
-
 package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
@@ -35,7 +34,6 @@ import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.React
 import io.spine.server.model.given.receptor.ReactingProcess
-import io.spine.server.model.given.receptor.other.PackagePrivateReactors
 import io.spine.server.procman.ProcessManager
 import io.spine.server.projection.Projection
 import org.junit.jupiter.api.DisplayName
@@ -131,14 +129,6 @@ internal class HandlerClassesSpec {
         }
 
         error.message shouldContain ReactingProcess::class.java.name
-    }
-
-    @Test
-    fun `call methods functions in Kotlin code`() {
-        MisplacedReceptorError.KOTLIN_NOUN shouldBe "function"
-        MisplacedReceptorError.JAVA_NOUN shouldBe "method"
-        ReactingProcess::class.java.methodNoun() shouldBe MisplacedReceptorError.KOTLIN_NOUN
-        PackagePrivateReactors::class.java.methodNoun() shouldBe MisplacedReceptorError.JAVA_NOUN
     }
 }
 

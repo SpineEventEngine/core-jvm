@@ -12,7 +12,6 @@
  * and limitations under the License.
  */
 
-
 @file:JvmName("MisplacedReceptors")
 
 package io.spine.server.model
@@ -38,8 +37,8 @@ import io.spine.string.withIndefiniteArticle
  * @param method The reference to the method, ready for the text,
  *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
  * @param annotation The receptor annotation of the method.
- * @param noun The word for the method: [MisplacedReceptorError.KOTLIN_NOUN] for Kotlin code,
- *   [MisplacedReceptorError.JAVA_NOUN] otherwise.
+ * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
+ *   [MethodNoun.JAVA] otherwise.
  * @throws IllegalArgumentException If the annotation is not one of
  *   [all the receptor annotations][Receptors.all], if the base class lists it,
  *   or if the base class does not declare [Receptors].
@@ -48,7 +47,7 @@ public fun unreadReceptor(
     baseClass: Class<*>,
     method: String,
     annotation: Class<out Annotation>,
-    noun: String = MisplacedReceptorError.JAVA_NOUN
+    noun: MethodNoun = MethodNoun.JAVA
 ): String {
     require(annotation in Receptors.all) {
         "`@${annotation.simpleName}` is not a receptor annotation."
@@ -86,8 +85,8 @@ public fun unreadReceptor(
  * @param annotation The receptor annotation of the method.
  * @param handlerClass The reference to the handler class, ready for the text,
  *   such as `` `com.acme.TaskProcess` ``.
- * @param noun The word for the method: [MisplacedReceptorError.KOTLIN_NOUN] for Kotlin code,
- *   [MisplacedReceptorError.JAVA_NOUN] otherwise.
+ * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
+ *   [MethodNoun.JAVA] otherwise.
  * @throws IllegalArgumentException If the base class does not list the annotation,
  *   or if the base class does not declare [Receptors].
  */
@@ -96,7 +95,7 @@ public fun inheritedReceptor(
     method: String,
     annotation: Class<out Annotation>,
     handlerClass: String,
-    noun: String = MisplacedReceptorError.JAVA_NOUN
+    noun: MethodNoun = MethodNoun.JAVA
 ): String {
     require(baseClass.reads(annotation)) {
         "The ${handlerClassNoun(baseClass)}s do not read `@${annotation.simpleName}`."

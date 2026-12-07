@@ -12,7 +12,6 @@
  * and limitations under the License.
  */
 
-
 @file:JvmName("HandlerClasses")
 
 package io.spine.server.model
@@ -69,17 +68,4 @@ internal fun Class<*>.reads(annotation: Class<out Annotation>): Boolean =
 private fun requireBaseClass(cls: Class<*>): Receptors =
     requireNotNull(cls.getDeclaredAnnotation(Receptors::class.java)) {
         "The class `${cls.name}` does not declare `@${Receptors::class.java.simpleName}`."
-    }
-
-/**
- * Obtains the word for the methods declared in this class: [MisplacedReceptorError.KOTLIN_NOUN]
- * if the class comes from Kotlin code, and [MisplacedReceptorError.JAVA_NOUN] otherwise.
- *
- * The Kotlin compiler marks the classes it generates with [Metadata].
- */
-internal fun Class<*>.methodNoun(): String =
-    if (isAnnotationPresent(Metadata::class.java)) {
-        MisplacedReceptorError.KOTLIN_NOUN
-    } else {
-        MisplacedReceptorError.JAVA_NOUN
     }
