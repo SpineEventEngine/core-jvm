@@ -103,8 +103,14 @@ The markers that say what a class does with messages stay, for documentation:
 - `doNothing()` moves from `Commander` to the two classes with `@Command` methods,
   `AbstractCommander` and `ProcessManager`, as a `protected final` method: the owner wants
   the shortcut, and no overriding. An interface cannot hold a `protected` member, so it is
-  not a default method of `CommandProducer`, as `noReaction()` is of `EventProducer`.
+  not a default method of `CommandProducer`.
   A first take dropped it, and had the fixtures call `DoNothing.getDefaultInstance()`.
+- `noReaction()` follows, on the owner's request: it moves from a default method of
+  `EventProducer` to a `protected final` method of the classes with `@React` methods,
+  `AbstractEventReactor` and `SignalDispatchingEntity` (so `Aggregate` and
+  `ProcessManager`). Commanders and assignees lose it: their methods cannot return
+  `NoReaction`. The deprecated `EventProducer.nothing()` is removed, also on the owner's
+  request; nothing in core-jvm calls it.
 - `EventSubscriberTest` keeps its name, as `EventSubscriberClass` and
   `EventSubscriberMethod` keep the term "event subscriber". Its display name no longer
   names the interface. The name `AbstractSubscriberTest` is taken by a test in
@@ -152,6 +158,10 @@ The markers that say what a class does with messages stay, for documentation:
       receivers first; `EventReceiver` on `Aggregate` and `AbstractEventReactor` again.
 - [x] `protected final doNothing()` in `AbstractCommander` and `ProcessManager`; the
       commander fixtures and `PolicySpec` call it; a case in `ProcessManagerSpec`; the guide
+      and the PR description.
+- [x] `protected final noReaction()` in `AbstractEventReactor` and
+      `SignalDispatchingEntity`; remove it and the deprecated `nothing()` from
+      `EventProducer`; the commander and assignee fixtures create `NoReaction`; the guide
       and the PR description.
 
 ## Log
@@ -219,3 +229,7 @@ The markers that say what a class does with messages stay, for documentation:
   `AbstractCommander` and `ProcessManager`. Its doc names events and rejections: a method
   that substitutes a command cannot return `DoNothing`, as `CommandAcceptingSignature`
   rejects the return type, and `CommandSubstituter` fails on an empty result.
+- 2026-12-07 — on the owner's request, `noReaction()` moved from `EventProducer` to
+  `protected final` methods of `AbstractEventReactor` and `SignalDispatchingEntity`, and
+  the deprecated `nothing()` was removed. `InvalidCommander`, `InvalidAssignee` and
+  `AssigneeReturnsNothing` create `NoReaction` themselves.
