@@ -24,30 +24,31 @@ import kotlin.reflect.jvm.kotlinFunction
  * Obtains diagnostic reference to this method.
  *
  * The reference gives the qualified name of the given class, the name of the method
- * as the source code declares it, and simple names of the parameter types, if any.
+ * without the suffix that the Kotlin compiler adds to the names of `internal` functions,
+ * and simple names of the parameter types, if any.
  */
 public fun Method.reference(): String {
     val declaringClassName = declaringClass.name
     val paramTypes = parameterTypes
         .map { type: Class<*> -> type.simpleName }
     val parameterTypes = Diags.join(paramTypes)
-    return "$declaringClassName.${plainName()}($parameterTypes)"
+    return "$declaringClassName.${unmangledName()}($parameterTypes)"
 }
 
 /**
- * Obtains the name of this method without the suffix that the Kotlin compiler adds
- * to the names of `internal` methods.
+ * Obtains the name of this method without the mangling that the Kotlin compiler applies
+ * to the names of `internal` functions.
  *
- * The suffix is a `$` sign followed by the name of the module. A name from the source code
- * may have `$` signs too, and the Java reflection API does not tell `internal` methods from
- * others. So the name of the function is taken from the Kotlin metadata of the declaring
+ * The compiler adds a `$` sign followed by the name of the module. A name from the source
+ * code may have `$` signs too, and the Java reflection API does not tell `internal` methods
+ * from others. So the name of the function is taken from the Kotlin metadata of the declaring
  * class, and the suffix is dropped only when this name and a `$` sign start the name of
  * the method.
  *
  * Any other name is returned as is, such as the name of a method declared in Java. A name
  * with no `$` sign is returned without a look at the metadata.
  */
-internal fun Method.plainName(): String {
+private fun Method.unmangledName(): String {
     val sourceName = if ('$' in name) kotlinFunction?.name else null
     return sourceName?.takeIf { name.startsWith("$it\$") } ?: name
 }

@@ -111,7 +111,8 @@ The runtime check covers code compiled without the compiler.
   the lookup, and the check builds the reference only for a misplaced receptor, since
   Kotlin reflection is slow and `internal` receptors are common. `MethodsSpec` covers a Java
   method (fixture in Java, since Kotlin classes carry metadata), a `public` and two
-  `internal` functions.
+  `internal` functions. The owner found the name no longer "plain", so the function became
+  the private `unmangledName()`: the Kotlin docs call that suffix name mangling.
 
 ## Receptors declared by handler base classes (done, 2026-12-07)
 
