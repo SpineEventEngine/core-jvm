@@ -100,8 +100,11 @@ The markers that say what a class does with messages stay, for documentation:
   says "none" for a class that accepts no events, where it said "too many (0)". This
   happens when `whenever()` lacks the receptor annotation.
 - The use cases from the Javadoc of `Commander` move to the Javadoc of `AbstractCommander`.
-- `doNothing()` goes with `Commander`. The fixtures call `DoNothing.getDefaultInstance()`,
-  as `PolicySpec` and `ReEitherWithNothing` already do.
+- `doNothing()` moves from `Commander` to the two classes with `@Command` methods,
+  `AbstractCommander` and `ProcessManager`, as a `protected final` method: the owner wants
+  the shortcut, and no overriding. An interface cannot hold a `protected` member, so it is
+  not a default method of `CommandProducer`, as `noReaction()` is of `EventProducer`.
+  A first take dropped it, and had the fixtures call `DoNothing.getDefaultInstance()`.
 - `EventSubscriberTest` keeps its name, as `EventSubscriberClass` and
   `EventSubscriberMethod` keep the term "event subscriber". Its display name no longer
   names the interface. The name `AbstractSubscriberTest` is taken by a test in
@@ -147,6 +150,9 @@ The markers that say what a class does with messages stay, for documentation:
       and the PR description stop listing it as removed.
 - [x] Restore `CommandReceiver` and add `CommandProducer`; mark the handler classes,
       receivers first; `EventReceiver` on `Aggregate` and `AbstractEventReactor` again.
+- [x] `protected final doNothing()` in `AbstractCommander` and `ProcessManager`; the
+      commander fixtures and `PolicySpec` call it; a case in `ProcessManagerSpec`; the guide
+      and the PR description.
 
 ## Log
 
@@ -209,3 +215,7 @@ The markers that say what a class does with messages stay, for documentation:
   removed now; the guide, the PR description and its title follow.
 - 2026-12-07 — on the owner's request, `EventReceiver` moved up from `Aggregate` and
   `ProcessManager` to `SignalDispatchingEntity`, which dispatches events to both.
+- 2026-12-07 — on the owner's request, `doNothing()` is back as a `protected final` method of
+  `AbstractCommander` and `ProcessManager`. Its doc names events and rejections: a method
+  that substitutes a command cannot return `DoNothing`, as `CommandAcceptingSignature`
+  rejects the return type, and `CommandSubstituter` fails on an empty result.
