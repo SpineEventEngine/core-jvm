@@ -14,19 +14,36 @@
 
 package io.spine.server.event
 
+import io.spine.base.EventMessage
 import io.spine.server.bus.MessageDispatcher
 import io.spine.string.joinBackticked
 
 /**
- * Ensures that this dispatcher accepts exactly one event, as [Reaction] and [Policy] do.
+ * An interface common to classes that produce zero or more messages in response
+ * to an incoming event.
+ *
+ * An implementing class receives exactly one type of event, [E].
+ * [Reaction] and [Policy] check it when they are created.
+ *
+ * The interface does not define functions to allow `protected abstract`
+ * methods in the implementing abstract classes to avoid overexposure of
+ * the message processing.
+ *
+ * @param E the type of the event to be processed.
+ */
+public interface Whenever<E : EventMessage>
+
+/**
+ * Ensures that the [dispatcher] of this class accepts exactly one event.
  *
  * @throws IllegalStateException otherwise.
  */
-internal fun MessageDispatcher<*, *>.checkAcceptsOneEvent() {
-    val events = if (this is EventDispatcherDelegate) {
-        events()
+context(dispatcher: MessageDispatcher<*, *>)
+internal fun Whenever<*>.checkAcceptsOneEvent() {
+    val events = if (dispatcher is EventDispatcherDelegate) {
+        dispatcher.events()
     } else {
-        messageClasses()
+        dispatcher.messageClasses()
     }
     check(events.size == 1) {
         val accepted = if (events.isEmpty()) {

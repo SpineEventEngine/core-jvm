@@ -60,7 +60,7 @@ import io.spine.server.command.Command
  *
  * @param E the type of the event handled by this policy.
  */
-public abstract class Policy<E : EventMessage> : AbstractCommander() {
+public abstract class Policy<E : EventMessage> : AbstractCommander(), Whenever<E> {
 
     protected lateinit var context: BoundedContext
 

@@ -10,10 +10,11 @@ started: 2026-12-07
 
 Remove the public marker interfaces of handler classes, all in PR #1781:
 
-- `io.spine.server.event`: `EventSubscriber` (done), `EventReactor`, `Whenever`;
+- `io.spine.server.event`: `EventSubscriber` (done), `EventReactor`;
 - `io.spine.server.command`: `Commander`, `CommandReceiver`, `Assignee`.
 
 `EventReceiver` stays, as the target type of the receptors that only receive events.
+`Whenever` stays too, as it documents the one event its classes receive.
 
 ## Context
 
@@ -69,16 +70,18 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
 - The classes whose receptors take an `EventReceiver` implement it directly:
   `AbstractSubscriber`, `Projection`, `AbstractCommander` and `ProcessManager`; `Policy`
   through `AbstractCommander`. `Aggregate`, `AbstractEventReactor` and so `Reaction` were
-  `EventReceiver`s through `EventReactor` and `Whenever`, and no longer are: their
+  `EventReceiver`s through `EventReactor`, and `Reaction` also through `Whenever`, and no
+  longer are: their
   receptors (`@Assign`, `@React`) need only `EventProducer`. A first take kept them
   `EventReceiver`s for compatibility; the owner had it dropped, as an aggregate produces
   events, not only receives them.
 - A first take left the model classes unbounded. Once `EventReceiver` was back, the owner
   asked for the bound of `EventReceivingClassDelegate` too, which led to the bounds above.
-- `checkAcceptsOneEvent()` becomes an extension of `MessageDispatcher<*, *>`, as in
-  `Reaction` and `Policy` the dispatcher is the handler itself. `Whenever.kt` moves to
-  `OneEventCheck.kt` in a commit of its own, so that `git log --follow` traces it: the
-  copyright header rewrite makes the edited file too different for rename detection.
+- `Whenever<E>` stays, with `checkAcceptsOneEvent()` as its extension: the owner values it
+  as the documentation of the one event its classes receive. A first take removed it and
+  moved the check to `MessageDispatcher<*, *>` in `OneEventCheck.kt`; the file moved back.
+  It no longer extends `EventReceiver`, as `Reaction`'s receptor needs only
+  `EventProducer`, and `Policy` is an `EventReceiver` through `AbstractCommander`.
 - `CommandReceptor` and `EventEmitter` keep their type parameter `T extends EventProducer`,
   although every implementation passes `EventProducer`. Dropping it was tried and undone on
   the owner's request.
@@ -108,8 +111,7 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
 - [x] Verify with `./gradlew build dokkaGenerate`.
 - [x] Run `pre-pr`, push, and open the PR stacked on #1780.
 - [x] Retype the receptors; drop the bounds of the model classes.
-- [x] Base classes: `EventProducer` or nothing in place of the markers; drop `Whenever`
-      from `Reaction` and `Policy`; move `checkAcceptsOneEvent()`.
+- [x] Base classes: `EventProducer` or nothing in place of the markers.
 - [x] Delete the five interfaces besides `EventReceiver`. Move the use cases of
       `Commander` to `AbstractCommander`.
       Reword the docs that link the interfaces: `EventDispatcher`, `EventReactorClass`,
@@ -127,9 +129,12 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
       two cases in `ReactionSpec`.
 - [x] Keep `EventReceiver` as the target of the subscriber and commanding receptors.
 - [x] Tie the `T` of `EventReceivingClassDelegate` to the target of its receptors; bound
-      `ReactorClassDelegate`, `EventSubscriberClass` and `CommanderClass` to match.
+      `ReactorClassDelegate`, `EventSubscriberClass` and `CommanderClass` to match;
+      `EventReactorClass` too.
 - [x] `./gradlew build dokkaGenerate` on the head commit; push.
 - [x] PR #1781: new title and description.
+- [x] Restore `Whenever` and its check, without the `EventReceiver` supertype; the guide
+      and the PR description stop listing it as removed.
 
 ## Log
 
@@ -178,3 +183,7 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
 - 2026-12-07 — merged the owner's merge of `master` from the remote branch (no file
   changes) and pushed `95e68f0cd53`. On the owner's request, `EventReactorClass` is bounded
   by `EventProducer`, its class value narrowing the raw class with `asSubclass()`.
+- 2026-12-07 — on the owner's request, restored `Whenever` and its check: its value is the
+  documentation of the one event its classes receive. `OneEventCheck.kt` moved back to
+  `Whenever.kt` (`git mv`); the check keeps the fixed message. `Whenever` no longer extends
+  `EventReceiver`, so `Reaction` stays an `EventProducer` only.

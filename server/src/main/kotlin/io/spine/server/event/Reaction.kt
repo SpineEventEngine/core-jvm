@@ -104,7 +104,9 @@ import io.spine.server.BoundedContext
  * @see [io.spine.server.tuple.Quintet]
  * @see [io.spine.server.event.NoReaction]
  */
-public abstract class Reaction<E : EventMessage> : AbstractEventReactor() {
+public abstract class Reaction<E : EventMessage> :
+    AbstractEventReactor(),
+    Whenever<E> {
 
     protected lateinit var context: BoundedContext
 

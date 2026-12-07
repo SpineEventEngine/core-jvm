@@ -1,6 +1,6 @@
 # Marker interfaces of handlers are removed
 
-This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.890`. Six interfaces
+This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.890`. Five interfaces
 that marked the classes handling messages are removed. Classes derived from `AbstractSubscriber`,
 `AbstractEventReactor`, `AbstractCommander`, or `AbstractAssignee` need no changes, unless they
 call `doNothing()`. The same goes for aggregates, process managers, and projections.
@@ -21,7 +21,6 @@ an `EventReceiver`. So aggregates and event reactors, whose methods build events
 |-----------|--------------------|-------------|
 | `io.spine.server.event.EventSubscriber` | `AbstractSubscriber`, `Projection` | `io.spine.server.event.EventReceiver` |
 | `io.spine.server.event.EventReactor` | `AbstractEventReactor`, `Aggregate`, `ProcessManager` | `io.spine.server.EventProducer` |
-| `io.spine.server.event.Whenever` | `Reaction`, `Policy` | nothing |
 | `io.spine.server.command.Commander` | `AbstractCommander`, `ProcessManager` | `EventReceiver` and `EventProducer` |
 | `io.spine.server.command.CommandReceiver` | the classes of `Commander` and `Assignee` | `EventProducer` |
 | `io.spine.server.command.Assignee` | `AbstractAssignee`, `Aggregate`, `ProcessManager` | `EventProducer` |
@@ -30,9 +29,11 @@ an `EventReceiver`. So aggregates and event reactors, whose methods build events
 For each interface, the last column names what the methods of its classes need, and the classes
 in the second column implement that.
 
-`Aggregate`, `AbstractEventReactor`, and `Reaction` were `EventReceiver`s through `EventReactor`
-and `Whenever`. They no longer are, as their methods need only an `EventProducer`. Process
-managers, commanders, `Policy`, subscribers, and projections still are `EventReceiver`s.
+`Aggregate`, `AbstractEventReactor`, and `Reaction` were `EventReceiver`s through `EventReactor`.
+They no longer are, as their methods need only an `EventProducer`. For the same reason,
+`io.spine.server.event.Whenever`, which `Reaction` and `Policy` implement, stays but no longer
+extends `EventReceiver`. Process managers, commanders, `Policy`, subscribers, and projections
+still are `EventReceiver`s.
 
 ## 1. Classes that implement an interface directly
 
