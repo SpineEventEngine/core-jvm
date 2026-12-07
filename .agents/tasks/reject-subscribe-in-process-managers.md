@@ -133,10 +133,13 @@ defaults to `JAVA_NOUN`. The runtime tells a Kotlin class by `@kotlin.Metadata`:
 takes the noun of the declaring class, and the header of `MisplacedReceptorError` that of
 the handler class. Before, the runtime said "method" even for Kotlin classes.
 
-## Follow-ups
+## Indefinite article in base-libraries (done, 2026-12-04)
 
-- Move `indefiniteArticle()` and `withIndefiniteArticle()` (`server/.../model/CharSequenceExts.kt`,
-  `internal` for now) to `io.spine.string` of base-libraries, next to `String.pluralize()`.
+`indefiniteArticle()` and `withIndefiniteArticle()` moved to `io.spine.string`
+(SpineEventEngine/base-libraries#979, `2.0.0-SNAPSHOT.473`). core-jvm depends on `base` `.473`
+and dropped its `internal` copy and the spec of it.
+
+## Follow-ups
 
 - core-jvm-compiler adopts `HandlerKind` (both rules, the suppression); it builds against
   `2.0.0-SNAPSHOT.884` from Maven Local until core-jvm publishes.
@@ -163,3 +166,6 @@ the handler class. Before, the runtime said "method" even for Kotlin classes.
   `./gradlew build dokkaGenerate` green; `:server:test` 2926 (`HandlerKindSpec` 17,
   `MisplacedReceptorSpec` 30, `CharSequenceExtsSpec` 5), `:server-testlib:test` 162,
   `:server-otel:test` 22, all passing; detekt 0 findings (2026-12-04).
+- [x] On `base` `.473`, without the `internal` copy: `./gradlew build dokkaGenerate` green;
+  `:server:test` 2921, `:server-testlib:test` 162, `:server-otel:test` 22, all passing;
+  the dependency reports change only in the `spine-base` version (2026-12-05).

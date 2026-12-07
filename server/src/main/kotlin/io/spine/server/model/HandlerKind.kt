@@ -28,6 +28,7 @@ import io.spine.server.event.model.EventReactorClass
 import io.spine.server.event.model.EventSubscriberClass
 import io.spine.server.procman.model.ProcessManagerClass
 import io.spine.server.projection.model.ProjectionClass
+import io.spine.string.withIndefiniteArticle
 import java.lang.annotation.Inherited
 import kotlin.reflect.KClass
 
