@@ -31,7 +31,7 @@ import io.spine.string.joinBackticked
  *
  * @param E the type of the event to be processed.
  */
-public interface Whenever<E : EventMessage>
+public interface Whenever<E : EventMessage> : EventReceiver
 
 /**
  * Ensures that the [dispatcher] of this class accepts exactly one event.

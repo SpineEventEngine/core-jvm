@@ -15,12 +15,12 @@
 package io.spine.server.event;
 
 /**
- * The type of objects whose methods receive events without producing events in response.
+ * The type of objects that receive events.
  *
- * <p>These are the {@linkplain io.spine.core.Subscribe subscribing} methods, and
- * the {@linkplain io.spine.server.command.Command commanding} methods that react to events.
- * The methods that produce events need an {@link io.spine.server.EventProducer EventProducer}
- * instead.
+ * <p>The {@linkplain io.spine.core.Subscribe subscribing} methods, and
+ * the {@linkplain io.spine.server.command.Command commanding} methods that react to events,
+ * take such an object as their target. The methods that produce events in response take
+ * an {@link io.spine.server.EventProducer EventProducer} instead.
  */
 public interface EventReceiver {
 }
