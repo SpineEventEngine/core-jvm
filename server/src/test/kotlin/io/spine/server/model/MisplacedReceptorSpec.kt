@@ -35,6 +35,7 @@ import io.spine.server.model.given.receptor.BroadReactingBaseProcess
 import io.spine.server.model.given.receptor.CommandingSubscriber
 import io.spine.server.model.given.receptor.CrossPackageReactingProcess
 import io.spine.server.model.given.receptor.DollarNamedReactorProcess
+import io.spine.server.model.given.receptor.DollarReactorWideningProcess
 import io.spine.server.model.given.receptor.GenericMixinProcess
 import io.spine.server.model.given.receptor.MixinInheritingProcess
 import io.spine.server.model.given.receptor.NarrowReactingProcess
@@ -58,6 +59,7 @@ import io.spine.server.model.given.receptor.SubscribingMixinProcess
 import io.spine.server.model.given.receptor.SubscribingBaseProcess
 import io.spine.server.model.given.receptor.SubscribingProcess
 import io.spine.server.model.given.receptor.SubscribingProcessRepository
+import io.spine.server.model.given.receptor.SyntheticSubscribingProcess
 import io.spine.server.model.given.receptor.UnannotatedAssignee
 import io.spine.server.model.given.receptor.WidenedPackageReactorProcess
 import io.spine.server.model.given.receptor.other.PackagePrivateReactors
@@ -84,6 +86,20 @@ internal class MisplacedReceptorSpec {
         }
 
         val process = SubscribingProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a function" +
+                " that would never be called:" +
+                "\n - The function `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
+                " but process managers do not subscribe to events, so the function would" +
+                " never be called. Please use `@React` to handle events in a process manager."
+    }
+
+    @Test
+    fun `reject '@Subscribe' in a process manager on a function hidden from Java`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(SyntheticSubscribingProcess::class.java)
+        }
+
+        val process = SyntheticSubscribingProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
                 " that would never be called:" +
                 "\n - The function `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
@@ -279,6 +295,13 @@ internal class MisplacedReceptorSpec {
     @Test
     fun `accept a 'public' override of an 'internal' receptor`() {
         val processClass = asProcessManagerClass(ReactorWideningProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
+    }
+
+    @Test
+    fun `accept a 'public' override of an 'internal' receptor whose name has a dollar sign`() {
+        val processClass = asProcessManagerClass(DollarReactorWideningProcess::class.java)
 
         processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
     }

@@ -37,7 +37,20 @@ public fun Method.reference(): String {
  * Obtains the name of this method without the suffix that the Kotlin compiler adds
  * to the names of `internal` methods.
  *
- * An override may have a suffix that the overridden method does not have,
- * or the other way around, such as a `public` override of an `internal` method.
+ * The suffix is a `$` sign followed by the name of the module, so the name loses its last
+ * `$` sign and what follows. A name from the source code may have `$` signs too, and only
+ * the last one is taken for the start of the suffix. The reflection API does not tell
+ * `internal` methods from others, so a name with no suffix also loses its last part
+ * after a `$` sign.
  */
-internal fun Method.plainName(): String = name.substringBefore('$')
+internal fun Method.plainName(): String = name.substringBeforeLast('$')
+
+/**
+ * Obtains the parts of the name of this method which precede a `$` sign, the longest first.
+ *
+ * For example, `on$custom$module` gives `on$custom` and `on`.
+ */
+internal fun Method.namePrefixes(): Sequence<String> =
+    generateSequence(name.substringBeforeLast('$', missingDelimiterValue = "")) {
+        it.substringBeforeLast('$', missingDelimiterValue = "")
+    }.takeWhile { it.isNotEmpty() }

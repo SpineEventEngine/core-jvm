@@ -184,6 +184,53 @@ internal class DollarNamedReactorProcess(id: ProjectId) : ReactingBaseProcess(id
 }
 
 /**
+ * An abstract process manager which declares an `internal` `@React` method whose name
+ * has a `$` sign.
+ */
+internal abstract class DollarReactingBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
+    internal open fun `on$custom`(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides the `internal` `@React` method of its superclass,
+ * whose name has a `$` sign, with a `public` `@React` method.
+ *
+ * In the bytecode, the name of the overridden method is the name from the source code,
+ * followed by a `$` sign and the suffix that the Kotlin compiler adds to `internal` methods.
+ */
+internal class DollarReactorWideningProcess(id: ProjectId) : DollarReactingBaseProcess(id) {
+
+    @React
+    @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
+    public override fun `on$custom`(event: PmProjectStarted): NoReaction =
+        super.`on$custom`(event)
+}
+
+/**
+ * A process manager which declares a `@Subscribe` method hidden from Java code.
+ *
+ * The Kotlin compiler marks a method annotated with [JvmSynthetic] as synthetic, as it
+ * marks the methods it generates.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class SyntheticSubscribingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @JvmSynthetic
+    @Subscribe
+    fun on(event: PmTaskAdded) {
+        alter { addTask(event.task) }
+    }
+}
+
+/**
  * A process manager which declares a `@React` method with the signature of
  * the package-private `@React` method of its superclass from another package.
  *

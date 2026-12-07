@@ -98,6 +98,11 @@ The runtime check covers code compiled without the compiler.
   A package-private method is overridden only from its own package, or through a class of
   that package which overrides it. Package-private methods need Java fixtures
   (`given/receptor/other/PackagePrivateReactors.java`): Kotlin has none.
+- Copilot on PR #1780 (2026-12-07): the check skips only bridges, not every synthetic method,
+  since the Kotlin compiler marks `@JvmSynthetic` functions as synthetic; so a misplaced
+  receptor on such a function is rejected. A source name may have `$` signs too, so a bridge
+  calls the method named by the longest part of its name before a `$` sign (`on$custom` plus
+  a bridge `on$custom$module`).
 
 ## Receptors declared by handler base classes (done, 2026-12-07)
 
@@ -155,6 +160,9 @@ and dropped its `internal` copy and the spec of it.
 - core-jvm-compiler adopts `@Receptors` and the texts (both rules, the suppression); it builds
   against `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
 - `camelCaseWords()` may move to base-libraries, as the indefinite article did.
+- A `@JvmSynthetic` receptor whose annotation the kind reads is never called either, since
+  `ReceptorScan` skips synthetic methods, yet no rule rejects it. A third rule would need its
+  own text, for the compiler too; the owner decides.
 - Dead `@React` methods in `InvalidCommander` / `InvalidSubscriber` (signature-test fixtures)
   will need the suppression or removal once core-jvm adopts that compiler.
 
@@ -189,3 +197,7 @@ and dropped its `internal` copy and the spec of it.
   `./gradlew build dokkaGenerate` green; `:server:test` 2993, `:client:test` 208,
   `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22, all passing;
   `:server:detekt` 0 findings (2026-12-07).
+- [x] Copilot's `@JvmSynthetic` and `$`-name findings: the 2 new cases failed before the fix;
+  `MisplacedReceptorSpec` 32, `HandlerKindsSpec` 20; `./gradlew build dokkaGenerate` green;
+  `:server:test` 2995, `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162,
+  `:server-otel:test` 22, all passing; `:server:detekt` 0 findings (2026-12-07).

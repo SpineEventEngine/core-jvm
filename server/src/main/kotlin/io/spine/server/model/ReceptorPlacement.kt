@@ -31,6 +31,10 @@ import java.lang.reflect.Modifier.isStatic
  * its kind, and of the interfaces they implement, and applies the rules described
  * in [Receptors].
  *
+ * Bridge methods are skipped, since they repeat the annotations of the methods they call.
+ * Other synthetic methods are checked: the Kotlin compiler marks as synthetic the functions
+ * annotated with [JvmSynthetic], and such a function may carry a misplaced receptor too.
+ *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
  * @throws MisplacedReceptorError If the class has misplaced receptors.
@@ -40,7 +44,7 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
     val classReference = Diags.backtick(cls.name)
     val problems = cls.typesBelow(baseClass)
         .flatMap { it.declaredMethods.asSequence() }
-        .filter { it.isSource() }
+        .filterNot { it.isBridge }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
         .mapNotNull { (method, annotation) ->
             val reference = Diags.backtick(method.reference())
@@ -143,10 +147,14 @@ private fun Class<*>.classesBelow(supertype: Class<*>): List<Class<*>> =
  * of its supertype directly, or `null` if the class declares no such method.
  *
  * The Kotlin compiler compiles a `public` override of an `internal` method to a method
- * with the plain name and a bridge with the name of the overridden method, which calls
- * the former. Only such a bridge proves that a method with the plain name is an override:
- * a name that differs after a `$` sign is otherwise a different method, as is
- * an `internal` method of another module.
+ * with the name from the source code and a bridge which calls it. The bridge has the name
+ * of the overridden method: the name from the source code, a `$` sign, and the name of
+ * the module. Only such a bridge proves that a method whose name starts the name of
+ * the bridge is an override: a name that differs after a `$` sign is otherwise a different
+ * method, as is an `internal` method of another module.
+ *
+ * A name from the source code may have `$` signs too. So the method which the bridge calls
+ * is the one with the longest part of the bridge name before a `$` sign.
  */
 private fun Class<*>.overrideOf(method: Method): Method? {
     if (!mayOverride(method)) {
@@ -158,7 +166,8 @@ private fun Class<*>.overrideOf(method: Method): Method? {
             !it.isSource() && it.name == method.name &&
                     (it.parameterTypes.asList() == parameterTypes ||
                             it.parameterTypes.contentEquals(method.parameterTypes))
-        }?.let { bridge -> overridingMethod(bridge.plainName(), parameterTypes) }
+        }?.namePrefixes()
+            ?.firstNotNullOfOrNull { overridingMethod(it, parameterTypes) }
 }
 
 /**
