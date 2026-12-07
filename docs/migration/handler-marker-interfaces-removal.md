@@ -1,6 +1,6 @@
 # Marker interfaces of handlers are removed
 
-This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.890`. Four interfaces
+This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.900`. Four interfaces
 that marked the classes handling messages are removed. Classes derived from `AbstractSubscriber`,
 `AbstractEventReactor`, `AbstractCommander`, or `AbstractAssignee` need no changes. The same goes
 for aggregates, process managers, and projections. The only exception is code that overrides

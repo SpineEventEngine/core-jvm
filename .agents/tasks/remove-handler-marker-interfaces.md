@@ -116,7 +116,8 @@ The markers that say what a class does with messages stay, for documentation:
   names the interface. The name `AbstractSubscriberTest` is taken by a test in
   `io.spine.server.entity`.
 - A migration guide: `docs/migration/handler-marker-interfaces-removal.md`.
-- The same PR and version: `.890` is already a breaking bump.
+- The same PR; the version is `.900`, a breaking bump. `.890` went to the rename of
+  `unreadReceptor()`.
 - The branch was stacked on #1780, which adds `@Receptors` next to the declarations this
   change edits. #1780 merged on 2026-12-07, and the PR now targets `master`.
 
@@ -233,3 +234,7 @@ The markers that say what a class does with messages stay, for documentation:
   `protected final` methods of `AbstractEventReactor` and `SignalDispatchingEntity`, and
   the deprecated `nothing()` was removed. `InvalidCommander`, `InvalidAssignee` and
   `AssigneeReturnsNothing` create `NoReaction` themselves.
+- 2026-12-07 — re-bumped to `.900` on the owner's approval: the owner gave `.890` to the
+  breaking rename of `unreadReceptor()` to `unsupportedReceptor()`
+  (`claude/unsupported-receptor-534ba7`), which merges and publishes first. The migration
+  guide names `.900`.
