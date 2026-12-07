@@ -29,8 +29,12 @@ internal fun MessageDispatcher<*, *>.checkAcceptsOneEvent() {
         messageClasses()
     }
     check(events.size == 1) {
-        "The class `${this::class.qualifiedName}` should accept exactly one event." +
-                " Now it handles too many (${events.size}): [${events.joinBackticked()}]." +
-                " Please use only `whenever()` method for producing outgoing messages."
+        val accepted = if (events.isEmpty()) {
+            "none"
+        } else {
+            "${events.size}: [${events.joinBackticked()}]"
+        }
+        "The class `${javaClass.name}` should accept exactly one event, but it accepts $accepted." +
+                " Please make the `whenever()` method its only receptor."
     }
 }
