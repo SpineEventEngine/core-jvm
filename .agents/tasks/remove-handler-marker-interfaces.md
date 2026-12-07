@@ -49,12 +49,18 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
     prefers `EventReceiver` as the type argument, so the interface stays.
   - `EventProducer` where it builds events or rejections: `EventReactorMethod`,
     `CommandSubstituter`, `AssigneeReceptor`.
-- The model classes lose the bounds: `EventReceivingClassDelegate`, `ReactorClassDelegate`,
-  `EventSubscriberClass`, `EventReactorClass`, `CommanderClass` and its `delegateFor()`.
-  `asCommanderClass()` keeps its bound, `AbstractCommander`.
+- `EventReceivingClassDelegate` ties its `T` to the target of its receptors:
+  `R extends Receptor<? super T, EventClass, ?>`. It cannot have the `EventReceiver` bound
+  of the base, as `ReactorClassDelegate` extends it and serves aggregates. So:
+  - `ReactorClassDelegate<T extends EventProducer>`, as `EventReactorMethod` takes one;
+  - `EventSubscriberClass<S extends EventReceiver>` and `CommanderClass<C extends
+    EventReceiver>` with its `delegateFor()`, as `SubscriberMethod` and
+    `CommandingReaction` take one. `asCommanderClass()` keeps its bound,
+    `AbstractCommander`.
   - The bound of `EventSubscriberClass` is not `AbstractSubscriber`. With it, the
     signature test fixtures would become handler classes that build their model when
     they are created, and some of them are invalid on purpose.
+  - `EventReactorClass` stays unbounded: it does not use the delegate.
 - Base classes implement `EventProducer` in place of a marker where their receptors build
   events or rejections: `AbstractEventReactor`, `AbstractCommander`, `AbstractAssignee`
   and `SignalDispatchingEntity`, so `Aggregate` and `ProcessManager` too. Each already
@@ -66,8 +72,8 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
   receptors (`@Assign`, `@React`) need only `EventProducer`. A first take kept them
   `EventReceiver`s for compatibility; the owner had it dropped, as an aggregate produces
   events, not only receives them.
-- The model classes stay unbounded: the owner asked for `EventReceiver` as a type
-  argument of the receptors, not as a bound.
+- A first take left the model classes unbounded. Once `EventReceiver` was back, the owner
+  asked for the bound of `EventReceivingClassDelegate` too, which led to the bounds above.
 - `checkAcceptsOneEvent()` becomes an extension of `MessageDispatcher<*, *>`, as in
   `Reaction` and `Policy` the dispatcher is the handler itself. `Whenever.kt` moves to
   `OneEventCheck.kt` in a commit of its own, so that `git log --follow` traces it: the
@@ -88,8 +94,8 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
   `io.spine.server.entity`.
 - A migration guide: `docs/migration/handler-marker-interfaces-removal.md`.
 - The same PR and version: `.890` is already a breaking bump.
-- The branch is stacked on #1780, which adds `@Receptors` next to the declarations this
-  change edits.
+- The branch was stacked on #1780, which adds `@Receptors` next to the declarations this
+  change edits. #1780 merged on 2026-12-07, and the PR now targets `master`.
 
 ## Plan
 
@@ -119,8 +125,10 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
 - [x] The error of `checkAcceptsOneEvent()`: the JVM class name, and "none" for no events;
       two cases in `ReactionSpec`.
 - [x] Keep `EventReceiver` as the target of the subscriber and commanding receptors.
-- [ ] `./gradlew build dokkaGenerate`, `pre-pr`, push.
-- [ ] PR #1781: new title and description.
+- [x] Tie the `T` of `EventReceivingClassDelegate` to the target of its receptors; bound
+      `ReactorClassDelegate`, `EventSubscriberClass` and `CommanderClass` to match.
+- [x] `./gradlew build dokkaGenerate` on the head commit; push.
+- [x] PR #1781: new title and description.
 
 ## Log
 
@@ -155,3 +163,14 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
 - 2026-12-07 — the `config` checkout was behind the recorded pointer, `d9461455`
   (`config`'s `master`, as on core-jvm's `master`). Synced the checkout to it, so the branch
   records no change to `config`.
+- 2026-12-07 — pushed `b4ec0ee020f`. #1780 had merged (`301a9ed73d9`), so GitHub moved the
+  PR to `master`; the diff stays at 51 files, and `.890` is above `master`'s `.885`.
+  `./gradlew build dokkaGenerate` on that commit is green: `:server:test` 2999 (with the
+  two new cases of `ReactionSpec`), `:client:test` 208, `:core:test` 169,
+  `:server-testlib:test` 162, `:server-otel:test` 22, all passing; `:server:detekt`
+  0 findings. Updated the title and the description of PR #1781.
+- 2026-12-07 — on the owner's request, the bound of `EventReceivingClassDelegate` is back,
+  as `R extends Receptor<? super T, EventClass, ?>`; `ReactorClassDelegate` is bounded by
+  `EventProducer`, `EventSubscriberClass` and `CommanderClass` by `EventReceiver`. The class
+  value of `EventSubscriberClass` narrows the raw class with `asSubclass()`, not an unchecked
+  cast. `./gradlew build dokkaGenerate` green, with the same counts as above.

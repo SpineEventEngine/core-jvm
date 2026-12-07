@@ -17,6 +17,7 @@ package io.spine.server.event.model;
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.entity.model.StateSubscribingClass;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.type.EventClass;
@@ -33,7 +34,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * @param <S>
  *         the type of event subscribers
  */
-public final class EventSubscriberClass<S> extends ModelClass<S>
+public final class EventSubscriberClass<S extends EventReceiver> extends ModelClass<S>
     implements EventReceiverClass, SubscribingClass, StateSubscribingClass {
 
     /**
@@ -42,7 +43,9 @@ public final class EventSubscriberClass<S> extends ModelClass<S>
      * @see #asEventSubscriberClass(Class)
      */
     private static final ModelClassValue<EventSubscriberClass<?>> classValue =
-            new ModelClassValue<>(cls -> new EventSubscriberClass<>(cls));
+            new ModelClassValue<>(
+                    cls -> new EventSubscriberClass<>(cls.asSubclass(EventReceiver.class))
+            );
 
     private final EventReceivingClassDelegate<S, SubscriberMethod> delegate;
 
@@ -54,7 +57,8 @@ public final class EventSubscriberClass<S> extends ModelClass<S>
     /**
      * Obtains an event subscriber class for the passed raw class.
      */
-    public static <S> EventSubscriberClass<S> asEventSubscriberClass(Class<S> cls) {
+    public static <S extends EventReceiver>
+    EventSubscriberClass<S> asEventSubscriberClass(Class<S> cls) {
         checkNotNull(cls);
         @SuppressWarnings("unchecked") // The class value creates the model class of `cls`.
         var result = (EventSubscriberClass<S>) classValue.get(cls);

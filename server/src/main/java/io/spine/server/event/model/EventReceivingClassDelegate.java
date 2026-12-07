@@ -32,9 +32,9 @@ import java.util.Optional;
  * @param <T>
  *         the type of target objects that handle messages
  * @param <R>
- *         the type of the receptors
+ *         the type of the receptors, which take a {@code T} as their target
  */
-public class EventReceivingClassDelegate<T, R extends Receptor<?, EventClass, ?>>
+public class EventReceivingClassDelegate<T, R extends Receptor<? super T, EventClass, ?>>
         extends ModelClass<T> {
 
     private final ReceptorMap<EventClass, R> receptors;

@@ -16,6 +16,7 @@ package io.spine.server.command.model;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.command.AbstractCommander;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.event.model.EventReceiverClass;
 import io.spine.server.event.model.EventReceivingClassDelegate;
 import io.spine.server.model.ModelClassValue;
@@ -34,7 +35,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * @param <C>
  *         the type of commanders
  */
-public final class CommanderClass<C>
+public final class CommanderClass<C extends EventReceiver>
         extends AbstractCommandHandlingClass<C, CommandSubstituter>
         implements EventReceiverClass {
 
@@ -60,7 +61,7 @@ public final class CommanderClass<C>
      * <p>Serves the model classes that substitute commands on behalf of their
      * raw classes, such as the class of process managers.
      */
-    public static <C> CommanderClass<C> delegateFor(Class<C> cls) {
+    public static <C extends EventReceiver> CommanderClass<C> delegateFor(Class<C> cls) {
         checkNotNull(cls);
         var result = new CommanderClass<>(cls);
         return result;
