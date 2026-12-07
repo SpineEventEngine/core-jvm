@@ -18,12 +18,13 @@ package io.spine.server.model
 
 import io.spine.string.Diags
 import java.lang.reflect.Method
+import kotlin.reflect.jvm.kotlinFunction
 
 /**
  * Obtains diagnostic reference to this method.
  *
- * The reference gives the qualified name of the given class and simple names of
- * the parameter types, if any.
+ * The reference gives the qualified name of the given class, the name of the method
+ * as the source code declares it, and simple names of the parameter types, if any.
  */
 public fun Method.reference(): String {
     val declaringClassName = declaringClass.name
@@ -37,13 +38,19 @@ public fun Method.reference(): String {
  * Obtains the name of this method without the suffix that the Kotlin compiler adds
  * to the names of `internal` methods.
  *
- * The suffix is a `$` sign followed by the name of the module, so the name loses its last
- * `$` sign and what follows. A name from the source code may have `$` signs too, and only
- * the last one is taken for the start of the suffix. The reflection API does not tell
- * `internal` methods from others, so a name with no suffix also loses its last part
- * after a `$` sign.
+ * The suffix is a `$` sign followed by the name of the module. A name from the source code
+ * may have `$` signs too, and the Java reflection API does not tell `internal` methods from
+ * others. So the name of the function is taken from the Kotlin metadata of the declaring
+ * class, and the suffix is dropped only when this name and a `$` sign start the name of
+ * the method.
+ *
+ * Any other name is returned as is, such as the name of a method declared in Java. A name
+ * with no `$` sign is returned without a look at the metadata.
  */
-internal fun Method.plainName(): String = name.substringBeforeLast('$')
+internal fun Method.plainName(): String {
+    val sourceName = if ('$' in name) kotlinFunction?.name else null
+    return sourceName?.takeIf { name.startsWith("$it\$") } ?: name
+}
 
 /**
  * Obtains the parts of the name of this method which precede a `$` sign, the longest first.

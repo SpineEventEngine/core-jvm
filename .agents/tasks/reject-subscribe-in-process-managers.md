@@ -103,6 +103,15 @@ The runtime check covers code compiled without the compiler.
   receptor on such a function is rejected. A source name may have `$` signs too, so a bridge
   calls the method named by the longest part of its name before a `$` sign (`on$custom` plus
   a bridge `on$custom$module`).
+- armiol on PR #1780 (2026-12-07): `plainName()` cut the last `$` sign and what followed
+  from every name, so a misplaced Java method or `public` Kotlin function `on$custom` was
+  reported as `on`. Now the suffix is dropped only when the Kotlin metadata confirms it:
+  the function's name from `kotlinFunction`, plus a `$` sign, starts the method name.
+  `kotlin-reflect` was already on the compile classpath. A name without a `$` sign skips
+  the lookup, and the check builds the reference only for a misplaced receptor, since
+  Kotlin reflection is slow and `internal` receptors are common. `MethodsSpec` covers a Java
+  method (fixture in Java, since Kotlin classes carry metadata), a `public` and two
+  `internal` functions.
 
 ## Receptors declared by handler base classes (done, 2026-12-07)
 

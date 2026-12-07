@@ -46,15 +46,14 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         .filterNot { it.isBridge }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
         .mapNotNull { (method, annotation) ->
-            val reference = Diags.backtick(method.reference())
             val noun = MethodNoun.of(method.declaringClass)
             when {
                 !baseClass.reads(annotation) ->
-                    unreadReceptor(baseClass, reference, annotation, noun)
+                    unreadReceptor(baseClass, method.quotedReference(), annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     inheritedReceptor(
                         baseClass = baseClass,
-                        method = reference,
+                        method = method.quotedReference(),
                         annotation = annotation,
                         handlerClass = classReference,
                         noun = noun
@@ -98,6 +97,14 @@ private fun Class<*>.typesBelow(baseClass: Class<*>): Sequence<Class<*>> {
  */
 private fun Method.receptorAnnotations(): List<Class<out Annotation>> =
     Receptors.all.filter { isAnnotationPresent(it) }
+
+/**
+ * Obtains the [reference] to this method in backticks.
+ *
+ * The reference is obtained only for a misplaced receptor, since its name may be read
+ * from the Kotlin metadata, which takes time.
+ */
+private fun Method.quotedReference(): String = Diags.backtick(reference())
 
 /**
  * Tells if this class declares a method which overrides the given one
