@@ -1,6 +1,6 @@
 ---
 slug: remove-event-subscriber
-branch: claude/remove-event-subscriber
+branch: claude/remove-event-subscriber-7b9df0
 owner: claude
 status: in-progress
 started: 2026-12-07
@@ -51,7 +51,7 @@ Remove the public marker interface `io.spine.server.event.EventSubscriber`.
       delete the interface.
 - [x] Test fixtures implement `EventReceiver`; the display name of `EventSubscriberTest`.
 - [x] Verify with `./gradlew build dokkaGenerate`.
-- [ ] Run `pre-pr`, push, and open the PR stacked on #1780.
+- [x] Run `pre-pr`, push, and open the PR stacked on #1780.
 
 ## Log
 
@@ -62,3 +62,6 @@ Remove the public marker interface `io.spine.server.event.EventSubscriber`.
   `./gradlew build dokkaGenerate` is green: `:server:test` 2989 (unchanged),
   `:client:test` 208, `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22,
   all passing; `:server:detekt` 0 findings.
+- 2026-12-07 — `pre-pr` passed against #1780's branch: the rerun build gave the same test
+  counts; `spine-code-review`, `kotlin-engineer` and `review-docs` approved with nothing
+  to fix. Opened PR #1781 from `claude/remove-event-subscriber-7b9df0`.
