@@ -52,12 +52,14 @@ public fun handlerClassNoun(baseClass: Class<*>): String {
 }
 
 /**
- * Tells if the classes deriving from this base class call the methods marked
- * with the given annotation.
+ * Tells if this base class supports the receptors marked with the given annotation,
+ * that is, if it lists the annotation in [Receptors].
+ *
+ * The classes deriving from a base class call only the receptors it supports.
  *
  * @throws IllegalArgumentException If this class does not declare [Receptors].
  */
-internal fun Class<*>.reads(annotation: Class<out Annotation>): Boolean =
+internal fun Class<*>.supports(annotation: Class<out Annotation>): Boolean =
     requireBaseClass(this).value.any { it.java == annotation }
 
 /**

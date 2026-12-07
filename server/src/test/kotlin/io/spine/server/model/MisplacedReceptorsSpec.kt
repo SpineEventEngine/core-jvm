@@ -33,8 +33,8 @@ import org.junit.jupiter.api.Test
 internal class MisplacedReceptorsSpec {
 
     @Test
-    fun `describe a receptor which the base class does not list`() {
-        unreadReceptor(
+    fun `describe a receptor which the base class does not support`() {
+        unsupportedReceptor(
             baseClass = ProcessManager::class.java,
             method = "`com.acme.TaskProcess.on(TaskAdded)`",
             annotation = Subscribe::class.java
@@ -46,8 +46,8 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
-    fun `describe a receptor of a Kotlin function which the base class does not list`() {
-        unreadReceptor(
+    fun `describe a receptor of a Kotlin function which the base class does not support`() {
+        unsupportedReceptor(
             baseClass = AbstractEventReactor::class.java,
             method = "`com.acme.TaskReactor.handle(AddTask)`",
             annotation = Assign::class.java,
@@ -60,7 +60,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `hint at the receptor which generates commands on events in a commander`() {
-        unreadReceptor(
+        unsupportedReceptor(
             baseClass = AbstractCommander::class.java,
             method = "`com.acme.TaskCommander.on(TaskAdded)`",
             annotation = React::class.java
@@ -73,7 +73,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `hint at the receptor of a subscriber`() {
-        unreadReceptor(
+        unsupportedReceptor(
             baseClass = AbstractSubscriber::class.java,
             method = "`com.acme.TaskSubscriber.on(TaskAdded)`",
             annotation = React::class.java
@@ -116,9 +116,9 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
-    fun `not describe an annotation which the base class lists as unread`() {
+    fun `not describe an annotation which the base class supports`() {
         shouldThrow<IllegalArgumentException> {
-            unreadReceptor(
+            unsupportedReceptor(
                 baseClass = ProcessManager::class.java,
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = React::class.java
@@ -127,9 +127,9 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
-    fun `not describe an annotation which marks no receptor as unread`() {
+    fun `not describe an annotation which marks no receptor`() {
         shouldThrow<IllegalArgumentException> {
-            unreadReceptor(
+            unsupportedReceptor(
                 baseClass = ProcessManager::class.java,
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = Deprecated::class.java
@@ -138,7 +138,7 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
-    fun `not describe an annotation which the base class does not list as inherited`() {
+    fun `not describe an annotation which the base class does not support as inherited`() {
         shouldThrow<IllegalArgumentException> {
             inheritedReceptor(
                 baseClass = ProcessManager::class.java,
@@ -152,7 +152,7 @@ internal class MisplacedReceptorsSpec {
     @Test
     fun `not describe a receptor for a class which declares no receptors`() {
         shouldThrow<IllegalArgumentException> {
-            unreadReceptor(
+            unsupportedReceptor(
                 baseClass = ReactingProcess::class.java,
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = Subscribe::class.java

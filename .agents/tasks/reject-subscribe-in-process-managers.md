@@ -48,7 +48,7 @@ The runtime check covers code compiled without the compiler.
 
 ## Plan
 
-1. `HandlerKind` (public, Kotlin): the seven kinds, `reads()`, `unreadReceptor()`,
+1. `HandlerKind` (public, Kotlin): the seven kinds, `reads()`, `unsupportedReceptor()`,
    `inheritedReceptor()`, `of()`, `receptorAnnotations`, `SUPPRESSION_ID = "MisplacedReceptor"`
    (honored only at compile time).
 2. `ReceptorPlacement.checkReceptorPlacement(cls, kind)` (internal) walks the hierarchy and
@@ -163,7 +163,7 @@ With `HandlerKind` gone, the owner asked to drop "kind" from the names, and chos
 the file of the kind functions in two:
 - `HandlerClasses.kt` (facade `HandlerClasses`): `handlerBaseClass()` (was
   `kindBaseClass()`), `handlerClassNoun()` (was `kindName()`), `reads()`;
-- `MisplacedReceptors.kt` (facade `MisplacedReceptors`): `unreadReceptor()`,
+- `MisplacedReceptors.kt` (facade `MisplacedReceptors`): `unsupportedReceptor()`,
   `inheritedReceptor()`, and their hints.
 
 The KDoc says "the base class lists" where it said "the kind reads". The specs follow

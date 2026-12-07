@@ -79,8 +79,8 @@ internal class HandlerClassesSpec {
             "commander" to setOf(Command::class.java)
         )
 
-        ProcessManager::class.java.reads(React::class.java).shouldBeTrue()
-        ProcessManager::class.java.reads(Subscribe::class.java).shouldBeFalse()
+        ProcessManager::class.java.supports(React::class.java).shouldBeTrue()
+        ProcessManager::class.java.supports(Subscribe::class.java).shouldBeFalse()
     }
 
     @Test
@@ -93,7 +93,7 @@ internal class HandlerClassesSpec {
     }
 
     @Test
-    fun `read only the receptor annotations`() {
+    fun `support only the receptor annotations`() {
         baseClasses.forEach { cls ->
             Receptors.all shouldContainAll cls.declaredReceptors()
         }
