@@ -60,7 +60,8 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
   - The bound of `EventSubscriberClass` is not `AbstractSubscriber`. With it, the
     signature test fixtures would become handler classes that build their model when
     they are created, and some of them are invalid on purpose.
-  - `EventReactorClass` stays unbounded: it does not use the delegate.
+  - `EventReactorClass<S extends EventProducer>`, on the owner's request: it does not use
+    the delegate, but holds `EventReactorMethod`s as `ReactorClassDelegate` does.
 - Base classes implement `EventProducer` in place of a marker where their receptors build
   events or rejections: `AbstractEventReactor`, `AbstractCommander`, `AbstractAssignee`
   and `SignalDispatchingEntity`, so `Aggregate` and `ProcessManager` too. Each already
@@ -174,3 +175,6 @@ Remove the public marker interfaces of handler classes, all in PR #1781:
   `EventProducer`, `EventSubscriberClass` and `CommanderClass` by `EventReceiver`. The class
   value of `EventSubscriberClass` narrows the raw class with `asSubclass()`, not an unchecked
   cast. `./gradlew build dokkaGenerate` green, with the same counts as above.
+- 2026-12-07 — merged the owner's merge of `master` from the remote branch (no file
+  changes) and pushed `95e68f0cd53`. On the owner's request, `EventReactorClass` is bounded
+  by `EventProducer`, its class value narrowing the raw class with `asSubclass()`.
