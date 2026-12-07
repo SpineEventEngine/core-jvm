@@ -29,6 +29,7 @@ import io.spine.server.Identity;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
 import io.spine.server.event.model.EventReactorClass;
+import io.spine.server.model.Receptors;
 import io.spine.server.tenant.TenantAwareRunner;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
@@ -55,6 +56,7 @@ import static io.spine.util.Suppliers2.memoize;
  *
  * @see React reactors
  */
+@Receptors(React.class)
 public abstract class AbstractEventReactor
         implements EventReactor, EventDispatcher, ContextAware, WithLogging {
 

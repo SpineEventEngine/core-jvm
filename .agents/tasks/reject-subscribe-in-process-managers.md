@@ -12,9 +12,10 @@ Building the model of a handler class fails when the class has receptors it woul
 call. Today the runtime ignores them without any signal. The error names the class and each
 misplaced method, and tells what to do instead.
 
-The rules and their texts live in one public API, `io.spine.server.model.HandlerKind`, so that
-the CoreJvm Compiler checks the same rules at compile time, with the same texts. The runtime
-check covers code compiled without the compiler.
+The rules and their texts live in one public API in `io.spine.server.model`: the `@Receptors`
+annotation on the base classes of handlers, and the functions that describe misplaced
+receptors. So the CoreJvm Compiler checks the same rules at compile time, with the same texts.
+The runtime check covers code compiled without the compiler.
 
 ## Context
 
@@ -29,8 +30,8 @@ check covers code compiled without the compiler.
   | process manager  | `ProcessManager`       | `@Assign`, `@React`, `@Command` |
   | projection       | `Projection`           | `@Subscribe`                    |
   | event reactor    | `AbstractEventReactor` | `@React`                        |
-  | event subscriber | `AbstractSubscriber`   | `@Subscribe`                    |
-  | command assignee | `AbstractAssignee`     | `@Assign`                       |
+  | subscriber       | `AbstractSubscriber`   | `@Subscribe`                    |
+  | assignee         | `AbstractAssignee`     | `@Assign`                       |
   | commander        | `AbstractCommander`    | `@Command`                      |
 
 - Rules, for a handler class `C`: a method annotated with a receptor annotation is misplaced if
@@ -98,37 +99,47 @@ check covers code compiled without the compiler.
   that package which overrides it. Package-private methods need Java fixtures
   (`given/receptor/other/PackagePrivateReactors.java`): Kotlin has none.
 
-## Redesign: kinds declared by their model classes (done, 2026-12-04)
+## Receptors declared by handler base classes (done, 2026-12-07)
 
-The owner does not want `HandlerKind` to gather and seal what every handler class can do,
-nor a hierarchy of kinds parallel to the model classes. Each model class declares its kind
-in a class annotation and checks itself with it.
+This replaces two earlier designs. First, an enum `HandlerKind` gathered what every handler
+class can do. Then each model class declared its kind in a `@HandlerKind(name, baseClass,
+receptors)` annotation. The owner wanted no annotations on model classes, and asked for
+three changes:
+- the receptor list goes to a `@Receptors` annotation on the handler base classes;
+- the base class comes from a generic parameter, or else from a constructor parameter of
+  `ModelClass`;
+- the name is derived from the class name.
 
-1. `HandlerKind` is a public `annotation class` (`RUNTIME`, on classes): `name`,
-   `baseClass`, `receptors`. Its companion keeps `SUPPRESSION_ID` and `receptorAnnotations`,
-   and lists the kinds of the seven model classes in `all` (the owner's choice: no separate
-   index object). `all` is lazy, so the runtime check, which reads `receptorAnnotations`,
-   never reads the list.
-2. The texts are extension functions of the annotation (the file facade `HandlerKinds` for
-   Java); `reads()` and `handlerKind()`, which reads the annotation of a model class, are
-   internal. The hint is derived: an unread event annotation hints at the first of
-   `@React`, `@Subscribe`, `@Command` that the kind reads; an unread `@Assign` hints at
-   the first of `@Assign`, `@Command`. This gives the hints of the former enum for all
-   seven kinds.
-3. Each model class carries `@HandlerKind(...)`, one element per line, with the facts of
-   the former constants and their docs moved to its Javadoc. The `ModelClass` constructor
-   checks the raw class by the kind of `getClass()` (the owner's choice: one call, up in
-   the hierarchy). `@HandlerKind` is `@Inherited`, so subclasses such as those of
-   `AggregateClass` keep their kind. A model class without a kind (`EntityClass`, the
-   delegates) checks nothing, nor does one whose raw class does not derive from the base
-   class of its kind: the commander class to which a process manager class delegates.
-4. The compile-time check reads `HandlerKind.all`. Reading an annotation loads a model class
-   but does not initialize it.
+1. `@Receptors(vararg value)` (public, `RUNTIME`, `@Inherited`) is on `Aggregate`,
+   `ProcessManager`, `Projection`, `AbstractEventReactor`, `AbstractSubscriber`,
+   `AbstractAssignee` and `AbstractCommander`. Its companion holds `SUPPRESSION_ID`,
+   `JAVA_NOUN`, `KOTLIN_NOUN`, and `all` (the four receptor annotations).
+2. The base class of a handler class is its nearest class, starting with itself, which
+   declares `@Receptors`. The generic parameter does not work here:
+   - `EventReactorClass`, `EventSubscriberClass` and `CommanderClass` are bounded by
+     the interfaces `EventReactor`, `EventSubscriber` and `Commander`;
+   - `ProcessManager` implements `EventReactor` and `Commander`, so the bounds would match
+     process managers too.
+
+   A constructor parameter would have to pass through `EntityClass`, `AssigneeEntityClass`
+   and `AbstractCommandHandlingClass`. The commander delegate of a process manager would also
+   still need a rule of its own. With the lookup from the handler class, the delegate finds
+   `ProcessManager`, so it checks the process manager by its own rules.
+3. `kindName(baseClass)` takes the simple name of the base class, drops a leading
+   `Abstract`, splits it on the camel case (`camelCaseWords()`, an internal reusable
+   extension), and lowercases it. Two names changed: "event subscriber" became
+   "subscriber", and "command assignee" became "assignee".
+4. The `ModelClass` constructor calls `checkReceptorPlacement(rawClass)`, with no overridable
+   method called during construction. Every model class of a handler class checks it, the
+   plain `EntityClass` included. The check is cheap: it reads only the methods declared below
+   the base class.
+5. The compiler walks the superclasses of a class for `@Receptors` the same way, from source,
+   so core-jvm keeps no list of kinds.
 
 ## Nouns (2026-12-04)
 
-The texts call a method of Kotlin code a function. `HandlerKind.JAVA_NOUN` ("method") and
-`HandlerKind.KOTLIN_NOUN` ("function") replace the string literals; the `noun` of the texts
+The texts call a method of Kotlin code a function. `Receptors.JAVA_NOUN` ("method") and
+`Receptors.KOTLIN_NOUN` ("function") replace the string literals; the `noun` of the texts
 defaults to `JAVA_NOUN`. The runtime tells a Kotlin class by `@kotlin.Metadata`: each item
 takes the noun of the declaring class, and the header of `MisplacedReceptorError` that of
 the handler class. Before, the runtime said "method" even for Kotlin classes.
@@ -141,8 +152,9 @@ and dropped its `internal` copy and the spec of it.
 
 ## Follow-ups
 
-- core-jvm-compiler adopts `HandlerKind` (both rules, the suppression); it builds against
-  `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
+- core-jvm-compiler adopts `@Receptors` and the texts (both rules, the suppression); it builds
+  against `2.0.0-SNAPSHOT.885` from Maven Local until core-jvm publishes.
+- `camelCaseWords()` may move to base-libraries, as the indefinite article did.
 - Dead `@React` methods in `InvalidCommander` / `InvalidSubscriber` (signature-test fixtures)
   will need the suppression or removal once core-jvm adopts that compiler.
 
@@ -172,3 +184,8 @@ and dropped its `internal` copy and the spec of it.
 - [x] After merging `master` (#1777 took `.884`) and re-bumping to `.885`: `./gradlew build
   dokkaGenerate` green; `:server:test` 2984, `:client:test` 208, `:core:test` 169,
   `:server-testlib:test` 162, `:server-otel:test` 22, all passing (2026-12-07).
+- [x] `@Receptors` on the handler base classes, the kind found from the handler class:
+  `HandlerKindsSpec` 20, `MisplacedReceptorSpec` 30, `CharSequenceExtsSpec` 6;
+  `./gradlew build dokkaGenerate` green; `:server:test` 2993, `:client:test` 208,
+  `:core:test` 169, `:server-testlib:test` 162, `:server-otel:test` 22, all passing;
+  `:server:detekt` 0 findings (2026-12-07).

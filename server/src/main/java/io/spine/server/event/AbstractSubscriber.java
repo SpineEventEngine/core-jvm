@@ -19,6 +19,7 @@ import com.google.errorprone.annotations.concurrent.LazyInit;
 import io.spine.base.Error;
 import io.spine.core.BoundedContextName;
 import io.spine.core.MessageId;
+import io.spine.core.Subscribe;
 import io.spine.logging.WithLogging;
 import io.spine.server.BoundedContext;
 import io.spine.server.ContextAware;
@@ -28,6 +29,7 @@ import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.event.model.EventSubscriberClass;
+import io.spine.server.model.Receptors;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.HandlerFailedUnexpectedly;
@@ -57,6 +59,7 @@ import static java.lang.String.format;
  * @see EventBus#register(MessageDispatcher)
  * @see io.spine.core.Subscribe
  */
+@Receptors(Subscribe.class)
 public abstract class AbstractSubscriber
         implements EventDispatcher, StateUpdateDispatcher, EventSubscriber, ContextAware,
                    WithLogging {

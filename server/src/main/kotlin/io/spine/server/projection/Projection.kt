@@ -16,6 +16,7 @@ package io.spine.server.projection
 
 import io.spine.base.ProjectionState
 import io.spine.core.Event
+import io.spine.core.Subscribe
 import io.spine.logging.WithLogging
 import io.spine.server.dispatch.BatchDispatchOutcome
 import io.spine.server.dispatch.DispatchOutcome
@@ -23,6 +24,7 @@ import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.entity.EventPlayer
 import io.spine.server.entity.TransactionalEntity
 import io.spine.server.event.EventSubscriber
+import io.spine.server.model.Receptors
 import io.spine.server.projection.model.ProjectionClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import io.spine.server.type.EventEnvelope
@@ -42,6 +44,7 @@ import io.spine.validation.ValidatingBuilder
  * @param M The type of the state objects holding projection data.
  * @param B The type of the builders for the projection state.
  */
+@Receptors(Subscribe::class)
 public abstract class Projection<I : Any,
                                  M : ProjectionState<I>,
                                  B : ValidatingBuilder<M>> :

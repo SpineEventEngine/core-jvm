@@ -25,19 +25,20 @@ import java.lang.reflect.Modifier.isPublic
 import java.lang.reflect.Modifier.isStatic
 
 /**
- * Ensures that the given handler class has no misplaced receptors.
+ * Ensures that the given class has no misplaced receptors, if it is a handler class.
  *
  * Looks at the methods of the class, of its superclasses up to the base class of
- * the kind, and of the interfaces they implement, and applies the rules described
- * in [HandlerKind].
+ * its kind, and of the interfaces they implement, and applies the rules described
+ * in [Receptors].
  *
- * @param cls The handler class to check.
- * @param kind The kind of the handler class.
+ * @param cls The class to check. A class which derives from no class declaring [Receptors]
+ *   is not a handler class, and passes.
  * @throws MisplacedReceptorError If the class has misplaced receptors.
  */
-internal fun checkReceptorPlacement(cls: Class<*>, kind: HandlerKind) {
+internal fun checkReceptorPlacement(cls: Class<*>) {
+    val baseClass = cls.kindBaseClass() ?: return
     val classReference = Diags.backtick(cls.name)
-    val problems = cls.typesBelow(kind.baseClass.java)
+    val problems = cls.typesBelow(baseClass)
         .flatMap { it.declaredMethods.asSequence() }
         .filter { it.isSource() }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
@@ -45,9 +46,11 @@ internal fun checkReceptorPlacement(cls: Class<*>, kind: HandlerKind) {
             val reference = Diags.backtick(method.reference())
             val noun = method.declaringClass.methodNoun()
             when {
-                !kind.reads(annotation) -> kind.unreadReceptor(reference, annotation, noun)
+                !baseClass.reads(annotation) ->
+                    unreadReceptor(baseClass, reference, annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
-                    kind.inheritedReceptor(
+                    inheritedReceptor(
+                        baseClass = baseClass,
                         method = reference,
                         annotation = annotation,
                         handlerClass = classReference,
@@ -58,7 +61,11 @@ internal fun checkReceptorPlacement(cls: Class<*>, kind: HandlerKind) {
         }
         .toList()
     if (problems.isNotEmpty()) {
-        throw MisplacedReceptorError(handlerClass = cls, kind = kind, problems = problems)
+        throw MisplacedReceptorError(
+            handlerClass = cls,
+            baseClass = baseClass,
+            problems = problems
+        )
     }
 }
 
@@ -92,7 +99,7 @@ private fun Method.isSource(): Boolean = !isBridge && !isSynthetic
  * Obtains the receptor annotations of this method.
  */
 private fun Method.receptorAnnotations(): List<Class<out Annotation>> =
-    HandlerKind.receptorAnnotations.filter { isAnnotationPresent(it) }
+    Receptors.all.filter { isAnnotationPresent(it) }
 
 /**
  * Tells if this class declares a method which overrides the given one

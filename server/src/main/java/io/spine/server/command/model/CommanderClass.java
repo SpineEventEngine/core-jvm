@@ -16,11 +16,9 @@ package io.spine.server.command.model;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.command.AbstractCommander;
-import io.spine.server.command.Command;
 import io.spine.server.command.Commander;
 import io.spine.server.event.model.EventReceiverClass;
 import io.spine.server.event.model.EventReceivingClassDelegate;
-import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.EventClass;
@@ -33,17 +31,12 @@ import static com.google.common.base.Preconditions.checkNotNull;
 /**
  * Provides information on message handling for a class of {@link Commander}s.
  *
- * <p>Commanders generate commands with {@link Command @Command}, in response to commands
- * or to events.
+ * <p>Commanders generate commands with {@link io.spine.server.command.Command @Command},
+ * in response to commands or to events.
  *
  * @param <C>
  *         the type of commanders
  */
-@HandlerKind(
-        name = "commander",
-        baseClass = AbstractCommander.class,
-        receptors = Command.class
-)
 public final class CommanderClass<C extends Commander>
         extends AbstractCommandHandlingClass<C, CommandSubstituter>
         implements EventReceiverClass {

@@ -31,32 +31,17 @@ public abstract class ModelClass<T> {
     /**
      * Creates a new model class for the given raw class.
      *
+     * <p>If the raw class is a handler class, ensures that it has no misplaced receptors.
+     * A handler class derives from a class marked with {@link Receptors}, which lists
+     * the receptors the handler class may declare. Any model class of a handler class
+     * checks it, whichever kind of information the model class provides.
+     *
      * @throws MisplacedReceptorError
      *         if the raw class is a handler class with misplaced receptors
      */
     protected ModelClass(Class<? extends T> rawClass) {
         this.rawClass = checkNotNull(rawClass);
-        checkReceptorPlacement();
-    }
-
-    /**
-     * Ensures that the {@linkplain #rawClass() modelled class} has no misplaced receptors,
-     * if it is a handler class of the kind which this model class declares.
-     *
-     * <p>A model class declares its kind with {@link HandlerKind}, and its subclasses
-     * inherit the kind. A model class without a kind, such as the class of plain entities,
-     * checks nothing. Nor does a model class which serves a handler class of another kind,
-     * such as the commander class to which a process manager class delegates.
-     *
-     * @throws MisplacedReceptorError
-     *         if the modelled class has misplaced receptors
-     */
-    private void checkReceptorPlacement() {
-        var kind = getClass().getAnnotation(HandlerKind.class);
-        if (kind == null || !kind.baseClass().isAssignableFrom(rawClass)) {
-            return;
-        }
-        ReceptorPlacement.checkReceptorPlacement(rawClass, kind);
+        ReceptorPlacement.checkReceptorPlacement(rawClass);
     }
 
     /**

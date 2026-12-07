@@ -17,6 +17,7 @@ package io.spine.server.model
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.aggregate.model.AggregateClass.asAggregateClass
 import io.spine.server.application
@@ -133,30 +134,30 @@ internal class MisplacedReceptorSpec {
     }
 
     @Test
-    fun `reject '@Command' in an event subscriber`() {
+    fun `reject '@Command' in a subscriber`() {
         val error = shouldThrow<MisplacedReceptorError> {
             asEventSubscriberClass(CommandingSubscriber::class.java)
         }
 
         val subscriber = CommandingSubscriber::class.java.name
-        error.message shouldBe "The event subscriber class `$subscriber` has a function" +
+        error.message shouldBe "The subscriber class `$subscriber` has a function" +
                 " that would never be called:" +
                 "\n - The function `$subscriber.on(PmProjectCreated)` is annotated with" +
-                " `@Command`, but event subscribers do not generate commands, so the function" +
+                " `@Command`, but subscribers do not generate commands, so the function" +
                 " would never be called."
     }
 
     @Test
-    fun `reject '@Subscribe' in a command assignee`() {
+    fun `reject '@Subscribe' in an assignee`() {
         val error = shouldThrow<MisplacedReceptorError> {
             asCommandAssigneeClass(SubscribingAssignee::class.java)
         }
 
         val assignee = SubscribingAssignee::class.java.name
-        error.message shouldBe "The command assignee class `$assignee` has a function" +
+        error.message shouldBe "The assignee class `$assignee` has a function" +
                 " that would never be called:" +
                 "\n - The function `$assignee.on(PmProjectCreated)` is annotated with" +
-                " `@Subscribe`, but command assignees do not subscribe to events, so the function" +
+                " `@Subscribe`, but assignees do not subscribe to events, so the function" +
                 " would never be called."
     }
 
@@ -245,7 +246,7 @@ internal class MisplacedReceptorSpec {
 
         val assignee = UnannotatedAssignee::class.java.name
         val superclass = AssigneeContract::class.java.name
-        error.message shouldBe "The command assignee class `$assignee` has a function" +
+        error.message shouldBe "The assignee class `$assignee` has a function" +
                 " that would never be called:" +
                 "\n - The function `$superclass.handle(PmCreateProject)` is annotated with" +
                 " `@Assign`, but it is declared in a supertype of `$assignee`, and only" +
@@ -444,10 +445,13 @@ internal class MisplacedReceptorSpec {
     }
 
     @Test
-    fun `check a class only in a model class which declares a kind`() {
-        val entityClass = asEntityClass(SubscribingProcess::class.java)
+    fun `check a handler class in every model class of it`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asEntityClass(SubscribingProcess::class.java)
+        }
 
-        entityClass.rawClass() shouldBe SubscribingProcess::class.java
+        error.message shouldStartWith "The process manager class" +
+                " `${SubscribingProcess::class.java.name}` has a function"
     }
 
     /**

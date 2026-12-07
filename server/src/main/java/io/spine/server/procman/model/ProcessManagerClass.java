@@ -15,17 +15,13 @@
 package io.spine.server.procman.model;
 
 import com.google.common.collect.ImmutableSet;
-import io.spine.server.command.Assign;
-import io.spine.server.command.Command;
 import io.spine.server.command.model.CommandSubstituter;
 import io.spine.server.command.model.CommanderClass;
 import io.spine.server.command.model.CommandingReaction;
 import io.spine.server.entity.model.AssigneeEntityClass;
-import io.spine.server.event.React;
 import io.spine.server.event.model.EventReactorMethod;
 import io.spine.server.event.model.ReactingClass;
 import io.spine.server.event.model.ReactorClassDelegate;
-import io.spine.server.model.HandlerKind;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.procman.ProcessManager;
 import io.spine.server.type.CommandClass;
@@ -41,17 +37,13 @@ import static com.google.common.collect.Sets.union;
 /**
  * Provides message-handling information on a {@code ProcessManager} class.
  *
- * <p>Process managers handle commands with {@link Assign @Assign}, react to events
- * with {@link React @React}, and generate commands with {@link Command @Command}.
+ * <p>Process managers handle commands with {@link io.spine.server.command.Assign @Assign},
+ * react to events with {@link io.spine.server.event.React @React}, and generate commands
+ * with {@link io.spine.server.command.Command @Command}.
  *
  * @param <P>
  *         the type of process managers
  */
-@HandlerKind(
-        name = "process manager",
-        baseClass = ProcessManager.class,
-        receptors = {Assign.class, React.class, Command.class}
-)
 public final class ProcessManagerClass<P extends ProcessManager<?, ?, ?>>
         extends AssigneeEntityClass<P>
         implements ReactingClass {
