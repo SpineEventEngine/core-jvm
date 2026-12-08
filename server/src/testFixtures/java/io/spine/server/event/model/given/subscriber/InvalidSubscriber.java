@@ -41,6 +41,7 @@ import java.io.IOException;
  *
  * @see io.spine.server.event.model.EventSubscriberSignatureTest
  */
+@SuppressWarnings("MisplacedReceptor") // `@React` is incidental to the signature tests.
 public final class InvalidSubscriber extends AbstractSubscriber {
 
     @Subscribe
