@@ -57,9 +57,9 @@ import kotlin.reflect.KClass
  * the class.
  *
  * A receptor annotation must be used directly, not via a Kotlin type alias, such as
- * `typealias OnEvent = React`. The compiler may fail to resolve an alias when it checks
- * a class, for example, an alias that another annotation processor generates, and then
- * fail a valid build.
+ * `typealias OnEvent = React`. The CoreJvm Compiler may fail to resolve such an alias,
+ * for example, one that another annotation processor generates, and then reject
+ * a valid class.
  *
  * @property value The annotations of the receptors that the classes deriving from
  *   the annotated class call.
