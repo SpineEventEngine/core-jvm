@@ -15,7 +15,7 @@
 package io.spine.server.event.model;
 
 import com.google.common.collect.ImmutableSet;
-import io.spine.server.event.EventReactor;
+import io.spine.server.EventProducer;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.model.ReceptorMap;
@@ -27,12 +27,13 @@ import java.util.Optional;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
- * Provides information on an {@link EventReactor} class.
+ * Provides information on a class of event reactors, such as a class derived from
+ * {@link io.spine.server.event.AbstractEventReactor AbstractEventReactor}.
  *
  * @param <S>
  *         the type of event reactors
  */
-public final class EventReactorClass<S extends EventReactor> extends ModelClass<S>
+public final class EventReactorClass<S extends EventProducer> extends ModelClass<S>
         implements ReactingClass {
 
     /**
@@ -40,9 +41,10 @@ public final class EventReactorClass<S extends EventReactor> extends ModelClass<
      *
      * @see #asReactorClass(Class)
      */
-    @SuppressWarnings("unchecked") // `asReactorClass()` accepts only classes of event reactors.
     private static final ModelClassValue<EventReactorClass<?>> classValue =
-            new ModelClassValue<>(cls -> new EventReactorClass<>((Class<EventReactor>) cls));
+            new ModelClassValue<>(
+                    cls -> new EventReactorClass<>(cls.asSubclass(EventProducer.class))
+            );
 
     private final ReceptorMap<EventClass, EventReactorMethod> reactors;
     private final ImmutableSet<EventClass> events;
@@ -54,8 +56,7 @@ public final class EventReactorClass<S extends EventReactor> extends ModelClass<
     }
 
     /** Obtains an event reactor class for the given raw class. */
-    public static <S extends EventReactor> EventReactorClass<S>
-    asReactorClass(Class<S> cls) {
+    public static <S extends EventProducer> EventReactorClass<S> asReactorClass(Class<S> cls) {
         checkNotNull(cls);
         @SuppressWarnings("unchecked") // The class value creates the model class of `cls`.
         var result = (EventReactorClass<S>) classValue.get(cls);

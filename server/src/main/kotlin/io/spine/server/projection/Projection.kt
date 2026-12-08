@@ -23,7 +23,7 @@ import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.entity.EventPlayer
 import io.spine.server.entity.TransactionalEntity
-import io.spine.server.event.EventSubscriber
+import io.spine.server.event.EventReceiver
 import io.spine.server.model.Receptors
 import io.spine.server.projection.model.ProjectionClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
@@ -49,8 +49,8 @@ public abstract class Projection<I : Any,
                                  M : ProjectionState<I>,
                                  B : ValidatingBuilder<M>> :
     TransactionalEntity<I, M, B>,
+    EventReceiver,
     EventPlayer,
-    EventSubscriber,
     WithLogging {
 
     /**

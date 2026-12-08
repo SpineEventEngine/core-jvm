@@ -22,13 +22,13 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.core.Subscribe
+import io.spine.server.EventProducer
 import io.spine.server.aggregate.Aggregate
 import io.spine.server.command.AbstractAssignee
 import io.spine.server.command.AbstractCommander
 import io.spine.server.command.Assign
 import io.spine.server.command.AsyncCommander
 import io.spine.server.command.Command
-import io.spine.server.command.Commander
 import io.spine.server.entity.model.EntityClass
 import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
@@ -119,7 +119,7 @@ internal class HandlerClassesSpec {
     @Test
     fun `find no base class for a class which is not a handler class`() {
         EntityClass::class.java.handlerBaseClass().shouldBeNull()
-        Commander::class.java.handlerBaseClass().shouldBeNull()
+        EventProducer::class.java.handlerBaseClass().shouldBeNull()
     }
 
     @Test

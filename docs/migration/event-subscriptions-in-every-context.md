@@ -53,7 +53,7 @@ context of the application that fits its tenancy, whichever of them declares the
 ## 2. Stop overriding `producedEvents()`
 
 `EventProducer` no longer has `producedEvents()`. Delete the method from the classes that
-implement `EventProducer` or `EventReactor` directly. In Kotlin:
+implement `EventProducer` directly. In Kotlin:
 
 ```kotlin
 // Before.

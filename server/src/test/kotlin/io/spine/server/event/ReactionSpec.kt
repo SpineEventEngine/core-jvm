@@ -15,6 +15,7 @@
 package io.spine.server.event
 
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.spine.server.tuple.EitherOf2
 import io.spine.test.shared.event.SomethingHappened
 import io.spine.testing.logging.mute.MuteLogging
@@ -30,6 +31,42 @@ internal class ReactionSpec {
         assertThrows<IllegalStateException> {
             GreedyReaction()
         }
+    }
+
+    @Test
+    fun `name a local class which declares more react methods`() {
+        class LocalGreedyReaction : Reaction<NoReaction>() {
+
+            @React
+            override fun whenever(event: NoReaction): Just<NoReaction> =
+                Just.noReaction
+
+            @React
+            fun on(@Suppress("UNUSED_PARAMETER") e: SomethingHappened): Just<NoReaction> =
+                Just.noReaction
+        }
+
+        val error = assertThrows<IllegalStateException> {
+            LocalGreedyReaction()
+        }
+
+        error.message shouldContain "`${LocalGreedyReaction::class.java.name}`"
+        error.message shouldContain "it accepts 2: ["
+    }
+
+    @Test
+    fun `tell that a reaction without a react method accepts no events`() {
+        class ForgetfulReaction : Reaction<NoReaction>() {
+
+            override fun whenever(event: NoReaction): Just<NoReaction> =
+                Just.noReaction
+        }
+
+        val error = assertThrows<IllegalStateException> {
+            ForgetfulReaction()
+        }
+
+        error.message shouldContain "it accepts none."
     }
 
     @Test

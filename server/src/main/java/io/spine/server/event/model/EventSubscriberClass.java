@@ -17,7 +17,7 @@ package io.spine.server.event.model;
 import com.google.common.collect.ImmutableSet;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.entity.model.StateSubscribingClass;
-import io.spine.server.event.EventSubscriber;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.model.ModelClass;
 import io.spine.server.model.ModelClassValue;
 import io.spine.server.type.EventClass;
@@ -28,12 +28,13 @@ import java.util.Optional;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
- * Provides type information on an {@link EventSubscriber} class.
+ * Provides type information on a class of event subscribers, such as a class derived from
+ * {@link io.spine.server.event.AbstractSubscriber AbstractSubscriber}.
  *
  * @param <S>
  *         the type of event subscribers
  */
-public final class EventSubscriberClass<S extends EventSubscriber> extends ModelClass<S>
+public final class EventSubscriberClass<S extends EventReceiver> extends ModelClass<S>
     implements EventReceiverClass, SubscribingClass, StateSubscribingClass {
 
     /**
@@ -41,9 +42,10 @@ public final class EventSubscriberClass<S extends EventSubscriber> extends Model
      *
      * @see #asEventSubscriberClass(Class)
      */
-    @SuppressWarnings("unchecked") // `asEventSubscriberClass()` accepts only subscriber classes.
     private static final ModelClassValue<EventSubscriberClass<?>> classValue =
-            new ModelClassValue<>(cls -> new EventSubscriberClass<>((Class<EventSubscriber>) cls));
+            new ModelClassValue<>(
+                    cls -> new EventSubscriberClass<>(cls.asSubclass(EventReceiver.class))
+            );
 
     private final EventReceivingClassDelegate<S, SubscriberMethod> delegate;
 
@@ -55,7 +57,7 @@ public final class EventSubscriberClass<S extends EventSubscriber> extends Model
     /**
      * Obtains an event subscriber class for the passed raw class.
      */
-    public static <S extends EventSubscriber>
+    public static <S extends EventReceiver>
     EventSubscriberClass<S> asEventSubscriberClass(Class<S> cls) {
         checkNotNull(cls);
         @SuppressWarnings("unchecked") // The class value creates the model class of `cls`.

@@ -14,7 +14,7 @@
 
 package io.spine.server.event.model;
 
-import io.spine.server.event.EventReactor;
+import io.spine.server.EventProducer;
 import io.spine.server.model.EventEmitter;
 import io.spine.server.model.ParameterSpec;
 import io.spine.server.type.EventClass;
@@ -28,8 +28,8 @@ import java.lang.reflect.Method;
  * @see io.spine.server.event.React React
  */
 public final class EventReactorMethod
-        extends EventReceptor<EventReactor>
-        implements EventEmitter<EventReactor, EventClass, EventEnvelope> {
+        extends EventReceptor<EventProducer>
+        implements EventEmitter<EventProducer, EventClass, EventEnvelope> {
 
     EventReactorMethod(Method method, ParameterSpec<EventEnvelope> params) {
         super(method, params);

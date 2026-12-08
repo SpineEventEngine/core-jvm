@@ -14,7 +14,7 @@
 
 package io.spine.server.command.model;
 
-import io.spine.server.command.Assignee;
+import io.spine.server.command.CommandReceiver;
 import io.spine.server.dispatch.Success;
 import io.spine.server.model.EventEmitter;
 import io.spine.server.model.IllegalOutcomeException;
@@ -31,8 +31,8 @@ import static java.lang.String.format;
  * The wrapper for a method assigned to handle commands.
  */
 public final class AssigneeReceptor
-        extends CommandReceptor<Assignee>
-        implements EventEmitter<Assignee, CommandClass, CommandEnvelope> {
+        extends CommandReceptor<CommandReceiver>
+        implements EventEmitter<CommandReceiver, CommandClass, CommandEnvelope> {
 
     /**
      * Creates a new instance to wrap {@code method} on {@code target}.
@@ -46,7 +46,7 @@ public final class AssigneeReceptor
 
     @Override
     public Success toSuccessfulOutcome(@Nullable Object rawResult,
-                                       Assignee target,
+                                       CommandReceiver target,
                                        CommandEnvelope handledSignal) {
         var outcome =
                 EventEmitter.super.toSuccessfulOutcome(rawResult, target, handledSignal);
