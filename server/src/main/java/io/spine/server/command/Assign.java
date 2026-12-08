@@ -44,6 +44,11 @@ import java.lang.annotation.Target;
  * <p>This level of access declares that a command assignee method is a part
  * of the Bounded Context-level API.
  *
+ * <p>The annotation must be used directly, not via a Kotlin type alias, such as
+ * {@code typealias OnCommand = Assign}. An alias may hide the annotation from
+ * the compile-time checks of receptors, and it makes the receptor harder to recognize
+ * in the code.
+ *
  * <h2>Accepted Parameters</h2>
  *
  * <p>The first parameter of the method always declares a type of the handled command.
