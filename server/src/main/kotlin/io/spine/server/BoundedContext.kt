@@ -105,7 +105,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     private val stand: Stand
 
     /** Controls access to entities of all registered repositories. */
-    private val guard: VisibilityGuard = VisibilityGuard.newInstance()
+    private val guard: VisibilityGuard
 
     /** Provides access to internally used features of the context. */
     private val internalAccess: InternalAccess
@@ -142,6 +142,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     @Suppress("LeakingThis") // To inject dependencies.
     protected constructor(builder: BoundedContextBuilder) {
         checkInheritance()
+        guard = VisibilityGuard.newInstance()
         spec = builder.spec()
         storageFactory = checkNotNull(builder.storageFactory) {
             "The storage factory of `${spec.name().value}` is not set."
