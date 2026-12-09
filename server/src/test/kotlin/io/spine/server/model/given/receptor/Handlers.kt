@@ -196,3 +196,16 @@ private fun projectCreated(id: ProjectId): PmProjectCreated =
     PmProjectCreated.newBuilder()
         .setProjectId(id)
         .build()
+
+/**
+ * A projection which annotates the setter of a property with `@Subscribe`.
+ *
+ * The setter takes one event and returns nothing, as a subscriber does.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class SubscribingSetterProjection(id: ProjectViewId) :
+    Projection<ProjectViewId, ProjectView, ProjectView.Builder>(id) {
+
+    @set:Subscribe
+    var lastEvent: PmProjectCreated = PmProjectCreated.getDefaultInstance()
+}

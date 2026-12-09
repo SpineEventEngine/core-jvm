@@ -116,6 +116,62 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
+    fun `describe a static receptor of a Java class`() {
+        staticReceptor(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotation = React::class.java
+        ) shouldBe
+                "The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@React`," +
+                " but it is static, and only instance methods can be receptors." +
+                " Please remove the `static` modifier."
+    }
+
+    @Test
+    fun `describe a static receptor of a companion object`() {
+        staticReceptor(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotation = React::class.java,
+            noun = MethodNoun.KOTLIN
+        ) shouldBe
+                "The function `com.acme.TaskProcess.on(TaskAdded)` is annotated with" +
+                " `@React`, but it is static, and only instance functions can be receptors." +
+                " Please move it from the companion object to the class."
+    }
+
+    @Test
+    fun `describe a property accessor marked as a receptor`() {
+        accessorReceptor(
+            property = "`com.acme.TaskProcess.lastStatus`",
+            accessor = PropertyAccessor.SETTER,
+            annotation = React::class.java
+        ) shouldBe
+                "The setter of the property `com.acme.TaskProcess.lastStatus` is annotated" +
+                " with `@React`, but property accessors cannot be receptors. Please annotate" +
+                " a function with `@React` instead."
+    }
+
+    @Test
+    fun `not describe a static method whose annotation marks no receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            staticReceptor(
+                method = "`com.acme.TaskProcess.on(TaskAdded)`",
+                annotation = Deprecated::class.java
+            )
+        }
+    }
+
+    @Test
+    fun `not describe an accessor whose annotation marks no receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            accessorReceptor(
+                property = "`com.acme.TaskProcess.lastStatus`",
+                accessor = PropertyAccessor.GETTER,
+                annotation = Deprecated::class.java
+            )
+        }
+    }
+
+    @Test
     fun `not describe an annotation which the base class supports`() {
         shouldThrow<IllegalArgumentException> {
             unsupportedReceptor(

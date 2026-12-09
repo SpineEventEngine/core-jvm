@@ -44,6 +44,7 @@ import io.spine.server.model.given.receptor.PrivateReactorBaseProcess
 import io.spine.server.model.given.receptor.PrivateReactorShadowingProcess
 import io.spine.server.model.given.receptor.ReactingBaseProcess
 import io.spine.server.model.given.receptor.ReactingCommander
+import io.spine.server.model.given.receptor.ReactingGetterProcess
 import io.spine.server.model.given.receptor.ReactingMixin
 import io.spine.server.model.given.receptor.ReactingProcess
 import io.spine.server.model.given.receptor.ReactingProjection
@@ -51,6 +52,7 @@ import io.spine.server.model.given.receptor.ReactorInheritingProcess
 import io.spine.server.model.given.receptor.ReactorOverridingProcess
 import io.spine.server.model.given.receptor.ReactorWideningProcess
 import io.spine.server.model.given.receptor.SingleAssignee
+import io.spine.server.model.given.receptor.StaticReactingProcess
 import io.spine.server.model.given.receptor.SubscriberInheritingProcess
 import io.spine.server.model.given.receptor.SubscribersOnlyProcess
 import io.spine.server.model.given.receptor.SubscribingAggregate
@@ -60,12 +62,14 @@ import io.spine.server.model.given.receptor.SubscribingMixin
 import io.spine.server.model.given.receptor.SubscribingMixinProcess
 import io.spine.server.model.given.receptor.SubscribingProcess
 import io.spine.server.model.given.receptor.SubscribingProcessRepository
+import io.spine.server.model.given.receptor.SubscribingSetterProjection
 import io.spine.server.model.given.receptor.SyntheticReactingProcess
 import io.spine.server.model.given.receptor.SyntheticReactorOverridingProcess
 import io.spine.server.model.given.receptor.SyntheticSubscribingProcess
 import io.spine.server.model.given.receptor.UnannotatedAssignee
 import io.spine.server.model.given.receptor.WidenedPackageReactorProcess
 import io.spine.server.model.given.receptor.other.PackagePrivateReactors
+import io.spine.server.model.given.receptor.other.StaticReactingJavaProcess
 import io.spine.server.procman.given.dispatch.PmDispatcher
 import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
@@ -447,6 +451,62 @@ internal class ReceptorPlacementSpec {
         val processClass = asProcessManagerClass(GenericMixinProcess::class.java)
 
         processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
+    }
+
+    @Test
+    fun `reject a static receptor of a companion object in the enclosing class`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(StaticReactingProcess::class.java)
+        }
+
+        val process = StaticReactingProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a function" +
+                " that would never be called:" +
+                "\n - The function `$process.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is static, and only instance functions can be receptors." +
+                " Please move it from the companion object to the class."
+    }
+
+    @Test
+    fun `reject a static receptor of a Java class`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(StaticReactingJavaProcess::class.java)
+        }
+
+        val process = StaticReactingJavaProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a method" +
+                " that would never be called:" +
+                "\n - The method `$process.on(PmProjectStarted)` is annotated with" +
+                " `@React`, but it is static, and only instance methods can be receptors." +
+                " Please remove the `static` modifier."
+    }
+
+    @Test
+    fun `reject a property getter marked as a receptor`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProcessManagerClass(ReactingGetterProcess::class.java)
+        }
+
+        val process = ReactingGetterProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a function" +
+                " that would never be called:" +
+                "\n - The getter of the property `$process.reaction` is annotated with" +
+                " `@React`, but property accessors cannot be receptors. Please annotate" +
+                " a function with `@React` instead."
+    }
+
+    @Test
+    fun `reject a property setter marked as a receptor, even if its signature matches`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asProjectionClass(SubscribingSetterProjection::class.java)
+        }
+
+        val projection = SubscribingSetterProjection::class.java.name
+        error.message shouldBe "The projection class `$projection` has a function" +
+                " that would never be called:" +
+                "\n - The setter of the property `$projection.lastEvent` is annotated with" +
+                " `@Subscribe`, but property accessors cannot be receptors. Please annotate" +
+                " a function with `@Subscribe` instead."
     }
 
     @Test

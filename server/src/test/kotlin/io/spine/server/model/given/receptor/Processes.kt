@@ -338,3 +338,35 @@ internal class NarrowReactingProcess(id: ProjectId) : BroadReactingBaseProcess(i
         return noReaction()
     }
 }
+
+/**
+ * A process manager which declares a `@React` function in its companion object
+ * and annotates it with [JvmStatic].
+ *
+ * The function is compiled to a `static` method of the process manager class too,
+ * which carries the same annotations.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class StaticReactingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    companion object {
+
+        @JvmStatic
+        @React
+        fun on(@Suppress("UNUSED_PARAMETER") event: PmProjectStarted): NoReaction =
+            NoReaction.getDefaultInstance()
+    }
+}
+
+/**
+ * A process manager which annotates the getter of a property with `@React`.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal class ReactingGetterProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @get:React
+    val reaction: NoReaction
+        get() = NoReaction.getDefaultInstance()
+}

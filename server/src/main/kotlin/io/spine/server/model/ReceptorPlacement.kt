@@ -23,6 +23,11 @@ import java.lang.reflect.Modifier.isPrivate
 import java.lang.reflect.Modifier.isProtected
 import java.lang.reflect.Modifier.isPublic
 import java.lang.reflect.Modifier.isStatic
+import kotlin.reflect.KMutableProperty
+import kotlin.reflect.full.declaredMemberExtensionProperties
+import kotlin.reflect.full.declaredMemberProperties
+import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.javaSetter
 
 /**
  * Ensures that the given class has no misplaced receptors, if it is a handler class.
@@ -34,13 +39,14 @@ import java.lang.reflect.Modifier.isStatic
  * Other synthetic methods are checked, as the framework calls them too: the Kotlin compiler
  * marks as synthetic the functions annotated with [JvmSynthetic].
  *
+ * Each method is reported once per annotation, for the first rule it breaks.
+ *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
  * @throws MisplacedReceptorError If the class has misplaced receptors.
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
     val baseClass = cls.handlerBaseClass() ?: return
-    val classReference = Diags.backtick(cls.name)
     val problems = cls.typesBelow(baseClass)
         .flatMap { it.declaredMethods.asSequence() }
         .filterNot { it.isBridge }
@@ -50,15 +56,13 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
             when {
                 !baseClass.supports(annotation) ->
                     unsupportedReceptor(baseClass, method.quotedReference(), annotation, noun)
-                method.declaringClass != cls && !cls.overrides(method, annotation) ->
-                    inheritedReceptor(
-                        baseClass = baseClass,
-                        method = method.quotedReference(),
-                        annotation = annotation,
-                        handlerClass = classReference,
-                        noun = noun
-                    )
-                else -> null
+                isStatic(method.modifiers) ->
+                    staticReceptor(method.quotedReference(), annotation, noun)
+                else -> method.accessedProperty()
+                    ?.let { (property, accessor) ->
+                        accessorReceptor(property, accessor, annotation)
+                    }
+                    ?: inheritedReceptorOrNull(cls, baseClass, method, annotation, noun)
             }
         }
         .toList()
@@ -70,6 +74,73 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         )
     }
 }
+
+/**
+ * Describes the given receptor as [inherited][inheritedReceptor], if the class
+ * declares no override of it with the same annotation.
+ *
+ * @return the description, or `null` if the receptor is declared or overridden
+ *   by the class itself.
+ */
+private fun inheritedReceptorOrNull(
+    cls: Class<*>,
+    baseClass: Class<*>,
+    method: Method,
+    annotation: Class<out Annotation>,
+    noun: MethodNoun
+): String? {
+    if (method.declaringClass == cls || cls.overrides(method, annotation)) {
+        return null
+    }
+    return inheritedReceptor(
+        baseClass = baseClass,
+        method = method.quotedReference(),
+        annotation = annotation,
+        handlerClass = Diags.backtick(cls.name),
+        noun = noun
+    )
+}
+
+/**
+ * Finds the Kotlin property whose accessor is this method.
+ *
+ * Kotlin allows annotating the accessors of a property with the `@get:` and `@set:`
+ * use-site targets. The Java reflection API does not tell accessors from other methods,
+ * so the properties of the declaring class are taken from its Kotlin metadata.
+ * The method is an accessor if it is the getter or the setter of one of them.
+ *
+ * Only a class declared in Kotlin may have properties, so the metadata is read
+ * only for such classes.
+ *
+ * @return the reference to the property in backticks and the accessor, or `null` if
+ *   this method is not an accessor of a property.
+ */
+private fun Method.accessedProperty(): Pair<String, PropertyAccessor>? {
+    val metadata = declaringClass.getAnnotation(Metadata::class.java)
+    if (metadata?.kind != KOTLIN_CLASS) {
+        return null
+    }
+    val kotlinClass = declaringClass.kotlin
+    val properties = kotlinClass.declaredMemberProperties +
+            kotlinClass.declaredMemberExtensionProperties
+    for (property in properties) {
+        val accessor = when (this) {
+            property.javaGetter -> PropertyAccessor.GETTER
+            (property as? KMutableProperty<*>)?.javaSetter -> PropertyAccessor.SETTER
+            else -> null
+        }
+        if (accessor != null) {
+            return Diags.backtick("${declaringClass.name}.${property.name}") to accessor
+        }
+    }
+    return null
+}
+
+/**
+ * The value of [Metadata.kind] for a class, as opposed to a file facade
+ * or a synthetic class.
+ */
+private const val KOTLIN_CLASS = 1
 
 /**
  * Obtains this class, its superclasses below the given base class, and the interfaces

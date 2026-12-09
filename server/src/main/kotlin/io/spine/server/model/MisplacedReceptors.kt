@@ -49,9 +49,7 @@ public fun unsupportedReceptor(
     annotation: Class<out Annotation>,
     noun: MethodNoun = MethodNoun.JAVA
 ): String {
-    require(annotation in Receptors.all) {
-        "`@${annotation.simpleName}` is not a receptor annotation."
-    }
+    requireReceptor(annotation)
     val handler = handlerClassNoun(baseClass)
     require(!baseClass.supports(annotation)) {
         "The ${handler}s support `@${annotation.simpleName}`."
@@ -76,8 +74,8 @@ public fun unsupportedReceptor(
  * it with `@React`.
  * ```
  *
- * The advice holds for a method that cannot be overridden, such as a `final`,
- * `private`, or `static` one.
+ * The advice holds for a method that cannot be overridden, such as a `final`
+ * or a `private` one.
  *
  * @param baseClass The base class of the handler class, which declares [Receptors].
  * @param method The reference to the method, ready for the text,
@@ -105,6 +103,83 @@ public fun inheritedReceptor(
             " of $handlerClass, and only the receptors declared in the class itself" +
             " are called. Override the $noun in $handlerClass, or move it there if it" +
             " cannot be overridden, and annotate it with $used."
+}
+
+/**
+ * Describes a static method marked with a receptor annotation.
+ *
+ * Receptors are instance methods. A function of a companion object annotated with
+ * [JvmStatic] is compiled to a static method of the enclosing class too, which carries
+ * the same annotations, so the method is described as one of the enclosing class.
+ *
+ * For example:
+ * ```
+ * The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@React`, but it is
+ * static, and only instance methods can be receptors. Please remove the `static` modifier.
+ * ```
+ *
+ * The advice depends on the noun: a static Kotlin function is a member of a companion
+ * object, so the advice for [MethodNoun.KOTLIN] is to move it to the class.
+ *
+ * @param method The reference to the method, ready for the text,
+ *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
+ * @param annotation The receptor annotation of the method.
+ * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
+ *   [MethodNoun.JAVA] otherwise.
+ * @throws IllegalArgumentException If the annotation is not one of
+ *   [all the receptor annotations][Receptors.all].
+ */
+public fun staticReceptor(
+    method: String,
+    annotation: Class<out Annotation>,
+    noun: MethodNoun = MethodNoun.JAVA
+): String {
+    requireReceptor(annotation)
+    val advice = when (noun) {
+        MethodNoun.JAVA -> "Please remove the `static` modifier."
+        MethodNoun.KOTLIN -> "Please move it from the companion object to the class."
+    }
+    return "The $noun $method is annotated with `@${annotation.simpleName}`, but it is" +
+            " static, and only instance ${noun}s can be receptors. $advice"
+}
+
+/**
+ * Describes an accessor of a Kotlin property marked with a receptor annotation
+ * through the `@get:` or `@set:` use-site target.
+ *
+ * For example:
+ * ```
+ * The setter of the property `com.acme.TaskProcess.lastStatus` is annotated with
+ * `@React`, but property accessors cannot be receptors. Please annotate a function
+ * with `@React` instead.
+ * ```
+ *
+ * @param property The reference to the property, ready for the text,
+ *   such as `` `com.acme.TaskProcess.lastStatus` ``.
+ * @param accessor The accessor of the property which carries the annotation.
+ * @param annotation The receptor annotation of the accessor.
+ * @throws IllegalArgumentException If the annotation is not one of
+ *   [all the receptor annotations][Receptors.all].
+ */
+public fun accessorReceptor(
+    property: String,
+    accessor: PropertyAccessor,
+    annotation: Class<out Annotation>
+): String {
+    requireReceptor(annotation)
+    val used = "`@${annotation.simpleName}`"
+    return "The $accessor of the property $property is annotated with $used," +
+            " but property accessors cannot be receptors. Please annotate a function" +
+            " with $used instead."
+}
+
+/**
+ * Ensures that the given annotation is one of [all the receptor annotations][Receptors.all].
+ */
+private fun requireReceptor(annotation: Class<out Annotation>) {
+    require(annotation in Receptors.all) {
+        "`@${annotation.simpleName}` is not a receptor annotation."
+    }
 }
 
 /**
