@@ -32,10 +32,8 @@ public final class DuplicateReceptorError extends ModelError {
                            DispatchKey key,
                            String firstMethodName,
                            String secondMethodName) {
-        super(format("The `%s` class defines more than one method with parameters `%s`." +
-                             " Methods encountered: `%s`, `%s`.",
-                     declaringClass.getName(), key,
-                     firstMethodName, secondMethodName));
+        super(SignatureTexts.duplicateReceptors(
+                declaringClass.getName(), key.toString(), firstMethodName, secondMethodName));
     }
 
     @SuppressWarnings("unused") /* Reserved for future use in code generation when

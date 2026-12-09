@@ -1,0 +1,105 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.model
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+
+@DisplayName("The texts of receptor signature errors should")
+internal class SignatureTextsSpec {
+
+    private val nl = System.lineSeparator()
+
+    @Test
+    fun `tell that the return type does not match`() {
+        returnTypeMismatch("React") shouldBe
+                "The return type does not match the constraints set for `@React`-annotated method."
+    }
+
+    @Test
+    fun `tell that the parameters do not match`() {
+        parametersMismatch("Assign") shouldBe "Invalid parameter types." +
+                " Please refer to the documentation of `@Assign` for allowed types of parameters."
+    }
+
+    @Test
+    fun `tell that the access modifier is not recommended`() {
+        accessModifierMismatch("public", listOf("`private`", "package-private"), "React") shouldBe
+                "The access modifier is public." +
+                " We recommend it to be one of: `private`, package-private." +
+                " Please refer to the documentation of `@React` for details."
+    }
+
+    @Test
+    fun `tell that throwing is not allowed`() {
+        prohibitedException(listOf("java.io.IOException", "java.lang.Exception"), null) shouldBe
+                "The method throws `java.io.IOException`, `java.lang.Exception`." +
+                " Throwing is not allowed for this kind of methods."
+    }
+
+    @Test
+    fun `tell which exception is allowed`() {
+        val allowed = "io.spine.base.RejectionThrowable"
+        prohibitedException(listOf("java.io.IOException"), allowed) shouldBe
+                "The method throws `java.io.IOException`." +
+                " Only `io.spine.base.RejectionThrowable` is allowed for this kind of methods."
+    }
+
+    @Test
+    fun `list a single issue of a signature`() {
+        signatureMismatch("com.acme.Task.on(TaskDone)", listOf("Wrong.")) shouldBe
+                "The method `com.acme.Task.on(TaskDone)` is declared with an issue:$nl" +
+                " - Error: Wrong."
+    }
+
+    @Test
+    fun `list errors before warnings`() {
+        signatureMismatch("com.acme.Task.on(TaskDone)", listOf("Wrong."), listOf("Odd.")) shouldBe
+                "The method `com.acme.Task.on(TaskDone)` is declared with issues:$nl" +
+                " - Error: Wrong.$nl" +
+                " - Warning: Odd."
+    }
+
+    @Test
+    fun `require at least one issue`() {
+        shouldThrow<IllegalArgumentException> {
+            signatureMismatch("com.acme.Task.on(TaskDone)", listOf())
+        }
+    }
+
+    @Test
+    fun `tell that two receptors share parameters`() {
+        duplicateReceptors("com.acme.Task", "TaskDone", "on", "handle") shouldBe
+                "The `com.acme.Task` class defines more than one method with parameters" +
+                " `TaskDone`. Methods encountered: `on`, `handle`."
+    }
+
+    @Test
+    fun `tell that two receptors filter by different fields`() {
+        filterClash("com.acme.Task", "on(TaskDone)", "handle(TaskDone)") shouldBe
+                "Handler class com.acme.Task declares methods on(TaskDone) and handle(TaskDone)" +
+                " with clashing field filters.${nl}It's only allowed to filter" +
+                " by one field per message type."
+    }
+
+    @Test
+    fun `tell that a receptor cannot be filtered`() {
+        filteredReceptor("command accepting", "com.acme.Task.handle(StartTask)") shouldBe
+                "A command accepting method cannot declare argument filters" +
+                " but `com.acme.Task.handle(StartTask)` does."
+    }
+}

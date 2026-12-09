@@ -115,9 +115,7 @@ class AbstractReceptor<T,
 
     protected static Method checkNotFiltered(Method method, String label) {
         if (ArgumentFilter.presentOn(method)) {
-            throw new ModelError(
-                    "A %s method cannot declare argument filters but `%s` does.", label, method
-            );
+            throw new ModelError(SignatureTexts.filteredReceptor(label, method.toString()));
         }
         return method;
     }

@@ -26,21 +26,17 @@
 
 package io.spine.server.model;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import io.spine.annotation.Internal;
 import org.jspecify.annotations.Nullable;
 
-import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
-import java.util.Locale;
 import java.util.Optional;
 
+import static com.google.common.collect.ImmutableList.toImmutableList;
 import static io.spine.server.model.MethodExceptionCheck.check;
 import static io.spine.server.model.SignatureMismatch.Severity.ERROR;
 import static io.spine.server.model.SignatureMismatch.Severity.WARN;
-import static io.spine.string.Diags.toEnumerationBackticked;
-import static java.lang.String.format;
 
 /**
  * The criteria of {@linkplain Method method} matching to a certain {@linkplain ReceptorSignature
@@ -59,14 +55,14 @@ public enum MatchCriterion {
      * The criterion, which checks that the method return type is among the
      * {@linkplain ReceptorSignature#returnTypes() expected}.
      */
-    RETURN_TYPE(ERROR,
-                "The return type does not match the constraints set for `@%s`-annotated method.") {
+    RETURN_TYPE(ERROR) {
         @Override
         Optional<SignatureMismatch> test(Method method, ReceptorSignature<?, ?> signature) {
             if (signature.returnTypeMatches(method)) {
                 return Optional.empty();
             }
-            return createMismatch(signature.annotation());
+            var annotation = signature.annotation().getSimpleName();
+            return SignatureMismatch.create(this, SignatureTexts.returnTypeMismatch(annotation));
         }
     },
     /**
@@ -75,15 +71,15 @@ public enum MatchCriterion {
      *
      * @see AllowedParams#findMatching(Method)
      */
-    PARAMETERS(ERROR, "Invalid parameter types."
-             + " Please refer to the documentation of `@%s` for allowed types of parameters.") {
+    PARAMETERS(ERROR) {
         @Override
         Optional<SignatureMismatch> test(Method method, ReceptorSignature<?, ?> signature) {
             var matching = signature.params().findMatching(method);
             if (matching.isPresent()) {
                 return Optional.empty();
             }
-            return createMismatch(signature.annotation());
+            var annotation = signature.annotation().getSimpleName();
+            return SignatureMismatch.create(this, SignatureTexts.parametersMismatch(annotation));
         }
     },
 
@@ -91,9 +87,7 @@ public enum MatchCriterion {
      * The criterion, which ensures that the method access modifier is among the
      * {@linkplain ReceptorSignature#modifier() expected}.
      */
-    ACCESS_MODIFIER(WARN, "The access modifier is `%s`."
-               + " We recommend it to be one of: %s."
-               + " Please refer to the documentation of `@%s` for details.") {
+    ACCESS_MODIFIER(WARN) {
         @Override
         Optional<SignatureMismatch> test(Method method, ReceptorSignature<?, ?> signature) {
             var recommended = signature.modifier();
@@ -108,10 +102,13 @@ public enum MatchCriterion {
         createMismatch(Method method,
                        ReceptorSignature<?, ?> signature,
                        ImmutableSet<AccessModifier> recommended) {
-            var annotationName = signature.annotation().getSimpleName();
-            var currentModifier = AccessModifier.fromMethod(method);
-            return SignatureMismatch.create(
-                    this, currentModifier, recommended, annotationName);
+            var annotation = signature.annotation().getSimpleName();
+            var current = AccessModifier.fromMethod(method).toString();
+            var names = recommended.stream()
+                    .map(AccessModifier::toString)
+                    .collect(toImmutableList());
+            var text = SignatureTexts.accessModifierMismatch(current, names, annotation);
+            return SignatureMismatch.create(this, text);
         }
     },
 
@@ -119,7 +116,7 @@ public enum MatchCriterion {
      * The criterion checking that the tested method throws only
      * {@linkplain ReceptorSignature#allowedThrowable() allowed exceptions}.
      */
-    PROHIBITED_EXCEPTION(ERROR, "%s") {
+    PROHIBITED_EXCEPTION(ERROR) {
 
         @Override
         Optional<SignatureMismatch> test(Method method, ReceptorSignature<?, ?> signature) {
@@ -130,21 +127,22 @@ public enum MatchCriterion {
             if (prohibited.isEmpty()) {
                 return Optional.empty();
             }
-            var errorMessage = new ProhibitedExceptionMessage(prohibited, allowed);
-            return SignatureMismatch.create(this, errorMessage);
+            var thrown = prohibited.stream()
+                    .map(Class::getName)
+                    .collect(toImmutableList());
+            var allowedName = allowed == null ? null : allowed.getName();
+            var text = SignatureTexts.prohibitedException(thrown, allowedName);
+            return SignatureMismatch.create(this, text);
         }
     };
 
     private final SignatureMismatch.Severity severity;
-    private final String format;
 
     /**
-     * Creates an instance with the given severity and the template of the signature
-     * mismatch message.
+     * Creates an instance with the given severity of the signature mismatch.
      */
-    MatchCriterion(SignatureMismatch.Severity severity, String format) {
+    MatchCriterion(SignatureMismatch.Severity severity) {
         this.severity = severity;
-        this.format = format;
     }
 
     /**
@@ -161,59 +159,6 @@ public enum MatchCriterion {
 
     final SignatureMismatch.Severity severity() {
         return severity;
-    }
-
-    final String formatMsg(Object... args) {
-        var message = format(Locale.ROOT, format, args);
-        return message;
-    }
-
-    /**
-     * Creates a mismatch with the passed method and the name as parameters.
-     */
-    final Optional<SignatureMismatch> createMismatch(Class<? extends Annotation> annotation) {
-        var annotationName = annotation.getSimpleName();
-        return SignatureMismatch.create(this, annotationName);
-    }
-
-    /**
-     * Helper class for {@link #PROHIBITED_EXCEPTION} for composing an error message.
-     */
-    private static final class ProhibitedExceptionMessage {
-
-        private static final String METHOD_THROWS = "The method throws `%s`. ";
-
-        private final ImmutableList<Class<? extends Throwable>> declared;
-        private final @Nullable Class<? extends Throwable> allowed;
-
-        ProhibitedExceptionMessage(ImmutableList<Class<? extends Throwable>> declared,
-                                   @Nullable Class<? extends Throwable> allowed) {
-            this.declared = declared;
-            this.allowed = allowed;
-        }
-
-        @Override
-        public String toString() {
-            if (allowed == null) {
-                return format(
-                        METHOD_THROWS + "Throwing is not allowed for this kind of methods.",
-                        enumerateThrown()
-                );
-            }
-            return format(
-                    METHOD_THROWS + "Only `%s` is allowed for this kind of methods.",
-                    enumerateThrown(),
-                    allowed.getName()
-            );
-        }
-
-        /**
-         * Prints {@code Iterable} to {@code String}, separating elements with comma.
-         */
-        private String enumerateThrown() {
-            return declared.stream()
-                    .collect(toEnumerationBackticked());
-        }
     }
 }
 
