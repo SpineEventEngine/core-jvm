@@ -23,7 +23,7 @@ import java.io.Serial;
 import static java.lang.String.format;
 
 /**
- * A programming error of message processing definition.
+ * A programming error in the definition of message processing.
  */
 public class ModelError extends Mistake {
 

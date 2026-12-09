@@ -46,7 +46,7 @@ final class GroupByTargetAndDeliver implements DeliveryAction {
      * that were delivered successfully are marked as delivered. Moreover, a JVM {@link Error}
      * halts the delivery for all the subsequent messages in the batch.
      *
-     * @return errors occurred during the delivery
+     * @return the exceptions that occurred during the delivery
      */
     @Override
     public DeliveryErrors executeFor(List<InboxMessage> messages) {
