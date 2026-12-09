@@ -15,6 +15,7 @@
 package io.spine.server.stand
 
 import com.google.protobuf.FieldMask
+import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -154,7 +155,7 @@ internal open class StandSpec : TenantAwareTest() {
 
         @Test
         fun `aggregate repositories`() {
-            val context = closeAfterTest(assumingTests().build())
+            val context = closeAfterTest(assumingTests(isMultiTenant).build())
             val stand = context.stand()
 
             checkTypesEmpty(stand)
@@ -368,7 +369,8 @@ internal open class StandSpec : TenantAwareTest() {
     fun `trigger subscription callbacks matching by ID`() {
         val repository = CustomerAggregateRepository()
         val stand = createStand(repository)
-        val sampleCustomers = generateCustomers(10)
+        val allCustomers = generateCustomers(11).toList()
+        val sampleCustomers = allCustomers.take(10)
         val someCustomers = requestFactory.topic()
             .select(Customer::class.java)
             .byId(ids(sampleCustomers))
@@ -382,7 +384,8 @@ internal open class StandSpec : TenantAwareTest() {
         }
         subscribeAndActivate(stand, someCustomers, callback)
 
-        sampleCustomers.forEach { customer ->
+        // The last customer is not selected, so its update must not reach the callback.
+        allCustomers.forEach { customer ->
             val customerId = customer.id
             val entity = aggregateOfClass(CustomerAggregate::class.java)
                 .withId(customerId)
@@ -568,25 +571,37 @@ internal open class StandSpec : TenantAwareTest() {
     `refuse a subscription` {
 
         @Test
-        fun `if activating subscription with unsupported target`() {
+        fun `on activation, if the 'Stand' does not have it`() {
             val stand = createStand()
-            val subscription = subscriptionWithUnknownTopic()
+            val subscription = customersSubscription()
 
             val exception = shouldThrow<UnsupportedRequestException> {
                 stand.activate(subscription, emptyUpdateCallback(), noOpObserver())
             }
             exception.request shouldBe subscription
+
+            // The target is served, so the subscription is accepted once the `Stand` has it.
+            stand.subscribe(subscription, setOf(0))
+            shouldNotThrowAny {
+                stand.activate(subscription, emptyUpdateCallback(), noOpObserver())
+            }
         }
 
         @Test
-        fun `if cancelling subscription with unsupported target`() {
+        fun `on cancellation, if the 'Stand' does not have it`() {
             val stand = createStand()
-            val subscription = subscriptionWithUnknownTopic()
+            val subscription = customersSubscription()
 
             val exception = shouldThrow<UnsupportedRequestException> {
                 stand.cancel(subscription, noOpObserver())
             }
             exception.request shouldBe subscription
+
+            // The target is served, so the subscription is accepted once the `Stand` has it.
+            stand.subscribe(subscription, setOf(0))
+            shouldNotThrowAny {
+                stand.cancel(subscription, noOpObserver())
+            }
         }
 
         @Test
@@ -619,7 +634,11 @@ internal open class StandSpec : TenantAwareTest() {
             exception.validationError().isNotDefault().shouldBeTrue()
         }
 
-        private fun subscriptionWithUnknownTopic(): Subscription {
+        /**
+         * Creates a subscription to all the customers, whose repository the `Stand`
+         * of [createStand] has.
+         */
+        private fun customersSubscription(): Subscription {
             val allCustomersTopic = requestFactory.topic().allOf(Customer::class.java)
             return Subscription.newBuilder()
                 .setId(Subscriptions.generateId())
