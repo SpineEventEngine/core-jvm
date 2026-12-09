@@ -25,7 +25,6 @@ import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Command;
 import io.spine.server.event.NoReaction;
-import io.spine.server.event.React;
 import io.spine.server.model.given.SignatureTestEvent;
 
 import java.io.IOException;
@@ -37,7 +36,6 @@ import java.io.IOException;
  * for the same events. Again, this seems to be the simplest way to test invalid signatures
  * by enumerating different invalid options.
  */
-@SuppressWarnings("MisplacedReceptor") // `@React` is incidental to the signature tests.
 public final class InvalidCommander extends AbstractCommander {
 
     @Command
@@ -100,15 +98,15 @@ public final class InvalidCommander extends AbstractCommander {
         return ImmutableList.of();
     }
 
-    @React
-    @SuppressWarnings("DoNotCallSuggester") // Not relevant in this case of to test data.
-    SigTaskStarted declaredThrowable(SigTaskAddedToProject event) throws IOException {
+    @Command
+    @SuppressWarnings("DoNotCallSuggester") // Always throws for the purpose of the tests.
+    SigStartTask declaredThrowable(SigTaskAddedToProject event) throws IOException {
         throw new IOException("An invalid commander method has thrown an exception");
     }
 
-    @React
-    @SuppressWarnings("DoNotCallSuggester") // Not relevant in this case of to test data.
-    SigTaskStarted declaredRejection(SigTaskAddedToProject e) throws SigCannotCreateProject {
+    @Command
+    @SuppressWarnings("DoNotCallSuggester") // Always throws for the purpose of the tests.
+    SigStartTask declaredRejection(SigTaskAddedToProject e) throws SigCannotCreateProject {
         throw EventMessages.cannotCreateProject();
     }
 }
