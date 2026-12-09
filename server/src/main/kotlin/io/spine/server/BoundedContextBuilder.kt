@@ -364,6 +364,29 @@ public class BoundedContextBuilder private constructor(
         add(entityClass.java)
 
     /**
+     * Adds the entity class given as the type argument to this `BoundedContextBuilder`.
+     *
+     * A [default repository][DefaultRepository] instance will be created for this class.
+     * This instance will be added to the repository registration list for
+     * the bounded context being built.
+     *
+     * ```kotlin
+     * builder.add<ProjectAggregate>()
+     * ```
+     *
+     * @param E The type of entities.
+     */
+    @CanIgnoreReturnValue
+    @JvmSynthetic // A reified function works only when inlined, so Java cannot call it.
+    public inline fun <reified E : Entity<*, *>> add(): BoundedContextBuilder {
+        // The type of the identifiers cannot be named here. It is not needed either,
+        // since the default repository reads it from the entity class.
+        @Suppress("UNCHECKED_CAST")
+        val entityClass = E::class.java as Class<Entity<Any, *>>
+        return add(entityClass)
+    }
+
+    /**
      * Adds the passed repository to the registration list, which will be processed after
      * the Bounded Context is created.
      */

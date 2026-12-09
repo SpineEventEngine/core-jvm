@@ -419,6 +419,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
      *
      * This method counts the entities whose states are internal too.
      */
+    @JvmSynthetic // A reified function works only when inlined, so Java cannot call it.
     public inline fun <reified E : Entity<*, *>> hasEntitiesOfType(): Boolean =
         hasEntitiesOfType(E::class.java)
 
@@ -435,6 +436,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
      *
      * This method counts the entities whose states are internal too.
      */
+    @JvmSynthetic // A reified function works only when inlined, so Java cannot call it.
     public inline fun <reified S : EntityState<*>> hasEntitiesWithState(): Boolean =
         hasEntitiesWithState(S::class.java)
 

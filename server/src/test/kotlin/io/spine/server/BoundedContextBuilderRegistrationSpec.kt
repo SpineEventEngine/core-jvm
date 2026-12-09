@@ -137,6 +137,15 @@ internal class BoundedContextBuilderRegistrationSpec {
         }
 
         @Test
+        fun `add default repository for entity class given as a type argument`() {
+            builder.hasRepository(ProjectAggregate::class.java).shouldBeFalse()
+
+            builder.add<ProjectAggregate>()
+
+            builder.hasRepository(ProjectAggregate::class.java).shouldBeTrue()
+        }
+
+        @Test
         fun `remove repository by entity class`() {
             builder.add(repository)
             builder.hasRepository(repository).shouldBeTrue()
