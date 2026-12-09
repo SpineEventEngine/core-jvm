@@ -254,7 +254,7 @@ internal class LimitingExecution(
             remaining to context?.name()?.value
         }
         if (lost.isNotEmpty()) {
-            logger.atWarning().log {
+            atWarning.log {
                 val ofContext = contextName?.let { " of the context `$it`" } ?: ""
                 "The asynchronous execution$ofContext was closed before" +
                         " ${lost.values.sum()} invocation(s) finished. Lost invocations" +
@@ -372,7 +372,7 @@ private class WorkerThreads(contextName: String?) : ThreadFactory, WithLogging {
         val thread = Thread(task, "$prefix-${counter.incrementAndGet()}")
         thread.isDaemon = true
         thread.setUncaughtExceptionHandler { failed, error ->
-            logger.atError().withCause(error).log {
+            atError.withCause(error).log {
                 "The thread `${failed.name}` of an asynchronous execution has failed."
             }
         }

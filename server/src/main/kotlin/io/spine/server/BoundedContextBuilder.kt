@@ -657,7 +657,7 @@ public class BoundedContextBuilder private constructor(
             throw t
         }
         try {
-            logger.atDebug().log { "${result.nameForLogging()} created." }
+            atDebug.log { "${result.nameForLogging()} created." }
             registerRepositories(result)
             result.checkStatesSubscribedByRepositories()
             registerDispatchers(result)
@@ -746,7 +746,7 @@ public class BoundedContextBuilder private constructor(
     private fun registerRepositories(context: BoundedContext) {
         repositories.forEach { repository ->
             context.register(repository)
-            logger.atDebug().log { "`$repository` registered." }
+            atDebug.log { "`$repository` registered." }
         }
     }
 

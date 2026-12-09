@@ -79,7 +79,7 @@ public class QueryService private constructor(
      * The details of the problem stay on the server side.
      */
     override fun read(query: Query, observer: StreamObserver<QueryResponse>) {
-        logger.atDebug().log { "Incoming query: `${query.shortDebugString()}`." }
+        atDebug.log { "Incoming query: `${query.shortDebugString()}`." }
         impl.serve(query, observer, null)
     }
 
@@ -94,7 +94,7 @@ public class QueryService private constructor(
      * the [kind][io.spine.core.ErrorCase] of the problem, as [read] does.
      */
     override fun execute(query: AppQuery, observer: StreamObserver<AppQueryResponse>) {
-        logger.atDebug().log { "Incoming Application Query: `${query.shortDebugString()}`." }
+        atDebug.log { "Incoming Application Query: `${query.shortDebugString()}`." }
         appQueries.serve(query, observer, null)
     }
 

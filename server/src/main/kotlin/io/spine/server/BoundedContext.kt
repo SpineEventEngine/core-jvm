@@ -556,7 +556,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
             failure = runKeepingFailure(failure) { removeProbe() }
         }
         if (wasOpen) {
-            logger.atDebug().log { closed(nameForLogging()) }
+            atDebug.log { closed(nameForLogging()) }
         }
         throwIfAny(failure)
     }

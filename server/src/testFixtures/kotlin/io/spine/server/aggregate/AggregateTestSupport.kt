@@ -91,7 +91,7 @@ object AggregateTestSupport : WithLogging {
     @JvmStatic
     private fun warnIfErroneous(outcome: DispatchOutcome) {
         if (outcome.hasError()) {
-            logger.atWarning().log {
+            atWarning.log {
                 outcome.error.message
             }
         }

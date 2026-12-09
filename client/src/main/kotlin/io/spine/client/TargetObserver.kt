@@ -112,7 +112,7 @@ internal class StateTargetObserver<S : EntityState<*>>(
         } catch (e: VirtualMachineError) {
             throw e
         } catch (e: Throwable) {
-            logger.atError().withCause(e).log {
+            atError.withCause(e).log {
                 "The consumer of the entities of the type `${target.type}` that no longer" +
                         " match the target could not handle the entity update."
             }

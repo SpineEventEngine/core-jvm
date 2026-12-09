@@ -252,7 +252,7 @@ public abstract class ProcessManager<I : Any,
                 if (thisClass.producesCommandsOn(eventClass) && commanderMethod.isPresent) {
                     commanderMethod.get().invoke(this, event)
                 } else {
-                    logger().atDebug().log {
+                    atDebug.log {
                         "The process manager `$thisClass` filtered out and ignored the" +
                                 " event `${event.messageClass()}` with ID `${event.id().value()}`."
                     }

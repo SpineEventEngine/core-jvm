@@ -138,13 +138,13 @@ public class SubscriptionService private constructor(
         try {
             action(safeObserver)
         } catch (e: Exception) {
-            logger.atError().withCause(e).log { errorMessage }
+            atError.withCause(e).log { errorMessage }
             safeObserver.onError(Statuses.failure(INTERNAL_ERROR))
         }
     }
 
     override fun subscribe(topic: Topic, observer: StreamObserver<Subscription>) {
-        logger.atDebug().log { "Creating the subscription to the topic: `$topic`." }
+        atDebug.log { "Creating the subscription to the topic: `$topic`." }
         runThreadSafe(observer, "Error processing subscription request.") { safeObserver ->
             subscriptions.serve(topic, safeObserver, null)
         }
@@ -154,7 +154,7 @@ public class SubscriptionService private constructor(
         subscription: Subscription,
         observer: StreamObserver<SubscriptionUpdate>
     ) {
-        logger.atDebug().log { "Activating the subscription: `$subscription`." }
+        atDebug.log { "Activating the subscription: `$subscription`." }
         // Several contexts may deliver updates to the stream. The guard keeps an update that
         // one of them delivers while another one fails from coming after the error.
         runThreadSafe(
@@ -189,7 +189,7 @@ public class SubscriptionService private constructor(
         try {
             call.setOnCancelHandler { activation.release(subscription, callback) }
         } catch (e: IllegalStateException) {
-            logger.atDebug().withCause(e).log {
+            atDebug.withCause(e).log {
                 "Unable to set the cancellation handler of the call that activates" +
                         " the subscription `${subscription.id.value}`."
             }
@@ -197,7 +197,7 @@ public class SubscriptionService private constructor(
     }
 
     override fun cancel(subscription: Subscription, observer: StreamObserver<Response>) {
-        logger.atDebug().log {
+        atDebug.log {
             "Incoming cancel request for the subscription topic: `$subscription`."
         }
         runThreadSafe(observer, "Error processing cancel subscription request.") { safeObserver ->
@@ -718,7 +718,7 @@ public class SubscriptionService private constructor(
          * callback already, and completes the stream of updates.
          */
         private fun endCancelled(subscription: Subscription, callback: SubscriptionCallback) {
-            logger.atDebug().log {
+            atDebug.log {
                 "The subscription `${subscription.id.value}` is cancelled while it is activated."
             }
             release(subscription, callback)
@@ -741,7 +741,7 @@ public class SubscriptionService private constructor(
             for (context in contexts()) {
                 try {
                     if (context.stand().release(subscription, callback)) {
-                        logger.atDebug().log {
+                        atDebug.log {
                             "The call that activated the subscription" +
                                     " `${subscription.id.value}` is cancelled." +
                                     " The subscription is cancelled in the bounded context" +
@@ -749,7 +749,7 @@ public class SubscriptionService private constructor(
                         }
                     }
                 } catch (e: RuntimeException) {
-                    logger.atError().withCause(e).log {
+                    atError.withCause(e).log {
                         "Unable to cancel the subscription `${subscription.id.value}`" +
                                 " in the bounded context `${context.name().value}`" +
                                 " after the call that activated it is cancelled."
@@ -812,7 +812,7 @@ public class SubscriptionService private constructor(
                 try {
                     serveBy(context.stand(), subscription, noOpObserver(), params)
                 } catch (ignored: UnsupportedRequestException) {
-                    logger.atDebug().log {
+                    atDebug.log {
                         "Skipped the bounded context `${context.name().value}`," +
                                 " which lost the subscription `${subscription.id.value}`."
                     }
@@ -983,7 +983,7 @@ private fun cancelIn(
             context.stand()
                 .cancel(subscription, noOpObserver())
         } catch (e: RuntimeException) {
-            logging.logger.atError().withCause(e).log {
+            logging.atError.withCause(e).log {
                 "Unable to cancel the subscription `${subscription.id.value}`" +
                         " in the bounded context `${context.name().value}`."
             }

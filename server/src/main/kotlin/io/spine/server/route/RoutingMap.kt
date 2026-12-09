@@ -90,7 +90,7 @@ internal sealed class RoutingMap<I: Any>(
         val nl = System.lineSeparator()
         val parameterTypes = method.parameterTypes
         if (parameterTypes.isEmpty() || parameterTypes.size > 2) {
-            logger.atError().log {
+            atError.log {
                 "$errorProlog one or two parameters.${nl}Encountered: `$method`."
             }
             return false

@@ -57,7 +57,7 @@ internal class RoutingObserver(
             streamingErrors.accept(t)
             return
         }
-        logger.atError().withCause(t).log {
+        atError.withCause(t).log {
             val types = targets.joinToString { "`${it.target.type}`" }
             "Error receiving the updates of the subscription to $types."
         }
