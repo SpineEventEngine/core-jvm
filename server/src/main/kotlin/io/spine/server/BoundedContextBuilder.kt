@@ -53,6 +53,7 @@ import io.spine.type.TypeUrl
 import io.spine.util.runKeepingFailure
 import java.util.concurrent.atomic.AtomicLong
 import java.util.function.Consumer
+import kotlin.reflect.KClass
 
 /**
  * A builder for producing `BoundedContext` instances.
@@ -347,6 +348,20 @@ public class BoundedContextBuilder private constructor(
     @CanIgnoreReturnValue
     public fun <I : Any, E : Entity<I, *>> add(entityClass: Class<E>): BoundedContextBuilder =
         add(DefaultRepository.of(entityClass))
+
+    /**
+     * Adds the specified entity class to this `BoundedContextBuilder`.
+     *
+     * A [default repository][DefaultRepository] instance will be created for this class.
+     * This instance will be added to the repository registration list for
+     * the bounded context being built.
+     *
+     * @param I The type of entity identifiers.
+     * @param E The type of entities.
+     */
+    @CanIgnoreReturnValue
+    public fun <I : Any, E : Entity<I, *>> add(entityClass: KClass<E>): BoundedContextBuilder =
+        add(entityClass.java)
 
     /**
      * Adds the passed repository to the registration list, which will be processed after
