@@ -17,6 +17,7 @@ package io.spine.server.model;
 import com.google.common.collect.ImmutableSet;
 import io.spine.logging.WithLogging;
 import io.spine.server.type.MessageEnvelope;
+import kotlin.jvm.JvmClassMappingKt;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -102,6 +103,30 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
      */
     protected Optional<Class<? extends Throwable>> allowedThrowable() {
         return Optional.empty();
+    }
+
+    /**
+     * Obtains the type of {@code Throwable} which receptors may declare by the given rules.
+     *
+     * @param rules
+     *         the rules for the receptors
+     * @return the type, or empty {@code Optional} if the receptors may throw nothing
+     */
+    protected static Optional<Class<? extends Throwable>> throwableAllowedBy(ReceptorRules rules) {
+        checkNotNull(rules);
+        var allowed = rules.getAllowedThrowable();
+        if (allowed == null) {
+            return Optional.empty();
+        }
+        return Optional.of(JvmClassMappingKt.getJavaClass(allowed));
+    }
+
+    /**
+     * Obtains the annotation of the receptors governed by the given rules.
+     */
+    protected static Class<? extends Annotation> annotationOf(ReceptorRules rules) {
+        checkNotNull(rules);
+        return JvmClassMappingKt.getJavaClass(rules.getAnnotation());
     }
 
     /**

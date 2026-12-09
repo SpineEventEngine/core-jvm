@@ -1,0 +1,196 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.model
+
+import com.google.protobuf.Empty
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.spine.base.CommandMessage
+import io.spine.base.EventMessage
+import io.spine.base.RejectionMessage
+import io.spine.base.RejectionThrowable
+import io.spine.core.CommandContext
+import io.spine.core.Subscribe
+import io.spine.server.command.Assign
+import io.spine.server.command.Command
+import io.spine.server.command.DoNothing
+import io.spine.server.event.NoReaction
+import io.spine.server.event.React
+import io.spine.server.model.ParamsRule.Companion.COMMAND
+import io.spine.server.model.ParamsRule.Companion.COMMAND_AND_CONTEXT
+import io.spine.server.model.ParamsRule.Companion.EVENT
+import io.spine.server.model.ParamsRule.Companion.EVENT_AND_CONTEXT
+import io.spine.server.model.ParamsRule.Companion.REJECTION_AND_COMMAND
+import io.spine.server.model.ParamsRule.Companion.REJECTION_AND_COMMAND_CONTEXT
+import io.spine.server.model.ParamsRule.Companion.REJECTION_COMMAND_AND_CONTEXT
+import io.spine.server.model.ParamsRule.Companion.STATE
+import io.spine.server.model.ParamsRule.Companion.STATE_AND_EVENT_CONTEXT
+import io.spine.server.model.ResultShape.ITERABLE
+import io.spine.server.model.ResultShape.OPTIONAL
+import io.spine.server.model.ResultShape.SINGLE
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+
+@DisplayName("`ReceptorRules` should")
+internal class ReceptorRulesSpec {
+
+    @Test
+    fun `allow '@Assign' to take a command, return events, and throw rejections`() {
+        with(ReceptorRules.ASSIGN) {
+            annotation shouldBe Assign::class
+            params shouldContainExactly listOf(COMMAND, COMMAND_AND_CONTEXT)
+            results shouldContainExactly listOf(
+                ResultRule(SINGLE, EventMessage::class),
+                ResultRule(ITERABLE, EventMessage::class)
+            )
+            prohibitedResults.shouldBeEmpty()
+            mayReturnIgnored shouldBe false
+            allowedThrowable shouldBe RejectionThrowable::class
+        }
+    }
+
+    @Test
+    fun `allow '@Command' substituting a command to return commands and throw rejections`() {
+        with(ReceptorRules.COMMAND_SUBSTITUTE) {
+            annotation shouldBe Command::class
+            firstParamIsCommand shouldBe true
+            params shouldContainExactly listOf(COMMAND, COMMAND_AND_CONTEXT)
+            results shouldContainExactly listOf(
+                ResultRule(SINGLE, CommandMessage::class),
+                ResultRule(ITERABLE, CommandMessage::class)
+            )
+            mayReturnIgnored shouldBe false
+            allowedThrowable shouldBe RejectionThrowable::class
+        }
+    }
+
+    @Test
+    fun `allow '@Command' reacting to an event to return optional commands, but not to throw`() {
+        with(ReceptorRules.COMMAND_REACTION) {
+            annotation shouldBe Command::class
+            firstParamIsCommand shouldBe false
+            params shouldContainExactly listOf(
+                EVENT,
+                EVENT_AND_CONTEXT,
+                REJECTION_AND_COMMAND_CONTEXT
+            )
+            results shouldContainExactly listOf(
+                ResultRule(SINGLE, CommandMessage::class),
+                ResultRule(ITERABLE, CommandMessage::class),
+                ResultRule(OPTIONAL, CommandMessage::class)
+            )
+            mayReturnIgnored shouldBe true
+            allowedThrowable.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `allow '@React' to return events, but not rejections`() {
+        with(ReceptorRules.REACT) {
+            annotation shouldBe React::class
+            params shouldContainExactly listOf(
+                EVENT,
+                EVENT_AND_CONTEXT,
+                REJECTION_AND_COMMAND_CONTEXT,
+                REJECTION_AND_COMMAND,
+                REJECTION_COMMAND_AND_CONTEXT
+            )
+            results shouldContainExactly listOf(
+                ResultRule(SINGLE, EventMessage::class),
+                ResultRule(ITERABLE, EventMessage::class),
+                ResultRule(OPTIONAL, EventMessage::class)
+            )
+            prohibitedResults shouldContainExactly listOf(
+                ResultRule(SINGLE, RejectionMessage::class),
+                ResultRule(ITERABLE, RejectionMessage::class),
+                ResultRule(OPTIONAL, RejectionMessage::class)
+            )
+            mayReturnIgnored shouldBe true
+            allowedThrowable.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `allow '@Subscribe' to take the parameters of '@React' or an entity state`() {
+        with(ReceptorRules.SUBSCRIBE) {
+            annotation shouldBe Subscribe::class
+            params shouldContainExactly ReceptorRules.REACT.params +
+                    listOf(STATE, STATE_AND_EVENT_CONTEXT)
+            results.shouldBeEmpty()
+            allowedThrowable.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `require the entity option only for entity states`() {
+        STATE.requiresEntityOption shouldBe true
+        STATE_AND_EVENT_CONTEXT.requiresEntityOption shouldBe true
+        ReceptorRules.REACT.params.forEach { it.requiresEntityOption shouldBe false }
+    }
+
+    @Test
+    fun `match the context of a command exactly`() {
+        COMMAND_AND_CONTEXT.params shouldContainExactly listOf(
+            ParamRule(CommandMessage::class, TypeMatch.IMPLEMENTING),
+            ParamRule(CommandContext::class, TypeMatch.EXACTLY)
+        )
+    }
+
+    @Test
+    fun `refuse to implement a class which is not an interface`() {
+        shouldThrow<IllegalArgumentException> {
+            ParamRule(CommandContext::class, TypeMatch.IMPLEMENTING)
+        }
+    }
+
+    @Test
+    fun `list the ignored results`() {
+        ReceptorRules.ignoredResults shouldContainExactly listOf(
+            NoReaction::class,
+            DoNothing::class,
+            Empty::class
+        )
+    }
+
+    @Test
+    fun `find the rules by the annotation and the first parameter`() {
+        ReceptorRules.of(Assign::class, firstParamIsCommand = true) shouldBeSameInstanceAs
+                ReceptorRules.ASSIGN
+        ReceptorRules.of(Command::class, firstParamIsCommand = true) shouldBeSameInstanceAs
+                ReceptorRules.COMMAND_SUBSTITUTE
+        ReceptorRules.of(Command::class, firstParamIsCommand = false) shouldBeSameInstanceAs
+                ReceptorRules.COMMAND_REACTION
+        ReceptorRules.of(React::class, firstParamIsCommand = false) shouldBeSameInstanceAs
+                ReceptorRules.REACT
+        ReceptorRules.of(Subscribe::class, firstParamIsCommand = false) shouldBeSameInstanceAs
+                ReceptorRules.SUBSCRIBE
+    }
+
+    @Test
+    fun `cover each receptor annotation`() {
+        ReceptorRules.all.map { it.annotation.java }.toSet() shouldBe Receptors.all.toSet()
+    }
+
+    @Test
+    fun `refuse to find the rules for an annotation other than of a receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            ReceptorRules.of(Deprecated::class, firstParamIsCommand = false)
+        }
+    }
+}

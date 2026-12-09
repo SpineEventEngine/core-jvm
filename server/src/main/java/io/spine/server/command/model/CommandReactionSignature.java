@@ -26,29 +26,18 @@
 
 package io.spine.server.command.model;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.reflect.TypeToken;
 import com.google.errorprone.annotations.Immutable;
-import io.spine.base.CommandMessage;
-import io.spine.base.EventMessage;
-import io.spine.base.RejectionMessage;
-import io.spine.core.CommandContext;
-import io.spine.core.EventContext;
-import io.spine.server.command.Command;
 import io.spine.server.model.AllowedParams;
 import io.spine.server.model.ExtractedArguments;
 import io.spine.server.model.MethodParams;
 import io.spine.server.model.ParameterSpec;
+import io.spine.server.model.ParamsRule;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.ReceptorSignature;
 import io.spine.server.model.ReturnTypes;
-import io.spine.server.model.TypeMatcher;
 import io.spine.server.type.EventEnvelope;
 
 import java.lang.reflect.Method;
-import java.util.Optional;
-
-import static io.spine.server.model.TypeMatcher.classImplementing;
-import static io.spine.server.model.TypeMatcher.exactly;
 
 /**
  * A signature of {@link CommandingReaction}.
@@ -56,14 +45,11 @@ import static io.spine.server.model.TypeMatcher.exactly;
 public class CommandReactionSignature
         extends ReceptorSignature<CommandingReaction, EventEnvelope> {
 
-    private static final ReturnTypes TYPES = new ReturnTypes(
-            TypeToken.of(CommandMessage.class),
-            new TypeToken<Iterable<CommandMessage>>() {},
-            new TypeToken<Optional<CommandMessage>>() {}
-    );
+    private static final ReceptorRules RULES = ReceptorRules.COMMAND_REACTION;
+    private static final ReturnTypes TYPES = ReturnTypes.of(RULES);
 
     CommandReactionSignature() {
-        super(Command.class);
+        super(annotationOf(RULES));
     }
 
     @Override
@@ -87,14 +73,15 @@ public class CommandReactionSignature
      */
     @Override
     public boolean mayReturnIgnored() {
-        return true;
+        return RULES.getMayReturnIgnored();
     }
 
     /**
      * {@inheritDoc}
      *
-     * @implNote This method distinguishes {@linkplain Command Commander} methods
-     * one from another, as they use the same annotation, but have a different parameter list.
+     * @implNote This method distinguishes
+     * {@linkplain io.spine.server.command.Command Commander} methods one from another,
+     * as they use the same annotation, but have a different parameter list.
      * It skips the methods whose first parameter
      * {@linkplain MethodParams#firstIsCommand(Method) is} a {@code Command} message.
      */
@@ -115,7 +102,7 @@ public class CommandReactionSignature
     @Immutable
     private enum CommandReactionParams implements ParameterSpec<EventEnvelope> {
 
-        MESSAGE(classImplementing(EventMessage.class)) {
+        MESSAGE(ParamsRule.EVENT) {
 
             @Override
             public ExtractedArguments extractArguments(EventEnvelope event) {
@@ -123,8 +110,7 @@ public class CommandReactionSignature
             }
         },
 
-        EVENT_AND_EVENT_CONTEXT(classImplementing(EventMessage.class),
-                                exactly(EventContext.class)) {
+        EVENT_AND_EVENT_CONTEXT(ParamsRule.EVENT_AND_CONTEXT) {
 
             @Override
             public ExtractedArguments extractArguments(EventEnvelope event) {
@@ -132,8 +118,7 @@ public class CommandReactionSignature
             }
         },
 
-        REJECTION_AND_COMMAND_CONTEXT(classImplementing(RejectionMessage.class),
-                                      exactly(CommandContext.class)) {
+        REJECTION_AND_COMMAND_CONTEXT(ParamsRule.REJECTION_AND_COMMAND_CONTEXT) {
             @Override
             public ExtractedArguments extractArguments(EventEnvelope event) {
                 var originContext = event.context()
@@ -146,15 +131,15 @@ public class CommandReactionSignature
 
         private static final AllowedParams<EventEnvelope> ALLOWED = new AllowedParams<>(values());
 
-        private final ImmutableList<TypeMatcher> criteria;
+        private final ParamsRule rule;
 
-        CommandReactionParams(TypeMatcher... criteria) {
-            this.criteria = ImmutableList.copyOf(criteria);
+        CommandReactionParams(ParamsRule rule) {
+            this.rule = rule;
         }
 
         @Override
         public boolean matches(MethodParams params) {
-            return params.match(criteria);
+            return rule.matches(params);
         }
     }
 }

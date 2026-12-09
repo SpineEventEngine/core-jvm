@@ -14,26 +14,20 @@
 
 package io.spine.server.command.model;
 
-import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.Immutable;
-import io.spine.base.CommandMessage;
-import io.spine.base.RejectionThrowable;
-import io.spine.core.CommandContext;
 import io.spine.server.model.AllowedParams;
 import io.spine.server.model.ExtractedArguments;
-import io.spine.server.model.Receptor;
 import io.spine.server.model.MethodParams;
-import io.spine.server.model.ReceptorSignature;
 import io.spine.server.model.ParameterSpec;
-import io.spine.server.model.TypeMatcher;
+import io.spine.server.model.ParamsRule;
+import io.spine.server.model.Receptor;
+import io.spine.server.model.ReceptorRules;
+import io.spine.server.model.ReceptorSignature;
+import io.spine.server.model.ReturnTypes;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
 
-import java.lang.annotation.Annotation;
 import java.util.Optional;
-
-import static io.spine.server.model.TypeMatcher.classImplementing;
-import static io.spine.server.model.TypeMatcher.exactly;
 
 /**
  * The signature of a method, that accepts {@code Command} envelopes as parameter values.
@@ -44,12 +38,13 @@ abstract class CommandAcceptingSignature
         <H extends Receptor<?, CommandClass, CommandEnvelope>>
         extends ReceptorSignature<H, CommandEnvelope> {
 
-    @SuppressWarnings("OptionalUsedAsFieldOrParameterType") // to save on allocations.
-    private static final Optional<Class<? extends Throwable>>
-            ALLOWED_THROWABLE = Optional.of(RejectionThrowable.class);
+    private final ReceptorRules rules;
+    private final ReturnTypes returnTypes;
 
-    CommandAcceptingSignature(Class<? extends Annotation> annotation) {
-        super(annotation);
+    CommandAcceptingSignature(ReceptorRules rules) {
+        super(annotationOf(rules));
+        this.rules = rules;
+        this.returnTypes = ReturnTypes.of(rules);
     }
 
     @Override
@@ -57,15 +52,21 @@ abstract class CommandAcceptingSignature
         return CommandAcceptingMethodParams.ALLOWED;
     }
 
+    @Override
+    protected ReturnTypes returnTypes() {
+        return returnTypes;
+    }
+
     /**
      * Returns {@code RejectionThrowable.class} wrapped into {@code Optional}.
      *
      * <p>The methods accepting commands may reject the command by throwing {@linkplain
-     * RejectionThrowable command rejections} that are based on {@code RejectionThrowable}.
+     * io.spine.base.RejectionThrowable command rejections} that are based on
+     * {@code RejectionThrowable}.
      */
     @Override
     protected Optional<Class<? extends Throwable>> allowedThrowable() {
-        return ALLOWED_THROWABLE;
+        return throwableAllowedBy(rules);
     }
 
     /**
@@ -73,7 +74,7 @@ abstract class CommandAcceptingSignature
      */
     @Override
     public boolean mayReturnIgnored() {
-        return false;
+        return rules.getMayReturnIgnored();
     }
 
     /**
@@ -82,7 +83,7 @@ abstract class CommandAcceptingSignature
     @Immutable
     private enum CommandAcceptingMethodParams implements ParameterSpec<CommandEnvelope> {
 
-        MESSAGE(classImplementing(CommandMessage.class)) {
+        MESSAGE(ParamsRule.COMMAND) {
 
             @Override
             public ExtractedArguments extractArguments(CommandEnvelope envelope) {
@@ -90,8 +91,7 @@ abstract class CommandAcceptingSignature
             }
         },
 
-        MESSAGE_AND_CONTEXT(classImplementing(CommandMessage.class),
-                            exactly(CommandContext.class)) {
+        MESSAGE_AND_CONTEXT(ParamsRule.COMMAND_AND_CONTEXT) {
             @Override
             public ExtractedArguments extractArguments(CommandEnvelope cmd) {
                 return ExtractedArguments.ofTwo(cmd.message(), cmd.context());
@@ -100,15 +100,15 @@ abstract class CommandAcceptingSignature
 
         private static final AllowedParams<CommandEnvelope> ALLOWED = new AllowedParams<>(values());
 
-        private final ImmutableList<TypeMatcher> criteria;
+        private final ParamsRule rule;
 
-        CommandAcceptingMethodParams(TypeMatcher... criteria) {
-            this.criteria = ImmutableList.copyOf(criteria);
+        CommandAcceptingMethodParams(ParamsRule rule) {
+            this.rule = rule;
         }
 
         @Override
         public boolean matches(MethodParams params) {
-            return params.match(criteria);
+            return rule.matches(params);
         }
     }
 }

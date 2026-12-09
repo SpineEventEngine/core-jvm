@@ -26,25 +26,17 @@
 
 package io.spine.server.event.model;
 
-import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.Immutable;
-import io.spine.base.CommandMessage;
-import io.spine.base.EventMessage;
-import io.spine.base.RejectionMessage;
-import io.spine.core.CommandContext;
-import io.spine.core.EventContext;
 import io.spine.server.model.AllowedParams;
 import io.spine.server.model.ExtractedArguments;
 import io.spine.server.model.MethodParams;
 import io.spine.server.model.ParameterSpec;
-import io.spine.server.model.TypeMatcher;
+import io.spine.server.model.ParamsRule;
 import io.spine.server.type.EventEnvelope;
 
 import static io.spine.server.model.ExtractedArguments.ofOne;
 import static io.spine.server.model.ExtractedArguments.ofTree;
 import static io.spine.server.model.ExtractedArguments.ofTwo;
-import static io.spine.server.model.TypeMatcher.classImplementing;
-import static io.spine.server.model.TypeMatcher.exactly;
 
 /**
  * Allowed combinations of parameters for the methods that accept {@code Event}s.
@@ -52,29 +44,21 @@ import static io.spine.server.model.TypeMatcher.exactly;
 @Immutable
 enum EventAcceptingMethodParams implements ParameterSpec<EventEnvelope> {
 
-    MESSAGE(
-            classImplementing(EventMessage.class)
-    ) {
+    MESSAGE(ParamsRule.EVENT) {
         @Override
         public ExtractedArguments extractArguments(EventEnvelope event) {
             return ofOne(event.message());
         }
     },
 
-    MESSAGE_EVENT_CTX(
-            classImplementing(EventMessage.class),
-            exactly(EventContext.class)
-    ) {
+    MESSAGE_EVENT_CTX(ParamsRule.EVENT_AND_CONTEXT) {
         @Override
         public ExtractedArguments extractArguments(EventEnvelope event) {
             return ofTwo(event.message(), event.context());
         }
     },
 
-    MESSAGE_COMMAND_CTX(
-            classImplementing(RejectionMessage.class),
-            exactly(CommandContext.class)
-    ) {
+    MESSAGE_COMMAND_CTX(ParamsRule.REJECTION_AND_COMMAND_CONTEXT) {
         @Override
         public ExtractedArguments extractArguments(EventEnvelope event) {
             var re = new RejectionEnvelope(event);
@@ -82,10 +66,7 @@ enum EventAcceptingMethodParams implements ParameterSpec<EventEnvelope> {
         }
     },
 
-    MESSAGE_COMMAND_MSG(
-            classImplementing(RejectionMessage.class),
-            classImplementing(CommandMessage.class)
-    ) {
+    MESSAGE_COMMAND_MSG(ParamsRule.REJECTION_AND_COMMAND) {
         @Override
         public boolean acceptsCommand() {
             return true;
@@ -98,11 +79,7 @@ enum EventAcceptingMethodParams implements ParameterSpec<EventEnvelope> {
         }
     },
 
-    MESSAGE_COMMAND_MSG_COMMAND_CTX(
-            classImplementing(RejectionMessage.class),
-            classImplementing(CommandMessage.class),
-            exactly(CommandContext.class)
-    ) {
+    MESSAGE_COMMAND_MSG_COMMAND_CTX(ParamsRule.REJECTION_COMMAND_AND_CONTEXT) {
         @Override
         public boolean acceptsCommand() {
             return true;
@@ -117,10 +94,10 @@ enum EventAcceptingMethodParams implements ParameterSpec<EventEnvelope> {
 
     private static final AllowedParams<EventEnvelope> PARAMS = new AllowedParams<>(values());
 
-    private final ImmutableList<TypeMatcher> criteria;
+    private final ParamsRule rule;
 
-    EventAcceptingMethodParams(TypeMatcher... criteria) {
-        this.criteria = ImmutableList.copyOf(criteria);
+    EventAcceptingMethodParams(ParamsRule rule) {
+        this.rule = rule;
     }
 
     /**
@@ -132,7 +109,7 @@ enum EventAcceptingMethodParams implements ParameterSpec<EventEnvelope> {
 
     @Override
     public boolean matches(MethodParams params) {
-        return params.match(criteria);
+        return rule.matches(params);
     }
 
     /**
