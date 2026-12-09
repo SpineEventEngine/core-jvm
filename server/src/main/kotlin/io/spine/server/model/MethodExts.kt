@@ -16,8 +16,14 @@
 
 package io.spine.server.model
 
+import com.google.common.reflect.TypeToken
 import io.spine.string.Diags
 import java.lang.reflect.Method
+import kotlin.reflect.KMutableProperty
+import kotlin.reflect.full.declaredMemberExtensionProperties
+import kotlin.reflect.full.declaredMemberProperties
+import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.javaSetter
 import kotlin.reflect.jvm.kotlinFunction
 
 /**
@@ -62,3 +68,50 @@ internal fun Method.namePrefixes(): Sequence<String> =
     generateSequence(name.substringBeforeLast('$', missingDelimiterValue = "")) {
         it.substringBeforeLast('$', missingDelimiterValue = "")
     }.takeWhile { it.isNotEmpty() }
+
+/**
+ * Obtains the parameter types of this method, with the type variables of its declaring
+ * class or interface resolved for the given subclass.
+ */
+internal fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
+    val type = TypeToken.of(subclass)
+    return genericParameterTypes.map { type.resolveType(it).rawType }
+}
+
+/**
+ * Obtains the accessors of the Kotlin properties which this class declares.
+ *
+ * Kotlin allows annotating the accessors of a property with the `@get:` and `@set:`
+ * use-site targets. The Java reflection API does not tell accessors from other methods,
+ * so the properties are taken from the Kotlin metadata of the class.
+ *
+ * Only a class declared in Kotlin may have properties, so the metadata is read
+ * only for such classes.
+ *
+ * @return the map from each accessor to the reference to its property in backticks
+ *   and the kind of the accessor; empty for a class not declared in Kotlin.
+ */
+internal fun Class<*>.propertyAccessors(): Map<Method, Pair<String, PropertyAccessor>> {
+    val metadata = getAnnotation(Metadata::class.java)
+    if (metadata?.kind != KOTLIN_CLASS) {
+        return emptyMap()
+    }
+    val kotlinClass = kotlin
+    val properties = kotlinClass.declaredMemberProperties +
+            kotlinClass.declaredMemberExtensionProperties
+    return buildMap {
+        properties.forEach { property ->
+            val reference = Diags.backtick("$name.${property.name}")
+            property.javaGetter?.let { put(it, reference to PropertyAccessor.GETTER) }
+            (property as? KMutableProperty<*>)?.javaSetter?.let {
+                put(it, reference to PropertyAccessor.SETTER)
+            }
+        }
+    }
+}
+
+/**
+ * The value of [Metadata.kind] for a class, as opposed to a file facade
+ * or a synthetic class.
+ */
+private const val KOTLIN_CLASS = 1

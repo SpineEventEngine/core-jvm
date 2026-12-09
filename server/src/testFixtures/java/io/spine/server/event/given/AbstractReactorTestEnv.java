@@ -200,7 +200,7 @@ public class AbstractReactorTestEnv {
         private static final NotificationMethod notificationMethod = SMS;
 
         @React
-        static Pair<CustomerNotified, DeliveryServiceNotified>
+        Pair<CustomerNotified, DeliveryServiceNotified>
         notifyAboutOrder(OrderReadyToBeServed orderReady) {
             var order = orderReady.getOrder();
             var customerNotified = notifyCustomer(order);

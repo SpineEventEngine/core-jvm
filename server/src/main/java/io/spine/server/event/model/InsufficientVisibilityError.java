@@ -19,6 +19,8 @@ import io.spine.core.BoundedContextName;
 import io.spine.server.model.ModelError;
 import io.spine.type.TypeName;
 
+import java.io.Serial;
+
 import static java.lang.String.format;
 
 /**
@@ -32,6 +34,7 @@ import static java.lang.String.format;
  */
 public final class InsufficientVisibilityError extends ModelError {
 
+    @Serial
     private static final long serialVersionUID = 0L;
 
     /**
