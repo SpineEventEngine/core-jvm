@@ -415,12 +415,28 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     }
 
     /**
+     * Tells if this Bounded Context has entities of the given type.
+     *
+     * This method counts the entities whose states are internal too.
+     */
+    public inline fun <reified E : Entity<*, *>> hasEntitiesOfType(): Boolean =
+        hasEntitiesOfType(E::class.java)
+
+    /**
      * Verifies if this Bounded Context has entities with the state of the passed class.
      *
      * This method counts the entities whose states are internal too.
      */
     public fun hasEntitiesWithState(stateClass: Class<out EntityState<*>>): Boolean =
         guard.hasRepository(stateClass)
+
+    /**
+     * Tells if this Bounded Context has entities with the given state type.
+     *
+     * This method counts the entities whose states are internal too.
+     */
+    public inline fun <reified S : EntityState<*>> hasEntitiesWithState(): Boolean =
+        hasEntitiesWithState(S::class.java)
 
     /**
      * Obtains the types of the commands that this Bounded Context handles.
