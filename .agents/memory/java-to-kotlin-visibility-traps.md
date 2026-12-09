@@ -157,7 +157,10 @@ Converting a Java class that has same-package collaborators to Kotlin changes wh
 - **A `null` from Java must stay nullable through every override it reaches** (2026-12-09,
   `CommandService.respondWithError`). `ServiceDelegate` catches the NPE of a `null` request and
   passes the request on to `respondWithError`; one override declared non-null threw a second NPE
-  from the catch block. Declare the parameter nullable in each override on that path.
+  from the catch block. Declare the parameter nullable in each override on that path, and mark
+  the Java parameter `@Nullable` too: in a `@NullMarked` package, Kotlin reads a plain `T` as
+  non-null, so a `Command?` override "overrides nothing". Only a clean build caught that; the
+  incremental local build compiled it.
 
 **Why:** Discovered while converting `TransactionalEntity.java` (2026-07-06), `Transaction.java`
 (2026-07-07), and `AbstractEntity.java` (2026-07-17) to Kotlin. These are compile-/runtime-level facts,
