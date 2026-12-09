@@ -145,6 +145,20 @@ Converting a Java class that has same-package collaborators to Kotlin changes wh
   Java-Stream+Guava-collector chain into Kotlin collection ops (which also dodges `toImmutableList()`
   collector-element inference).
 
+- **An `internal` constructor is not mangled: Java sees it as plain `public`** (2026-12-09,
+  `BoundedContext.InternalAccess`). Kotlin's outer class cannot call a `private` constructor of its
+  nested class, so a Java `private` constructor often becomes `internal` — and any Java code can
+  then call it. If the Java class relied on the `private` constructor for a guard, repeat the guard
+  in `init { allowOnlyFrameworkServer() }`, which checks the caller of the constructor.
+- **`@Internal` cannot reach the getter of a public Kotlin property** (2026-12-09,
+  `BoundedContextBuilder.tracerFactory`). `io.spine.annotation.Internal` does not target
+  `PROPERTY_GETTER`, so the annotation lands on the synthetic `get…$annotations()` method, and
+  `@get:Internal` does not compile. Make the property `internal`, or keep a function.
+- **A `null` from Java must stay nullable through every override it reaches** (2026-12-09,
+  `CommandService.respondWithError`). `ServiceDelegate` catches the NPE of a `null` request and
+  passes the request on to `respondWithError`; one override declared non-null threw a second NPE
+  from the catch block. Declare the parameter nullable in each override on that path.
+
 **Why:** Discovered while converting `TransactionalEntity.java` (2026-07-06), `Transaction.java`
 (2026-07-07), and `AbstractEntity.java` (2026-07-17) to Kotlin. These are compile-/runtime-level facts,
 not style preferences.
