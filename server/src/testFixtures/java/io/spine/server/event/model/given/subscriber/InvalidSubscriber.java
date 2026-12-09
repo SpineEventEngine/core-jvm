@@ -26,7 +26,6 @@ import io.spine.model.contexts.projects.rejection.ProjectRejections;
 import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.event.NoReaction;
-import io.spine.server.event.React;
 import io.spine.server.model.given.SignatureTestEvent;
 
 import java.io.IOException;
@@ -63,7 +62,7 @@ public final class InvalidSubscriber extends AbstractSubscriber {
         // do nothing.
     }
 
-    @React
+    @Subscribe
     void rejectionAndThreeMoreParams(ProjectRejections.SigCannotCreateProject rejection,
                                      SigCreateProject cmd,
                                      CommandContext ctx,
