@@ -68,11 +68,6 @@ final class MethodResult {
 
     private final ImmutableList<Message> messages;
 
-    private static Message defaultInstance(KClass<? extends Message> type) {
-        Class<? extends Message> cls = JvmClassMappingKt.getJavaClass(type);
-        return Internal.getDefaultInstance(cls);
-    }
-
     private MethodResult(ImmutableList<Message> messages) {
         this.messages = messages;
     }
@@ -82,6 +77,11 @@ final class MethodResult {
      */
     boolean isEmpty() {
         return messages.isEmpty();
+    }
+
+    private static Message defaultInstance(KClass<? extends Message> type) {
+        Class<? extends Message> cls = JvmClassMappingKt.getJavaClass(type);
+        return Internal.getDefaultInstance(cls);
     }
 
     static MethodResult from(@Nullable Object rawMethodOutput) {

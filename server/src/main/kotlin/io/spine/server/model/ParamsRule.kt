@@ -14,6 +14,7 @@
 
 package io.spine.server.model
 
+import com.google.common.collect.ImmutableList
 import com.google.errorprone.annotations.Immutable
 import com.google.protobuf.Message
 import io.spine.base.CommandMessage
@@ -72,9 +73,6 @@ public data class ParamRule(
 /**
  * One of the lists of parameters which a receptor may have.
  *
- * The rules are given as data, so that the checks of the code which cannot load classes,
- * such as the checks of the CoreJvm Compiler, apply the same rules as the runtime.
- *
  * @property params The rules for the parameters, in the order of the parameters.
  * @property requiresEntityOption Tells if the type of the first parameter must be
  *   an entity state declared with the `(entity)` option.
@@ -92,16 +90,17 @@ public data class ParamsRule(
     /**
      * Tells if the given parameters of a method match this rule.
      */
-    public fun matches(params: MethodParams): Boolean =
-        params.match(matchers) && (!requiresEntityOption || params.firstIsEntity())
+    public fun matches(methodParams: MethodParams): Boolean =
+        methodParams.match(matchers) && (!requiresEntityOption || methodParams.firstIsEntity())
 
     /**
      * Tells if the first parameter is an entity state declared with the `(entity)` option.
      *
-     * The matchers ensure the first parameter is an entity state.
+     * Called only after the matchers have passed, so the first parameter is
+     * an entity state, which is a message.
      */
     private fun MethodParams.firstIsEntity(): Boolean {
-        @Suppress("UNCHECKED_CAST") // See the doc.
+        @Suppress("UNCHECKED_CAST") // The first parameter is a message, see the doc.
         val state = type(0) as Class<out Message>
         return EntityStateOption.valueOf(TypeName.of(state).messageDescriptor()).isPresent
     }
@@ -110,6 +109,11 @@ public data class ParamsRule(
      * Provides the lists of parameters which receptors of different kinds share.
      */
     public companion object {
+
+        private fun rule(
+            vararg params: ParamRule,
+            requiresEntityOption: Boolean = false
+        ): ParamsRule = ParamsRule(ImmutableList.copyOf(params), requiresEntityOption)
 
         private val command = ParamRule(CommandMessage::class, TypeMatch.IMPLEMENTING)
         private val commandContext = ParamRule(CommandContext::class, TypeMatch.EXACTLY)
@@ -122,51 +126,51 @@ public data class ParamsRule(
          * A command.
          */
         @JvmField
-        public val COMMAND: ParamsRule = ParamsRule(listOf(command))
+        public val COMMAND: ParamsRule = rule(command)
 
         /**
          * A command and its context.
          */
         @JvmField
-        public val COMMAND_AND_CONTEXT: ParamsRule = ParamsRule(listOf(command, commandContext))
+        public val COMMAND_AND_CONTEXT: ParamsRule = rule(command, commandContext)
 
         /**
          * An event, which may be a rejection.
          */
         @JvmField
-        public val EVENT: ParamsRule = ParamsRule(listOf(event))
+        public val EVENT: ParamsRule = rule(event)
 
         /**
          * An event and its context.
          */
         @JvmField
-        public val EVENT_AND_CONTEXT: ParamsRule = ParamsRule(listOf(event, eventContext))
+        public val EVENT_AND_CONTEXT: ParamsRule = rule(event, eventContext)
 
         /**
          * A rejection and the context of the rejected command.
          */
         @JvmField
         public val REJECTION_AND_COMMAND_CONTEXT: ParamsRule =
-            ParamsRule(listOf(rejection, commandContext))
+            rule(rejection, commandContext)
 
         /**
          * A rejection and the rejected command.
          */
         @JvmField
-        public val REJECTION_AND_COMMAND: ParamsRule = ParamsRule(listOf(rejection, command))
+        public val REJECTION_AND_COMMAND: ParamsRule = rule(rejection, command)
 
         /**
          * A rejection, the rejected command, and its context.
          */
         @JvmField
         public val REJECTION_COMMAND_AND_CONTEXT: ParamsRule =
-            ParamsRule(listOf(rejection, command, commandContext))
+            rule(rejection, command, commandContext)
 
         /**
          * An entity state declared with the `(entity)` option.
          */
         @JvmField
-        public val STATE: ParamsRule = ParamsRule(listOf(state), requiresEntityOption = true)
+        public val STATE: ParamsRule = rule(state, requiresEntityOption = true)
 
         /**
          * An entity state declared with the `(entity)` option, and the context of the event
@@ -174,6 +178,6 @@ public data class ParamsRule(
          */
         @JvmField
         public val STATE_AND_EVENT_CONTEXT: ParamsRule =
-            ParamsRule(listOf(state, eventContext), requiresEntityOption = true)
+            rule(state, eventContext, requiresEntityOption = true)
     }
 }

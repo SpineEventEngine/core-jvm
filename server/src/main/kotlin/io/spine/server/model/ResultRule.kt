@@ -14,6 +14,7 @@
 
 package io.spine.server.model
 
+import com.google.errorprone.annotations.Immutable
 import com.google.protobuf.Message
 import kotlin.reflect.KClass
 
@@ -47,6 +48,7 @@ public enum class ResultShape {
  * @property shape The shape of the result.
  * @property type The type of the messages of the result.
  */
+@Immutable
 public data class ResultRule(
     public val shape: ResultShape,
     public val type: KClass<out Message>

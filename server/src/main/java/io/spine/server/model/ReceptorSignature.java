@@ -106,7 +106,7 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
     }
 
     /**
-     * Obtains the type of {@code Throwable} which receptors may declare by the given rules.
+     * Obtains the type of {@code Throwable} which the given rules allow receptors to declare.
      *
      * @param rules
      *         the rules for the receptors
@@ -123,6 +123,10 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
 
     /**
      * Obtains the annotation of the receptors governed by the given rules.
+     *
+     * @param rules
+     *         the rules for the receptors
+     * @return the receptor annotation
      */
     protected static Class<? extends Annotation> annotationOf(ReceptorRules rules) {
         checkNotNull(rules);

@@ -75,7 +75,7 @@ public final class ReturnTypes {
     }
 
     /**
-     * Creates an instance by the rules for a kind of receptors.
+     * Creates an instance from the rules for a kind of receptors.
      *
      * @param rules
      *         the rules for the receptors

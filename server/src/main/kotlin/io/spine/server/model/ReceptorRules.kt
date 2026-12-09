@@ -14,6 +14,8 @@
 
 package io.spine.server.model
 
+import com.google.common.collect.ImmutableList
+import com.google.errorprone.annotations.Immutable
 import com.google.protobuf.Empty
 import com.google.protobuf.Message
 import io.spine.base.CommandMessage
@@ -43,13 +45,12 @@ import kotlin.reflect.KClass
 /**
  * The rules for the signature of a receptor of one kind.
  *
- * The rules are given as data, so that the checks of the code which cannot load classes,
- * such as the checks of the CoreJvm Compiler, apply the same rules as the runtime.
- * The runtime builds its signatures of receptors from them.
+ * The rules are plain data, so that the checks of the code at compile time apply
+ * the same rules as the runtime, which builds its signatures of receptors from them.
  *
  * Each receptor annotation has one set of rules, except [Command], which has two:
  * a method whose first parameter is a command substitutes the command, and any other
- * reacts to an event.
+ * method reacts to an event.
  *
  * @property annotation The annotation of the receptors.
  * @property firstParamIsCommand Tells if the first parameter of the receptors is a command,
@@ -63,7 +64,10 @@ import kotlin.reflect.KClass
  * @property allowedThrowable The type of `Throwable` a receptor may declare to throw,
  *   along with its subtypes, or `null` if a receptor may throw nothing.
  */
-public class ReceptorRules private constructor(
+@Immutable
+public class ReceptorRules
+@Suppress("LongParameterList") // Each parameter is one rule of the signature.
+private constructor(
     public val annotation: KClass<out Annotation>,
     public val firstParamIsCommand: Boolean?,
     public val params: List<ParamsRule>,
@@ -87,7 +91,7 @@ public class ReceptorRules private constructor(
      */
     public companion object {
 
-        private val events = listOf(
+        private val events = ImmutableList.of(
             EVENT,
             EVENT_AND_CONTEXT,
             REJECTION_AND_COMMAND_CONTEXT,
@@ -100,7 +104,7 @@ public class ReceptorRules private constructor(
          * the receptor did nothing.
          */
         @JvmField
-        public val ignoredResults: List<KClass<out Message>> = listOf(
+        public val ignoredResults: List<KClass<out Message>> = ImmutableList.of(
             NoReaction::class,
             DoNothing::class,
             Empty::class
@@ -113,12 +117,12 @@ public class ReceptorRules private constructor(
         public val ASSIGN: ReceptorRules = ReceptorRules(
             annotation = Assign::class,
             firstParamIsCommand = null,
-            params = listOf(COMMAND, COMMAND_AND_CONTEXT),
-            results = listOf(
+            params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
+            results = ImmutableList.of(
                 ResultRule(SINGLE, EventMessage::class),
                 ResultRule(ITERABLE, EventMessage::class)
             ),
-            prohibitedResults = listOf(),
+            prohibitedResults = ImmutableList.of(),
             mayReturnIgnored = false,
             allowedThrowable = RejectionThrowable::class
         )
@@ -130,12 +134,12 @@ public class ReceptorRules private constructor(
         public val COMMAND_SUBSTITUTE: ReceptorRules = ReceptorRules(
             annotation = Command::class,
             firstParamIsCommand = true,
-            params = listOf(COMMAND, COMMAND_AND_CONTEXT),
-            results = listOf(
+            params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
+            results = ImmutableList.of(
                 ResultRule(SINGLE, CommandMessage::class),
                 ResultRule(ITERABLE, CommandMessage::class)
             ),
-            prohibitedResults = listOf(),
+            prohibitedResults = ImmutableList.of(),
             mayReturnIgnored = false,
             allowedThrowable = RejectionThrowable::class
         )
@@ -147,13 +151,13 @@ public class ReceptorRules private constructor(
         public val COMMAND_REACTION: ReceptorRules = ReceptorRules(
             annotation = Command::class,
             firstParamIsCommand = false,
-            params = listOf(EVENT, EVENT_AND_CONTEXT, REJECTION_AND_COMMAND_CONTEXT),
-            results = listOf(
+            params = ImmutableList.of(EVENT, EVENT_AND_CONTEXT, REJECTION_AND_COMMAND_CONTEXT),
+            results = ImmutableList.of(
                 ResultRule(SINGLE, CommandMessage::class),
                 ResultRule(ITERABLE, CommandMessage::class),
                 ResultRule(OPTIONAL, CommandMessage::class)
             ),
-            prohibitedResults = listOf(),
+            prohibitedResults = ImmutableList.of(),
             mayReturnIgnored = true,
             allowedThrowable = null
         )
@@ -166,12 +170,12 @@ public class ReceptorRules private constructor(
             annotation = React::class,
             firstParamIsCommand = null,
             params = events,
-            results = listOf(
+            results = ImmutableList.of(
                 ResultRule(SINGLE, EventMessage::class),
                 ResultRule(ITERABLE, EventMessage::class),
                 ResultRule(OPTIONAL, EventMessage::class)
             ),
-            prohibitedResults = listOf(
+            prohibitedResults = ImmutableList.of(
                 ResultRule(SINGLE, RejectionMessage::class),
                 ResultRule(ITERABLE, RejectionMessage::class),
                 ResultRule(OPTIONAL, RejectionMessage::class)
@@ -187,9 +191,12 @@ public class ReceptorRules private constructor(
         public val SUBSCRIBE: ReceptorRules = ReceptorRules(
             annotation = Subscribe::class,
             firstParamIsCommand = null,
-            params = events + listOf(STATE, STATE_AND_EVENT_CONTEXT),
-            results = listOf(),
-            prohibitedResults = listOf(),
+            params = ImmutableList.builder<ParamsRule>()
+                .addAll(events)
+                .add(STATE, STATE_AND_EVENT_CONTEXT)
+                .build(),
+            results = ImmutableList.of(),
+            prohibitedResults = ImmutableList.of(),
             mayReturnIgnored = true,
             allowedThrowable = null
         )
@@ -199,13 +206,15 @@ public class ReceptorRules private constructor(
          */
         @JvmField
         public val all: List<ReceptorRules> =
-            listOf(ASSIGN, COMMAND_SUBSTITUTE, COMMAND_REACTION, REACT, SUBSCRIBE)
+            ImmutableList.of(ASSIGN, COMMAND_SUBSTITUTE, COMMAND_REACTION, REACT, SUBSCRIBE)
 
         /**
          * Obtains the rules for a receptor marked with the given annotation.
          *
          * @param annotation The receptor annotation.
          * @param firstParamIsCommand Tells if the first parameter of the receptor is a command.
+         *   It chooses between the rules of the annotations which have two sets of rules,
+         *   such as [Command], and is ignored for the others.
          * @throws IllegalArgumentException If the annotation is not one of
          *   [all the receptor annotations][Receptors.all].
          */
@@ -219,7 +228,7 @@ public class ReceptorRules private constructor(
                 "`@${annotation.simpleName}` is not a receptor annotation."
             }
             return rules.singleOrNull()
-                ?: rules.single { it.firstParamIsCommand == firstParamIsCommand }
+                ?: rules.first { it.firstParamIsCommand == firstParamIsCommand }
         }
     }
 }
