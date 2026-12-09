@@ -107,7 +107,6 @@ public class BoundedContextBuilder private constructor(
      * Holds `null` if the factory was not [set][setStorageFactory] and the context
      * was not built yet.
      */
-    @get:JvmName("getStorageFactory")
     internal var storageFactory: StorageFactory? = null
         private set
 
@@ -120,7 +119,6 @@ public class BoundedContextBuilder private constructor(
      * Holds `null` if the delivery was not [set][setDelivery] and the context was not
      * built yet.
      */
-    @get:JvmName("getDelivery")
     internal var delivery: Delivery? = null
         private set
 
@@ -133,7 +131,6 @@ public class BoundedContextBuilder private constructor(
      * Holds `null` if the factory was not [set][setTransportFactory] and the context
      * was not built yet.
      */
-    @get:JvmName("getTransportFactory")
     internal var transportFactory: TransportFactory? = null
         private set
 
@@ -168,7 +165,6 @@ public class BoundedContextBuilder private constructor(
      *
      * Holds `null` if no action was [set][setOnBeforeClose].
      */
-    @get:JvmName("getOnBeforeClose")
     internal var onBeforeClose: Consumer<BoundedContext>? = null
         private set
 
@@ -180,7 +176,6 @@ public class BoundedContextBuilder private constructor(
      * Holds `null` if none was [set][setAsyncExecution], and the context is not being
      * built yet.
      */
-    @get:JvmName("getAsyncExecution")
     internal var asyncExecution: AsyncExecution? = null
         private set
 
@@ -216,7 +211,6 @@ public class BoundedContextBuilder private constructor(
      * This method must be invoked only from the [constructor][BoundedContext] of
      * the `BoundedContext`.
      */
-    @JvmName("stand")
     internal fun stand(): Stand =
         checkNotNull(stand) { "The `Stand` of `${name().value}` is not created yet." }
 
@@ -391,7 +385,6 @@ public class BoundedContextBuilder private constructor(
      * of the Bounded Context this builder is going to build.
      */
     @VisibleForTesting
-    @JvmName("hasCommandDispatcher")
     internal fun hasCommandDispatcher(commandDispatcher: CommandDispatcher): Boolean =
         if (commandDispatcher is Repository<*, *>) {
             hasRepository(commandDispatcher)
@@ -404,7 +397,6 @@ public class BoundedContextBuilder private constructor(
      * of the Bounded Context this builder is going to build.
      */
     @VisibleForTesting
-    @JvmName("hasEventDispatcher")
     internal fun hasEventDispatcher(eventDispatcher: EventDispatcher): Boolean =
         if (eventDispatcher is Repository<*, *>) {
             hasRepository(eventDispatcher)
@@ -417,7 +409,6 @@ public class BoundedContextBuilder private constructor(
      * registration list of the Bounded Context this builder is going to build.
      */
     @VisibleForTesting
-    @JvmName("hasRepository")
     internal fun <I : Any, E : Entity<I, *>> hasRepository(entityClass: Class<E>): Boolean =
         repositories.any { it.entityClass() == entityClass }
 
@@ -426,7 +417,6 @@ public class BoundedContextBuilder private constructor(
      * of the Bounded Context this builder is going to build.
      */
     @VisibleForTesting
-    @JvmName("hasRepository")
     internal fun hasRepository(repository: Repository<*, *>): Boolean =
         repositories.contains(repository)
 
@@ -631,7 +621,6 @@ public class BoundedContextBuilder private constructor(
      *
      * The `EventBus` passes the posted events to the `Stand` of the context.
      */
-    @JvmName("buildEventBus")
     internal fun buildEventBus(context: BoundedContext): EventBus {
         eventBus.injectContext(context)
         eventBus.addListener(stand().eventListener())
@@ -700,7 +689,6 @@ public class BoundedContextBuilder private constructor(
     /**
      * Builds the `CommandBus` of the context, which this builder builds.
      */
-    @JvmName("buildCommandBus")
     internal fun buildCommandBus(): CommandBus = commandBus.build()
 
     private fun registerRepositories(context: BoundedContext) {

@@ -216,7 +216,6 @@ public class SubscriptionService private constructor(
      *   context does so.
      */
     @VisibleForTesting
-    @JvmName("findContextOf")
     internal fun findContextOf(target: Target): Optional<BoundedContext> =
         types.find(target.type())
 
