@@ -12,200 +12,171 @@
  * and limitations under the License.
  */
 
-package io.spine.server;
+package io.spine.server
 
-import com.google.common.collect.ImmutableList;
-import com.google.protobuf.Message;
-import io.grpc.BindableService;
-import io.grpc.stub.StreamObserver;
-import io.spine.base.Error;
-import io.spine.base.EventMessage;
-import io.spine.client.grpc.CommandServiceGrpc;
-import io.spine.core.Ack;
-import io.spine.core.Command;
-import io.spine.core.ErrorCase;
-import io.spine.core.Origin;
-import io.spine.core.TenantId;
-import io.spine.logging.WithLogging;
-import io.spine.server.app.RefusedRequest;
-import io.spine.system.server.event.CommandPostingFailed;
-import io.spine.type.TypeUrl;
-import org.jspecify.annotations.Nullable;
-
-import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.core.ErrorCase.INTERNAL_ERROR;
-import static io.spine.server.bus.MessageIdExtensions.causedError;
+import com.google.common.collect.ImmutableList
+import com.google.protobuf.Message
+import io.grpc.BindableService
+import io.grpc.stub.StreamObserver
+import io.spine.base.Error
+import io.spine.base.EventMessage
+import io.spine.client.grpc.CommandServiceGrpc
+import io.spine.core.Ack
+import io.spine.core.Command
+import io.spine.core.ErrorCase
+import io.spine.core.ErrorCase.INTERNAL_ERROR
+import io.spine.core.Origin
+import io.spine.core.TenantId
+import io.spine.logging.WithLogging
+import io.spine.server.app.RefusedRequest
+import io.spine.server.bus.causedError
+import io.spine.system.server.event.CommandPostingFailed
+import io.spine.type.TypeUrl
 
 /**
- * The {@code CommandService} provides a synchronous way to post commands
+ * The `CommandService` provides a synchronous way to post commands
  * to the application backend.
  *
- * <p>This class is an implementation of a corresponding gRPC service.
+ * This class is an implementation of a corresponding gRPC service.
  * Hence, the public API of this class is dictated by
- * the {@linkplain CommandServiceGrpc generated code}.
+ * the [generated code][CommandServiceGrpc].
  *
- * <p>Commands are sent to the application backend by an instance
- * of the {@linkplain io.spine.client.Client Client} class.
+ * Commands are sent to the application backend by an instance
+ * of the [Client][io.spine.client.Client] class.
  *
- * <p>The service posts commands to the Bounded Contexts of an {@link Application}.
+ * The service posts commands to the Bounded Contexts of an [Application].
  * A command to a multi-tenant context is posted only if its tenant is registered in
- * the {@linkplain Application#tenantIndex() tenant index} of the application.
+ * the [tenant index][Application.tenantIndex] of the application.
  */
-public final class CommandService
-        extends CommandServiceGrpc.CommandServiceImplBase
-        implements WithLogging {
+public class CommandService private constructor(
+    types: TypeDictionary,
+    application: Application
+) : CommandServiceGrpc.CommandServiceImplBase(), WithLogging {
 
-    private final CommandServiceImpl impl;
-
-    /**
-     * Creates a new instance using the given {@link TypeDictionary}.
-     */
-    @SuppressWarnings("ThisEscapedInObjectConstruction") // Safe, injected at the end of the ctor.
-    private CommandService(TypeDictionary types, Application application) {
-        super();
-        this.impl = new CommandServiceImpl(this, types, application);
-    }
+    private val impl = CommandServiceImpl(this, types, application)
 
     /**
-     * Creates the service that posts commands to the Bounded Contexts of the given application.
-     */
-    public static CommandService of(Application application) {
-        checkNotNull(application);
-        var dictionary = TypeDictionary.newBuilder();
-        application.contexts().forEach(
-                context -> dictionary.putAll(context, BoundedContext::commandTypes)
-        );
-        return new CommandService(dictionary.build(), application);
-    }
-
-    /**
-     * Posts the command to {@code CommandBus}.
+     * Posts the command to `CommandBus`.
      *
-     * <p>A command that is not accepted is answered with an acknowledgement that carries only
-     * the {@linkplain ErrorCase kind} of the problem. The details of the problem stay on
+     * A command that is not accepted is answered with an acknowledgement that carries only
+     * the [kind][ErrorCase] of the problem. The details of the problem stay on
      * the server side. A command of a tenant that is not registered in the application is
-     * answered with {@link ErrorCase#TENANT_ERROR TENANT_ERROR}.
+     * answered with [TENANT_ERROR][ErrorCase.TENANT_ERROR].
      *
-     * <p>An unexpected failure on the server side fails the call with
-     * the {@link ErrorCase#INTERNAL_ERROR INTERNAL_ERROR} error case instead, because
+     * An unexpected failure on the server side fails the call with
+     * the [INTERNAL_ERROR][ErrorCase.INTERNAL_ERROR] error case instead, because
      * the command may have been acknowledged already.
      *
-     * @param command
-     *         The command to post
-     * @param observer
-     *         The observer for the acknowledgement of the command.
+     * @param command The command to post.
+     * @param observer The observer for the acknowledgement of the command.
      */
-    @Override
-    public void post(Command command, StreamObserver<Ack> observer) {
-        impl.serve(command, observer, null);
+    override fun post(command: Command?, observer: StreamObserver<Ack>) {
+        // A `null` command from a Java caller is refused as an invalid request.
+        impl.serve(command, observer, null)
     }
 
-    private static final class CommandServiceImpl extends ServiceDelegate<Command, Ack> {
-
-        private CommandServiceImpl(BindableService service,
-                                   TypeDictionary types,
-                                   Application application) {
-            super(service, types, application);
-        }
+    private class CommandServiceImpl(
+        service: BindableService,
+        types: TypeDictionary,
+        application: Application
+    ) : ServiceDelegate<Command, Ack>(service, types, application) {
 
         /**
-         * {@inheritDoc}
+         * Obtains the type of the command message.
          *
-         * <p>Reads the type URL of the packed command message, and does not unpack it.
+         * Reads the type URL of the packed command message, and does not unpack it.
          * So a command of a type internal to the server, or unknown to it, is refused alike,
          * whatever its message holds.
          */
-        @Override
-        protected ImmutableList<TypeUrl> enclosedMessageTypes(Command request) {
-            var typeUrl = request.getMessage()
-                                 .getTypeUrl();
-            return ImmutableList.of(TypeUrl.parse(typeUrl));
+        override fun enclosedMessageTypes(request: Command): ImmutableList<TypeUrl> {
+            val typeUrl = request.message.typeUrl
+            return ImmutableList.of(TypeUrl.parse(typeUrl))
         }
 
-        @Override
-        protected void serve(BoundedContext context,
-                             Command cmd,
-                             StreamObserver<Ack> observer,
-                             @Nullable Object params) {
-            context.commandBus().post(cmd, observer);
+        override fun serve(
+            context: BoundedContext,
+            request: Command,
+            observer: StreamObserver<Ack>,
+            params: Any?
+        ) {
+            context.commandBus().post(request, observer)
         }
 
-        @Override
-        protected TenantId tenantOf(Command cmd) {
-            return cmd.tenant();
-        }
+        override fun tenantOf(request: Command): TenantId = request.tenant()
 
-        @Override
-        protected Origin originOf(Command cmd) {
-            return cmd.asMessageOrigin();
-        }
+        override fun originOf(request: Command): Origin = request.asMessageOrigin()
 
-        @Override
-        protected Message idOf(Command cmd) {
-            return cmd.getId();
-        }
+        override fun idOf(request: Command): Message = request.id
 
-        @Override
-        protected RefusedRequest refusedRequest(Command cmd) {
-            return RefusedRequest.newBuilder()
-                    .setCommand(cmd)
-                    .build();
-        }
+        override fun refusedRequest(request: Command): RefusedRequest =
+            RefusedRequest.newBuilder()
+                .setCommand(request)
+                .build()
 
         /**
-         * Returns {@code null}, since the {@code CommandBus} of the bounded context checks
+         * Returns `null`, since the `CommandBus` of the bounded context checks
          * the tenant of the command, including the commands posted from within the server.
          */
-        @Override
-        protected @Nullable EventMessage tenantNotSpecified(Command cmd) {
-            return null;
-        }
+        override fun tenantNotSpecified(request: Command): EventMessage? = null
 
         /**
-         * Returns {@code null}, since the {@code CommandBus} of the bounded context checks
+         * Returns `null`, since the `CommandBus` of the bounded context checks
          * the tenant of the command, including the commands posted from within the server.
          */
-        @Override
-        protected @Nullable EventMessage tenantNotExpected(Command cmd, TenantId tenant) {
-            return null;
-        }
+        override fun tenantNotExpected(request: Command, tenant: TenantId): EventMessage? = null
 
-        @Override
-        protected EventMessage failureEvent(Command cmd, Error error) {
-            return CommandPostingFailed.newBuilder()
-                    .setId(cmd.getId())
-                    .setError(error)
-                    .build();
-        }
+        override fun failureEvent(request: Command, error: Error): EventMessage =
+            CommandPostingFailed.newBuilder()
+                .setId(request.id)
+                .setError(error)
+                .build()
 
         /**
          * Since a command can be handled by only one bounded context, responds with
-         * the acknowledgement of {@link ErrorCase#UNSUPPORTED_REQUEST UNSUPPORTED_REQUEST}.
+         * the acknowledgement of [UNSUPPORTED_REQUEST][ErrorCase.UNSUPPORTED_REQUEST].
          */
-        @Override
-        protected void serveNoContext(Command cmd,
-                                      StreamObserver<Ack> observer,
-                                      @Nullable Object params) {
-            refuseNotServed(cmd, observer);
+        override fun serveNoContext(
+            request: Command,
+            observer: StreamObserver<Ack>,
+            params: Any?
+        ) {
+            refuseNotServed(request, observer)
         }
 
         /**
          * Responds with the acknowledgement that carries the error case.
          *
-         * <p>{@link ErrorCase#INTERNAL_ERROR INTERNAL_ERROR} fails the call instead,
+         * [INTERNAL_ERROR][ErrorCase.INTERNAL_ERROR] fails the call instead,
          * because the bus may have acknowledged the command already.
          */
-        @Override
-        protected void respondWithError(Command cmd,
-                                        ErrorCase errorCase,
-                                        StreamObserver<Ack> observer) {
+        override fun respondWithError(
+            request: Command,
+            errorCase: ErrorCase,
+            observer: StreamObserver<Ack>
+        ) {
             if (errorCase == INTERNAL_ERROR) {
-                super.respondWithError(cmd, errorCase, observer);
-                return;
+                super.respondWithError(request, errorCase, observer)
+                return
             }
-            var response = causedError(cmd.getId(), errorCase);
-            observer.onNext(response);
-            observer.onCompleted();
+            val response = request.id.causedError(errorCase)
+            observer.onNext(response)
+            observer.onCompleted()
+        }
+    }
+
+    public companion object {
+
+        /**
+         * Creates the service that posts commands to the Bounded Contexts
+         * of the given application.
+         */
+        @JvmStatic
+        public fun of(application: Application): CommandService {
+            val dictionary = TypeDictionary.newBuilder()
+            application.contexts().forEach { context ->
+                dictionary.putAll(context) { it.commandTypes() }
+            }
+            return CommandService(dictionary.build(), application)
         }
     }
 }
