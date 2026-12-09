@@ -285,8 +285,12 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      *
      * <p>By default, fails the call with {@linkplain Statuses#failure(ErrorCase) a status}
      * that carries the error case.
+     *
+     * <p>The request is {@code null} if a Java caller of the service passed {@code null}.
      */
-    protected void respondWithError(T request, ErrorCase errorCase, StreamObserver<R> observer) {
+    protected void respondWithError(@Nullable T request,
+                                    ErrorCase errorCase,
+                                    StreamObserver<R> observer) {
         observer.onError(Statuses.failure(errorCase));
     }
 
@@ -519,7 +523,7 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * unknown to the server, or the request fails validation before it reaches a bounded
      * context.
      */
-    protected final void refuse(T request,
+    protected final void refuse(@Nullable T request,
                                 ErrorCase errorCase,
                                 StreamObserver<R> observer,
                                 @Nullable String reason) {
