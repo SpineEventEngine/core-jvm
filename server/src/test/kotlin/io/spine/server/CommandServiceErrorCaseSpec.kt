@@ -181,6 +181,17 @@ internal class CommandServiceErrorCaseSpec {
         failed.id shouldBe command.id
     }
 
+    @Test
+    fun `fail the call for a 'null' command, which only a Java caller can pass`() {
+        val observer = memoizingObserver<Ack>()
+
+        service.post(null, observer)
+
+        observer.error.shouldNotBeNull().errorCase() shouldBe INVALID_REQUEST
+        observer.responses().shouldBeEmpty()
+        monitor.events.shouldBeEmpty()
+    }
+
     /**
      * Posts the given command, expecting an acknowledgement with an error case.
      */

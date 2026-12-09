@@ -166,6 +166,13 @@ internal class BoundedContextSpec {
                 ForeignClass.callInternalOf(context)
             }
         }
+
+        @Test
+        fun `prohibiting creation from outside of the 'server' package`() {
+            assertThrows<SecurityException> {
+                ForeignClass.createInternalAccessOf(context)
+            }
+        }
     }
 
     @Nested

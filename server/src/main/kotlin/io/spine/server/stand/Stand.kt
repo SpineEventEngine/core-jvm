@@ -323,7 +323,7 @@ public class Stand private constructor(
      *   the query.
      */
     public fun execute(query: Query, responseObserver: StreamObserver<QueryResponse>) {
-        execute(query, responseObserver, ReadSideFilters.none(), null)
+        execute(query, responseObserver, outerFilters = ReadSideFilters.none(), enclosing = null)
     }
 
     /**
@@ -367,7 +367,7 @@ public class Stand private constructor(
      */
     internal fun executeFromInside(query: Query, responseObserver: StreamObserver<QueryResponse>) {
         insideQueryValidator.validate(query)
-        run(query, responseObserver, readSideFilters, null)
+        run(query, responseObserver, filters = readSideFilters, enclosing = null)
     }
 
     /**
@@ -527,7 +527,12 @@ public class Stand private constructor(
             val registry = subscriptionRegistry
                 ?: MultiTenantSubscriptionRegistry.newInstance(multiTenant)
                     .also { subscriptionRegistry = it }
-            return Stand(multiTenant, typeRegistry, registry, readSideFilters)
+            return Stand(
+                isMultiTenant = multiTenant,
+                typeRegistry = typeRegistry,
+                subscriptionRegistry = registry,
+                readSideFilters = readSideFilters
+            )
         }
     }
 }

@@ -693,6 +693,12 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     @Internal
     public inner class InternalAccess internal constructor() {
 
+        init {
+            // Java sees the `internal` constructor as `public`. The check keeps the code outside
+            // the framework from creating an instance instead of calling `internalAccess()`.
+            allowOnlyFrameworkServer()
+        }
+
         /**
          * Obtains repositories of the context.
          *

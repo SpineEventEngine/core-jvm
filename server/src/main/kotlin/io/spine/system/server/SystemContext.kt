@@ -99,9 +99,6 @@ public class SystemContext private constructor(
      *
      * The builder of the domain context calls this method once that context is built.
      *
-     * This method is `public` because the builder of the domain context
-     * belongs to another package.
-     *
      * @throws IllegalStateException If the domain context is already set.
      */
     public fun attachDomain(domain: BoundedContext) {

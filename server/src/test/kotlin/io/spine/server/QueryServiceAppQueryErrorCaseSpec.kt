@@ -303,6 +303,13 @@ internal class QueryServiceAppQueryErrorCaseSpec {
         error.status.description.isNullOrEmpty() shouldBe true
     }
 
+    @Test
+    fun `refuse a 'null' query, which only a Java caller can pass, as an invalid request`() {
+        val board = serve()
+
+        board.refusalOf(null) shouldBe INVALID_REQUEST
+    }
+
     /**
      * Creates the application whose handler of `ReadBoardStats` counts its calls, unless
      * another handler is given.
@@ -330,7 +337,7 @@ internal class QueryServiceAppQueryErrorCaseSpec {
      *
      * @return The error case of the refusal.
      */
-    private fun BoardServer.refusalOf(query: AppQuery): ErrorCase {
+    private fun BoardServer.refusalOf(query: AppQuery?): ErrorCase {
         val error = failToExecute(query)
         calls shouldBe 0
         return error.errorCase()

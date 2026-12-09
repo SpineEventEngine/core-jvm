@@ -56,7 +56,7 @@ internal class BoundedContextBuilderRegistrationSpec {
 
     @BeforeEach
     fun createBuilder() {
-        builder = assumingTests(/* multiTenant = */ true)
+        builder = assumingTests(multiTenant = true)
     }
 
     @Test
@@ -80,15 +80,16 @@ internal class BoundedContextBuilderRegistrationSpec {
 
         @Test
         fun `'CommandBus' and 'EventBus' simultaneously`() {
-            val context = builder.build()
-            context.commandBus().shouldNotBeNull()
-            context.eventBus().shouldNotBeNull()
+            builder.build().use { context ->
+                context.commandBus().shouldNotBeNull()
+                context.eventBus().shouldNotBeNull()
+            }
         }
     }
 
     @Test
     fun `support multi-tenancy`() {
-        val multiTenant = assumingTests(/* multiTenant = */ true)
+        val multiTenant = assumingTests(multiTenant = true)
         multiTenant.isMultiTenant.shouldBeTrue()
     }
 
@@ -256,10 +257,9 @@ internal class BoundedContextBuilderRegistrationSpec {
 
             builder.addCommandFilter(filter)
 
-            builder.build()
-                .commandBus()
-                .hasFilter(filter)
-                .shouldBeTrue()
+            builder.build().use { context ->
+                context.commandBus().hasFilter(filter).shouldBeTrue()
+            }
         }
 
         @Test
@@ -268,10 +268,9 @@ internal class BoundedContextBuilderRegistrationSpec {
 
             builder.addEventFilter(filter)
 
-            builder.build()
-                .eventBus()
-                .hasFilter(filter)
-                .shouldBeTrue()
+            builder.build().use { context ->
+                context.eventBus().hasFilter(filter).shouldBeTrue()
+            }
         }
     }
 
@@ -284,10 +283,9 @@ internal class BoundedContextBuilderRegistrationSpec {
 
             builder.addCommandListener(listener)
 
-            builder.build()
-                .commandBus()
-                .hasListener(listener)
-                .shouldBeTrue()
+            builder.build().use { context ->
+                context.commandBus().hasListener(listener).shouldBeTrue()
+            }
         }
 
         @Test
@@ -296,10 +294,9 @@ internal class BoundedContextBuilderRegistrationSpec {
 
             builder.addEventListener(listener)
 
-            builder.build()
-                .eventBus()
-                .hasListener(listener)
-                .shouldBeTrue()
+            builder.build().use { context ->
+                context.eventBus().hasListener(listener).shouldBeTrue()
+            }
         }
     }
 }

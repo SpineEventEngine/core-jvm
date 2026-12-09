@@ -139,11 +139,10 @@ public class BoundedContextBuilder private constructor(
      * If not set, the factory [configured][ServerEnvironment.tracing] in
      * the server environment of the application is used, if any.
      *
-     * Holds `null` if the factory was not set and the context was not built yet, or if
-     * the server environment of the application has no tracing configured.
+     * Holds `null` if the factory was not [set][setTracerFactory] and the context was not
+     * built yet, or if the server environment of the application has no tracing configured.
      */
-    @Internal
-    public var tracerFactory: TracerFactory? = null
+    internal var tracerFactory: TracerFactory? = null
         private set
 
     /**
@@ -263,7 +262,11 @@ public class BoundedContextBuilder private constructor(
      */
     @CanIgnoreReturnValue
     public fun addCommandDispatcher(commandDispatcher: CommandDispatcher): BoundedContextBuilder =
-        ifRepository(commandDispatcher, { add(it) }, { commandDispatchers.add(it) })
+        ifRepository(
+            commandDispatcher,
+            repositoryConsumer = { add(it) },
+            dispatcherConsumer = { commandDispatchers.add(it) }
+        )
 
     /**
      * Adds a filter for commands.
@@ -291,7 +294,11 @@ public class BoundedContextBuilder private constructor(
      */
     @CanIgnoreReturnValue
     public fun addEventDispatcher(eventDispatcher: EventDispatcher): BoundedContextBuilder =
-        ifRepository(eventDispatcher, { add(it) }, { eventDispatchers.add(it) })
+        ifRepository(
+            eventDispatcher,
+            repositoryConsumer = { add(it) },
+            dispatcherConsumer = { eventDispatchers.add(it) }
+        )
 
     /**
      * Adds a filter for events.
@@ -356,14 +363,22 @@ public class BoundedContextBuilder private constructor(
     public fun removeCommandDispatcher(
         commandDispatcher: CommandDispatcher
     ): BoundedContextBuilder =
-        ifRepository(commandDispatcher, { remove(it) }, { commandDispatchers.remove(it) })
+        ifRepository(
+            commandDispatcher,
+            repositoryConsumer = { remove(it) },
+            dispatcherConsumer = { commandDispatchers.remove(it) }
+        )
 
     /**
      * Removes the passed event dispatcher from the corresponding registration list.
      */
     @CanIgnoreReturnValue
     public fun removeEventDispatcher(eventDispatcher: EventDispatcher): BoundedContextBuilder =
-        ifRepository(eventDispatcher, { remove(it) }, { eventDispatchers.remove(it) })
+        ifRepository(
+            eventDispatcher,
+            repositoryConsumer = { remove(it) },
+            dispatcherConsumer = { eventDispatchers.remove(it) }
+        )
 
     /**
      * Removes the repository from the registration list by the passed entity class.

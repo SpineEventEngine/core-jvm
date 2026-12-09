@@ -66,9 +66,9 @@ that no member needs `@JvmName`.
       cases. `NullPointerTester` stays; `LoggingTest` becomes `LogRecorder`.
 - [x] Bump the version to `2.0.0-SNAPSHOT.910` (breaking: the members were public in
       the bytecode).
-- [ ] Verify: `./gradlew :server:clean`, then `./gradlew build dokkaGenerate`. Read the
+- [x] Verify: `./gradlew :server:clean`, then `./gradlew build dokkaGenerate`. Read the
       test counts and the detekt reports; commit the dependency reports.
-- [ ] Review with the `kotlin-engineer`, `spine-code-review` and `review-docs` agents.
+- [x] Review with the `kotlin-engineer`, `spine-code-review` and `review-docs` agents.
 - [ ] Push and open a PR that fixes #1776.
 
 ## Log
@@ -77,3 +77,7 @@ that no member needs `@JvmName`.
 - 2026-12-08 — `Stand`, the services, the builder and the `Stand` tests converted.
 - 2026-12-09 — `BoundedContext`, its subclasses, `CommandService` and the two remaining
   tests converted; the `@JvmName` annotations removed.
+- 2026-12-09 — reviewed. Fixes from the review: `post(null)` and `execute(null)` are
+  answered with `INVALID_REQUEST`; the constructor of `InternalAccess` checks its caller,
+  since Java sees it as `public`; `tracerFactory` became `internal`, since `@Internal`
+  cannot reach its getter.
