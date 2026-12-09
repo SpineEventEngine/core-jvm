@@ -92,15 +92,17 @@ public data class ParamsRule(
     /**
      * Tells if the given parameters of a method match this rule.
      */
-    public fun matches(params: MethodParams): Boolean {
-        if (!params.match(matchers)) {
-            return false
-        }
-        if (!requiresEntityOption) {
-            return true
-        }
-        @Suppress("UNCHECKED_CAST") // The matchers ensure the first parameter is a message.
-        val state = params.type(0) as Class<out Message>
+    public fun matches(params: MethodParams): Boolean =
+        params.match(matchers) && (!requiresEntityOption || params.firstIsEntity())
+
+    /**
+     * Tells if the first parameter is an entity state declared with the `(entity)` option.
+     *
+     * The matchers ensure the first parameter is an entity state.
+     */
+    private fun MethodParams.firstIsEntity(): Boolean {
+        @Suppress("UNCHECKED_CAST") // See the doc.
+        val state = type(0) as Class<out Message>
         return EntityStateOption.valueOf(TypeName.of(state).messageDescriptor()).isPresent
     }
 
