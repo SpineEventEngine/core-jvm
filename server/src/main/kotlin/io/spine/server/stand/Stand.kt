@@ -12,652 +12,522 @@
  * and limitations under the License.
  */
 
-package io.spine.server.stand;
+package io.spine.server.stand
 
-import com.google.common.collect.ImmutableSet;
-import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import io.grpc.stub.StreamObserver;
-import io.spine.annotation.Internal;
-import io.spine.annotation.VisibleForTesting;
-import io.spine.client.AppQuery;
-import io.spine.client.EntityStateWithVersion;
-import io.spine.client.Query;
-import io.spine.client.QueryResponse;
-import io.spine.client.Subscription;
-import io.spine.client.Target;
-import io.spine.core.Origin;
-import io.spine.core.Response;
-import io.spine.core.Responses;
-import io.spine.server.Closeable;
-import io.spine.server.Identity;
-import io.spine.server.bus.Listener;
-import io.spine.server.entity.Entity;
-import io.spine.server.entity.EntityLifecycle;
-import io.spine.server.entity.EntityRecordChange;
-import io.spine.server.entity.Repository;
-import io.spine.server.entity.StorageConverter;
-import io.spine.server.tenant.QueryOperation;
-import io.spine.server.tenant.SubscriptionOperation;
-import io.spine.server.tenant.TenantAwareOperation;
-import io.spine.server.tenant.TenantAwareRunner;
-import io.spine.server.type.EventEnvelope;
-import io.spine.type.TypeUrl;
-import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
-import org.jspecify.annotations.Nullable;
-
-import java.util.Collection;
-import java.util.Set;
-
-import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.grpc.StreamObservers.ack;
-import static io.spine.server.stand.TopicTargets.checkHasTarget;
+import com.google.common.collect.ImmutableSet
+import com.google.errorprone.annotations.CanIgnoreReturnValue
+import io.grpc.stub.StreamObserver
+import io.spine.annotation.VisibleForTesting
+import io.spine.base.EntityState
+import io.spine.client.AppQuery
+import io.spine.client.Query
+import io.spine.client.QueryResponse
+import io.spine.client.Subscription
+import io.spine.client.Target
+import io.spine.core.Origin
+import io.spine.core.Response
+import io.spine.core.Responses
+import io.spine.grpc.StreamObservers.ack
+import io.spine.server.Closeable
+import io.spine.server.Identity
+import io.spine.server.bus.Listener
+import io.spine.server.entity.Entity
+import io.spine.server.entity.EntityLifecycle
+import io.spine.server.entity.EntityRecordChange
+import io.spine.server.entity.Repository
+import io.spine.server.entity.StorageConverter
+import io.spine.server.tenant.QueryOperation
+import io.spine.server.tenant.SubscriptionOperation
+import io.spine.server.tenant.TenantAwareOperation
+import io.spine.server.tenant.TenantAwareRunner
+import io.spine.server.type.EventEnvelope
+import io.spine.type.TypeUrl
+import kotlin.jvm.optionals.getOrNull
 
 /**
- * A bridge that connects {@link io.spine.server.QueryService QueryService} and
- * {@link io.spine.server.SubscriptionService SubscriptionService} with a Read-side of
+ * A bridge that connects [QueryService][io.spine.server.QueryService] and
+ * [SubscriptionService][io.spine.server.SubscriptionService] with a Read-side of
  * a Bounded Context.
  *
- * <p>Each {@link io.spine.server.BoundedContext BoundedContext} contains only one
- * instance of {@code Stand}.
+ * Each [BoundedContext][io.spine.server.BoundedContext] contains only one
+ * instance of `Stand`.
  *
- * <p>The {@code Stand} is responsible for obtaining results of
- * {@linkplain #execute(Query, StreamObserver) queries} sent by
- * the {@link io.spine.server.QueryService QueryService}.
+ * The `Stand` is responsible for obtaining results of [queries][execute] sent by
+ * the [QueryService][io.spine.server.QueryService].
  *
- * <p>The {@code Stand} also manages {@linkplain #subscribe(Subscription, Set)
- * registration of subscriptions}, their
- * {@linkplain #activate(Subscription, SubscriptionCallback, StreamObserver) activation}, and
- * delivering updates to the subscribers when requested by
- * the {@linkplain io.spine.server.SubscriptionService SubscriptionService}.
+ * The `Stand` also manages [registration of subscriptions][subscribe], their
+ * [activation][activate], and delivering updates to the subscribers when requested by
+ * the [SubscriptionService][io.spine.server.SubscriptionService].
  *
- * @see <a href="https://spine.io/docs/introduction/diagrams/spine-architecture-diagram-full-screen/">
- *     Spine Architecture Diagram</a>
+ * See the [Spine Architecture Diagram](https://spine.io/docs/introduction/diagrams/spine-architecture-diagram-full-screen/).
  */
-public class Stand implements Closeable {
+@Suppress("TooManyFunctions") // Serves both queries and subscriptions of a context.
+public class Stand private constructor(
 
     /**
-     * Used to return an empty result collection for {@link Query}.
+     * Tells if this `Stand` serves a multi-tenant Bounded Context.
      */
-    private static final QueryProcessor NO_OP_PROCESSOR = new NoOpQueryProcessor();
+    @get:VisibleForTesting
+    internal val isMultiTenant: Boolean,
 
     /**
-     * The message of the exception about a subscription cancelled while it is activated.
+     * Manages the entity [types][TypeUrl] exposed via this instance of `Stand`.
      */
-    private static final String CANCELLED = "The subscription is cancelled.";
+    private val typeRegistry: TypeRegistry,
 
     /**
-     * Manages the subscriptions for this instance of {@code Stand}.
+     * Manages the subscriptions for this instance of `Stand`.
      *
-     * <p>The registry is shared between a domain Bounded Context and its system counterpart.
+     * The registry is shared between a domain Bounded Context and its system counterpart.
      */
-    private final SubscriptionRegistry subscriptionRegistry;
+    private val subscriptionRegistry: SubscriptionRegistry,
 
     /**
-     * Manages the entity {@linkplain TypeUrl types} exposed via this instance of {@code Stand}.
+     * The read-side filters of the context of this `Stand`.
      */
-    private final TypeRegistry typeRegistry;
+    private val readSideFilters: ReadSideFilters
+) : Closeable {
 
-    private final boolean multiTenant;
-
-    private final TopicValidator topicValidator;
-    private final QueryValidator queryValidator;
+    private val topicValidator = TopicValidator(typeRegistry)
+    private val queryValidator = QueryValidator(typeRegistry, refuseInternal = true)
 
     /**
-     * Validates the queries that come from inside the context of this {@code Stand},
+     * Validates the queries that come from inside the context of this `Stand`,
      * which may target internal entity states.
      */
-    private final QueryValidator insideQueryValidator;
-    private final SubscriptionValidator subscriptionValidator;
-
-    /**
-     * The read-side filters of the context of this {@code Stand}.
-     */
-    private final ReadSideFilters readSideFilters;
-
-    private final EventTap eventTap;
-
-    private Stand(Builder builder) {
-        super();
-        this.multiTenant = builder.isMultiTenant();
-        this.readSideFilters = builder.readSideFilters;
-        this.subscriptionRegistry = builder.subscriptionRegistry();
-        this.typeRegistry = builder.typeRegistry();
-        this.topicValidator = builder.topicValidator();
-        this.queryValidator = builder.queryValidator();
-        this.insideQueryValidator = new QueryValidator(typeRegistry, /* refuseInternal = */ false);
-        this.subscriptionValidator = builder.subscriptionValidator();
-        this.eventTap = new EventTap(subscriptionRegistry);
-    }
-
-    public static Builder newBuilder() {
-        return new Builder();
-    }
+    private val insideQueryValidator = QueryValidator(typeRegistry, refuseInternal = false)
+    private val subscriptionValidator = SubscriptionValidator(subscriptionRegistry)
+    private val eventTap = EventTap(subscriptionRegistry)
 
     /**
      * Test-only method that posts the state of an entity to this stand.
      *
-     * @param entity
-     *         the entity whose state to post
-     * @param lifecycle
-     *         the lifecycle of the entity
-     * @implNote The only purpose of this method is to deliver the new entity state to the
-     *         subscribers through the artificially created
-     *         {@link io.spine.system.server.event.EntityStateChanged EntityStateChanged} event.
-     *         It doesn't do any proper lifecycle management, ignoring "archived"/"deleted" actions,
-     *         IDs of applied messages, etc.
+     * The only purpose of this method is to deliver the new entity state to the
+     * subscribers through the artificially created
+     * [EntityStateChanged][io.spine.system.server.event.EntityStateChanged] event.
+     * It doesn't do any proper lifecycle management, ignoring "archived"/"deleted" actions,
+     * IDs of applied messages, etc.
+     *
+     * @param entity The entity whose state to post.
+     * @param lifecycle The lifecycle of the entity.
      */
     @VisibleForTesting
-    void post(Entity<?, ?> entity, EntityLifecycle lifecycle) {
-        var record = StorageConverter.toEntityRecord(entity)
-                                     .build();
-        var change = EntityRecordChange.newBuilder()
-                .setNewValue(record)
-                .build();
-        var origin = Identity.byString("Stand-received-entity-update");
-        lifecycle.onStateChanged(change,
-                                 ImmutableSet.of(origin),
-                                 Origin.getDefaultInstance());
-    }
-
-    @Internal
-    @VisibleForTesting
-    public boolean isMultiTenant() {
-        return multiTenant;
+    internal fun <I : Any, S : EntityState<I>> post(
+        entity: Entity<I, S>,
+        lifecycle: EntityLifecycle
+    ) {
+        val record = StorageConverter.toEntityRecord(entity)
+            .build()
+        val change = EntityRecordChange.newBuilder()
+            .setNewValue(record)
+            .build()
+        val origin = Identity.byString("Stand-received-entity-update")
+        lifecycle.onStateChanged(change, ImmutableSet.of(origin), Origin.getDefaultInstance())
     }
 
     /**
-     * Registers the inactive subscription in this {@code Stand} for the given targets of
+     * Registers the inactive subscription in this `Stand` for the given targets of
      * its topic.
      *
-     * <p>The given subscription may be shared between different Bounded Contexts. Each of
+     * The given subscription may be shared between different Bounded Contexts. Each of
      * them holds the targets of the topic that it serves, so that an update of a target
      * comes from the context that serves the target.
      *
-     * <p>The updates of the subscription pass the {@linkplain ReadSideFilter read-side
-     * filters} of the context of this {@code Stand} before they reach the subscriber.
+     * The updates of the subscription pass the [read-side filters][ReadSideFilter] of
+     * the context of this `Stand` before they reach the subscriber.
      *
-     * @param subscription
-     *         an existing subscription
-     * @param targets
-     *         the indexes of the topic targets to serve
-     * @throws InvalidRequestException
-     *         if the topic fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not allow subscribing to one of the given targets
-     * @throws IllegalArgumentException
-     *         if this {@code Stand} already has the subscription, or the targets are empty
-     *         or out of the range of the topic targets
-     * @see #allowsSubscriptionTo(Target)
+     * @param subscription An existing subscription.
+     * @param targets The indexes of the topic targets to serve.
+     * @throws InvalidRequestException If the topic fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not allow subscribing to one
+     *   of the given targets.
+     * @throws IllegalArgumentException If this `Stand` already has the subscription, or
+     *   the targets are empty or out of the range of the topic targets.
      */
-    public void subscribe(Subscription subscription, Set<Integer> targets)
-            throws InvalidRequestException, UnsupportedRequestException {
-        subscribe(subscription, targets, ReadSideFilters.none());
+    public fun subscribe(subscription: Subscription, targets: Set<Int>) {
+        subscribe(subscription, targets, ReadSideFilters.none())
     }
 
     /**
-     * Registers the inactive subscription as {@link #subscribe(Subscription, Set)} does.
+     * Registers the inactive subscription as the public [subscribe] does.
      *
-     * <p>The updates of the subscription also pass the given filters, after the filters of
-     * the context of this {@code Stand}.
+     * The updates of the subscription also pass the given filters, after the filters of
+     * the context of this `Stand`.
      *
-     * @param subscription
-     *         an existing subscription
-     * @param targets
-     *         the indexes of the topic targets to serve
-     * @param outerFilters
-     *         the filters to apply after the filters of the context
-     * @throws InvalidRequestException
-     *         if the topic fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not allow subscribing to one of the given targets
-     * @throws IllegalArgumentException
-     *         if this {@code Stand} already has the subscription, or the targets are empty
-     *         or out of the range of the topic targets
+     * @param subscription An existing subscription.
+     * @param targets The indexes of the topic targets to serve.
+     * @param outerFilters The filters to apply after the filters of the context.
+     * @throws InvalidRequestException If the topic fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not allow subscribing to one
+     *   of the given targets.
+     * @throws IllegalArgumentException If this `Stand` already has the subscription, or
+     *   the targets are empty or out of the range of the topic targets.
+     * @see allowsSubscriptionTo
      */
-    @Internal
-    public void subscribe(Subscription subscription,
-                          Set<Integer> targets,
-                          ReadSideFilters outerFilters)
-            throws InvalidRequestException, UnsupportedRequestException {
-        checkNotNull(subscription);
-        checkNotNull(targets);
-        checkNotNull(outerFilters);
-        var filters = readSideFilters.then(outerFilters);
-        var topic = subscription.getTopic();
-        for (int index : targets) {
-            checkHasTarget(topic, index);
-        }
-        topicValidator.validate(topic, targets);
+    internal fun subscribe(
+        subscription: Subscription,
+        targets: Set<Int>,
+        outerFilters: ReadSideFilters
+    ) {
+        val filters = readSideFilters.then(outerFilters)
+        val topic = subscription.topic
+        targets.forEach { topic.checkHasTarget(it) }
+        topicValidator.validate(topic, targets)
 
-        var tenantId = topic.getContext()
-                            .getTenantId();
-        var op = new TenantAwareOperation(tenantId) {
-            @Override
-            public void run() {
-                subscriptionRegistry.add(subscription, targets, filters);
+        val tenantId = topic.context.tenantId
+        val op = object : TenantAwareOperation(tenantId) {
+            override fun run() {
+                subscriptionRegistry.add(subscription, targets, filters)
             }
-        };
-        op.execute();
+        }
+        op.execute()
     }
 
     /**
-     * Tells whether this {@code Stand} allows subscribing to the given target.
+     * Tells whether this `Stand` allows subscribing to the given target.
      *
-     * <p>A {@code Stand} allows subscribing to a target of an entity type that it exposes
+     * A `Stand` allows subscribing to a target of an entity type that it exposes
      * for subscription, and to a target of any event type.
      */
-    @Internal
-    public boolean allowsSubscriptionTo(Target target) {
-        checkNotNull(target);
-        return topicValidator.allows(target);
-    }
+    internal fun allowsSubscriptionTo(target: Target): Boolean = topicValidator.allows(target)
 
     /**
-     * Activates the subscription registered via {@link #subscribe(Subscription, Set)
-     * subscribe()} method.
+     * Activates the subscription registered via [subscribe] method.
      *
-     * <p>After the activation, the clients will start receiving the updates via the passed
-     * {@code SubscriptionCallback}. If the subscription is already activated with another
+     * After the activation, the clients will start receiving the updates via the passed
+     * `SubscriptionCallback`. If the subscription is already activated with another
      * callback, that callback receives no updates after that, and is
-     * {@linkplain SubscriptionCallback#onCancelled() told} about it.
+     * [told][SubscriptionCallback.onCancelled] about it.
      *
-     * @param subscription
-     *         the subscription to activate
-     * @param callback
-     *         the action that notifies the subscribers about an update
-     * @param responseObserver
-     *         an observer to notify of a successful acknowledgement of the subscription activation
-     * @throws InvalidRequestException
-     *         if the subscription fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not have the subscription, including when
-     *         the subscription is cancelled while it is activated
-     * @see #subscribe(Subscription, Set)
+     * @param subscription The subscription to activate.
+     * @param callback The action that notifies the subscribers about an update.
+     * @param responseObserver An observer to notify of a successful acknowledgement of
+     *   the subscription activation.
+     * @throws InvalidRequestException If the subscription fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not have the subscription,
+     *   including when the subscription is cancelled while it is activated.
+     * @see subscribe
      */
-    public void activate(Subscription subscription,
-                         SubscriptionCallback callback,
-                         StreamObserver<Response> responseObserver)
-            throws InvalidRequestException, UnsupportedRequestException {
-        checkNotNull(subscription);
-        checkNotNull(callback);
-
-        subscriptionValidator.validate(subscription);
-        var op = new SubscriptionOperation(subscription) {
-            @Override
-            public void run() {
+    public fun activate(
+        subscription: Subscription,
+        callback: SubscriptionCallback,
+        responseObserver: StreamObserver<Response>
+    ) {
+        subscriptionValidator.validate(subscription)
+        val op = object : SubscriptionOperation(subscription) {
+            override fun run() {
                 if (!subscriptionRegistry.activate(subscription, callback)) {
-                    throw new UnsupportedRequestException(subscription, CANCELLED);
+                    throw UnsupportedRequestException(subscription, CANCELLED)
                 }
-                ack(responseObserver);
+                ack(responseObserver)
             }
-        };
-        op.execute();
+        }
+        op.execute()
     }
 
     /**
-     * Cancels the {@link Subscription}.
+     * Cancels the [Subscription].
      *
-     * <p>Typically invoked to cancel the previous
-     * {@link #activate(Subscription, SubscriptionCallback, StreamObserver) activate()} call.
+     * Typically invoked to cancel the previous [activate] call.
      *
-     * <p>After this method is called, the subscribers stop receiving the updates,
-     * related to the given {@code Subscription}. The callback with which the subscription is
-     * activated is {@linkplain SubscriptionCallback#onCancelled() told} about the cancellation.
+     * After this method is called, the subscribers stop receiving the updates,
+     * related to the given `Subscription`. The callback with which the subscription is
+     * activated is [told][SubscriptionCallback.onCancelled] about the cancellation.
      *
-     * @param subscription
-     *         the subscription to cancel
-     * @param responseObserver
-     *         an observer to notify of a successful acknowledgement of the subscription
-     *         cancellation.
-     * @throws InvalidRequestException
-     *         if the subscription fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not have the subscription
+     * @param subscription The subscription to cancel.
+     * @param responseObserver An observer to notify of a successful acknowledgement of
+     *   the subscription cancellation.
+     * @throws InvalidRequestException If the subscription fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not have the subscription.
      */
-    public void cancel(Subscription subscription, StreamObserver<Response> responseObserver)
-            throws InvalidRequestException, UnsupportedRequestException {
-        subscriptionValidator.validate(subscription);
+    public fun cancel(subscription: Subscription, responseObserver: StreamObserver<Response>) {
+        subscriptionValidator.validate(subscription)
 
-        var op = new SubscriptionOperation(subscription) {
-            @Override
-            public void run() {
+        val op = object : SubscriptionOperation(subscription) {
+            override fun run() {
                 subscriptionRegistry.remove(subscription)
-                                    .ifPresent(record -> {
-                                        record.notifyCancelled();
-                                        ack(responseObserver);
-                                    });
+                    .ifPresent { record ->
+                        record.notifyCancelled()
+                        ack(responseObserver)
+                    }
             }
-        };
-        op.execute();
+        }
+        op.execute()
     }
 
     /**
      * Cancels the subscription if it is activated with the given callback.
      *
-     * <p>Handles a stream of updates that ends without a
-     * {@linkplain #cancel(Subscription, StreamObserver) cancellation}, for example, because
-     * its client is gone. A subscription that is not activated, or is activated again with
-     * another callback, stays.
+     * Handles a stream of updates that ends without a [cancellation][cancel], for example,
+     * because its client is gone. A subscription that is not activated, or is activated
+     * again with another callback, stays.
      *
-     * <p>The subscription is looked up among those of the tenant of its topic.
+     * The subscription is looked up among those of the tenant of its topic.
      *
-     * @param subscription
-     *         the subscription to cancel
-     * @param callback
-     *         the callback with which the subscription must be activated
-     * @return {@code true} if this {@code Stand} had the subscription activated with
-     *         the callback, and cancelled it
+     * @param subscription The subscription to cancel.
+     * @param callback The callback with which the subscription must be activated.
+     * @return `true` if this `Stand` had the subscription activated with the callback,
+     *   and cancelled it.
      */
-    @Internal
-    public boolean release(Subscription subscription, SubscriptionCallback callback) {
-        checkNotNull(subscription);
-        checkNotNull(callback);
-        var tenantId = subscription.getTopic()
-                                   .getContext()
-                                   .getTenantId();
-        return TenantAwareRunner.with(tenantId).evaluate(() -> {
-            var released = subscriptionRegistry.removeIfActivatedWith(subscription, callback);
-            released.ifPresent(SubscriptionRecord::release);
-            return released.isPresent();
-        });
+    internal fun release(subscription: Subscription, callback: SubscriptionCallback): Boolean {
+        val tenantId = subscription.topic.context.tenantId
+        return TenantAwareRunner.with(tenantId).evaluate {
+            val released = subscriptionRegistry.removeIfActivatedWith(subscription, callback)
+            released.ifPresent(SubscriptionRecord::release)
+            released.isPresent
+        }
     }
 
     /**
      * Obtains the bus listener that propagates all events and state updates to subscriptions.
      */
-    public Listener<EventEnvelope> eventListener() {
-        return eventTap;
-    }
+    public fun eventListener(): Listener<EventEnvelope> = eventTap
 
     /**
-     * Reads all {@link Entity} types exposed for reading by this instance of {@code Stand}.
+     * Reads all [Entity] types exposed for reading by this instance of `Stand`.
      *
-     * <p>In order to expose the type, use {@link Stand#registerTypeSupplier(Repository)}.
+     * In order to expose the type, use [registerTypeSupplier].
      *
-     * <p>The result includes all values from {@link #exposedAggregateTypes()} as well.
+     * The result includes all values from [exposedAggregateTypes] as well.
      *
-     * @return the set of types as {@link TypeUrl} instances
+     * @return The set of types as [TypeUrl] instances.
      */
-    public ImmutableSet<TypeUrl> exposedTypes() {
-        return typeRegistry.allTypes();
-    }
+    public fun exposedTypes(): ImmutableSet<TypeUrl> = typeRegistry.allTypes()
 
     /**
-     * Reads all {@link io.spine.server.aggregate.Aggregate Aggregate} entity types
-     * exposed for reading by this instance of {@code Stand}.
+     * Reads all [Aggregate][io.spine.server.aggregate.Aggregate] entity types
+     * exposed for reading by this instance of `Stand`.
      *
-     * <p>Use {@link Stand#registerTypeSupplier(Repository)} to expose an {@code Aggregate} type.
+     * Use [registerTypeSupplier] to expose an `Aggregate` type.
      *
-     * @return the set of types as {@link TypeUrl} instances
+     * @return The set of types as [TypeUrl] instances.
      */
-    public ImmutableSet<TypeUrl> exposedAggregateTypes() {
-        return typeRegistry.aggregateTypes();
-    }
+    public fun exposedAggregateTypes(): ImmutableSet<TypeUrl> = typeRegistry.aggregateTypes()
 
     /**
      * Reads a particular set of items from the read-side of the application and
      * feeds the result into an instance.
      *
-     * <p>{@link Query} defines the query target and the expected detail level for the response.
+     * [Query] defines the query target and the expected detail level for the response.
      *
-     * <p>The query results are fed to an instance
-     * of {@link StreamObserver}&lt;{@link QueryResponse}&gt;.
+     * The query results are fed to an instance of [StreamObserver]<[QueryResponse]>.
      *
-     * <p>Serves the queries that come through the client API. The entity states pass
-     * the {@linkplain ReadSideFilter read-side filters} of the context of this {@code Stand}
+     * Serves the queries that come through the client API. The entity states pass
+     * the [read-side filters][ReadSideFilter] of the context of this `Stand`
      * before they reach the observer.
      *
-     * @param query
-     *         the instance of query
-     * @param responseObserver
-     *         the observer to feed the query results to
-     * @throws InvalidRequestException
-     *         if the query fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not expose the target type of the query
+     * @param query The instance of query.
+     * @param responseObserver The observer to feed the query results to.
+     * @throws InvalidRequestException If the query fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not expose the target type of
+     *   the query.
      */
-    public void execute(Query query, StreamObserver<QueryResponse> responseObserver)
-            throws InvalidRequestException, UnsupportedRequestException {
-        execute(query, responseObserver, ReadSideFilters.none(), null);
+    public fun execute(query: Query, responseObserver: StreamObserver<QueryResponse>) {
+        execute(query, responseObserver, ReadSideFilters.none(), null)
     }
 
     /**
-     * Reads the entity states as {@link #execute(Query, StreamObserver)} does.
+     * Reads the entity states as the public [execute] does.
      *
-     * <p>The states also pass the given filters, after the filters of the context of
-     * this {@code Stand}.
+     * The states also pass the given filters, after the filters of the context of
+     * this `Stand`.
      *
-     * @param query
-     *         the instance of query
-     * @param responseObserver
-     *         the observer to feed the query results to
-     * @param outerFilters
-     *         the filters to apply after the filters of the context
-     * @param enclosing
-     *         the Application Query whose handler runs the query, or {@code null} if
-     *         the query does not come from such a handler
-     * @throws InvalidRequestException
-     *         if the query fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not expose the target type of the query
+     * @param query The instance of query.
+     * @param responseObserver The observer to feed the query results to.
+     * @param outerFilters The filters to apply after the filters of the context.
+     * @param enclosing The Application Query whose handler runs the query, or `null` if
+     *   the query does not come from such a handler.
+     * @throws InvalidRequestException If the query fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not expose the target type of
+     *   the query.
      */
-    @Internal
-    public void execute(Query query,
-                        StreamObserver<QueryResponse> responseObserver,
-                        ReadSideFilters outerFilters,
-                        @Nullable AppQuery enclosing)
-            throws InvalidRequestException, UnsupportedRequestException {
-        checkNotNull(outerFilters);
-        queryValidator.validate(query);
-        run(query, responseObserver, readSideFilters.then(outerFilters), enclosing);
+    internal fun execute(
+        query: Query,
+        responseObserver: StreamObserver<QueryResponse>,
+        outerFilters: ReadSideFilters,
+        enclosing: AppQuery?
+    ) {
+        queryValidator.validate(query)
+        run(query, responseObserver, readSideFilters.then(outerFilters), enclosing)
     }
 
     /**
      * Reads the entity states requested by a query of an entity of the context of
-     * this {@code Stand}, internal states included.
+     * this `Stand`, internal states included.
      *
-     * <p>The entity states pass the {@linkplain ReadSideFilter read-side filters} of
-     * the context before they reach the observer, as the states that
-     * {@link #execute(Query, StreamObserver)} reads do. So the entity gets what the actor of
-     * the query may see.
+     * The entity states pass the [read-side filters][ReadSideFilter] of
+     * the context before they reach the observer, as the states that the public [execute]
+     * reads do. So the entity gets what the actor of the query may see.
      *
-     * @param query
-     *         the instance of query
-     * @param responseObserver
-     *         the observer to feed the query results to
-     * @throws InvalidRequestException
-     *         if the query fails validation
-     * @throws UnsupportedRequestException
-     *         if this {@code Stand} does not serve the target type of the query
+     * @param query The instance of query.
+     * @param responseObserver The observer to feed the query results to.
+     * @throws InvalidRequestException If the query fails validation.
+     * @throws UnsupportedRequestException If this `Stand` does not serve the target type of
+     *   the query.
      */
-    @Internal
-    public void executeFromInside(Query query, StreamObserver<QueryResponse> responseObserver)
-            throws InvalidRequestException, UnsupportedRequestException {
-        insideQueryValidator.validate(query);
-        run(query, responseObserver, readSideFilters, null);
+    internal fun executeFromInside(query: Query, responseObserver: StreamObserver<QueryResponse>) {
+        insideQueryValidator.validate(query)
+        run(query, responseObserver, readSideFilters, null)
     }
 
     /**
      * Reads the entity states that the query asks for, passes them through the given
      * filters, and feeds the response to the observer.
      *
-     * <p>The filters learn about the given Application Query, if the query comes from
+     * The filters learn about the given Application Query, if the query comes from
      * its handler.
      */
-    private void run(Query query,
-                     StreamObserver<QueryResponse> responseObserver,
-                     ReadSideFilters filters,
-                     @Nullable AppQuery enclosing) {
-        var type = query.targetType();
-        var queryProcessor = processorFor(type);
-
-        var op = new QueryOperation(query) {
-            @Override
-            public void run() {
-                Collection<EntityStateWithVersion> readResult = queryProcessor.process(query());
-                var response = QueryResponse.newBuilder()
-                        .addAllMessage(readResult)
-                        .setResponse(Responses.ok())
-                        .build();
-                responseObserver.onNext(filters.applyToStates(response, query(), enclosing));
-                responseObserver.onCompleted();
+    private fun run(
+        query: Query,
+        responseObserver: StreamObserver<QueryResponse>,
+        filters: ReadSideFilters,
+        enclosing: AppQuery?
+    ) {
+        val queryProcessor = processorFor(query.targetType())
+        val op = object : QueryOperation(query) {
+            override fun run() {
+                val readResult = queryProcessor.process(query)
+                val response = QueryResponse.newBuilder()
+                    .addAllMessage(readResult)
+                    .setResponse(Responses.ok())
+                    .build()
+                responseObserver.onNext(filters.applyToStates(response, query, enclosing))
+                responseObserver.onCompleted()
             }
-        };
-        op.execute();
+        }
+        op.execute()
     }
 
     /**
-     * Registers the passed {@code Repository} as an entity type supplier.
+     * Registers the passed `Repository` as an entity type supplier.
      */
-    public void registerTypeSupplier(Repository<?, ?> repository) {
-        typeRegistry.register(repository);
+    public fun registerTypeSupplier(repository: Repository<*, *>) {
+        typeRegistry.register(repository)
     }
 
-    @Override
-    public boolean isOpen() {
-        return typeRegistry.isOpen();
-    }
+    override fun isOpen(): Boolean = typeRegistry.isOpen
 
     /**
-     * Closes the {@code Stand} performing necessary cleanups.
+     * Closes the `Stand` performing necessary cleanups.
      */
-    @Override
-    public void close() {
-        typeRegistry.close();
+    override fun close() {
+        typeRegistry.close()
     }
 
     /**
-     * Factory method that determines a proper {@link QueryProcessor} implementation
-     * depending on {@link TypeUrl} of the incoming {@link Query#getTarget()}.
+     * Factory method that determines a proper [QueryProcessor] implementation
+     * depending on [TypeUrl] of the incoming [Query.getTarget].
      *
-     * <p>As {@code Stand} accumulates the read-side updates from various repositories,
-     * the {@code Query} processing varies a lot. The target type of the incoming {@code Query}
-     * tells the {@code Stand} about the essence of the object queried. Thus making it possible
+     * As `Stand` accumulates the read-side updates from various repositories,
+     * the `Query` processing varies a lot. The target type of the incoming `Query`
+     * tells the `Stand` about the essence of the object queried. Thus making it possible
      * to pick a proper strategy for data fetch.
      *
-     * @param type
-     *         the target type of the {@code Query}
-     * @return suitable implementation of {@code QueryProcessor}
+     * @param type The target type of the `Query`.
+     * @return Suitable implementation of `QueryProcessor`.
      */
-    private QueryProcessor processorFor(TypeUrl type) {
-        var maybeRepo = typeRegistry.recordRepositoryOf(type);
-        if (maybeRepo.isPresent()) {
-            var recordRepo = maybeRepo.get();
-            return new EntityQueryProcessor(recordRepo);
-        }
-        return NO_OP_PROCESSOR;
+    private fun processorFor(type: TypeUrl): QueryProcessor =
+        typeRegistry.recordRepositoryOf(type)
+            .getOrNull()
+            ?.let { EntityQueryProcessor(it) }
+            ?: NO_OP_PROCESSOR
+
+    /**
+     * Tells whether this `Stand` has the given subscription.
+     *
+     * The subscription is looked up among those of the tenant of its topic.
+     */
+    internal fun hasSubscription(subscription: Subscription): Boolean {
+        val tenantId = subscription.topic.context.tenantId
+        val id = subscription.id
+        return TenantAwareRunner.with(tenantId)
+            .evaluate { subscriptionRegistry.containsId(id) }
+    }
+
+    public companion object {
+
+        /**
+         * Used to return an empty result collection for [Query].
+         */
+        private val NO_OP_PROCESSOR: QueryProcessor = NoOpQueryProcessor()
+
+        /**
+         * The message of the exception about a subscription cancelled while it is activated.
+         */
+        private const val CANCELLED = "The subscription is cancelled."
+
+        /**
+         * Creates a new builder of `Stand`.
+         */
+        @JvmStatic
+        public fun newBuilder(): Builder = Builder()
     }
 
     /**
-     * Tells whether this {@code Stand} has the given subscription.
-     *
-     * <p>The subscription is looked up among those of the tenant of its topic.
+     * The builder of [Stand].
      */
-    @Internal
-    public boolean hasSubscription(Subscription subscription) {
-        checkNotNull(subscription);
-        var tenantId = subscription.getTopic()
-                                   .getContext()
-                                   .getTenantId();
-        var id = subscription.getId();
-        return TenantAwareRunner.with(tenantId)
-                                .evaluate(() -> subscriptionRegistry.containsId(id));
-    }
-
-    public static class Builder {
+    public class Builder {
 
         /**
-         * The multi-tenancy flag for the {@code Stand} to build.
+         * The multi-tenancy flag for the `Stand` to build.
          *
-         * <p>The value of this field should be equal to that of the corresponding
-         * {@linkplain io.spine.server.BoundedContextBuilder BoundedContextBuilder} and is not
-         * supposed to be {@linkplain #setMultiTenant(boolean) set directly}.
+         * The value of this field should be equal to that of the corresponding
+         * [BoundedContextBuilder][io.spine.server.BoundedContextBuilder] and is not
+         * supposed to be [set directly][setMultiTenant].
          *
-         * <p>If set directly, the value would be matched to the multi-tenancy flag of the
-         * aggregating {@code BoundedContext}.
+         * If set directly, the value would be matched to the multi-tenancy flag of the
+         * aggregating `BoundedContext`.
          */
-        private @Nullable Boolean multiTenant;
+        private var multiTenant = false
 
-        private final TypeRegistry typeRegistry = InMemoryTypeRegistry.newInstance();
+        private val typeRegistry: TypeRegistry = InMemoryTypeRegistry.newInstance()
 
-        private @MonotonicNonNull SubscriptionRegistry subscriptionRegistry;
-        private @MonotonicNonNull TopicValidator topicValidator;
-        private @MonotonicNonNull QueryValidator queryValidator;
-        private @MonotonicNonNull SubscriptionValidator subscriptionValidator;
+        private var subscriptionRegistry: SubscriptionRegistry? = null
 
         /**
-         * The read-side filters of the context of the {@code Stand} to build.
+         * The read-side filters of the context of the `Stand` to build.
          */
-        private ReadSideFilters readSideFilters = ReadSideFilters.none();
-
-        @CanIgnoreReturnValue
-        @Internal
-        public Builder setMultiTenant(boolean multiTenant) {
-            this.multiTenant = multiTenant;
-            return this;
-        }
+        private var readSideFilters = ReadSideFilters.none()
 
         /**
-         * Sets the read-side filters of the context of the {@code Stand} to build.
+         * Sets whether the `Stand` to build serves a multi-tenant Bounded Context.
          */
         @CanIgnoreReturnValue
-        @Internal
-        public Builder setReadSideFilters(ReadSideFilters filters) {
-            this.readSideFilters = checkNotNull(filters);
-            return this;
-        }
-
-        @CanIgnoreReturnValue
-        @Internal
-        public Builder withSubscriptionRegistryFrom(Stand other) {
-            checkNotNull(other);
-            this.subscriptionRegistry = checkNotNull(other.subscriptionRegistry);
-            return this;
-        }
-
-        private boolean isMultiTenant() {
-            return this.multiTenant != null && this.multiTenant;
-        }
-
-        private SubscriptionRegistry subscriptionRegistry() {
-            return subscriptionRegistry;
-        }
-
-        private TopicValidator topicValidator() {
-            return topicValidator;
-        }
-
-        private QueryValidator queryValidator() {
-            return queryValidator;
-        }
-
-        private SubscriptionValidator subscriptionValidator() {
-            return subscriptionValidator;
-        }
-
-        private TypeRegistry typeRegistry() {
-            return typeRegistry;
+        internal fun setMultiTenant(multiTenant: Boolean): Builder = apply {
+            this.multiTenant = multiTenant
         }
 
         /**
-         * Builds an instance of {@code Stand}.
-         *
-         * <p>This method is supposed to be called internally when building the aggregating
-         * {@code BoundedContext}.
-         *
-         * @return a new instance of {@code Stand}
+         * Sets the read-side filters of the context of the `Stand` to build.
          */
-        @Internal
-        public Stand build() {
-            if (subscriptionRegistry == null) {
-                subscriptionRegistry = MultiTenantSubscriptionRegistry.newInstance(isMultiTenant());
-            }
-            topicValidator = new TopicValidator(typeRegistry);
-            queryValidator = new QueryValidator(typeRegistry, /* refuseInternal = */ true);
-            subscriptionValidator = new SubscriptionValidator(subscriptionRegistry);
+        @CanIgnoreReturnValue
+        internal fun setReadSideFilters(filters: ReadSideFilters): Builder = apply {
+            readSideFilters = filters
+        }
 
-            var result = new Stand(this);
-            return result;
+        /**
+         * Makes the `Stand` to build share the subscriptions of the given `Stand`.
+         *
+         * A system Bounded Context and its domain counterpart share the subscriptions.
+         */
+        @CanIgnoreReturnValue
+        internal fun withSubscriptionRegistryFrom(other: Stand): Builder = apply {
+            subscriptionRegistry = other.subscriptionRegistry
+        }
+
+        /**
+         * Builds an instance of `Stand`.
+         *
+         * This method is supposed to be called internally when building the aggregating
+         * `BoundedContext`.
+         *
+         * @return A new instance of `Stand`.
+         */
+        internal fun build(): Stand {
+            val registry = subscriptionRegistry
+                ?: MultiTenantSubscriptionRegistry.newInstance(multiTenant)
+                    .also { subscriptionRegistry = it }
+            return Stand(multiTenant, typeRegistry, registry, readSideFilters)
         }
     }
 }
