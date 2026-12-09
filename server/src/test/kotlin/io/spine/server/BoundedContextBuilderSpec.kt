@@ -51,7 +51,8 @@ import org.opentest4j.AssertionFailedError
  * Checks the technologies of the context, which [BoundedContextBuilder] passes to
  * the built context, and building a test-only context by the builder itself.
  *
- * Supplements `BoundedContextBuilderTest`, which checks the other properties of the builder.
+ * Supplements [BoundedContextBuilderRegistrationSpec], which checks the other properties
+ * of the builder.
  */
 @DisplayName("`BoundedContextBuilder` should")
 internal class BoundedContextBuilderSpec {

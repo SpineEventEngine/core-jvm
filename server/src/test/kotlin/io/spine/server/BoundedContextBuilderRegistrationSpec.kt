@@ -12,333 +12,294 @@
  * and limitations under the License.
  */
 
-package io.spine.server;
+package io.spine.server
 
-import com.google.common.testing.NullPointerTester;
-import io.spine.server.bc.given.Given.CommandDispatchingRepository;
-import io.spine.server.bc.given.Given.NoOpCommandDispatcher;
-import io.spine.server.bc.given.Given.NoOpEventDispatcher;
-import io.spine.server.bc.given.ProjectAggregate;
-import io.spine.server.bc.given.ProjectProjection;
-import io.spine.server.bus.BusFilter;
-import io.spine.server.bus.Listener;
-import io.spine.server.commandbus.CommandDispatcher;
-import io.spine.server.entity.Repository;
-import io.spine.server.event.EventDispatcher;
-import io.spine.server.projection.ProjectionRepository;
-import io.spine.server.type.CommandEnvelope;
-import io.spine.server.type.EventEnvelope;
-import io.spine.test.bc.ProjectId;
-import io.spine.test.bc.command.BcCreateProject;
-import io.spine.testdata.Sample;
-import io.spine.testing.client.TestActorRequestFactory;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import com.google.common.testing.NullPointerTester
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
+import io.spine.server.bc.given.Given.CommandDispatchingRepository
+import io.spine.server.bc.given.Given.NoOpCommandDispatcher
+import io.spine.server.bc.given.Given.NoOpEventDispatcher
+import io.spine.server.bc.given.ProjectAggregate
+import io.spine.server.bc.given.ProjectProjection
+import io.spine.server.bus.BusFilter
+import io.spine.server.bus.Listener
+import io.spine.server.commandbus.CommandDispatcher
+import io.spine.server.entity.Repository
+import io.spine.server.event.EventDispatcher
+import io.spine.server.projection.ProjectionRepository
+import io.spine.server.type.CommandEnvelope
+import io.spine.server.type.EventEnvelope
+import io.spine.test.bc.ProjectId
+import io.spine.test.bc.command.BcCreateProject
+import io.spine.testdata.Sample
+import io.spine.testing.client.TestActorRequestFactory
+import java.util.Optional
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
 
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+/**
+ * Checks adding and removing the repositories and the dispatchers of the context with
+ * [BoundedContextBuilder], and the properties of the builder that
+ * [BoundedContextBuilderSpec] does not check.
+ */
 @DisplayName("`BoundedContextBuilder` should")
-class BoundedContextBuilderTest {
+internal class BoundedContextBuilderRegistrationSpec {
 
-    private BoundedContextBuilder builder;
+    private lateinit var builder: BoundedContextBuilder
 
     @BeforeEach
-    void setUp() {
-        builder = BoundedContextBuilder.assumingTests(/* multiTenant = */ true);
+    fun createBuilder() {
+        builder = assumingTests(/* multiTenant = */ true)
     }
 
     @Test
-    @DisplayName("not allow nulls")
-    void notAcceptNulls() {
-        new NullPointerTester()
-                .testAllPublicInstanceMethods(builder);
+    fun `not allow nulls`() {
+        NullPointerTester()
+            .testAllPublicInstanceMethods(builder)
     }
 
-    @Nested
-    @DisplayName("return")
-    class Return {
+    @Nested inner class
+    `return` {
 
         @Test
-        @DisplayName("name if it was set")
-        void name() {
-            var nameString = getClass().getName();
-            assertEquals(nameString, BoundedContext.singleTenant(nameString)
-                                                   .name()
-                                                   .getValue());
+        fun `name if it was set`() {
+            val name = javaClass.name
+            BoundedContext.singleTenant(name).name().value shouldBe name
         }
     }
 
-    @Nested
-    @DisplayName("if not given custom, create default")
-    class CreateDefault {
+    @Nested inner class
+    `if not given custom, create default` {
 
         @Test
-        @DisplayName("`CommandBus` and `EventBus` simultaneously")
-        void commandBusAndEventBus() {
-            var boundedContext = builder.build();
-            assertNotNull(boundedContext.commandBus());
-            assertNotNull(boundedContext.eventBus());
+        fun `'CommandBus' and 'EventBus' simultaneously`() {
+            val context = builder.build()
+            context.commandBus().shouldNotBeNull()
+            context.eventBus().shouldNotBeNull()
         }
     }
 
     @Test
-    @DisplayName("support multi-tenancy")
-    void supportMultiTenancy() {
-        var builder = BoundedContextBuilder.assumingTests(/* multiTenant = */ true);
-        assertTrue(builder.isMultiTenant());
+    fun `support multi-tenancy`() {
+        val multiTenant = assumingTests(/* multiTenant = */ true)
+        multiTenant.isMultiTenant.shouldBeTrue()
     }
 
-    @Nested
-    class Repositories {
+    @Nested inner class
+    `manage repositories` {
 
-        private Repository<?, ?> repository;
-        private BoundedContextBuilder builder;
+        private val builder = assumingTests()
+        private val repository: Repository<ProjectId, ProjectAggregate> =
+            DefaultRepository.of(ProjectAggregate::class.java)
 
-        @BeforeEach
-        void setUp() {
-            this.builder = BoundedContextBuilder.assumingTests();
-            repository = DefaultRepository.of(ProjectAggregate.class);
+        @Test
+        fun `add repository`() {
+            builder.hasRepository(repository).shouldBeFalse()
+
+            builder.add(repository)
+
+            builder.hasRepository(repository).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("add repository")
-        void addRepo() {
-            assertFalse(builder.hasRepository(repository));
+        fun `remove repository`() {
+            builder.add(repository)
+            builder.hasRepository(repository).shouldBeTrue()
 
-            builder.add(repository);
-
-            assertTrue(builder.hasRepository(repository));
+            builder.remove(repository)
+            builder.hasRepository(repository).shouldBeFalse()
         }
 
         @Test
-        @DisplayName("remove repository")
-        void removeRepo() {
-            builder.add(repository);
-            assertTrue(builder.hasRepository(repository));
+        fun `add default repository for entity class`() {
+            builder.hasRepository(repository).shouldBeFalse()
 
-            builder.remove(repository);
-            assertFalse(builder.hasRepository(repository));
+            builder.add(repository.entityClass())
+
+            builder.hasRepository(repository.entityClass()).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("add default repository for entity class")
-        void addByEntityClass() {
-            assertFalse(builder.hasRepository(repository));
+        fun `remove repository by entity class`() {
+            builder.add(repository)
+            builder.hasRepository(repository).shouldBeTrue()
 
-            builder.add(repository.entityClass());
-
-            assertTrue(builder.hasRepository(repository.entityClass()));
-        }
-
-        @Test
-        @DisplayName("remove repository by entity class")
-        void removeByEntityClass() {
-            builder.add(repository);
-            assertTrue(builder.hasRepository(repository));
-
-            builder.remove(repository.entityClass());
-            assertFalse(builder.hasRepository(repository));
+            builder.remove(repository.entityClass())
+            builder.hasRepository(repository).shouldBeFalse()
         }
     }
 
-    @Nested
-    class CommandDispatchers {
+    @Nested inner class
+    `manage command dispatchers` {
 
-        private BoundedContextBuilder builder;
-        private CommandDispatcher dispatcher;
-        private CommandDispatchingRepository repository;
+        private val builder = assumingTests()
+        private val dispatcher: CommandDispatcher = NoOpCommandDispatcher()
+        private val repository = CommandDispatchingRepository()
 
-        @BeforeEach
-        void setUp() {
-            builder = BoundedContextBuilder.assumingTests();
-            dispatcher = new NoOpCommandDispatcher();
-            repository = new CommandDispatchingRepository();
+        @Test
+        fun `add command dispatcher`() {
+            builder.hasCommandDispatcher(dispatcher).shouldBeFalse()
+
+            builder.addCommandDispatcher(dispatcher)
+
+            builder.hasCommandDispatcher(dispatcher).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("add command dispatcher")
-        void addDispatcher() {
-            assertFalse(builder.hasCommandDispatcher(dispatcher));
+        fun `remove command dispatcher`() {
+            builder.addCommandDispatcher(dispatcher)
+            builder.hasCommandDispatcher(dispatcher).shouldBeTrue()
 
-            builder.addCommandDispatcher(dispatcher);
-
-            assertTrue(builder.hasCommandDispatcher(dispatcher));
+            builder.removeCommandDispatcher(dispatcher)
+            builder.hasCommandDispatcher(dispatcher).shouldBeFalse()
         }
 
         @Test
-        @DisplayName("remove command dispatcher")
-        void removeDispatcher() {
-            builder.addCommandDispatcher(dispatcher);
-            assertTrue(builder.hasCommandDispatcher(dispatcher));
-
-            builder.removeCommandDispatcher(dispatcher);
-            assertFalse(builder.hasCommandDispatcher(dispatcher));
+        fun `register repository if it's passed as a command dispatcher`() {
+            builder.hasRepository(repository).shouldBeFalse()
+            builder.addCommandDispatcher(repository)
+            builder.hasRepository(repository).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("register repository if it's passed as a command dispatcher")
-        void registerRepo() {
-            assertFalse(builder.hasRepository(repository));
-            builder.addCommandDispatcher(repository);
-            assertTrue(builder.hasRepository(repository));
+        fun `remove registered repository if it's passed as a command dispatcher`() {
+            builder.add(repository)
+            builder.hasRepository(repository).shouldBeTrue()
+
+            builder.removeCommandDispatcher(repository)
+            builder.hasRepository(repository).shouldBeFalse()
         }
 
         @Test
-        @DisplayName("remove registered repository if it's passed as a command dispatcher")
-        void removeRegisteredRepo() {
-            builder.add(repository);
-            assertTrue(builder.hasRepository(repository));
-
-            builder.removeCommandDispatcher(repository);
-            assertFalse(builder.hasRepository(repository));
+        fun `check repository presence if it's queried as a command dispatcher`() {
+            builder.add(repository)
+            builder.hasCommandDispatcher(repository).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("check repository presence if it's queried as a command dispatcher")
-        void checkHasRepo() {
-            builder.add(repository);
-            assertTrue(builder.hasCommandDispatcher(repository));
-        }
+        fun `accept a repository dispatching commands on its own`() {
+            repository.messageClasses().shouldNotBeEmpty()
 
-        @Test
-        @DisplayName("accept a repository dispatching commands on its own")
-        void acceptDispatchingRepository() {
-            assertFalse(repository.messageClasses().isEmpty());
+            val requestFactory =
+                TestActorRequestFactory(BoundedContextBuilderRegistrationSpec::class.java)
+            val command = requestFactory.command()
+                .create(Sample.messageOfType(BcCreateProject::class.java))
+            val outcome = repository.dispatch(CommandEnvelope.of(command))
+            outcome.hasSuccess().shouldBeTrue()
 
-            var requestFactory = new TestActorRequestFactory(BoundedContextBuilderTest.class);
-            var command = requestFactory.command()
-                                        .create(Sample.messageOfType(BcCreateProject.class));
-            var outcome = repository.dispatch(CommandEnvelope.of(command));
-            assertTrue(outcome.hasSuccess());
-
-            assertNotNull(repository.create(Sample.messageOfType(ProjectId.class)));
+            repository.create(Sample.messageOfType(ProjectId::class.java)).shouldNotBeNull()
         }
     }
 
-    @Nested
-    class EventDispatchers {
+    @Nested inner class
+    `manage event dispatchers` {
 
-        private BoundedContextBuilder builder;
-        private EventDispatcher dispatcher;
-        private ProjectionRepository<?, ?, ?> repository;
+        private val builder = assumingTests()
+        private val dispatcher: EventDispatcher = NoOpEventDispatcher()
+        private val repository =
+            DefaultRepository.of(ProjectProjection::class.java) as ProjectionRepository<*, *, *>
 
-        @BeforeEach
-        void setUp() {
-            builder = BoundedContextBuilder.assumingTests();
-            dispatcher = new NoOpEventDispatcher();
-            repository =
-                    (ProjectionRepository<?, ?, ?>) DefaultRepository.of(ProjectProjection.class);
+        @Test
+        fun `add event dispatcher`() {
+            builder.hasEventDispatcher(dispatcher).shouldBeFalse()
+
+            builder.addEventDispatcher(dispatcher)
+
+            builder.hasEventDispatcher(dispatcher).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("add event dispatcher")
-        void addDispatcher() {
-            assertFalse(builder.hasEventDispatcher(dispatcher));
+        fun `remove event dispatcher`() {
+            builder.addEventDispatcher(dispatcher)
+            builder.hasEventDispatcher(dispatcher).shouldBeTrue()
 
-            builder.addEventDispatcher(dispatcher);
-
-            assertTrue(builder.hasEventDispatcher(dispatcher));
+            builder.removeEventDispatcher(dispatcher)
+            builder.hasEventDispatcher(dispatcher).shouldBeFalse()
         }
 
         @Test
-        @DisplayName("remove event dispatcher")
-        void removeDispatcher() {
-            builder.addEventDispatcher(dispatcher);
-            assertTrue(builder.hasEventDispatcher(dispatcher));
-
-            builder.removeEventDispatcher(dispatcher);
-            assertFalse(builder.hasEventDispatcher(dispatcher));
+        fun `register repository if it's passed as event dispatcher`() {
+            builder.hasRepository(repository).shouldBeFalse()
+            builder.addEventDispatcher(repository)
+            builder.hasRepository(repository).shouldBeTrue()
         }
 
         @Test
-        @DisplayName("register repository if it's passed as event dispatcher")
-        void registerRepo() {
-            assertFalse(builder.hasRepository(repository));
-            builder.addEventDispatcher(repository);
-            assertTrue(builder.hasRepository(repository));
+        fun `remove registered repository if it's passed as event dispatcher`() {
+            builder.add(repository)
+            builder.hasRepository(repository).shouldBeTrue()
+
+            builder.removeEventDispatcher(repository)
+            builder.hasRepository(repository).shouldBeFalse()
         }
 
         @Test
-        @DisplayName("remove registered repository if it's passed as event dispatcher")
-        void removeRegisteredRepo() {
-            builder.add(repository);
-            assertTrue(builder.hasRepository(repository));
-
-            builder.removeEventDispatcher(repository);
-            assertFalse(builder.hasRepository(repository));
-        }
-
-        @Test
-        @DisplayName("check repository presence if it's queried as an event dispatcher")
-        void checkHasRepo() {
-            builder.add(repository);
-            assertTrue(builder.hasEventDispatcher(repository));
-        }
-
-    }
-
-    @Nested
-    @DisplayName("allow adding filters for")
-    class Filters {
-
-        @Test
-        @DisplayName("commands")
-        void forCommands() {
-            BusFilter<CommandEnvelope> filter = command -> Optional.empty();
-
-            builder.addCommandFilter(filter);
-
-            assertTrue(builder.build()
-                              .commandBus()
-                              .hasFilter(filter));
-        }
-
-        @Test
-        @DisplayName("events")
-        void forEvents() {
-            BusFilter<EventEnvelope> filter = event -> Optional.empty();
-
-            builder.addEventFilter(filter);
-
-            assertTrue(builder.build()
-                              .eventBus()
-                              .hasFilter(filter));
+        fun `check repository presence if it's queried as an event dispatcher`() {
+            builder.add(repository)
+            builder.hasEventDispatcher(repository).shouldBeTrue()
         }
     }
 
-    @Nested
-    @DisplayName("allow adding listeners for")
-    class Listeners {
+    @Nested inner class
+    `allow adding filters for` {
 
         @Test
-        @DisplayName("commands")
-        void forCommands() {
-            Listener<CommandEnvelope> listener = c -> {};
+        fun commands() {
+            val filter = BusFilter<CommandEnvelope> { Optional.empty() }
 
-            builder.addCommandListener(listener);
+            builder.addCommandFilter(filter)
 
-            assertTrue(builder.build()
-                              .commandBus()
-                              .hasListener(listener));
+            builder.build()
+                .commandBus()
+                .hasFilter(filter)
+                .shouldBeTrue()
         }
 
         @Test
-        @DisplayName("events")
-        void forEvents() {
-            Listener<EventEnvelope> listener = c -> {};
+        fun events() {
+            val filter = BusFilter<EventEnvelope> { Optional.empty() }
 
-            builder.addEventListener(listener);
+            builder.addEventFilter(filter)
 
-            assertTrue(builder.build()
-                              .eventBus()
-                              .hasListener(listener));
+            builder.build()
+                .eventBus()
+                .hasFilter(filter)
+                .shouldBeTrue()
+        }
+    }
+
+    @Nested inner class
+    `allow adding listeners for` {
+
+        @Test
+        fun commands() {
+            val listener = Listener<CommandEnvelope> { }
+
+            builder.addCommandListener(listener)
+
+            builder.build()
+                .commandBus()
+                .hasListener(listener)
+                .shouldBeTrue()
+        }
+
+        @Test
+        fun events() {
+            val listener = Listener<EventEnvelope> { }
+
+            builder.addEventListener(listener)
+
+            builder.build()
+                .eventBus()
+                .hasListener(listener)
+                .shouldBeTrue()
         }
     }
 }
