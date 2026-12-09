@@ -58,7 +58,7 @@ internal class AssigningAggregate(id: AggProjectId) :
 /**
  * An aggregate which declares a `@Subscribe` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SubscribingAggregate(id: AggProjectId) :
     Aggregate<AggProjectId, AggProject, AggProject.Builder>(id) {
 
@@ -69,7 +69,7 @@ internal class SubscribingAggregate(id: AggProjectId) :
 /**
  * A projection which declares a `@React` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class ReactingProjection(id: ProjectViewId) :
     Projection<ProjectViewId, ProjectView, ProjectView.Builder>(id) {
 
@@ -81,7 +81,7 @@ internal class ReactingProjection(id: ProjectViewId) :
 /**
  * An event reactor which declares an `@Assign` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class AssigningReactor : AbstractEventReactor() {
 
     @Assign
@@ -92,7 +92,7 @@ internal class AssigningReactor : AbstractEventReactor() {
 /**
  * An event subscriber which declares a `@Command` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class CommandingSubscriber : AbstractSubscriber() {
 
     @Command
@@ -105,7 +105,7 @@ internal class CommandingSubscriber : AbstractSubscriber() {
 /**
  * A command assignee which declares a `@Subscribe` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SubscribingAssignee : AbstractAssignee() {
 
     @Subscribe
@@ -115,7 +115,7 @@ internal class SubscribingAssignee : AbstractAssignee() {
 /**
  * A commander which declares a `@React` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class ReactingCommander : AbstractCommander() {
 
     @React
@@ -126,7 +126,7 @@ internal class ReactingCommander : AbstractCommander() {
 /**
  * A commander which declares an `@Assign` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class AssigningCommander : AbstractCommander() {
 
     @Assign
@@ -148,7 +148,7 @@ internal abstract class AssigneeContract : AbstractAssignee() {
  * A command assignee which overrides the `@Assign` contract of its superclass
  * without the annotation.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class UnannotatedAssignee : AssigneeContract() {
 
     override fun handle(command: PmCreateProject): PmProjectCreated =
@@ -202,7 +202,7 @@ private fun projectCreated(id: ProjectId): PmProjectCreated =
  *
  * The setter takes one event and returns nothing, as a subscriber does.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SubscribingSetterProjection(id: ProjectViewId) :
     Projection<ProjectViewId, ProjectView, ProjectView.Builder>(id) {
 
@@ -214,7 +214,7 @@ internal class SubscribingSetterProjection(id: ProjectViewId) :
  * An event reactor declared as an object, whose `@React` function is annotated
  * with [JvmStatic], and so is compiled to a `static` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal object StaticReactor : AbstractEventReactor() {
 
     @JvmStatic

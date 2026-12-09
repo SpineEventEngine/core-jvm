@@ -50,12 +50,12 @@ public class MisplacedReceptorAnnotationError internal constructor(
          * The ID of the suppression which turns off the compile-time check
          * of misplaced receptors for a method or a class.
          *
-         * It is `@Suppress("MisplacedReceptor")` in Kotlin and
-         * `@SuppressWarnings("MisplacedReceptor")` in Java. The runtime ignores it,
+         * It is `@Suppress("MisplacedReceptorAnnotation")` in Kotlin and
+         * `@SuppressWarnings("MisplacedReceptorAnnotation")` in Java. The runtime ignores it,
          * so a class with a misplaced receptor is rejected anyway. The suppression
          * allows compiling such classes for tests.
          */
-        public const val SUPPRESSION_ID: String = "MisplacedReceptor"
+        public const val SUPPRESSION_ID: String = "MisplacedReceptorAnnotation"
 
         @Serial
         private const val serialVersionUID: Long = 0L

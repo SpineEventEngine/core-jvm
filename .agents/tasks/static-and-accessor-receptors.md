@@ -31,13 +31,17 @@ and with messages the CoreJvm Compiler can reuse.
    after the unsupported-annotation check and before the inherited-receptor one.
    Accessors are told apart with the Kotlin metadata of the declaring class.
 3. Tests: `MisplacedReceptorAnnotationsSpec`, `ReceptorPlacementSpec`; Kotlin fixtures with
-   `@Suppress("MisplacedReceptor")`, a Java fixture with a static receptor.
+   suppressions of the check, a Java fixture with a static receptor.
 4. Rename the API after the annotation, not the receptor, since a misplaced annotation
    makes no receptor: `MisplacedReceptorError` → `MisplacedReceptorAnnotationError`,
    `unsupportedReceptor()` → `unsupportedReceptorAnnotation()`, `inheritedReceptor()` →
    `inheritedReceptorAnnotation()`, file facade `MisplacedReceptors` →
-   `MisplacedReceptorAnnotations`. The suppression ID stays `"MisplacedReceptor"`, so
-   existing suppressions keep working.
+   `MisplacedReceptorAnnotations`, suppression ID `"MisplacedReceptor"` →
+   `"MisplacedReceptorAnnotation"`.
+   - The CoreJvm Compiler inlines the ID, a `const`, from the CoreJvm it is built with.
+     The compiler this repository builds with still checks for `"MisplacedReceptor"`,
+     so the test fixtures list both IDs. Drop `"MisplacedReceptor"` from them once
+     this repository adopts a compiler built with the new ID.
 5. Bump the version, build, open a PR linking core-jvm-compiler#148.
 
 ## Done when

@@ -218,6 +218,6 @@ internal class MisplacedReceptorAnnotationsSpec {
 
     @Test
     fun `provide the ID of the compile-time suppression`() {
-        MisplacedReceptorAnnotationError.SUPPRESSION_ID shouldBe "MisplacedReceptor"
+        MisplacedReceptorAnnotationError.SUPPRESSION_ID shouldBe "MisplacedReceptorAnnotation"
     }
 }
