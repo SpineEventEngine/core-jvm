@@ -12,218 +12,189 @@
  * and limitations under the License.
  */
 
-package io.spine.server;
+package io.spine.server
 
-import com.google.common.collect.ImmutableList;
-import com.google.protobuf.Message;
-import io.grpc.BindableService;
-import io.grpc.stub.StreamObserver;
-import io.spine.base.Error;
-import io.spine.base.EventMessage;
-import io.spine.client.AppQuery;
-import io.spine.client.AppQueryResponse;
-import io.spine.client.Query;
-import io.spine.client.QueryResponse;
-import io.spine.client.grpc.QueryServiceGrpc;
-import io.spine.core.TenantId;
-import io.spine.logging.WithLogging;
-import io.spine.server.app.RefusedRequest;
-import io.spine.server.stand.InvalidRequestException;
-import io.spine.server.stand.ReadSideFilters;
-import io.spine.server.stand.UnsupportedRequestException;
-import io.spine.system.server.event.QueryExecutionFailed;
-import io.spine.system.server.event.QueryTenantNotExpected;
-import io.spine.system.server.event.QueryTenantNotSpecified;
-import io.spine.system.server.event.QueryValidationFailed;
-import io.spine.system.server.event.UnsupportedQueryReceived;
-import io.spine.type.TypeUrl;
-import org.jspecify.annotations.Nullable;
-
-import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.core.ErrorCase.INVALID_REQUEST;
-import static io.spine.core.ErrorCase.UNSUPPORTED_REQUEST;
-import static io.spine.type.ProtoTexts.shortDebugString;
-import static java.lang.String.format;
+import com.google.common.collect.ImmutableList
+import com.google.protobuf.Message
+import io.grpc.BindableService
+import io.grpc.stub.StreamObserver
+import io.spine.base.Error
+import io.spine.base.EventMessage
+import io.spine.client.AppQuery
+import io.spine.client.AppQueryResponse
+import io.spine.client.Query
+import io.spine.client.QueryResponse
+import io.spine.client.grpc.QueryServiceGrpc
+import io.spine.core.ErrorCase.INVALID_REQUEST
+import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
+import io.spine.core.TenantId
+import io.spine.logging.WithLogging
+import io.spine.server.app.RefusedRequest
+import io.spine.server.stand.InvalidRequestException
+import io.spine.server.stand.ReadSideFilters
+import io.spine.server.stand.UnsupportedRequestException
+import io.spine.system.server.event.QueryExecutionFailed
+import io.spine.system.server.event.QueryTenantNotExpected
+import io.spine.system.server.event.QueryTenantNotSpecified
+import io.spine.system.server.event.QueryValidationFailed
+import io.spine.system.server.event.UnsupportedQueryReceived
+import io.spine.type.TypeUrl
+import io.spine.type.shortDebugString
 
 /**
- * The {@code QueryService} provides a synchronous way to fetch read-side state from the server.
+ * The `QueryService` provides a synchronous way to fetch read-side state from the server.
  *
- * <p>The service serves the queries with the Bounded Contexts of an {@link Application}.
+ * The service serves the queries with the Bounded Contexts of an [Application].
  * A query to a multi-tenant context must have a tenant registered in
- * the {@linkplain Application#tenantIndex() tenant index} of the application, and a query to
+ * the [tenant index][Application.tenantIndex] of the application, and a query to
  * a single-tenant context must have no tenant.
  *
- * <p>The entity states of a response pass the
- * {@linkplain io.spine.server.stand.ReadSideFilter read-side filters} of the Bounded Context
+ * The entity states of a response pass the
+ * [read-side filters][io.spine.server.stand.ReadSideFilter] of the Bounded Context
  * that serves the query, and then the filters of the application.
  *
- * <p>The service also {@linkplain #execute(AppQuery, StreamObserver) executes}
- * Application Queries: the reads that an application declares itself, each with a
- * {@code Query} and a {@code Response} message. The application executes such a query with
- * the {@linkplain io.spine.server.query.AppQueryHandler handler} added to it for the type of
- * the {@code Query}. The handler may read entity states from several Bounded Contexts.
+ * The service also [executes][execute] Application Queries: the reads that an application
+ * declares itself, each with a `Query` and a `Response` message. The application executes
+ * such a query with the [handler][io.spine.server.query.AppQueryHandler] added to it for
+ * the type of the `Query`. The handler may read entity states from several Bounded Contexts.
  * If the Application Query has a tenant, the tenant must be registered in the tenant index
  * of the application.
  *
- * <p>For asynchronous read-side updates please see {@link SubscriptionService}.
+ * For asynchronous read-side updates please see [SubscriptionService].
  */
-public final class QueryService
-        extends QueryServiceGrpc.QueryServiceImplBase
-        implements WithLogging {
+public class QueryService private constructor(
+    types: TypeDictionary,
+    application: Application
+) : QueryServiceGrpc.QueryServiceImplBase(), WithLogging {
 
-    private final QueryServiceImpl impl;
-    private final AppQueryDelegate appQueries;
-
-    @SuppressWarnings("ThisEscapedInObjectConstruction") // Safe as we're injecting at the end.
-    private QueryService(TypeDictionary types, Application application) {
-        super();
-        this.impl = new QueryServiceImpl(this, types, application);
-        this.appQueries = new AppQueryDelegate(this, application, impl);
-    }
-
-    /**
-     * Creates the service that serves the queries with the Bounded Contexts
-     * of the given application.
-     */
-    public static QueryService of(Application application) {
-        checkNotNull(application);
-        var dictionary = TypeDictionary.newBuilder();
-        application.contexts().forEach(
-                context -> dictionary.putAll(context, c -> c.stand().exposedTypes())
-        );
-        return new QueryService(dictionary.build(), application);
-    }
+    private val impl = QueryServiceImpl(this, types, application)
+    private val appQueries = AppQueryDelegate(this, application, impl)
 
     /**
      * Executes the passed query returning results to the passed observer.
      *
-     * <p>A query that cannot be served fails the call with a status that carries only
-     * the {@linkplain io.spine.core.ErrorCase kind} of the problem, which the client obtains with
-     * {@link io.spine.grpc.StreamObservers#errorCaseOf(Throwable)
-     * StreamObservers.errorCaseOf(Throwable)}. The details of the problem stay on
-     * the server side.
+     * A query that cannot be served fails the call with a status that carries only
+     * the [kind][io.spine.core.ErrorCase] of the problem, which the client obtains with
+     * [StreamObservers.errorCaseOf(Throwable)][io.spine.grpc.StreamObservers.errorCaseOf].
+     * The details of the problem stay on the server side.
      */
-    @Override
-    public void read(Query query, StreamObserver<QueryResponse> observer) {
-        logger().atDebug().log(() -> format(
-                "Incoming query: `%s`.", shortDebugString(query)));
-        impl.serve(query, observer, null);
+    override fun read(query: Query?, observer: StreamObserver<QueryResponse>) {
+        logger.atDebug().log { "Incoming query: `${query?.shortDebugString()}`." }
+        // A `null` query from a Java caller is refused as an invalid request.
+        impl.serve(query, observer, null)
     }
 
     /**
      * Executes the passed Application Query with its handler, returning the response to
      * the passed observer.
      *
-     * <p>The answer has the {@code Response} message of the Application Query, or no message
+     * The answer has the `Response` message of the Application Query, or no message
      * if a read-side filter of the application removed it.
      *
-     * <p>A query that cannot be executed fails the call with a status that carries only
-     * the {@linkplain io.spine.core.ErrorCase kind} of the problem, as
-     * {@link #read(Query, StreamObserver) read()} does.
+     * A query that cannot be executed fails the call with a status that carries only
+     * the [kind][io.spine.core.ErrorCase] of the problem, as [read] does.
      */
-    @Override
-    public void execute(AppQuery query, StreamObserver<AppQueryResponse> observer) {
-        logger().atDebug().log(() -> format(
-                "Incoming Application Query: `%s`.", shortDebugString(query)));
-        appQueries.serve(query, observer, null);
+    override fun execute(query: AppQuery, observer: StreamObserver<AppQueryResponse>) {
+        logger.atDebug().log { "Incoming Application Query: `${query.shortDebugString()}`." }
+        appQueries.serve(query, observer, null)
     }
 
-    private static final class QueryServiceImpl extends ServiceDelegate<Query, QueryResponse> {
+    private class QueryServiceImpl(
+        service: BindableService,
+        types: TypeDictionary,
+        application: Application
+    ) : ServiceDelegate<Query, QueryResponse>(service, types, application) {
 
-        QueryServiceImpl(BindableService service, TypeDictionary types, Application application) {
-            super(service, types, application);
-        }
+        override fun enclosedMessageTypes(request: Query): ImmutableList<TypeUrl> =
+            ImmutableList.of(request.target.type())
 
-        @Override
-        protected ImmutableList<TypeUrl> enclosedMessageTypes(Query request) {
-            var type = request.getTarget()
-                              .type();
-            return ImmutableList.of(type);
-        }
+        override fun tenantOf(request: Query): TenantId = request.context.tenantId
 
-        @Override
-        protected TenantId tenantOf(Query query) {
-            return query.getContext()
-                        .getTenantId();
-        }
+        override fun idOf(request: Query): Message = request.id
 
-        @Override
-        protected Message idOf(Query query) {
-            return query.getId();
-        }
+        override fun refusedRequest(request: Query): RefusedRequest =
+            RefusedRequest.newBuilder()
+                .setQuery(request)
+                .build()
 
-        @Override
-        protected RefusedRequest refusedRequest(Query query) {
-            return RefusedRequest.newBuilder()
-                    .setQuery(query)
-                    .build();
-        }
+        override fun tenantNotSpecified(request: Query): EventMessage =
+            QueryTenantNotSpecified.newBuilder()
+                .setId(request.id)
+                .setActorContext(request.context)
+                .build()
 
-        @Override
-        protected EventMessage tenantNotSpecified(Query query) {
-            return QueryTenantNotSpecified.newBuilder()
-                    .setId(query.getId())
-                    .setActorContext(query.getContext())
-                    .build();
-        }
+        override fun tenantNotExpected(request: Query, tenant: TenantId): EventMessage =
+            QueryTenantNotExpected.newBuilder()
+                .setId(request.id)
+                .setActorContext(request.context)
+                .setTenant(tenant)
+                .build()
 
-        @Override
-        protected EventMessage tenantNotExpected(Query query, TenantId tenant) {
-            return QueryTenantNotExpected.newBuilder()
-                    .setId(query.getId())
-                    .setActorContext(query.getContext())
-                    .setTenant(tenant)
-                    .build();
-        }
-
-        @Override
-        protected void serve(BoundedContext context,
-                             Query query,
-                             StreamObserver<QueryResponse> observer,
-                             @Nullable Object params) {
-            var enclosing = params instanceof AppQuery appQuery ? appQuery : null;
-            var outerFilters = enclosing == null
-                               ? readSideFiltersFor(context)
-                               : ReadSideFilters.none();
+        override fun serve(
+            context: BoundedContext,
+            request: Query,
+            observer: StreamObserver<QueryResponse>,
+            params: Any?
+        ) {
+            val enclosing = params as? AppQuery
+            val outerFilters = if (enclosing == null) {
+                readSideFiltersFor(context)
+            } else {
+                ReadSideFilters.none()
+            }
             try {
                 context.stand()
-                       .execute(query, observer, outerFilters, enclosing);
-            } catch (InvalidRequestException e) {
-                var failed = QueryValidationFailed.newBuilder()
-                        .setId(query.getId())
-                        .setValidationError(e.validationError())
-                        .setActorContext(query.getContext())
-                        .build();
-                reject(context, query, failed, INVALID_REQUEST, observer);
-            } catch (UnsupportedRequestException e) {
-                var unsupported = UnsupportedQueryReceived.newBuilder()
-                        .setId(query.getId())
-                        .setTypeUrl(query.getTarget()
-                                         .getType())
-                        .setActorContext(query.getContext())
-                        .build();
-                reject(context, query, unsupported, UNSUPPORTED_REQUEST, observer);
+                    .execute(request, observer, outerFilters, enclosing)
+            } catch (e: InvalidRequestException) {
+                val failed = QueryValidationFailed.newBuilder()
+                    .setId(request.id)
+                    .setValidationError(e.validationError())
+                    .setActorContext(request.context)
+                    .build()
+                reject(context, request, failed, INVALID_REQUEST, observer)
+            } catch (ignored: UnsupportedRequestException) {
+                val unsupported = UnsupportedQueryReceived.newBuilder()
+                    .setId(request.id)
+                    .setTypeUrl(request.target.type)
+                    .setActorContext(request.context)
+                    .build()
+                reject(context, request, unsupported, UNSUPPORTED_REQUEST, observer)
             }
         }
 
         /**
-         * Responds with {@link io.spine.core.ErrorCase#UNSUPPORTED_REQUEST UNSUPPORTED_REQUEST},
+         * Responds with [UNSUPPORTED_REQUEST][io.spine.core.ErrorCase.UNSUPPORTED_REQUEST],
          * since no bounded context exposes the target type of the query.
          */
-        @Override
-        protected void serveNoContext(Query query,
-                                      StreamObserver<QueryResponse> observer,
-                                      @Nullable Object params) {
-            refuseNotServed(query, observer);
+        override fun serveNoContext(
+            request: Query,
+            observer: StreamObserver<QueryResponse>,
+            params: Any?
+        ) {
+            refuseNotServed(request, observer)
         }
 
-        @Override
-        protected EventMessage failureEvent(Query query, Error error) {
-            return QueryExecutionFailed.newBuilder()
-                    .setId(query.getId())
-                    .setError(error)
-                    .setActorContext(query.getContext())
-                    .build();
+        override fun failureEvent(request: Query, error: Error): EventMessage =
+            QueryExecutionFailed.newBuilder()
+                .setId(request.id)
+                .setError(error)
+                .setActorContext(request.context)
+                .build()
+    }
+
+    public companion object {
+
+        /**
+         * Creates the service that serves the queries with the Bounded Contexts
+         * of the given application.
+         */
+        @JvmStatic
+        public fun of(application: Application): QueryService {
+            val dictionary = TypeDictionary.newBuilder()
+            application.contexts().forEach { context ->
+                dictionary.putAll(context) { it.stand().exposedTypes() }
+            }
+            return QueryService(dictionary.build(), application)
         }
     }
 }

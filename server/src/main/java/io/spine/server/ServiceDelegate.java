@@ -131,8 +131,11 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
 
     /**
      * Handles the posted request.
+     *
+     * <p>A {@code null} request, which a Java caller of the service may pass, is refused as
+     * an invalid one, since its type cannot be read.
      */
-    final void serve(T request, StreamObserver<R> observer, @Nullable Object params) {
+    final void serve(@Nullable T request, StreamObserver<R> observer, @Nullable Object params) {
         ImmutableList<TypeUrl> types;
         TypeUrl internal = null;
         try {
