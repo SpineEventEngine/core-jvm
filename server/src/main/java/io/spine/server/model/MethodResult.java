@@ -28,19 +28,15 @@ package io.spine.server.model;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.protobuf.Internal;
 import com.google.protobuf.Message;
 import io.spine.base.RejectionMessage;
 import io.spine.type.TypeName;
-import kotlin.jvm.JvmClassMappingKt;
-import kotlin.reflect.KClass;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 import static com.google.common.collect.ImmutableList.toImmutableList;
-import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static java.lang.String.format;
 
 /**
@@ -61,10 +57,7 @@ final class MethodResult {
      * <p>Messages of these types should not be posted to the system.
      */
     private static final ImmutableSet<Message> IGNORED_MESSAGES =
-            ReceptorRules.ignoredResults
-                    .stream()
-                    .map(MethodResult::defaultInstance)
-                    .collect(toImmutableSet());
+            ImmutableSet.copyOf(ReceptorRules.ignoredResults);
 
     private final ImmutableList<Message> messages;
 
@@ -77,11 +70,6 @@ final class MethodResult {
      */
     boolean isEmpty() {
         return messages.isEmpty();
-    }
-
-    private static Message defaultInstance(KClass<? extends Message> type) {
-        Class<? extends Message> cls = JvmClassMappingKt.getJavaClass(type);
-        return Internal.getDefaultInstance(cls);
     }
 
     static MethodResult from(@Nullable Object rawMethodOutput) {

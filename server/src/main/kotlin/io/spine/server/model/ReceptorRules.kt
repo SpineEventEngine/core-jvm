@@ -100,14 +100,16 @@ private constructor(
         )
 
         /**
-         * The types of the results which are never posted, as they tell that
-         * the receptor did nothing.
+         * The results which are never posted, as they tell that the receptor did nothing.
+         *
+         * The results are the default instances of their types. The checks which need
+         * the types take them from the instances.
          */
         @JvmField
-        public val ignoredResults: List<KClass<out Message>> = ImmutableList.of(
-            NoReaction::class,
-            DoNothing::class,
-            Empty::class
+        public val ignoredResults: List<Message> = ImmutableList.of(
+            NoReaction.getDefaultInstance(),
+            DoNothing.getDefaultInstance(),
+            Empty.getDefaultInstance()
         )
 
         /**
