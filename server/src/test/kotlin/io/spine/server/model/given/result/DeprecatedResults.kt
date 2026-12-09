@@ -19,6 +19,7 @@
 
 package io.spine.server.model.given.result
 
+import io.spine.base.CommandMessage
 import io.spine.server.command.AbstractAssignee
 import io.spine.server.command.AbstractCommander
 import io.spine.server.command.Assign
@@ -149,4 +150,26 @@ internal class ArrayJustNothingReactor : AbstractEventReactor() {
 
     @React
     internal fun on(event: PmProjectCreated): Array<Just<Nothing>> = arrayOf()
+}
+
+/**
+ * A holder of a list class of commands of the given type.
+ */
+internal class CommandsOf<T : CommandMessage> {
+
+    /**
+     * A list of commands of the type of the holder.
+     */
+    internal inner class Commands : ArrayList<T>()
+}
+
+/**
+ * A commander which reacts to an event with a nested list class of
+ * the deprecated `DoNothing`.
+ */
+internal class NestedCommandsCommander : AbstractCommander() {
+
+    @Command
+    internal fun on(event: PmProjectCreated): CommandsOf<DoNothing>.Commands =
+        CommandsOf<DoNothing>().Commands()
 }

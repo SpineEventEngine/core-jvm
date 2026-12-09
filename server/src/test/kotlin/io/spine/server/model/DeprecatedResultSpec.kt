@@ -27,6 +27,7 @@ import io.spine.server.model.given.result.IterableNothingReactor
 import io.spine.server.model.given.result.JavaNothingReactor
 import io.spine.server.model.given.result.JustNothingReactor
 import io.spine.server.model.given.result.LegacyCommandsCommander
+import io.spine.server.model.given.result.NestedCommandsCommander
 import io.spine.server.model.given.result.NothingAssignee
 import io.spine.server.model.given.result.NothingReactor
 import io.spine.server.model.given.result.OptionalNothingReactor
@@ -137,6 +138,13 @@ internal class DeprecatedResultSpec {
     fun `reject a commander returning a list class of the deprecated 'DoNothing'`() {
         assertRejected(LegacyCommandsCommander::class.java, DO_NOTHING) {
             asCommanderClass(LegacyCommandsCommander::class.java)
+        }
+    }
+
+    @Test
+    fun `reject a commander returning a nested list class of the deprecated 'DoNothing'`() {
+        assertRejected(NestedCommandsCommander::class.java, DO_NOTHING) {
+            asCommanderClass(NestedCommandsCommander::class.java)
         }
     }
 
