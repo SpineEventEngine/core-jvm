@@ -12,69 +12,54 @@
  * and limitations under the License.
  */
 
-package io.spine.system.server;
+package io.spine.system.server
 
-import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import io.spine.base.EventMessage;
-import io.spine.core.Event;
-import io.spine.core.Origin;
-import io.spine.core.UserId;
-import io.spine.core.Versions;
-
-import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.grpc.StreamObservers.noOpObserver;
-import static io.spine.system.server.SystemEventFactory.forMessage;
+import com.google.errorprone.annotations.CanIgnoreReturnValue
+import io.spine.base.EventMessage
+import io.spine.core.Event
+import io.spine.core.Origin
+import io.spine.core.UserId
+import io.spine.core.Versions
+import io.spine.grpc.StreamObservers.noOpObserver
+import io.spine.system.server.SystemEventFactory.forMessage
 
 /**
- * The default implementation of {@link SystemWriteSide}.
+ * The default implementation of [SystemWriteSide].
  */
-final class DefaultSystemWriteSide implements SystemWriteSide {
-
-    /**
-     * The ID of the user that is used for generating system commands and events.
-     */
-    static final UserId SYSTEM_USER = UserId
-            .newBuilder()
-            .setValue("SYSTEM")
-            .build();
-
-    private final SystemContext system;
-
-    DefaultSystemWriteSide(SystemContext system) {
-        this.system = system;
-    }
+internal class DefaultSystemWriteSide(private val system: SystemContext) : SystemWriteSide {
 
     @CanIgnoreReturnValue
-    @Override
-    public Event postEvent(EventMessage systemEvent, Origin origin) {
-        checkNotNull(systemEvent);
-        checkNotNull(origin);
-
-        var event = event(systemEvent, origin);
-        var config = system.config();
-
+    override fun postEvent(systemEvent: EventMessage, origin: Origin): Event {
+        val event = event(systemEvent, origin)
+        val config = system.config
         if (config.postEventsInParallel()) {
-            config.postingExecutor().execute(() -> postEvent(event));
+            config.postingExecutor().execute { postEvent(event) }
         } else {
-            postEvent(event);
+            postEvent(event)
         }
-
-        return event;
+        return event
     }
 
-    private Event event(EventMessage message, Origin origin) {
-        var factory = forMessage(message, origin, system.isMultiTenant());
-        var event = factory.createEvent(message, Versions.zero());
-        return event;
+    private fun event(message: EventMessage, origin: Origin): Event {
+        val factory = forMessage(message, origin, system.isMultiTenant)
+        return factory.createEvent(message, Versions.zero())
     }
 
-    private void postEvent(Event event) {
+    private fun postEvent(event: Event) {
         system.eventBus()
-              .post(event, noOpObserver());
+            .post(event, noOpObserver())
     }
 
-    @Override
-    public SystemFeatures features() {
-        return system.config();
+    override fun features(): SystemFeatures = system.config
+
+    companion object {
+
+        /**
+         * The ID of the user that is used for generating system commands and events.
+         */
+        @JvmField
+        val SYSTEM_USER: UserId = UserId.newBuilder()
+            .setValue("SYSTEM")
+            .build()
     }
 }
