@@ -60,6 +60,12 @@ internal class LogRecorder(cls: Class<*>, level: Level) : AutoCloseable {
         get() = records.map { formatter.formatMessage(it) }
 
     /**
+     * The levels of the kept records, in the order of logging.
+     */
+    val levels: List<Level>
+        get() = records.map { it.level }
+
+    /**
      * Stops recording, and restores the level of the logger.
      */
     override fun close() {

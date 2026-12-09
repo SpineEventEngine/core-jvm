@@ -64,7 +64,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of a subscription to a topic with
+ * Supplements [SubscriptionServiceSpec] with the specs of a subscription to a topic with
  * several targets, which may be served by different Bounded Contexts.
  */
 @MuteLogging

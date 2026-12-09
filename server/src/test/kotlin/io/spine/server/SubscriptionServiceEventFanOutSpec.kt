@@ -65,7 +65,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of a subscription to an event type
+ * Supplements [SubscriptionServiceSpec] with the specs of a subscription to an event type
  * that several Bounded Contexts post.
  *
  * Each context that fits the tenancy of the topic holds the subscription, whichever contexts

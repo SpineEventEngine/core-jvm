@@ -12,508 +12,431 @@
  * and limitations under the License.
  */
 
-package io.spine.server;
+package io.spine.server
 
-import com.google.common.truth.extensions.proto.ProtoTruth;
-import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import com.google.protobuf.Message;
-import io.spine.base.EntityState;
-import io.spine.client.Subscription;
-import io.spine.client.SubscriptionId;
-import io.spine.client.SubscriptionUpdate;
-import io.spine.client.Targets;
-import io.spine.client.Topic;
-import io.spine.client.TopicFactory;
-import io.spine.core.ErrorCase;
-import io.spine.core.Response;
-import io.spine.grpc.MemoizingObserver;
-import io.spine.grpc.StreamObservers;
-import io.spine.server.Given.AggProjectCreatedReactor;
-import io.spine.server.Given.ProjectAggregateRepository;
-import io.spine.server.Given.ReportSender;
-import io.spine.server.app.DefaultLog;
-import io.spine.test.aggregate.AggProject;
-import io.spine.test.aggregate.ProjectId;
-import io.spine.test.aggregate.event.AggOwnerNotified;
-import io.spine.test.aggregate.event.AggProjectCreated;
-import io.spine.test.aggregate.event.AggTaskAdded;
-import io.spine.test.commandservice.customer.Customer;
-import io.spine.test.projection.BankAccount;
-import io.spine.test.subscriptionservice.event.ReportSent;
-import io.spine.testing.client.TestActorRequestFactory;
-import io.spine.testing.logging.LoggingTest;
-import io.spine.testing.logging.mute.MuteLogging;
-import io.spine.testing.server.TestApplications;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-
-import java.util.Optional;
-import java.util.logging.Level;
-
-import static com.google.common.truth.Truth.assertThat;
-import static io.spine.base.Identifier.newUuid;
-import static io.spine.core.ErrorCase.INTERNAL_ERROR;
-import static io.spine.core.ErrorCase.INVALID_REQUEST;
-import static io.spine.core.ErrorCase.UNSUPPORTED_REQUEST;
-import static io.spine.grpc.StreamObservers.errorCaseOf;
-import static io.spine.grpc.StreamObservers.noOpObserver;
-import static io.spine.protobuf.AnyPacker.unpack;
-import static io.spine.server.Given.CommandMessage.createProject;
-import static io.spine.server.Given.CommandMessage.sendReport;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.google.protobuf.Message
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.optional.shouldBeEmpty
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.spine.base.EntityState
+import io.spine.base.Identifier.newUuid
+import io.spine.client.Subscription
+import io.spine.client.SubscriptionId
+import io.spine.client.SubscriptionUpdate
+import io.spine.client.Targets
+import io.spine.client.Topic
+import io.spine.client.TopicFactory
+import io.spine.core.ErrorCase
+import io.spine.core.ErrorCase.INTERNAL_ERROR
+import io.spine.core.ErrorCase.INVALID_REQUEST
+import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
+import io.spine.core.Response
+import io.spine.grpc.MemoizingObserver
+import io.spine.grpc.StreamObservers.errorCaseOf
+import io.spine.grpc.StreamObservers.memoizingObserver
+import io.spine.grpc.StreamObservers.noOpObserver
+import io.spine.protobuf.unpack
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
+import io.spine.server.Given.AggProjectCreatedReactor
+import io.spine.server.Given.CommandMessage.createProject
+import io.spine.server.Given.CommandMessage.sendReport
+import io.spine.server.Given.ProjectAggregateRepository
+import io.spine.server.Given.ReportSender
+import io.spine.server.app.DefaultLog
+import io.spine.server.given.LogRecorder
+import io.spine.test.aggregate.AggProject
+import io.spine.test.aggregate.ProjectId
+import io.spine.test.aggregate.event.AggOwnerNotified
+import io.spine.test.aggregate.event.AggProjectCreated
+import io.spine.test.aggregate.event.AggTaskAdded
+import io.spine.test.commandservice.customer.Customer
+import io.spine.test.projection.BankAccount
+import io.spine.test.subscriptionservice.event.ReportSent
+import io.spine.testing.client.TestActorRequestFactory
+import io.spine.testing.logging.mute.MuteLogging
+import io.spine.testing.server.testApplication
+import java.util.Optional
+import java.util.logging.Level
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
 
 @DisplayName("`SubscriptionService` should")
-class SubscriptionServiceTest {
+internal class SubscriptionServiceSpec {
 
-    private final TestActorRequestFactory requestFactory =
-            new TestActorRequestFactory(SubscriptionServiceTest.class);
+    private val requestFactory = TestActorRequestFactory(SubscriptionServiceSpec::class.java)
 
-    private Application application;
-    private BoundedContext context;
-    private SubscriptionService subscriptionService;
+    private lateinit var application: Application
+    private lateinit var context: BoundedContext
+    private lateinit var subscriptionService: SubscriptionService
 
     /** The observer for creating a subscription. */
-    private MemoizingObserver<Subscription> observer;
+    private val observer = MemoizingObserver<Subscription>()
 
     /** The observer for activating a subscription. */
-    private MemoizingObserver<SubscriptionUpdate> activationObserver;
+    private val activationObserver = MemoizingObserver<SubscriptionUpdate>()
 
     /** The observer for cancelling a subscription. */
-    private MemoizingObserver<Response> cancellationObserver;
+    private val cancellationObserver = MemoizingObserver<Response>()
 
     @BeforeEach
-    void setUp() {
-        var builder = BoundedContextBuilder
-                .assumingTests()
-                .add(new ProjectAggregateRepository())
-                .addEventDispatcher(new AggProjectCreatedReactor())
-                .addCommandDispatcher(new ReportSender());
-        application = TestApplications.newBuilder()
-                .add(builder)
-                .add(BoundedContextBuilder.assumingTests(newUuid()))
-                .add(BoundedContextBuilder.assumingTests(newUuid()))
-                .build();
-        context = application.contexts().get(0);
-        subscriptionService = SubscriptionService.of(application);
-        observer = new MemoizingObserver<>();
-        activationObserver = new MemoizingObserver<>();
-        cancellationObserver = new MemoizingObserver<>();
+    fun createService() {
+        application = testApplication {
+            add(
+                assumingTests()
+                    .add(ProjectAggregateRepository())
+                    .addEventDispatcher(AggProjectCreatedReactor())
+                    .addCommandDispatcher(ReportSender())
+            )
+            add(assumingTests(newUuid()))
+            add(assumingTests(newUuid()))
+        }
+        context = application.contexts()[0]
+        subscriptionService = SubscriptionService.of(application)
     }
 
     @AfterEach
-    void tearDown() {
-        application.close();
+    fun closeApplication() {
+        application.close()
     }
 
-    /*
-     * Subscription tests
-     * ------------------
-     */
+    private fun topic(): TopicFactory = requestFactory.topic()
 
-    private TopicFactory topic() {
-        return requestFactory.topic();
-    }
-
-    private Topic newTopic() {
-        return topic().forTarget(Targets.allOf(AggProject.class));
-    }
+    private fun newTopic(): Topic = topic().forTarget(Targets.allOf(AggProject::class.java))
 
     /**
      * Creates a topic on the type that is not available in the Bounded Context used
      * in these tests.
      */
-    private Topic invalidTopic() {
-        return topic().allOf(Customer.class);
-    }
+    private fun invalidTopic(): Topic = topic().allOf(Customer::class.java)
 
     /**
-     * Creates a subscription with the entity state {@code Customer}, which is not present
+     * Creates a subscription with the entity state `Customer`, which is not present
      * in the context under the test.
      */
-    private Subscription invalidSubscription() {
-        var invalidTopic = invalidTopic();
-        var id = SubscriptionId.newBuilder()
-                .setValue(newUuid())
-                .build();
-        return Subscription
-                .newBuilder()
-                .setId(id)
-                .setTopic(invalidTopic)
-                .build();
+    private fun invalidSubscription(): Subscription {
+        val id = SubscriptionId.newBuilder()
+            .setValue(newUuid())
+            .build()
+        return Subscription.newBuilder()
+            .setId(id)
+            .setTopic(invalidTopic())
+            .build()
     }
 
-    @Nested
-    @DisplayName("subscribe to")
-    class SubscribeTo {
+    @Nested inner class
+    `subscribe to` {
 
         @Test
-        @DisplayName("entity updates")
-        void entityTopic() {
-            checkSubscribesTo(AggProject.class);
+        fun `entity updates`() {
+            checkSubscribesTo(AggProject::class.java)
         }
 
         @Test
-        @DisplayName("events")
-        void eventTopic() {
-            checkSubscribesTo(AggProjectCreated.class);
+        fun events() {
+            checkSubscribesTo(AggProjectCreated::class.java)
         }
 
         @Test
-        @DisplayName("events from abstract reactors")
         @MuteLogging
-        void eventsFromReactors() {
-            var subscription = checkSubscribesTo(AggOwnerNotified.class);
-            MemoizingObserver<SubscriptionUpdate> observer = StreamObservers.memoizingObserver();
-            subscriptionService.activate(subscription, observer);
-            var projectId = ProjectId.generate();
-            var command = new TestActorRequestFactory(SubscriptionServiceTest.class)
-                    .createCommand(createProject(projectId));
+        fun `events from abstract reactors`() {
+            val subscription = checkSubscribesTo(AggOwnerNotified::class.java)
+            val observer = memoizingObserver<SubscriptionUpdate>()
+            subscriptionService.activate(subscription, observer)
+            val command = TestActorRequestFactory(SubscriptionServiceSpec::class.java)
+                .createCommand(createProject(ProjectId.generate()))
             context.commandBus()
-                   .post(command, noOpObserver());
-            var events = observer.firstResponse().getEventUpdates();
-            assertThat(events.getEventList())
-                    .hasSize(1);
-            var event = events.getEvent(0);
-            assertThat(event.enclosedMessage())
-                    .isInstanceOf(AggOwnerNotified.class);
+                .post(command, noOpObserver())
+
+            val events = observer.firstResponse().eventUpdates
+            events.eventList shouldHaveSize 1
+            events.getEvent(0).enclosedMessage().shouldBeInstanceOf<AggOwnerNotified>()
         }
 
         @Test
-        @DisplayName("events from standalone command handlers")
         @MuteLogging
-        void eventsFromCommandHandlers() {
-            var subscription = checkSubscribesTo(ReportSent.class);
-            MemoizingObserver<SubscriptionUpdate> observer = StreamObservers.memoizingObserver();
-            subscriptionService.activate(subscription, observer);
-            var command = new TestActorRequestFactory(SubscriptionServiceTest.class)
-                    .createCommand(sendReport());
+        fun `events from standalone command handlers`() {
+            val subscription = checkSubscribesTo(ReportSent::class.java)
+            val observer = memoizingObserver<SubscriptionUpdate>()
+            subscriptionService.activate(subscription, observer)
+            val command = TestActorRequestFactory(SubscriptionServiceSpec::class.java)
+                .createCommand(sendReport())
             context.commandBus()
-                   .post(command, noOpObserver());
-            var events = observer.firstResponse().getEventUpdates();
-            assertThat(events.getEventList())
-                    .hasSize(1);
-            var event = events.getEvent(0);
-            assertThat(event.enclosedMessage())
-                    .isInstanceOf(ReportSent.class);
+                .post(command, noOpObserver())
+
+            val events = observer.firstResponse().eventUpdates
+            events.eventList shouldHaveSize 1
+            events.getEvent(0).enclosedMessage().shouldBeInstanceOf<ReportSent>()
         }
 
-        @CanIgnoreReturnValue
-        private Subscription checkSubscribesTo(Class<? extends Message> aClass) {
-            var target = Targets.allOf(aClass);
-            var topic = topic().forTarget(target);
-            subscriptionService.subscribe(topic, observer);
+        private fun checkSubscribesTo(type: Class<out Message>): Subscription {
+            val target = Targets.allOf(type)
+            val topic = topic().forTarget(target)
+            subscriptionService.subscribe(topic, observer)
 
-            var response = observer.firstResponse();
-            var assertResponse = ProtoTruth.assertThat(response);
-            assertResponse.isNotNull();
-            assertResponse.hasAllRequiredFields();
-            assertThat(response.getTopic()
-                               .getTarget(0)
-                               .getType())
-                    .isEqualTo(target.getType());
-            assertThat(observer.getError())
-                    .isNull();
-            assertThat(observer.isCompleted())
-                    .isTrue();
-            return response;
+            val response = observer.firstResponse()
+            response.shouldNotBeNull()
+            response.isInitialized.shouldBeTrue()
+            response.topic.getTarget(0).type shouldBe target.type
+            observer.error.shouldBeNull()
+            observer.isCompleted.shouldBeTrue()
+            return response
         }
     }
 
     @Test
-    @DisplayName("select proper `BoundedContext` by the type of the requested entity state")
-    void pickContextByEntityType() {
-        var target = Targets.allOf(AggProject.class);
-        var result = subscriptionService.findContextOf(target);
-        assertThat(result).isPresent();
-        var actual = result.get();
-        assertThat(actual.name())
-                .isEqualTo(context.name());
+    fun `select proper 'BoundedContext' by the type of the requested entity state`() {
+        val target = Targets.allOf(AggProject::class.java)
+        val result = subscriptionService.findContextOf(target)
+        result.shouldBePresent().name() shouldBe context.name()
     }
 
     /**
      * Checks that no single context is selected for the events that the context declares.
      *
-     * <p>Every context whose tenancy fits a topic serves the events of its type.
+     * Every context whose tenancy fits a topic serves the events of its type.
      */
-    @Nested
-    @DisplayName("select no single `BoundedContext` by the type of the requested ")
-    class PickNoContextBy {
+    @Nested inner class
+    `select no single 'BoundedContext' by the type of the requested` {
 
         @Test
-        @DisplayName("events emitted by one of the bounded context entities")
-        void eventsFromEntity() {
-            assertNoContextFound(AggTaskAdded.class);
+        fun `events emitted by one of the bounded context entities`() {
+            assertNoContextFound(AggTaskAdded::class.java)
         }
 
         @Test
-        @DisplayName("events emitted by a standalone event reactor")
-        void eventsFromEventReactor() {
-            assertNoContextFound(AggOwnerNotified.class);
+        fun `events emitted by a standalone event reactor`() {
+            assertNoContextFound(AggOwnerNotified::class.java)
         }
 
         @Test
-        @DisplayName("events emitted by a standalone command handler")
-        void eventsFromCommandHandler() {
-            assertNoContextFound(ReportSent.class);
+        fun `events emitted by a standalone command handler`() {
+            assertNoContextFound(ReportSent::class.java)
         }
 
-        private void assertNoContextFound(Class<? extends Message> targetType) {
-            var target = Targets.allOf(targetType);
-            var result = subscriptionService.findContextOf(target);
-            assertThat(result).isEmpty();
+        private fun assertNoContextFound(targetType: Class<out Message>) {
+            val target = Targets.allOf(targetType)
+            subscriptionService.findContextOf(target).shouldBeEmpty()
         }
     }
 
     @Test
-    @DisplayName("activate subscription")
-    void activateSubscription() {
-        var topic = newTopic();
+    fun `activate subscription`() {
+        val topic = newTopic()
         // Subscribe to the topic.
-        subscriptionService.subscribe(topic, observer);
-        verifyState(observer, true);
+        subscriptionService.subscribe(topic, observer)
+        verifyState(observer, completed = true)
 
         // Activate subscription.
-        subscriptionService.activate(observer.firstResponse(), activationObserver);
+        subscriptionService.activate(observer.firstResponse(), activationObserver)
 
         // Generate the update and get the ID of the updated entity.
-        var entityId = updateEntity();
+        val entityId = updateEntity()
 
         // `isCompleted` set to false since we don't expect
         // `activationObserver::onCompleted` to be called.
-        verifyState(activationObserver, false);
+        verifyState(activationObserver, completed = false)
 
-        EntityState<?> actual = memoizedEntity(activationObserver, AggProject.class);
-        var expected = toExpected(entityId);
-        ProtoTruth.assertThat(actual)
-                  .comparingExpectedFieldsOnly()
-                  .isEqualTo(expected);
+        val actual = memoizedEntity<AggProject>(activationObserver)
+        actual.id shouldBe entityId
     }
 
-    @CanIgnoreReturnValue
-    private ProjectId updateEntity() {
-        var projectId = ProjectId.newBuilder()
-                .setUuid("some-id")
-                .build();
-        var cmd = createProject(projectId);
-        var command = requestFactory.createCommand(cmd);
+    private fun updateEntity(): ProjectId {
+        val projectId = ProjectId.newBuilder()
+            .setUuid("some-id")
+            .build()
+        val command = requestFactory.createCommand(createProject(projectId))
         context.commandBus()
-               .post(command, noOpObserver());
-        return projectId;
-    }
-
-    private static EntityState<?> toExpected(ProjectId entityId) {
-        return AggProject.newBuilder()
-                .setId(entityId)
-                .build();
-    }
-
-    private static <T extends EntityState<?>>
-    T memoizedEntity(MemoizingObserver<SubscriptionUpdate> observer, Class<T> stateType) {
-        var update = observer.firstResponse();
-        var entityUpdates = update.getEntityUpdates();
-        assertThat(entityUpdates.getUpdateCount()).isEqualTo(1);
-
-        var stateUpdate = entityUpdates.getUpdate(0);
-        return unpack(stateUpdate.getState(), stateType);
-    }
-
-    private static <T> void verifyState(MemoizingObserver<T> observer, boolean completed) {
-        assertThat(observer.firstResponse()).isNotNull();
-        assertThat(observer.getError()).isNull();
-        assertThat(observer.isCompleted()).isEqualTo(completed);
+            .post(command, noOpObserver())
+        return projectId
     }
 
     @Test
     @MuteLogging
-    @DisplayName("answer `UNSUPPORTED_REQUEST` when activating non-existent subscription")
-    void failOnActivatingNonExistent() {
-        var invalidSubscription = invalidSubscription();
-        subscriptionService.activate(invalidSubscription, activationObserver);
-        assertThat(activationObserver.responses())
-                .isEmpty();
-        assertThat(activationObserver.isCompleted())
-                .isFalse();
-        assertErrorCase(activationObserver, UNSUPPORTED_REQUEST);
+    fun `answer 'UNSUPPORTED_REQUEST' when activating non-existent subscription`() {
+        subscriptionService.activate(invalidSubscription(), activationObserver)
+        activationObserver.responses().shouldBeEmpty()
+        activationObserver.isCompleted.shouldBeFalse()
+        assertErrorCase(activationObserver, UNSUPPORTED_REQUEST)
     }
 
     @Test
-    @DisplayName("cancel subscription")
-    void cancelSubscription() {
-        var topic = newTopic();
+    fun `cancel subscription`() {
+        val topic = newTopic()
 
         // Subscribe.
-        subscriptionService.subscribe(topic, observer);
+        subscriptionService.subscribe(topic, observer)
 
         // Activate subscription.
-        subscriptionService.activate(observer.firstResponse(), activationObserver);
+        subscriptionService.activate(observer.firstResponse(), activationObserver)
 
         // Cancel subscription.
-        subscriptionService.cancel(observer.firstResponse(), cancellationObserver);
+        subscriptionService.cancel(observer.firstResponse(), cancellationObserver)
 
         // Post update to Stand.
-        updateEntity();
+        updateEntity()
 
         // The update must not be handled by the observer, whose stream the cancellation completes.
-        assertThat(activationObserver.responses()).isEmpty();
-        assertThat(activationObserver.isCompleted()).isTrue();
+        activationObserver.responses().shouldBeEmpty()
+        activationObserver.isCompleted.shouldBeTrue()
     }
 
     @Nested
-    @DisplayName("when cancelling non-existent subscription")
-    class WarnOnCancelling extends LoggingTest {
+    @MuteLogging
+    inner class
+    `when cancelling non-existent subscription` {
 
-        WarnOnCancelling() {
-            super(DefaultLog.class, Level.WARNING);
-        }
+        private lateinit var log: LogRecorder
 
         @BeforeEach
-        void cancelSubscription() {
-            var invalidSubscription = invalidSubscription();
+        fun cancelSubscription() {
+            val invalidSubscription = invalidSubscription()
 
-            // Hook the log here to minimize the trapped output.
-            interceptLogging();
+            // Start recording here to minimize the trapped output.
+            log = LogRecorder(DefaultLog::class.java, Level.WARNING)
 
-            subscriptionService.cancel(invalidSubscription, cancellationObserver);
+            subscriptionService.cancel(invalidSubscription, cancellationObserver)
         }
 
         @AfterEach
-        void tearDown() {
-            restoreLogging();
+        fun closeLog() {
+            log.close()
         }
 
         @Test
-        @DisplayName("answer `UNSUPPORTED_REQUEST`")
-        void unsupported() {
-            assertThat(cancellationObserver.isCompleted()).isFalse();
-            assertThat(cancellationObserver.responses()).isEmpty();
-            assertErrorCase(cancellationObserver, UNSUPPORTED_REQUEST);
+        fun `answer 'UNSUPPORTED_REQUEST'`() {
+            cancellationObserver.isCompleted.shouldBeFalse()
+            cancellationObserver.responses().shouldBeEmpty()
+            assertErrorCase(cancellationObserver, UNSUPPORTED_REQUEST)
         }
 
         @Test
-        @DisplayName("log warning")
-        void nonExistingSubscription() {
-            assertLog().record()
-                       .hasLevelThat()
-                       .isEqualTo(level());
+        fun `log warning`() {
+            log.levels shouldContain Level.WARNING
         }
     }
 
-    @Nested
-    @DisplayName("handle exceptions and call observer error callback for")
-    class HandleExceptionsOf {
+    @Nested inner class
+    `handle exceptions and call observer error callback for` {
 
         @Test
         @MuteLogging
-        @DisplayName("subscription process")
-        void subscription() {
+        fun `subscription process`() {
             // The type of a missing request cannot be read.
-            subscriptionService.subscribe(null, observer);
-            assertThat(observer.responses()).isEmpty();
-            assertThat(observer.isCompleted()).isFalse();
-            assertErrorCase(observer, INVALID_REQUEST);
+            subscriptionService.subscribe(null, observer)
+            observer.responses().shouldBeEmpty()
+            observer.isCompleted.shouldBeFalse()
+            assertErrorCase(observer, INVALID_REQUEST)
         }
 
         @Test
         @MuteLogging
-        @DisplayName("activation process")
-        void activation() {
+        fun `activation process`() {
             // The type of a missing request cannot be read.
-            subscriptionService.activate(null, activationObserver);
-            assertThat(activationObserver.responses()).isEmpty();
-            assertThat(activationObserver.isCompleted()).isFalse();
-            assertErrorCase(activationObserver, INVALID_REQUEST);
+            subscriptionService.activate(null, activationObserver)
+            activationObserver.responses().shouldBeEmpty()
+            activationObserver.isCompleted.shouldBeFalse()
+            assertErrorCase(activationObserver, INVALID_REQUEST)
         }
 
         @Test
         @MuteLogging
-        @DisplayName("cancellation process")
-        void cancellation() {
-            var topic = newTopic();
-            subscriptionService.subscribe(topic, observer);
+        fun `cancellation process`() {
+            subscriptionService.subscribe(newTopic(), observer)
 
-            var rejectionMessage = "Execution breaking exception";
-            var faultyObserver = new MemoizingObserver<Response>() {
-                @Override
-                public void onNext(Response value) {
-                    super.onNext(value);
-                    throw new RuntimeException(rejectionMessage);
+            val rejectionMessage = "Execution breaking exception"
+            val faultyObserver = object : MemoizingObserver<Response>() {
+                override fun onNext(value: Response) {
+                    super.onNext(value)
+                    throw IllegalStateException(rejectionMessage)
                 }
-            };
-            subscriptionService.cancel(observer.firstResponse(), faultyObserver);
-            assertThat(faultyObserver.firstResponse()).isNotNull();
-            assertThat(faultyObserver.isCompleted()).isFalse();
-            assertErrorCase(faultyObserver, INTERNAL_ERROR);
+            }
+            subscriptionService.cancel(observer.firstResponse(), faultyObserver)
+            faultyObserver.firstResponse().shouldNotBeNull()
+            faultyObserver.isCompleted.shouldBeFalse()
+            assertErrorCase(faultyObserver, INTERNAL_ERROR)
         }
     }
 
     @Nested
-    @DisplayName("reject calls for subscriptions on internal messages when")
     @MuteLogging
-    class HandlingInternal {
+    inner class
+    `reject calls for subscriptions on internal messages when` {
 
-        private Topic topicOnInternal() {
-            return topic().forTarget(Targets.allOf(BankAccount.class));
+        private fun topicOnInternal(): Topic =
+            topic().forTarget(Targets.allOf(BankAccount::class.java))
+
+        @Test
+        fun subscribing() {
+            subscriptionService.subscribe(topicOnInternal(), observer)
+
+            observer.responses().shouldBeEmpty()
+            observer.isCompleted.shouldBeFalse()
+            assertErrorCase(observer, UNSUPPORTED_REQUEST)
         }
 
         @Test
-        @DisplayName("subscribing")
-        void subscribing() {
-            var topic = topicOnInternal();
+        fun activating() {
+            subscriptionService.activate(forgedSubscription(), activationObserver)
 
-            subscriptionService.subscribe(topic, observer);
-
-            assertThat(observer.responses()).isEmpty();
-            assertThat(observer.isCompleted()).isFalse();
-            assertErrorCase(observer, UNSUPPORTED_REQUEST);
+            activationObserver.responses().shouldBeEmpty()
+            activationObserver.isCompleted.shouldBeFalse()
+            assertErrorCase(activationObserver, UNSUPPORTED_REQUEST)
         }
 
         @Test
-        @DisplayName("activating")
-        void activating() {
-            var subscription = forgedSubscription();
+        fun cancelling() {
+            subscriptionService.cancel(forgedSubscription(), cancellationObserver)
 
-            subscriptionService.activate(subscription, activationObserver);
-
-            assertThat(activationObserver.responses()).isEmpty();
-            assertThat(activationObserver.isCompleted()).isFalse();
-            assertErrorCase(activationObserver, UNSUPPORTED_REQUEST);
-        }
-
-        @Test
-        @DisplayName("cancelling")
-        void cancelling() {
-            var subscription = forgedSubscription();
-
-            subscriptionService.cancel(subscription, cancellationObserver);
-
-            assertThat(cancellationObserver.responses()).isEmpty();
-            assertThat(cancellationObserver.isCompleted()).isFalse();
-            assertErrorCase(cancellationObserver, UNSUPPORTED_REQUEST);
+            cancellationObserver.responses().shouldBeEmpty()
+            cancellationObserver.isCompleted.shouldBeFalse()
+            assertErrorCase(cancellationObserver, UNSUPPORTED_REQUEST)
         }
 
         /**
          * Creates a subscription on a valid topic and then substitutes a topic
          * on an internal type.
          */
-        private Subscription forgedSubscription() {
-            var topic = newTopic();
-            subscriptionService.subscribe(topic, observer);
-            var subscription = observer.firstResponse();
+        private fun forgedSubscription(): Subscription {
+            subscriptionService.subscribe(newTopic(), observer)
+            val subscription = observer.firstResponse()
 
             // Substitute another topic for existing subscription.
-            var forgedSubscription = subscription.toBuilder()
-                    .setTopic(topicOnInternal())
-                    .build();
-            return forgedSubscription;
+            return subscription.toBuilder()
+                .setTopic(topicOnInternal())
+                .build()
         }
     }
 
-    private static void assertErrorCase(MemoizingObserver<?> observer, ErrorCase expected) {
-        var error = observer.getError();
-        assertThat(error).isNotNull();
-        assertThat(errorCaseOf(error)).isEqualTo(Optional.of(expected));
+    private companion object {
+
+        inline fun <reified T : EntityState<*>> memoizedEntity(
+            observer: MemoizingObserver<SubscriptionUpdate>
+        ): T {
+            val entityUpdates = observer.firstResponse().entityUpdates
+            entityUpdates.updateCount shouldBe 1
+            return entityUpdates.getUpdate(0).state.unpack<T>()
+        }
+
+        fun <T : Any> verifyState(observer: MemoizingObserver<T>, completed: Boolean) {
+            observer.firstResponse().shouldNotBeNull()
+            observer.error.shouldBeNull()
+            observer.isCompleted shouldBe completed
+        }
+
+        fun assertErrorCase(observer: MemoizingObserver<*>, expected: ErrorCase) {
+            val error = observer.error.shouldNotBeNull()
+            errorCaseOf(error) shouldBe Optional.of(expected)
+        }
     }
 }

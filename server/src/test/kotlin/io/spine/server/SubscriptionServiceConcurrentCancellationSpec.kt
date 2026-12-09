@@ -32,7 +32,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of a subscription that another
+ * Supplements [SubscriptionServiceSpec] with the specs of a subscription that another
  * request cancels while the service serves it.
  *
  * Each spec makes the second of the two contexts that hold the subscription lose it
