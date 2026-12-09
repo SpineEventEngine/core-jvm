@@ -73,12 +73,15 @@ public data class ParamRule(
 /**
  * One of the lists of parameters which a receptor may have.
  *
+ * The instances are the constants of the companion object, which hold unmodifiable lists.
+ *
  * @property params The rules for the parameters, in the order of the parameters.
  * @property requiresEntityOption Tells if the type of the first parameter must be
  *   an entity state declared with the `(entity)` option.
  */
 @Immutable
-public data class ParamsRule(
+@ConsistentCopyVisibility
+public data class ParamsRule internal constructor(
     public val params: List<ParamRule>,
     public val requiresEntityOption: Boolean = false
 ) {

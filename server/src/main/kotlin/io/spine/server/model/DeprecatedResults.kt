@@ -91,7 +91,7 @@ internal fun checkNoDeprecatedResult(method: Method) {
  *
  * They are the class itself, the generic supertypes of a class which is not a message,
  * such as the element type of a class extending `ArrayList<Nothing>`, the component
- * type of an array, the raw type and the type arguments of a parameterized type,
+ * type of an array, the owner type, the raw type, and the type arguments of a parameterized type,
  * and the bounds of wildcards and type variables.
  */
 private fun Type.classes(): List<Class<*>> {
@@ -106,7 +106,8 @@ private fun collectClasses(type: Type, visited: MutableSet<Type>, found: Mutable
     }
     val parts: List<Type> = when (type) {
         is Class<*> -> type.parts(found)
-        is ParameterizedType -> listOf(type.rawType) + type.actualTypeArguments
+        is ParameterizedType ->
+            listOfNotNull(type.ownerType, type.rawType) + type.actualTypeArguments
         is WildcardType -> type.upperBounds.asList() + type.lowerBounds
         is TypeVariable<*> -> type.bounds.asList()
         is GenericArrayType -> listOf(type.genericComponentType)
