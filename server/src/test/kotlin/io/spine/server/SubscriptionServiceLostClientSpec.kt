@@ -28,7 +28,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of a subscription whose client
+ * Supplements [SubscriptionServiceSpec] with the specs of a subscription whose client
  * goes away without cancelling it.
  */
 @MuteLogging

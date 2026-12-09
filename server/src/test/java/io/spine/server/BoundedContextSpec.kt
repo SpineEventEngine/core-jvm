@@ -15,6 +15,7 @@
 package io.spine.server
 
 import com.example.ForeignClass
+import com.google.common.collect.ImmutableSet
 import com.google.common.testing.EqualsTester
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -22,6 +23,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.optional.shouldBeEmpty
 import io.kotest.matchers.optional.shouldBePresent
 import io.kotest.matchers.shouldBe
@@ -34,27 +36,36 @@ import io.spine.core.BoundedContextName
 import io.spine.core.BoundedContextNames
 import io.spine.logging.Level.Companion.DEBUG
 import io.spine.logging.toJavaLogging
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.bc.given.FinishedProjectProjection
 import io.spine.server.bc.given.ProjectAggregate
+import io.spine.server.bc.given.ProjectAggregateRepository
 import io.spine.server.bc.given.ProjectProcessManager
 import io.spine.server.bc.given.ProjectProjection
 import io.spine.server.bc.given.ProjectReport
 import io.spine.server.bc.given.SecretProjectRepository
 import io.spine.server.bc.given.TestEventSubscriber
 import io.spine.server.bus.Listener
+import io.spine.server.commandbus.CommandDispatcherDelegate
+import io.spine.server.dispatch.DispatchOutcome
+import io.spine.server.dispatch.DispatchOutcomes.successfulOutcome
 import io.spine.server.entity.Entity
+import io.spine.server.entity.Repository
 import io.spine.server.event.EventDispatcher
 import io.spine.server.event.Reaction
 import io.spine.server.event.React
+import io.spine.server.type.CommandClass
 import io.spine.server.type.CommandEnvelope
+import io.spine.server.type.EventClass
 import io.spine.server.type.EventEnvelope
 import io.spine.system.server.ConstraintViolated
+import io.spine.system.server.NoOpSystemClient
 import io.spine.system.server.SystemClient
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.system.server.SystemContext
 import io.spine.test.bc.Project
 import io.spine.test.bc.SecretProject
+import io.spine.test.commandbus.command.CmdBusCreateProject
 import io.spine.test.shared.event.SomethingElseHappened
 import io.spine.test.shared.event.SomethingHappened
 import io.spine.testing.TestValues
@@ -166,6 +177,13 @@ internal class BoundedContextSpec {
                 ForeignClass.callInternalOf(context)
             }
         }
+
+        @Test
+        fun `prohibiting creation from outside of the 'server' package`() {
+            assertThrows<SecurityException> {
+                ForeignClass.createInternalAccessOf(context)
+            }
+        }
     }
 
     @Nested
@@ -174,23 +192,25 @@ internal class BoundedContextSpec {
 
         @Test
         fun AggregateRepository() =
-            registerAndAssertRepository(ProjectAggregate::class.java)
+            registerAndAssertRepository(DefaultRepository.of(ProjectAggregate::class.java))
 
         @Test
         fun ProcessManagerRepository() =
-            registerAndAssertRepository(ProjectProcessManager::class.java)
+            registerAndAssertRepository(DefaultRepository.of(ProjectProcessManager::class.java))
 
         @Test
         fun ProjectionRepository() =
-            registerAndAssertRepository(ProjectReport::class.java)
+            registerAndAssertRepository(DefaultRepository.of(ProjectReport::class.java))
 
         /**
-         * Registers a [DefaultRepository] for the given entity class and asserts that
-         * the context has entities of the given type.
+         * Registers the given repository and asserts that the context has entities of
+         * the type that the repository manages.
          */
-        private fun <I : Any, E : Entity<I, *>> registerAndAssertRepository(cls: Class<out E>) {
-            context.register(DefaultRepository.of(cls))
-            context.hasEntitiesOfType(cls) shouldBe true
+        private inline fun <I : Any, reified E : Entity<I, *>> registerAndAssertRepository(
+            repository: Repository<I, E>
+        ) {
+            context.register(repository)
+            context.hasEntitiesOfType<E>() shouldBe true
         }
 
         @Test
@@ -555,6 +575,130 @@ internal class BoundedContextSpec {
             context.close()
             context.hasProbe() shouldBe false
         }
+
+        @Test
+        fun `prohibiting removal when no probe is installed`() {
+            context.removeProbe()
+
+            assertThrows<IllegalStateException> {
+                context.removeProbe()
+            }
+        }
+
+        @Test
+        fun `registering a dispatcher of commands with the 'CommandBus' until removal`() {
+            val createProject = CommandClass.from(CmdBusCreateProject::class.java)
+            context.removeProbe()
+
+            context.install(CommandDispatchingProbe())
+            context.commandBus().registeredCommandClasses() shouldContain createProject
+
+            context.removeProbe()
+            context.commandBus().registeredCommandClasses() shouldNotContain createProject
+        }
+    }
+
+    @Nested
+    @DisplayName("refuse to create a context whose builder has no")
+    inner class RefuseIncompleteBuilder {
+
+        private val builder = assumingTests()
+
+        @Test
+        fun `storage factory`() {
+            failToCreate() shouldContain "storage factory"
+        }
+
+        @Test
+        fun delivery() {
+            builder.setStorageFactory(access().storageFactory())
+
+            failToCreate() shouldContain "delivery"
+        }
+
+        @Test
+        fun `transport factory`() {
+            builder.setStorageFactory(access().storageFactory())
+                .setDelivery(access().delivery())
+
+            failToCreate() shouldContain "transport factory"
+        }
+
+        @Test
+        fun `'Stand'`() {
+            builder.setStorageFactory(access().storageFactory())
+                .setDelivery(access().delivery())
+                .setTransportFactory(access().transportFactory())
+
+            failToCreate() shouldContain "`Stand`"
+        }
+
+        /**
+         * Obtains the internal access to the context of the spec, whose technologies
+         * the cases lend to the builder.
+         */
+        private fun access(): BoundedContext.InternalAccess = context.internalAccess()
+
+        /**
+         * Creates a context with the builder, expecting it to fail.
+         *
+         * @return The message of the failure.
+         */
+        private fun failToCreate(): String {
+            val error = assertThrows<IllegalStateException> {
+                DomainContext.newInstance(builder, NoOpSystemClient.INSTANCE)
+            }
+            return error.message.shouldNotBeNull()
+        }
+    }
+
+    @Nested
+    @DisplayName("throw the first failure of closing, with the later one suppressed, if")
+    inner class KeepFirstCloseFailure {
+
+        private val repositoryFailure = IllegalStateException("The repository failed to close.")
+
+        @Test
+        fun `the 'onBeforeClose' action fails, and then a repository fails to close`() {
+            val actionFailure = IllegalStateException("The action failed.")
+            val context = assumingTests()
+                .setOnBeforeClose { throw actionFailure }
+                .add(RepositoryFailingToClose(repositoryFailure))
+                .build()
+
+            val error = assertThrows<IllegalStateException> {
+                context.close()
+            }
+
+            error shouldBeSameInstanceAs actionFailure
+            error.suppressed.toList() shouldBe listOf(repositoryFailure)
+        }
+
+        @Test
+        fun `a repository fails to close, and then the probe fails to unregister`() {
+            val probeFailure = IllegalStateException("The probe failed to unregister.")
+            val context = assumingTests()
+                .add(RepositoryFailingToClose(repositoryFailure))
+                .build()
+            context.install(ProbeFailingToUnregister(probeFailure))
+
+            val error = assertThrows<IllegalStateException> {
+                context.close()
+            }
+
+            error shouldBeSameInstanceAs repositoryFailure
+            error.suppressed.toList() shouldBe listOf(probeFailure)
+        }
+    }
+
+    @Test
+    fun `allow only one action to run after the context is closed`() {
+        val domain = context as DomainContext
+
+        // The context built for tests already closes its application after it is closed.
+        assertThrows<IllegalStateException> {
+            domain.runAfterClose { }
+        }
     }
 
     @Test
@@ -603,6 +747,78 @@ private class RepositoryExposingProbe : BoundedContext.Probe {
     override fun commandListener(): Listener<CommandEnvelope> = commands
     override fun eventListener(): Listener<EventEnvelope> = events
     override fun eventDispatchers(): Set<EventDispatcher> = setOf(SecretProjectRepository())
+}
+
+/**
+ * A repository of the projects that fails to close with the given exception.
+ */
+private class RepositoryFailingToClose(
+    private val failure: RuntimeException
+) : ProjectAggregateRepository() {
+
+    override fun close() {
+        super.close()
+        throw failure
+    }
+}
+
+/**
+ * A probe that fails to unregister with the given exception.
+ */
+private class ProbeFailingToUnregister(
+    private val failure: RuntimeException
+) : BoundedContext.Probe {
+
+    private var context: BoundedContext? = null
+    override fun registerWith(context: BoundedContext) {
+        this.context = context
+    }
+    override fun isRegistered(): Boolean = context != null
+    override fun unregister() {
+        super.unregister()
+        context = null
+        throw failure
+    }
+    override fun commandListener(): Listener<CommandEnvelope> = Listener { _ -> }
+    override fun eventListener(): Listener<EventEnvelope> = Listener { _ -> }
+    override fun eventDispatchers(): Set<EventDispatcher> = setOf()
+}
+
+/**
+ * A probe whose only event dispatcher handles a command, and no events.
+ */
+private class CommandDispatchingProbe : BoundedContext.Probe {
+    private var context: BoundedContext? = null
+    private val dispatcher = CreateProjectDelegate()
+    override fun registerWith(context: BoundedContext) {
+        this.context = context
+    }
+    override fun isRegistered(): Boolean = context != null
+    override fun unregister() {
+        super.unregister()
+        context = null
+    }
+    override fun commandListener(): Listener<CommandEnvelope> = Listener { _ -> }
+    override fun eventListener(): Listener<EventEnvelope> = Listener { _ -> }
+    override fun eventDispatchers(): Set<EventDispatcher> = setOf(dispatcher)
+}
+
+/**
+ * An event dispatcher that handles the `CmdBusCreateProject` commands, and so is
+ * registered with the `CommandBus` of its context.
+ */
+private class CreateProjectDelegate : EventDispatcher, CommandDispatcherDelegate {
+
+    override fun messageClasses(): ImmutableSet<EventClass> = ImmutableSet.of()
+
+    override fun dispatch(envelope: EventEnvelope): DispatchOutcome =
+        successfulOutcome(envelope)
+
+    override fun commandClasses(): ImmutableSet<CommandClass> =
+        CommandClass.setOf(CmdBusCreateProject::class.java)
+
+    override fun dispatchCommand(envelope: CommandEnvelope): DispatchOutcome =
+        successfulOutcome(envelope)
 }
 
 private class StubReaction1: Reaction<SomethingHappened>() {

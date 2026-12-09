@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of a subscription to an event type,
+ * Supplements [SubscriptionServiceSpec] with the specs of a subscription to an event type,
  * which no single Bounded Context serves.
  *
  * The service creates such a subscription in each context of its application whose tenancy

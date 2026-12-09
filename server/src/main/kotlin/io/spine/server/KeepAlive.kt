@@ -54,7 +54,7 @@ internal object KeepAlive : WithLogging {
             builder.keepAliveTime(TIME_MINUTES, MINUTES)
                 .keepAliveTimeout(TIMEOUT_SECONDS, SECONDS)
         } catch (e: UnsupportedOperationException) {
-            logger.atInfo().withCause(e).log {
+            atInfo.withCause(e).log {
                 "The transport of the gRPC server does not support keepalive." +
                         " A client that disappears without closing its connection" +
                         " is noticed only after a long delay."

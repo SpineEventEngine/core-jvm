@@ -17,7 +17,7 @@ package io.spine.server.delivery
 import io.kotest.matchers.string.shouldContain
 import io.spine.base.Identifier
 import io.spine.server.BoundedContext
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.test.delivery.DTask
 import io.spine.type.TypeUrl

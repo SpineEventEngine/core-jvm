@@ -57,8 +57,8 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements the Java suite `SubscriptionServiceTest` with the specs of what
- * the service answers to a request it does not serve, and what it records.
+ * Supplements [SubscriptionServiceSpec] with the specs of what the service answers to a request
+ * it does not serve, and what it records.
  */
 @MuteLogging
 @DisplayName("`SubscriptionService` should")

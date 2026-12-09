@@ -33,7 +33,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the debug messages about the end of
+ * Supplements [SubscriptionServiceSpec] with the debug messages about the end of
  * a subscription, which also checks that the messages are formatted without errors.
  */
 @MuteLogging
