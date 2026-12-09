@@ -29,4 +29,5 @@ Each entry is a memory file with YAML frontmatter and a body. Types: `feedback`,
 - [`Exceptions.new…Exception()` throws](spine-exceptions-new-throws.md) — the `base` helpers throw what they build; use them only after `throw`, never to pass an exception to a handler
 - [Enum columns are stored by `ordinal()`](enum-columns-stored-by-ordinal.md) — `jdbc-storage` and `gcloud-jvm` do so; removing a Protobuf enum value from the middle shifts the stored values even if its number is reserved
 - [Kotlin preconditions, not Guava's](feedback_kotlin_preconditions_over_guava.md) — `require`/`check`/`requireNotNull`/`checkNotNull`, even when converting Java that used `Preconditions`; Kotlin's parameter check still gives Java callers NPE
+- [Logging level shortcuts](feedback_logging_level_shortcuts.md) — Kotlin in a `WithLogging` class writes `atDebug.log { … }`, never `logger.atDebug()`; Java keeps `logger().atDebug()`
 - [System event stores are not kept](system-event-stores-not-kept.md) — no users keep the event stores of System contexts; remove a System event that nothing emits instead of keeping it `deprecated` for wire compatibility
