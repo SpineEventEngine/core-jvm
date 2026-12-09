@@ -12,827 +12,699 @@
  * and limitations under the License.
  */
 
-package io.spine.server.stand;
+package io.spine.server.stand
 
-import com.google.protobuf.FieldMask;
-import io.spine.client.ActorRequestFactory;
-import io.spine.client.Query;
-import io.spine.client.Subscription;
-import io.spine.client.SubscriptionUpdate;
-import io.spine.client.Subscriptions;
-import io.spine.client.Target;
-import io.spine.client.Targets;
-import io.spine.client.Topic;
-import io.spine.core.Event;
-import io.spine.protobuf.AnyPacker;
-import io.spine.server.BoundedContext;
-import io.spine.server.BoundedContextBuilder;
-import io.spine.server.Given.CustomerAggregate;
-import io.spine.server.Given.CustomerAggregateRepository;
-import io.spine.server.entity.Repository;
-import io.spine.server.projection.ProjectionRepository;
-import io.spine.server.stand.given.AloneWaiter;
-import io.spine.server.stand.given.Given.StandTestProjectionRepository;
-import io.spine.server.stand.given.StandTestEnv;
-import io.spine.server.stand.given.StandTestEnv.AssertProjectQueryResults;
-import io.spine.server.stand.given.StandTestEnv.MemoizeQueryResponseObserver;
-import io.spine.server.stand.given.StandTestEnv.MemoizeSubscriptionCallback;
-import io.spine.server.type.CommandEnvelope;
-import io.spine.test.commandservice.customer.Customer;
-import io.spine.test.commandservice.customer.command.CreateCustomer;
-import io.spine.test.commandservice.customer.event.CustomerCreated;
-import io.spine.test.integration.OrderId;
-import io.spine.test.integration.command.PlaceOrder;
-import io.spine.test.integration.event.OrderPlaced;
-import io.spine.test.projection.Project;
-import io.spine.test.projection.ProjectId;
-import io.spine.testing.server.tenant.TenantAwareTest;
-import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import com.google.protobuf.FieldMask
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
+import io.spine.client.ActorRequestFactory
+import io.spine.client.EntityQueryToProto.transformWith
+import io.spine.client.Query
+import io.spine.client.Subscription
+import io.spine.client.SubscriptionUpdate
+import io.spine.client.Subscriptions
+import io.spine.client.Target
+import io.spine.client.Targets
+import io.spine.client.Topic
+import io.spine.grpc.StreamObservers.noOpObserver
+import io.spine.protobuf.AnyPacker.pack
+import io.spine.protobuf.AnyPacker.unpack
+import io.spine.protobuf.isNotDefault
+import io.spine.server.BoundedContext
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
+import io.spine.server.Given.CustomerAggregate
+import io.spine.server.Given.CustomerAggregateRepository
+import io.spine.server.entity.Repository
+import io.spine.server.entity.given.Given.aggregateOfClass
+import io.spine.server.entity.given.Given.projectionOfClass
+import io.spine.server.projection.ProjectionRepository
+import io.spine.server.stand.given.AloneWaiter
+import io.spine.server.stand.given.Given.StandTestProjection
+import io.spine.server.stand.given.Given.StandTestProjectionRepository
+import io.spine.server.stand.given.StandTestEnv.AssertProjectQueryResults
+import io.spine.server.stand.given.StandTestEnv.MemoizeQueryResponseObserver
+import io.spine.server.stand.given.StandTestEnv.MemoizeSubscriptionCallback
+import io.spine.server.stand.given.StandTestEnv.appendWithGeneratedProjects
+import io.spine.server.stand.given.StandTestEnv.checkAndGetMessageList
+import io.spine.server.stand.given.StandTestEnv.checkHasExactlyOne
+import io.spine.server.stand.given.StandTestEnv.checkTypesEmpty
+import io.spine.server.stand.given.StandTestEnv.createRequestFactory
+import io.spine.server.stand.given.StandTestEnv.customerIdFor
+import io.spine.server.stand.given.StandTestEnv.einCustomer
+import io.spine.server.stand.given.StandTestEnv.einProject
+import io.spine.server.stand.given.StandTestEnv.emptyUpdateCallback
+import io.spine.server.stand.given.StandTestEnv.generateCustomers
+import io.spine.server.stand.given.StandTestEnv.ids
+import io.spine.server.stand.given.StandTestEnv.newContext
+import io.spine.server.stand.given.StandTestEnv.projectIdFor
+import io.spine.server.stand.given.StandTestEnv.resetTimestamp
+import io.spine.server.stand.given.StandTestEnv.setupExpectedFindAllBehaviour
+import io.spine.server.stand.given.StandTestEnv.storeSampleProject
+import io.spine.server.stand.given.StandTestEnv.subscribeAndActivate
+import io.spine.server.stand.given.StandTestEnv.verifyObserver
+import io.spine.server.type.CommandEnvelope
+import io.spine.test.commandservice.customer.Customer
+import io.spine.test.commandservice.customer.command.CreateCustomer
+import io.spine.test.commandservice.customer.event.CustomerCreated
+import io.spine.test.integration.OrderId
+import io.spine.test.integration.command.PlaceOrder
+import io.spine.test.integration.event.OrderPlaced
+import io.spine.test.projection.Project
+import io.spine.test.projection.ProjectId
+import io.spine.testing.server.tenant.TenantAwareTest
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+/**
+ * Checks a single-tenant [Stand].
+ *
+ * [MultiTenantStandSpec] runs these cases again for a multi-tenant one.
+ */
+@DisplayName("`Stand` should")
+internal open class StandSpec : TenantAwareTest() {
 
-import static com.google.common.collect.Sets.newHashSet;
-import static com.google.common.truth.Truth.assertThat;
-import static io.spine.client.EntityQueryToProto.transformWith;
-import static io.spine.grpc.StreamObservers.noOpObserver;
-import static io.spine.protobuf.AnyPacker.unpack;
-import static io.spine.protobuf.Messages.isNotDefault;
-import static io.spine.server.entity.given.Given.aggregateOfClass;
-import static io.spine.server.entity.given.Given.projectionOfClass;
-import static io.spine.server.stand.given.Given.StandTestProjection;
-import static io.spine.server.stand.given.StandTestEnv.appendWithGeneratedProjects;
-import static io.spine.server.stand.given.StandTestEnv.checkAndGetMessageList;
-import static io.spine.server.stand.given.StandTestEnv.checkHasExactlyOne;
-import static io.spine.server.stand.given.StandTestEnv.checkTypesEmpty;
-import static io.spine.server.stand.given.StandTestEnv.createRequestFactory;
-import static io.spine.server.stand.given.StandTestEnv.customerIdFor;
-import static io.spine.server.stand.given.StandTestEnv.einCustomer;
-import static io.spine.server.stand.given.StandTestEnv.einProject;
-import static io.spine.server.stand.given.StandTestEnv.emptyUpdateCallback;
-import static io.spine.server.stand.given.StandTestEnv.generateCustomers;
-import static io.spine.server.stand.given.StandTestEnv.ids;
-import static io.spine.server.stand.given.StandTestEnv.newContext;
-import static io.spine.server.stand.given.StandTestEnv.projectIdFor;
-import static io.spine.server.stand.given.StandTestEnv.setupExpectedFindAllBehaviour;
-import static io.spine.server.stand.given.StandTestEnv.storeSampleProject;
-import static io.spine.server.stand.given.StandTestEnv.subscribeAndActivate;
-import static io.spine.server.stand.given.StandTestEnv.verifyObserver;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+    /**
+     * Tells if the `Stand` and the contexts that the cases create are multi-tenant.
+     */
+    protected var isMultiTenant: Boolean = false
 
-@DisplayName("`Stand` should")  // It's OK for this test.
-class StandTest extends TenantAwareTest {
-
-    private static final int TOTAL_PROJECTS_FOR_BATCH_READING = 10;
-
-    private boolean multiTenant = false;
-
-    private ActorRequestFactory requestFactory = createRequestFactory(null);
+    /**
+     * Creates the queries and the topics of the cases.
+     */
+    protected var requestFactory: ActorRequestFactory = createRequestFactory(null)
 
     /**
      * The contexts built by the current test.
      *
-     * <p>They are closed after the test, so that the contexts of later tests can serve
+     * They are closed after the test, so that the contexts of later tests can serve
      * the same types.
      */
-    private final List<BoundedContext> contexts = new ArrayList<>();
-
-    protected void setMultiTenant(boolean multiTenant) {
-        this.multiTenant = multiTenant;
-    }
-
-    public ActorRequestFactory getRequestFactory() {
-        return requestFactory;
-    }
-
-    public void setRequestFactory(ActorRequestFactory requestFactory) {
-        this.requestFactory = requestFactory;
-    }
-
-    protected boolean isMultiTenant() {
-        return multiTenant;
-    }
+    private val contexts = mutableListOf<BoundedContext>()
 
     @BeforeEach
-    protected void setUp() {
-        setMultiTenant(false);
-        requestFactory = createRequestFactory(null);
+    protected open fun setUp() {
+        isMultiTenant = false
+        requestFactory = createRequestFactory(null)
     }
 
     @AfterEach
-    protected void closeContexts() {
-        contexts.forEach(BoundedContext::closeIfOpen);
-        contexts.clear();
+    fun closeContexts() {
+        contexts.forEach { it.closeIfOpen() }
+        contexts.clear()
     }
 
     /**
      * Remembers the given context to close it after the test.
      *
-     * @return the given context
+     * @return the given context.
      */
-    protected BoundedContext closeAfterTest(BoundedContext context) {
-        contexts.add(context);
-        return context;
+    protected fun closeAfterTest(context: BoundedContext): BoundedContext {
+        contexts.add(context)
+        return context
     }
 
-    @Nested
-    @DisplayName("register")
-    class Register {
+    @Nested inner class
+    `register` {
 
         @Test
-        @DisplayName("projection repositories")
-        void projectionRepositories() {
-            var multiTenant = isMultiTenant();
-            var boundedContext = closeAfterTest(BoundedContextBuilder
-                    .assumingTests(multiTenant)
-                    .build());
-            var stand = boundedContext.stand();
+        fun `projection repositories`() {
+            val context = closeAfterTest(assumingTests(isMultiTenant).build())
+            val stand = context.stand()
 
-            checkTypesEmpty(stand);
+            checkTypesEmpty(stand)
 
-            var standTestProjectionRepo = new StandTestProjectionRepository();
-            stand.registerTypeSupplier(standTestProjectionRepo);
-            checkHasExactlyOne(stand.exposedTypes(), Project.getDescriptor());
+            stand.registerTypeSupplier(StandTestProjectionRepository())
+            checkHasExactlyOne(stand.exposedTypes(), Project.getDescriptor())
 
-            var knownAggregateTypes = stand.exposedAggregateTypes();
             // As we registered a projection repo, known aggregate types should be still empty.
-            assertTrue(knownAggregateTypes.isEmpty(),
-                       "For some reason an aggregate type was registered");
+            stand.exposedAggregateTypes().shouldBeEmpty()
 
-            var anotherTestProjectionRepo = new StandTestProjectionRepository();
-            stand.registerTypeSupplier(anotherTestProjectionRepo);
-            checkHasExactlyOne(stand.exposedTypes(), Project.getDescriptor());
+            stand.registerTypeSupplier(StandTestProjectionRepository())
+            checkHasExactlyOne(stand.exposedTypes(), Project.getDescriptor())
         }
 
         @Test
-        @DisplayName("aggregate repositories")
-        void aggregateRepositories() {
-            var boundedContext =
-                    closeAfterTest(BoundedContextBuilder.assumingTests().build());
-            var stand = boundedContext.stand();
+        fun `aggregate repositories`() {
+            val context = closeAfterTest(assumingTests().build())
+            val stand = context.stand()
 
-            checkTypesEmpty(stand);
+            checkTypesEmpty(stand)
 
-            var customerAggregateRepo = new CustomerAggregateRepository();
-            stand.registerTypeSupplier(customerAggregateRepo);
+            stand.registerTypeSupplier(CustomerAggregateRepository())
 
-            var customerEntityDescriptor = Customer.getDescriptor();
-            checkHasExactlyOne(stand.exposedTypes(), customerEntityDescriptor);
-            checkHasExactlyOne(stand.exposedAggregateTypes(), customerEntityDescriptor);
+            val customerDescriptor = Customer.getDescriptor()
+            checkHasExactlyOne(stand.exposedTypes(), customerDescriptor)
+            checkHasExactlyOne(stand.exposedAggregateTypes(), customerDescriptor)
 
-            @SuppressWarnings("LocalVariableNamingConvention")
-            var anotherCustomerAggregateRepo =
-                    new CustomerAggregateRepository();
-            stand.registerTypeSupplier(anotherCustomerAggregateRepo);
-            checkHasExactlyOne(stand.exposedTypes(), customerEntityDescriptor);
-            checkHasExactlyOne(stand.exposedAggregateTypes(), customerEntityDescriptor);
+            stand.registerTypeSupplier(CustomerAggregateRepository())
+            checkHasExactlyOne(stand.exposedTypes(), customerDescriptor)
+            checkHasExactlyOne(stand.exposedAggregateTypes(), customerDescriptor)
         }
     }
 
-    @Nested
-    @DisplayName("return empty list")
-    class ReturnEmptyList {
+    @Nested inner class
+    `return empty list` {
 
         @Test
-        @DisplayName("on read all when empty")
-        void onReadAllWhenEmpty() {
-            var readAllCustomers = requestFactory.query().all(Customer.class);
-            checkEmptyResultForTargetOnEmptyStorage(readAllCustomers);
+        fun `on read all when empty`() {
+            val readAllCustomers = requestFactory.query().all(Customer::class.java)
+            checkEmptyResultOnEmptyStorage(readAllCustomers)
         }
 
         @Test
-        @DisplayName("on read by IDs when empty")
-        void onReadByIdWhenEmpty() {
-
-            var readCustomersById =
-                    requestFactory.query()
-                                  .byIds(Customer.class,
-                                         newHashSet(customerIdFor(1), customerIdFor(2)));
-
-            checkEmptyResultForTargetOnEmptyStorage(readCustomersById);
+        fun `on read by IDs when empty`() {
+            val readCustomersById = requestFactory.query()
+                .byIds(Customer::class.java, setOf(customerIdFor(1), customerIdFor(2)))
+            checkEmptyResultOnEmptyStorage(readCustomersById)
         }
 
-        private void checkEmptyResultForTargetOnEmptyStorage(Query readCustomersQuery) {
-            var stand = createStand();
+        private fun checkEmptyResultOnEmptyStorage(query: Query) {
+            val stand = createStand()
+            val responseObserver = MemoizeQueryResponseObserver()
 
-            var responseObserver = new MemoizeQueryResponseObserver();
-            stand.execute(readCustomersQuery, responseObserver);
+            stand.execute(query, responseObserver)
 
-            var messageList = checkAndGetMessageList(responseObserver);
-            assertTrue(
-                    messageList.isEmpty(),
-                    "Query returned a non-empty response message list though the target had " +
-                            "been empty"
-            );
+            checkAndGetMessageList(responseObserver).shouldBeEmpty()
         }
     }
 
-    @Nested
-    @DisplayName("return single result")
-    class ReturnSingleResult {
+    @Nested inner class
+    `return single result` {
 
         @Test
-        @DisplayName("for projection read by ID")
-        void forProjectionReadById() {
-            doCheckReadingProjectsById(1);
+        fun `for projection read by ID`() {
+            checkReadingProjectsById(1)
         }
     }
 
-    @Nested
-    @DisplayName("return multiple results")
-    class ReturnMultipleResults {
+    @Nested inner class
+    `return multiple results` {
 
         @Test
-        @DisplayName("for projection batch read by IDs")
-        void forProjectionBatchRead() {
-            doCheckReadingProjectsById(TOTAL_PROJECTS_FOR_BATCH_READING);
+        fun `for projection batch read by IDs`() {
+            checkReadingProjectsById(TOTAL_PROJECTS_FOR_BATCH_READING)
         }
 
         @Test
-        @DisplayName("for projection batch read by IDs ignoring the field mask")
-        void forProjectionReadIgnoringMask() {
-            var repository = new StandTestProjectionRepository();
-            var stand = createStand(repository);
+        fun `for projection batch read by IDs ignoring the field mask`() {
+            val repository = StandTestProjectionRepository()
+            val stand = createStand(repository)
+            val querySize = 2
+            val projectVersion = 1
+            val ids = (0..<querySize).map { i ->
+                projectIdFor(i).also {
+                    storeSampleProject(repository, it, i.toString(), projectVersion)
+                }
+            }.toSet()
+            val query = Project.query()
+                .id().`in`(ids)
+                .build(transformWith(requestFactory.query()))
+            val idAndName = FieldMask.newBuilder()
+                .addPaths("id")
+                .addPaths("name")
+                .build()
+            val observer = AssertProjectQueryResults(ids, projectVersion)
 
-            var querySize = 2;
-            var projectVersion = 1;
+            stand.execute(withFieldMask(query, idAndName), observer)
 
-            Set<ProjectId> ids = new HashSet<>();
-            for (var i = 0; i < querySize; i++) {
-                var id = projectIdFor(i);
-                storeSampleProject(repository, id, String.valueOf(i), projectVersion);
-                ids.add(id);
-            }
-
-            var queryFactory = requestFactory.query();
-            var query = Project.query()
-                               .id().in(ids)
-                               .build(transformWith(queryFactory));
-            var idAndName = FieldMask.newBuilder()
-                    .addPaths("id")
-                    .addPaths("name")
-                    .build();
-
-            MemoizeQueryResponseObserver observer =
-                    new AssertProjectQueryResults(ids, projectVersion);
-
-            stand.execute(withFieldMask(query, idAndName), observer);
-
-            verifyObserver(observer);
+            verifyObserver(observer)
         }
 
         /**
          * Returns a copy of the given query with the deprecated field mask set in its format,
          * as a client that still relies on field masks would do.
          */
-        @SuppressWarnings("deprecation") // Setting the deprecated field to check it is ignored.
-        private Query withFieldMask(Query query, FieldMask mask) {
-            var format = query.getFormat()
-                              .toBuilder()
-                              .setFieldMask(mask);
+        @Suppress("DEPRECATION") // Setting the deprecated field to check it is ignored.
+        private fun withFieldMask(query: Query, mask: FieldMask): Query {
+            val format = query.format.toBuilder().setFieldMask(mask)
             return query.toBuilder()
-                        .setFormat(format)
-                        .build();
+                .setFormat(format)
+                .build()
         }
     }
 
-    @Nested
-    @DisplayName("trigger subscription callback")
-    class TriggerSubscriptionCallback {
+    @Nested inner class
+    `trigger subscription callback` {
 
         @Test
-        @DisplayName("upon update of aggregate")
-        void uponUpdateOfAggregate() {
+        fun `upon update of aggregate`() {
             // Subscribe to changes of Customer aggregate.
-            var repository = new CustomerAggregateRepository();
-            var stand = createStand(repository);
-            var allCustomers = requestFactory.topic().allOf(Customer.class);
-
-            var callback = new MemoizeSubscriptionCallback();
-            subscribeAndActivate(stand, allCustomers, callback);
-            assertNull(callback.newEntityState());
+            val repository = CustomerAggregateRepository()
+            val stand = createStand(repository)
+            val allCustomers = requestFactory.topic().allOf(Customer::class.java)
+            val callback = MemoizeSubscriptionCallback()
+            subscribeAndActivate(stand, allCustomers, callback)
+            callback.newEntityState().shouldBeNull()
 
             // Post a new entity state.
-            var customer = einCustomer();
-            var customerId = customer.getId();
-            var version = 1;
-            var entity = aggregateOfClass(CustomerAggregate.class)
-                    .withId(customerId)
-                    .withState(customer)
-                    .withVersion(version)
-                    .build();
-
-            stand.post(entity, repository.lifecycleOf(customerId));
+            val customer = einCustomer()
+            val customerId = customer.id
+            val entity = aggregateOfClass(CustomerAggregate::class.java)
+                .withId(customerId)
+                .withState(customer)
+                .withVersion(1)
+                .build()
+            stand.post(entity, repository.lifecycleOf(customerId))
 
             // Check the callback is called with the correct value.
-            var packedState = AnyPacker.pack(customer);
-            assertEquals(packedState, callback.newEntityState());
+            callback.newEntityState() shouldBe pack(customer)
         }
 
         @Test
-        @DisplayName("upon update of projection")
-        void uponUpdateOfProjection() {
-            // Subscribe to changes of StandTest projection.
-            var repository = new StandTestProjectionRepository();
-            var stand = createStand(repository);
-            var allProjects = requestFactory.topic().allOf(Project.class);
-
-            var callback = new MemoizeSubscriptionCallback();
-            subscribeAndActivate(stand, allProjects, callback);
-            assertNull(callback.newEntityState());
+        fun `upon update of projection`() {
+            // Subscribe to changes of the `StandTestProjection`.
+            val repository = StandTestProjectionRepository()
+            val stand = createStand(repository)
+            val allProjects = requestFactory.topic().allOf(Project::class.java)
+            val callback = MemoizeSubscriptionCallback()
+            subscribeAndActivate(stand, allProjects, callback)
+            callback.newEntityState().shouldBeNull()
 
             // Post a new entity state.
-            var project = einProject();
-            var projectId = project.getId();
-            var version = 1;
-            var entity = projectionOfClass(StandTestProjection.class)
-                    .withId(projectId)
-                    .withState(project)
-                    .withVersion(version)
-                    .build();
-            stand.post(entity, repository.lifecycleOf(projectId));
+            val project = einProject()
+            val projectId = project.id
+            val entity = projectionOfClass(StandTestProjection::class.java)
+                .withId(projectId)
+                .withState(project)
+                .withVersion(1)
+                .build()
+            stand.post(entity, repository.lifecycleOf(projectId))
 
             // Check the callback is called with the correct value.
-            var packedState = AnyPacker.pack(project);
-            assertThat(packedState).isEqualTo(callback.newEntityState());
+            callback.newEntityState() shouldBe pack(project)
         }
 
         @Test
-        @DisplayName("upon receiving the event of observed type, when event is produced by Entity")
-        void uponEventFromEntity() {
+        fun `upon receiving the event of observed type, when event is produced by Entity`() {
             // Subscribe to Customer aggregate updates.
-            var repository = new CustomerAggregateRepository();
-            var stand = createStand(repository);
-            var topic = requestFactory.topic().allOf(CustomerCreated.class);
-            var callback = new MemoizeSubscriptionCallback();
-            subscribeAndActivate(stand, topic, callback);
+            val repository = CustomerAggregateRepository()
+            val stand = createStand(repository)
+            val topic = requestFactory.topic().allOf(CustomerCreated::class.java)
+            val callback = MemoizeSubscriptionCallback()
+            subscribeAndActivate(stand, topic, callback)
 
             // Send a command creating a new Customer and triggering a CustomerCreated event.
-            var customer = einCustomer();
-            var customerId = customer.getId();
-            var createCustomer = CreateCustomer.newBuilder()
-                    .setCustomerId(customerId)
-                    .setCustomer(customer)
-                    .build();
-            var command = requestFactory.command().create(createCustomer);
-            var cmd = CommandEnvelope.of(command);
-            repository.dispatchCommand(cmd);
+            val customer = einCustomer()
+            val customerId = customer.id
+            val createCustomer = CreateCustomer.newBuilder()
+                .setCustomerId(customerId)
+                .setCustomer(customer)
+                .build()
+            val command = requestFactory.command().create(createCustomer)
+            val cmd = CommandEnvelope.of(command)
+            repository.dispatchCommand(cmd)
 
             // Check the callback is called with the correct event.
-            var event = callback.newEvent();
-            assertNotNull(event);
-
-            var context = event.context();
-            var origin = context.getPastMessage().messageId();
-            assertThat(origin.asCommandId()).isEqualTo(cmd.id());
-            assertThat(origin.getTypeUrl()).isEqualTo(cmd.command()
-                                                         .enclosedTypeUrl()
-                                                         .value());
-            var packedMessage = event.getMessage();
-            var eventMessage = unpack(packedMessage, CustomerCreated.class);
-
-            assertThat(eventMessage.getCustomerId())
-                    .isEqualTo(customerId);
-            assertThat(eventMessage.getCustomer())
-                    .isEqualTo(customer);
+            val event = callback.newEvent().shouldNotBeNull()
+            val origin = event.context().pastMessage.messageId()
+            origin.asCommandId() shouldBe cmd.id()
+            origin.typeUrl shouldBe cmd.command().enclosedTypeUrl().value()
+            val eventMessage = unpack(event.message, CustomerCreated::class.java)
+            eventMessage.customerId shouldBe customerId
+            eventMessage.customer shouldBe customer
         }
 
         @Test
-        @DisplayName("upon receiving the event of observed type, " +
-                "when event is produced by a standalone command assignee")
-        void uponEventFromStandaloneAssignee() {
-            var waiter = new AloneWaiter();
-            var context = closeAfterTest(
-                    BoundedContextBuilder.assumingTests(isMultiTenant())
-                            .addCommandDispatcher(waiter)
-                            .build());
-            var stand = context.stand();
-            var topic = requestFactory.topic().allOf(OrderPlaced.class);
+        fun `upon receiving the event of observed type produced by a standalone assignee`() {
+            val waiter = AloneWaiter()
+            val context = closeAfterTest(
+                assumingTests(isMultiTenant)
+                    .addCommandDispatcher(waiter)
+                    .build()
+            )
+            val stand = context.stand()
+            val topic = requestFactory.topic().allOf(OrderPlaced::class.java)
+            val callback = MemoizeSubscriptionCallback()
+            subscribeAndActivate(stand, topic, callback)
 
-            var callback = new MemoizeSubscriptionCallback();
-            subscribeAndActivate(stand, topic, callback);
+            val orderId = OrderId.generate()
+            val placeOrder = PlaceOrder.newBuilder()
+                .setId(orderId)
+                .build()
+            val command = requestFactory.command().create(placeOrder)
 
-            var orderId = OrderId.generate();
-            var placeOrder = PlaceOrder.newBuilder()
-                    .setId(orderId)
-                    .build();
-            var command = requestFactory.command().create(placeOrder);
+            waiter.ordersPlaced() shouldBe 0
+            context.commandBus().post(command, noOpObserver())
+            waiter.ordersPlaced() shouldBe 1
 
-            assertThat(waiter.ordersPlaced()).isEqualTo(0);
-            context.commandBus().post(command, noOpObserver());
-            assertThat(waiter.ordersPlaced()).isEqualTo(1);
-
-            @Nullable Event observed = callback.newEvent();
-            assertThat(observed).isNotNull();
-            var expected = OrderPlaced.newBuilder()
-                    .setId(orderId)
-                    .build();
-            assertThat(observed.enclosedMessage()).isEqualTo(expected);
+            val observed = callback.newEvent().shouldNotBeNull()
+            val expected = OrderPlaced.newBuilder()
+                .setId(orderId)
+                .build()
+            observed.enclosedMessage() shouldBe expected
         }
     }
 
     @Test
-    @DisplayName("trigger subscription callbacks matching by ID")
-    void triggerSubscriptionsMatchingById() {
-        var repository = new CustomerAggregateRepository();
-        var stand = createStand(repository);
-
-        var sampleCustomers = generateCustomers(10);
-
-        var someCustomers = requestFactory.topic()
-                                          .select(Customer.class)
-                                          .byId(ids(sampleCustomers))
-                                          .build();
-        Collection<Customer> callbackStates = newHashSet();
-        var callback = new MemoizeSubscriptionCallback() {
-            @Override
-            public void accept(SubscriptionUpdate update) {
-                super.accept(update);
-                var customerInCallback = (Customer) update.state(0);
-                callbackStates.add(customerInCallback);
+    fun `trigger subscription callbacks matching by ID`() {
+        val repository = CustomerAggregateRepository()
+        val stand = createStand(repository)
+        val sampleCustomers = generateCustomers(10)
+        val someCustomers = requestFactory.topic()
+            .select(Customer::class.java)
+            .byId(ids(sampleCustomers))
+            .build()
+        val callbackStates = mutableSetOf<Customer>()
+        val callback = object : MemoizeSubscriptionCallback() {
+            override fun accept(update: SubscriptionUpdate) {
+                super.accept(update)
+                callbackStates.add(update.state(0) as Customer)
             }
-        };
-        subscribeAndActivate(stand, someCustomers, callback);
-
-        for (var customer : sampleCustomers) {
-            var customerId = customer.getId();
-            var version = 1;
-            var entity = aggregateOfClass(CustomerAggregate.class)
-                    .withId(customerId)
-                    .withState(customer)
-                    .withVersion(version)
-                    .build();
-            stand.post(entity, repository.lifecycleOf(customerId));
         }
+        subscribeAndActivate(stand, someCustomers, callback)
 
-        assertEquals(newHashSet(sampleCustomers), callbackStates);
-    }
-
-    @Test
-    @DisplayName("allow cancelling subscriptions")
-    void cancelSubscriptions() {
-        var repository = new CustomerAggregateRepository();
-        var stand = createStand(repository);
-        var allCustomers = requestFactory.topic().allOf(Customer.class);
-
-        var callback = new MemoizeSubscriptionCallback();
-        var subscription = subscribeAndActivate(stand, allCustomers, callback);
-
-        stand.cancel(subscription, noOpObserver());
-
-        assertNoUpdates(stand, repository, callback);
-    }
-
-    @Test
-    @DisplayName("allow cancelling a subscription " +
-            "even if its internal properties were modified, but ID is the same")
-    void cancelModifiedSubscriptions() {
-        var repository = new CustomerAggregateRepository();
-        var stand = createStand(repository);
-        var allCustomers = requestFactory.topic().allOf(Customer.class);
-        var callback = new MemoizeSubscriptionCallback();
-        var subscription = subscribeAndActivate(stand, allCustomers, callback);
-
-        var modifiedSubscription = StandTestEnv.resetTimestamp(subscription);
-        stand.cancel(modifiedSubscription, noOpObserver());
-
-        assertNoUpdates(stand, repository, callback);
-    }
-
-    private static void
-    assertNoUpdates(Stand stand,
-                    CustomerAggregateRepository repository,
-                    MemoizeSubscriptionCallback callback) {
-        var customer = generateCustomers(1).iterator()
-                                           .next();
-        var customerId = customer.getId();
-        var version = 1;
-        var entity = aggregateOfClass(CustomerAggregate.class)
+        sampleCustomers.forEach { customer ->
+            val customerId = customer.id
+            val entity = aggregateOfClass(CustomerAggregate::class.java)
                 .withId(customerId)
                 .withState(customer)
-                .withVersion(version)
-                .build();
-        stand.post(entity, repository.lifecycleOf(customerId));
-
-        assertNull(callback.newEntityState());
-    }
-
-    @Test
-    @DisplayName("fail if cancelling non-existent subscription")
-    void notCancelNonExistent() {
-        var stand = createStand();
-        var nonExistingSubscription = Subscription.newBuilder()
-                .setId(Subscriptions.generateId())
-                .setTopic(requestFactory.topic().allOf(Customer.class))
-                .build();
-        assertThrows(UnsupportedRequestException.class,
-                     () -> stand.cancel(nonExistingSubscription, noOpObserver()));
-    }
-
-    @SuppressWarnings("MethodWithMultipleLoops")
-    @Test
-    @DisplayName("trigger each subscription callback once for multiple subscriptions")
-    void triggerSubscriptionCallbackOnce() {
-        var repository = new CustomerAggregateRepository();
-        var stand = createStand(repository);
-        var allCustomers = Targets.allOf(Customer.class);
-
-        Set<MemoizeSubscriptionCallback> callbacks = newHashSet();
-        var totalCallbacks = 100;
-
-        for (var callbackIndex = 0; callbackIndex < totalCallbacks; callbackIndex++) {
-            var callback = subscribeWithCallback(stand, allCustomers);
-            callbacks.add(callback);
+                .withVersion(1)
+                .build()
+            stand.post(entity, repository.lifecycleOf(customerId))
         }
 
-        var customer = generateCustomers(1)
-                .iterator()
-                .next();
-        var customerId = customer.getId();
-        var version = 1;
-        var entity = aggregateOfClass(CustomerAggregate.class)
-                .withId(customerId)
-                .withState(customer)
-                .withVersion(version)
-                .build();
-        stand.post(entity, repository.lifecycleOf(customerId));
+        callbackStates shouldBe sampleCustomers.toSet()
+    }
 
-        var packedState = AnyPacker.pack(customer);
-        for (var callback : callbacks) {
-            assertEquals(packedState, callback.newEntityState());
-            assertEquals(1, callback.countAcceptedUpdates());
+    @Test
+    fun `allow cancelling subscriptions`() {
+        val repository = CustomerAggregateRepository()
+        val stand = createStand(repository)
+        val allCustomers = requestFactory.topic().allOf(Customer::class.java)
+        val callback = MemoizeSubscriptionCallback()
+        val subscription = subscribeAndActivate(stand, allCustomers, callback)
+
+        stand.cancel(subscription, noOpObserver())
+
+        assertNoUpdates(stand, repository, callback)
+    }
+
+    @Test
+    fun `allow cancelling a subscription with modified properties but the same ID`() {
+        val repository = CustomerAggregateRepository()
+        val stand = createStand(repository)
+        val allCustomers = requestFactory.topic().allOf(Customer::class.java)
+        val callback = MemoizeSubscriptionCallback()
+        val subscription = subscribeAndActivate(stand, allCustomers, callback)
+
+        val modifiedSubscription = resetTimestamp(subscription)
+        stand.cancel(modifiedSubscription, noOpObserver())
+
+        assertNoUpdates(stand, repository, callback)
+    }
+
+    @Test
+    fun `fail if cancelling non-existent subscription`() {
+        val stand = createStand()
+        val nonExistingSubscription = Subscription.newBuilder()
+            .setId(Subscriptions.generateId())
+            .setTopic(requestFactory.topic().allOf(Customer::class.java))
+            .build()
+
+        shouldThrow<UnsupportedRequestException> {
+            stand.cancel(nonExistingSubscription, noOpObserver())
         }
     }
 
     @Test
-    @DisplayName("not trigger subscription callbacks in case of another type criterion mismatch")
-    void notTriggerOnTypeMismatch() {
-        var repository = new CustomerAggregateRepository();
-        var projectionRepository = new StandTestProjectionRepository();
-        var stand = createStand(repository, projectionRepository);
-        var allProjects = Targets.allOf(Project.class);
-        var callback = subscribeWithCallback(stand, allProjects);
-        var customer = einCustomer();
-        var customerId = customer.getId();
-        var version = 1;
-        var entity = aggregateOfClass(CustomerAggregate.class)
-                .withId(customerId)
-                .withState(customer)
-                .withVersion(version)
-                .build();
-        stand.post(entity, repository.lifecycleOf(customerId));
+    fun `trigger each subscription callback once for multiple subscriptions`() {
+        val repository = CustomerAggregateRepository()
+        val stand = createStand(repository)
+        val allCustomers = Targets.allOf(Customer::class.java)
+        val callbacks = (1..TOTAL_CALLBACKS).map { subscribeWithCallback(stand, allCustomers) }
 
-        assertEquals(0, callback.countAcceptedUpdates());
-    }
+        val customer = generateCustomers(1).first()
+        val customerId = customer.id
+        val entity = aggregateOfClass(CustomerAggregate::class.java)
+            .withId(customerId)
+            .withState(customer)
+            .withVersion(1)
+            .build()
+        stand.post(entity, repository.lifecycleOf(customerId))
 
-    private MemoizeSubscriptionCallback subscribeWithCallback(Stand stand, Target target) {
-        var callback = new MemoizeSubscriptionCallback();
-        var topic = requestFactory.topic()
-                                  .forTarget(target);
-        subscribeAndActivate(stand, topic, callback);
-
-        assertNull(callback.newEntityState());
-        return callback;
+        val packedState = pack(customer)
+        callbacks.forEach { callback ->
+            callback.newEntityState() shouldBe packedState
+            callback.countAcceptedUpdates() shouldBe 1
+        }
     }
 
     @Test
-    @DisplayName("query `AggregateRepository` for aggregate states")
-    void readAggregates() {
-        var multiTenant = isMultiTenant();
-        var stand = Stand.newBuilder()
-                .setMultiTenant(multiTenant)
-                .build();
-        var repository = new CustomerAggregateRepository();
-        closeAfterTest(BoundedContextBuilder.assumingTests()
-                .add(repository)
-                .build());
-        stand.registerTypeSupplier(repository);
-        var queryFactory = getRequestFactory().query();
-        var query =
-                Customer.query()
-                        .firstName().is("George")
-                        .build(transformWith(queryFactory));
-        stand.execute(query, noOpObserver());
+    fun `not trigger subscription callbacks in case of another type criterion mismatch`() {
+        val repository = CustomerAggregateRepository()
+        val stand = createStand(repository, StandTestProjectionRepository())
+        val allProjects = Targets.allOf(Project::class.java)
+        val callback = subscribeWithCallback(stand, allProjects)
+        val customer = einCustomer()
+        val customerId = customer.id
+        val entity = aggregateOfClass(CustomerAggregate::class.java)
+            .withId(customerId)
+            .withState(customer)
+            .withVersion(1)
+            .build()
 
-        var actualFilter = repository.memoizedFilters();
-        assertThat(actualFilter).isPresent();
-        assertThat(actualFilter)
-              .hasValue(query.filters());
+        stand.post(entity, repository.lifecycleOf(customerId))
 
-        var actualFormat = repository.memoizedFormat();
-        assertThat(actualFormat).isPresent();
-        assertThat(actualFormat)
-              .hasValue(query.getFormat());
+        callback.countAcceptedUpdates() shouldBe 0
     }
 
-    @Nested
-    @DisplayName("refuse a query")
-    class ThrowInvalidQueryEx {
+    @Test
+    fun `query 'AggregateRepository' for aggregate states`() {
+        val stand = Stand.newBuilder()
+            .setMultiTenant(isMultiTenant)
+            .build()
+        val repository = CustomerAggregateRepository()
+        closeAfterTest(assumingTests().add(repository).build())
+        stand.registerTypeSupplier(repository)
+        val query = Customer.query()
+            .firstName().`is`("George")
+            .build(transformWith(requestFactory.query()))
+
+        stand.execute(query, noOpObserver())
+
+        repository.memoizedFilters().shouldBePresent() shouldBe query.filters()
+        repository.memoizedFormat().shouldBePresent() shouldBe query.format
+    }
+
+    @Nested inner class
+    `refuse a query` {
 
         @Test
-        @DisplayName("if querying unknown type")
-        void ifQueryingUnknownType() {
-            var stand = Stand.newBuilder()
-                    .setMultiTenant(isMultiTenant())
-                    .build();
-            checkTypesEmpty(stand);
+        fun `if querying unknown type`() {
+            val stand = Stand.newBuilder()
+                .setMultiTenant(isMultiTenant)
+                .build()
+            checkTypesEmpty(stand)
 
             // Customer type was NOT registered.
             // So create a query for an unknown type.
-            var readAllCustomers = requestFactory.query()
-                                                 .all(Customer.class);
-            var exception =
-                    assertThrows(UnsupportedRequestException.class,
-                                 () -> stand.execute(readAllCustomers, noOpObserver()));
-            assertEquals(readAllCustomers, exception.getRequest());
+            val readAllCustomers = requestFactory.query().all(Customer::class.java)
+            val exception = shouldThrow<UnsupportedRequestException> {
+                stand.execute(readAllCustomers, noOpObserver())
+            }
+            exception.request shouldBe readAllCustomers
         }
 
         @Test
-        @DisplayName("if invalid query message is passed")
-        void ifInvalidQueryMessagePassed() {
-            var stand = createStand();
-            var invalidQuery = Query.getDefaultInstance();
+        fun `if invalid query message is passed`() {
+            val stand = createStand()
+            val invalidQuery = Query.getDefaultInstance()
 
-            var exception =
-                    assertThrows(InvalidRequestException.class,
-                                 () -> stand.execute(invalidQuery, noOpObserver()));
-            assertEquals(invalidQuery, exception.getRequest());
-            assertTrue(isNotDefault(exception.validationError()));
+            val exception = shouldThrow<InvalidRequestException> {
+                stand.execute(invalidQuery, noOpObserver())
+            }
+            exception.request shouldBe invalidQuery
+            exception.validationError().isNotDefault().shouldBeTrue()
         }
     }
 
-    @Nested
-    @DisplayName("refuse a topic")
-    class ThrowInvalidTopicEx {
+    @Nested inner class
+    `refuse a topic` {
 
         @Test
-        @DisplayName("if subscribing to unknown type changes")
-        void ifSubscribingToUnknownType() {
-            var stand = Stand.newBuilder()
-                    .setMultiTenant(isMultiTenant())
-                    .build();
-            checkTypesEmpty(stand);
+        fun `if subscribing to unknown type changes`() {
+            val stand = Stand.newBuilder()
+                .setMultiTenant(isMultiTenant)
+                .build()
+            checkTypesEmpty(stand)
 
             // Project type was NOT registered.
             // So create a topic for an unknown type.
-            var allProjectsTopic = requestFactory.topic().allOf(Project.class);
-            var subscription = Subscriptions.from(allProjectsTopic);
-            var exception =
-                    assertThrows(UnsupportedRequestException.class,
-                                 () -> stand.subscribe(subscription, Set.of(0)));
-            assertEquals(allProjectsTopic, exception.getRequest());
+            val allProjectsTopic = requestFactory.topic().allOf(Project::class.java)
+            val subscription = Subscriptions.from(allProjectsTopic)
+            val exception = shouldThrow<UnsupportedRequestException> {
+                stand.subscribe(subscription, setOf(0))
+            }
+            exception.request shouldBe allProjectsTopic
         }
 
         @Test
-        @DisplayName("if invalid topic message is passed")
-        void ifInvalidTopicMessagePassed() {
-            var stand = createStand();
-            var invalidTopic = Topic.getDefaultInstance();
-            var subscription = Subscription.newBuilder()
-                    .setId(Subscriptions.generateId())
-                    .setTopic(invalidTopic)
-                    .buildPartial();
-            var exception =
-                    assertThrows(InvalidRequestException.class,
-                                 () -> stand.subscribe(subscription, Set.of()));
-            assertEquals(invalidTopic, exception.getRequest());
-            assertTrue(isNotDefault(exception.validationError()));
+        fun `if invalid topic message is passed`() {
+            val stand = createStand()
+            val invalidTopic = Topic.getDefaultInstance()
+            val subscription = Subscription.newBuilder()
+                .setId(Subscriptions.generateId())
+                .setTopic(invalidTopic)
+                .buildPartial()
+
+            val exception = shouldThrow<InvalidRequestException> {
+                stand.subscribe(subscription, setOf())
+            }
+            exception.request shouldBe invalidTopic
+            exception.validationError().isNotDefault().shouldBeTrue()
         }
     }
 
-    @Nested
-    @DisplayName("refuse a subscription")
-    class ThrowInvalidSubscriptionEx {
+    @Nested inner class
+    `refuse a subscription` {
 
         @Test
-        @DisplayName("if activating subscription with unsupported target")
-        void ifActivateWithUnsupportedTarget() {
-            var stand = createStand();
-            var subscription = subscriptionWithUnknownTopic();
+        fun `if activating subscription with unsupported target`() {
+            val stand = createStand()
+            val subscription = subscriptionWithUnknownTopic()
 
-            var exception =
-                    assertThrows(UnsupportedRequestException.class,
-                                 () -> stand.activate(subscription,
-                                                      emptyUpdateCallback(),
-                                                      noOpObserver()));
-            verifyUnknownSubscription(subscription, exception);
+            val exception = shouldThrow<UnsupportedRequestException> {
+                stand.activate(subscription, emptyUpdateCallback(), noOpObserver())
+            }
+            exception.request shouldBe subscription
         }
 
         @Test
-        @DisplayName("if cancelling subscription with unsupported target")
-        void ifCancelWithUnsupportedTarget() {
-            var stand = createStand();
-            var subscription = subscriptionWithUnknownTopic();
+        fun `if cancelling subscription with unsupported target`() {
+            val stand = createStand()
+            val subscription = subscriptionWithUnknownTopic()
 
-            var exception =
-                    assertThrows(UnsupportedRequestException.class,
-                                 () -> stand.cancel(subscription, noOpObserver()));
-            verifyUnknownSubscription(subscription, exception);
+            val exception = shouldThrow<UnsupportedRequestException> {
+                stand.cancel(subscription, noOpObserver())
+            }
+            exception.request shouldBe subscription
         }
 
         @Test
-        @DisplayName("if invalid subscription message is passed on activation")
-        void ifActivateWithInvalidMessage() {
-            var stand = createStand();
-            var invalidSubscription = Subscription.getDefaultInstance();
+        fun `if invalid subscription message is passed on activation`() {
+            val stand = createStand()
+            val invalidSubscription = Subscription.getDefaultInstance()
 
-            var exception =
-                    assertThrows(InvalidRequestException.class,
-                                 () -> stand.activate(invalidSubscription,
-                                                      emptyUpdateCallback(),
-                                                      noOpObserver()));
-            verifyInvalidSubscription(invalidSubscription, exception);
-
+            val exception = shouldThrow<InvalidRequestException> {
+                stand.activate(invalidSubscription, emptyUpdateCallback(), noOpObserver())
+            }
+            verifyInvalidSubscription(invalidSubscription, exception)
         }
 
         @Test
-        @DisplayName("if invalid subscription message is passed on cancel")
-        void ifCancelWithInvalidMessage() {
-            var stand = createStand();
-            var invalidSubscription = Subscription.getDefaultInstance();
+        fun `if invalid subscription message is passed on cancel`() {
+            val stand = createStand()
+            val invalidSubscription = Subscription.getDefaultInstance()
 
-            var exception =
-                    assertThrows(InvalidRequestException.class,
-                                 () -> stand.cancel(invalidSubscription, noOpObserver()));
-            verifyInvalidSubscription(invalidSubscription, exception);
+            val exception = shouldThrow<InvalidRequestException> {
+                stand.cancel(invalidSubscription, noOpObserver())
+            }
+            verifyInvalidSubscription(invalidSubscription, exception)
         }
 
-        private static void verifyInvalidSubscription(Subscription invalidSubscription,
-                                                      InvalidRequestException exception) {
-            assertEquals(invalidSubscription, exception.getRequest());
-            assertTrue(isNotDefault(exception.validationError()));
+        private fun verifyInvalidSubscription(
+            invalidSubscription: Subscription,
+            exception: InvalidRequestException
+        ) {
+            exception.request shouldBe invalidSubscription
+            exception.validationError().isNotDefault().shouldBeTrue()
         }
 
-        private static void verifyUnknownSubscription(Subscription subscription,
-                                                      UnsupportedRequestException exception) {
-            assertEquals(subscription, exception.getRequest());
-        }
-
-        private Subscription subscriptionWithUnknownTopic() {
-            var allCustomersTopic = requestFactory.topic().allOf(Customer.class);
+        private fun subscriptionWithUnknownTopic(): Subscription {
+            val allCustomersTopic = requestFactory.topic().allOf(Customer::class.java)
             return Subscription.newBuilder()
-                    .setId(Subscriptions.generateId())
-                    .setTopic(allCustomersTopic)
-                    .build();
+                .setId(Subscriptions.generateId())
+                .setTopic(allCustomersTopic)
+                .build()
         }
     }
 
-    private Stand createStand() {
-        return closeAfterTest(newContext(isMultiTenant())).stand();
+    /**
+     * Creates the `Stand` of a context with the repositories of the customers and
+     * the projects.
+     */
+    private fun createStand(): Stand = closeAfterTest(newContext(isMultiTenant)).stand()
+
+    /**
+     * Creates the `Stand` of a context with the given repositories only.
+     */
+    private fun createStand(vararg repositories: Repository<*, *>): Stand =
+        closeAfterTest(newContext(isMultiTenant, *repositories)).stand()
+
+    private fun subscribeWithCallback(stand: Stand, target: Target): MemoizeSubscriptionCallback {
+        val callback = MemoizeSubscriptionCallback()
+        val topic = requestFactory.topic().forTarget(target)
+        subscribeAndActivate(stand, topic, callback)
+        callback.newEntityState().shouldBeNull()
+        return callback
     }
 
-    @SuppressWarnings("OverloadedVarargsMethod") // OK for this helper method.
-    private Stand createStand(Repository<?, ?>... repositories) {
-        return closeAfterTest(newContext(isMultiTenant(), repositories)).stand();
-    }
-
-    private void doCheckReadingProjectsById(int numberOfProjects) {
+    private fun checkReadingProjectsById(numberOfProjects: Int) {
         // Define the types and values used as a test data.
-        Map<ProjectId, Project> sampleProjects = new HashMap<>();
-        appendWithGeneratedProjects(sampleProjects, numberOfProjects);
+        val sampleProjects = mutableMapOf<ProjectId, Project>()
+        appendWithGeneratedProjects(sampleProjects, numberOfProjects)
 
-        var projectionRepository = new StandTestProjectionRepository();
-        setupExpectedFindAllBehaviour(projectionRepository, sampleProjects);
+        val projectionRepository = StandTestProjectionRepository()
+        setupExpectedFindAllBehaviour(projectionRepository, sampleProjects)
 
-        var stand = standWithRepo(projectionRepository);
+        val stand = standWithRepo(projectionRepository)
+        val readMultipleProjects = Project.query()
+            .id().`in`(sampleProjects.keys)
+            .build(transformWith(requestFactory.query()))
+        val responseObserver = MemoizeQueryResponseObserver()
 
-        var queryFactory = requestFactory.query();
-        var readMultipleProjects =
-                Project.query()
-                       .id().in(sampleProjects.keySet())
-                       .build(transformWith(queryFactory));
+        stand.execute(readMultipleProjects, responseObserver)
 
-        var responseObserver = new MemoizeQueryResponseObserver();
-        stand.execute(readMultipleProjects, responseObserver);
-
-        var messageList = checkAndGetMessageList(responseObserver);
-        assertEquals(sampleProjects.size(), messageList.size());
-        var allCustomers = sampleProjects.values();
-        for (var singleRecord : messageList) {
-            var state = singleRecord.getState();
-            var unpackedSingleResult = unpack(state, Project.class);
-            assertTrue(allCustomers.contains(unpackedSingleResult));
+        val messageList = checkAndGetMessageList(responseObserver)
+        messageList.size shouldBe sampleProjects.size
+        val allProjects = sampleProjects.values
+        messageList.forEach { record ->
+            allProjects shouldContain unpack(record.state, Project::class.java)
         }
     }
 
-    private Stand standWithRepo(ProjectionRepository<?, ?, ?> projectionRepository) {
-        var stand = createStand();
-        assertNotNull(stand);
-        stand.registerTypeSupplier(projectionRepository);
-        return stand;
+    private fun standWithRepo(projectionRepository: ProjectionRepository<*, *, *>): Stand {
+        val stand = createStand()
+        stand.registerTypeSupplier(projectionRepository)
+        return stand
+    }
+
+    private companion object {
+
+        const val TOTAL_PROJECTS_FOR_BATCH_READING = 10
+
+        /**
+         * The number of subscriptions to one type that check each gets one update.
+         */
+        const val TOTAL_CALLBACKS = 100
+
+        /**
+         * Posts a new state of a customer, and checks the given callback does not get it.
+         */
+        fun assertNoUpdates(
+            stand: Stand,
+            repository: CustomerAggregateRepository,
+            callback: MemoizeSubscriptionCallback
+        ) {
+            val customer = generateCustomers(1).first()
+            val customerId = customer.id
+            val entity = aggregateOfClass(CustomerAggregate::class.java)
+                .withId(customerId)
+                .withState(customer)
+                .withVersion(1)
+                .build()
+            stand.post(entity, repository.lifecycleOf(customerId))
+
+            callback.newEntityState().shouldBeNull()
+        }
     }
 }

@@ -12,94 +12,87 @@
  * and limitations under the License.
  */
 
-package io.spine.server.stand;
+package io.spine.server.stand
 
-import io.spine.base.EntityState;
-import io.spine.client.ActorRequestFactory;
-import io.spine.protobuf.AnyPacker;
-import io.spine.server.Given.CustomerAggregate;
-import io.spine.server.Given.CustomerAggregateRepository;
-import io.spine.server.stand.given.StandTestEnv.MemoizeSubscriptionCallback;
-import io.spine.test.commandservice.customer.Customer;
-import io.spine.testing.core.given.GivenTenantId;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.spine.base.EntityState
+import io.spine.client.ActorRequestFactory
+import io.spine.protobuf.AnyPacker.pack
+import io.spine.server.Given.CustomerAggregate
+import io.spine.server.Given.CustomerAggregateRepository
+import io.spine.server.entity.given.Given.aggregateOfClass
+import io.spine.server.stand.given.StandTestEnv.MemoizeSubscriptionCallback
+import io.spine.server.stand.given.StandTestEnv.createRequestFactory
+import io.spine.server.stand.given.StandTestEnv.einCustomer
+import io.spine.server.stand.given.StandTestEnv.newContext
+import io.spine.server.stand.given.StandTestEnv.subscribeAndActivate
+import io.spine.test.commandservice.customer.Customer
+import io.spine.testing.core.given.GivenTenantId
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
 
-import static io.spine.server.entity.given.Given.aggregateOfClass;
-import static io.spine.server.stand.given.StandTestEnv.createRequestFactory;
-import static io.spine.server.stand.given.StandTestEnv.einCustomer;
-import static io.spine.server.stand.given.StandTestEnv.newContext;
-import static io.spine.server.stand.given.StandTestEnv.subscribeAndActivate;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-
+/**
+ * Runs the cases of [StandSpec] for a multi-tenant [Stand], and checks that
+ * the `Stand` keeps the tenants apart.
+ */
 @DisplayName("Multi-tenant `Stand` should")
-class MultiTenantStandTest extends StandTest {
+internal class MultiTenantStandSpec : StandSpec() {
 
-    @Override
     @BeforeEach
-    protected void setUp() {
-        super.setUp();
-        var tenantId = GivenTenantId.generate();
-
-        setCurrentTenant(tenantId);
-        setMultiTenant(true);
-        setRequestFactory(createRequestFactory(tenantId));
+    override fun setUp() {
+        super.setUp()
+        val tenantId = GivenTenantId.generate()
+        setCurrentTenant(tenantId)
+        isMultiTenant = true
+        requestFactory = createRequestFactory(tenantId)
     }
 
     @AfterEach
-    void tearDown() {
-        clearCurrentTenant();
+    fun tearDown() {
+        clearCurrentTenant()
     }
 
     @Test
-    @DisplayName("not trigger updates of aggregate records for another tenant subscriptions")
-    void updateOnlySameTenant() {
-        var repository = new CustomerAggregateRepository();
-        var stand = closeAfterTest(newContext(isMultiTenant(), repository)).stand();
+    fun `not trigger updates of aggregate records for another tenant subscriptions`() {
+        val repository = CustomerAggregateRepository()
+        val stand = closeAfterTest(newContext(isMultiTenant, repository)).stand()
 
         // --- Default Tenant
-        var requestFactory = getRequestFactory();
-        var defaultTenantCallback =
-                subscribeToAllOf(stand, requestFactory, Customer.class);
+        val defaultTenantCallback = subscribeToAllOf(stand, requestFactory, Customer::class.java)
 
         // --- Another Tenant
-        var anotherTenant = GivenTenantId.generate();
-        var anotherFactory = createRequestFactory(anotherTenant);
-        var anotherCallback =
-                subscribeToAllOf(stand, anotherFactory, Customer.class);
+        val anotherFactory = createRequestFactory(GivenTenantId.generate())
+        val anotherCallback = subscribeToAllOf(stand, anotherFactory, Customer::class.java)
 
         // Trigger updates in Default Tenant.
-        var customer = einCustomer();
-        var customerId = customer.getId();
-        var version = 1;
-        var entity = aggregateOfClass(CustomerAggregate.class)
-                .withId(customerId)
-                .withState(customer)
-                .withVersion(version)
-                .build();
-        stand.post(entity, repository.lifecycleOf(customerId));
+        val customer = einCustomer()
+        val customerId = customer.id
+        val entity = aggregateOfClass(CustomerAggregate::class.java)
+            .withId(customerId)
+            .withState(customer)
+            .withVersion(1)
+            .build()
+        stand.post(entity, repository.lifecycleOf(customerId))
 
-        var packedState = AnyPacker.pack(customer);
         // Verify that Default Tenant callback has got the update.
-        assertEquals(packedState, defaultTenantCallback.newEntityState());
+        defaultTenantCallback.newEntityState() shouldBe pack(customer)
 
         // And Another Tenant callback has not been called.
-        assertNull(anotherCallback.newEntityState());
+        anotherCallback.newEntityState().shouldBeNull()
     }
 
-    MemoizeSubscriptionCallback
-    subscribeToAllOf(Stand stand,
-                     ActorRequestFactory requestFactory,
-                     Class<? extends EntityState<?>> stateClass) {
-        var allCustomers = requestFactory.topic()
-                                         .allOf(stateClass);
-        var action = new MemoizeSubscriptionCallback();
-        subscribeAndActivate(stand, allCustomers, action);
-
-        assertNull(action.newEntityState());
-        return action;
+    private fun subscribeToAllOf(
+        stand: Stand,
+        factory: ActorRequestFactory,
+        stateClass: Class<out EntityState<*>>
+    ): MemoizeSubscriptionCallback {
+        val allOfType = factory.topic().allOf(stateClass)
+        val callback = MemoizeSubscriptionCallback()
+        subscribeAndActivate(stand, allOfType, callback)
+        callback.newEntityState().shouldBeNull()
+        return callback
     }
 }
