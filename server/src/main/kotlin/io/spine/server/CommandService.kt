@@ -75,6 +75,7 @@ public class CommandService private constructor(
         impl.serve(command, observer, null)
     }
 
+    @Suppress("TooManyFunctions") // Implements the abstract methods of `ServiceDelegate`.
     private class CommandServiceImpl(
         service: BindableService,
         types: TypeDictionary,

@@ -219,6 +219,7 @@ public class SubscriptionService private constructor(
     internal fun findContextOf(target: Target): Optional<BoundedContext> =
         types.find(target.type())
 
+    @Suppress("TooManyFunctions") // Implements the abstract methods of `ServiceDelegate`.
     private class SubscriptionImpl(
         service: BindableService,
         types: TypeDictionary,
@@ -426,6 +427,7 @@ public class SubscriptionService private constructor(
     /**
      * An abstract base for the delegates that serve requests for an existing subscription.
      */
+    @Suppress("TooManyFunctions") // Implements the abstract methods of `ServiceDelegate`.
     private abstract class SubscriptionDelegate(
         service: BindableService,
         types: TypeDictionary,
