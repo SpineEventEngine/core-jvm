@@ -30,7 +30,6 @@ import com.google.protobuf.Empty;
 import com.google.protobuf.Message;
 import io.spine.base.EventMessage;
 import io.spine.server.event.NoReaction;
-import io.spine.server.model.Nothing;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -61,20 +60,16 @@ final class Element implements Serializable {
      * Creates a tuple element with a value that can be {@link Message},
      * {@link Optional}, or {@link Either}.
      */
-    @SuppressWarnings({
-            "ChainOfInstanceofChecks",
-            "deprecation" /* Keep using `Nothing` for backward compatibility. */
-    })
+    @SuppressWarnings("ChainOfInstanceofChecks")
     Element(Object value) {
         if (value instanceof Either) {
             this.type = Type.EITHER;
         } else if (value instanceof Optional) {
             this.type = Type.OPTIONAL;
         } else if (value instanceof Message message) {
-            // Treat `Nothing` (deprecated) and `NoReaction` as a special case,
-            // allowing its default instance so that `Just<NoReaction>` is possible.
-            var noReaction = value instanceof Nothing || value instanceof NoReaction;
-            if (!noReaction) {
+            // Treat `NoReaction` as a special case, allowing its default instance
+            // so that `Just<NoReaction>` is possible.
+            if (!(value instanceof NoReaction)) {
                 checkNotDefault(message);
             }
             this.type = Type.MESSAGE;

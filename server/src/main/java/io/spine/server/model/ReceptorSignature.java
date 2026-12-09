@@ -119,6 +119,8 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
      *         this signature
      * @throws SignatureMismatchException
      *         in case of any {@link SignatureMismatch.Severity#ERROR ERROR}-level mismatches
+     * @throws DeprecatedResultError
+     *         if the method returns a deprecated signal type of {@code spine.server.model}
      * @implNote This method never returns {@code false} for methods that contain
      *         matching {@linkplain #annotation() annotation}, but do not match otherwise.
      *         It throws instead.
@@ -127,6 +129,7 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
         if (skipMethod(method)) {
             return false;
         }
+        DeprecatedResults.checkNoDeprecatedResult(method);
         var mismatches = match(method);
         var hasErrors = mismatches.stream()
                 .anyMatch(SignatureMismatch::isError);
@@ -203,6 +206,8 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
      * @throws SignatureMismatchException
      *         in case there are {@link SignatureMismatch.Severity#ERROR ERROR}-level
      *         mismatches encountered
+     * @throws DeprecatedResultError
+     *         if the method returns a deprecated signal type of {@code spine.server.model}
      */
     public final Optional<R> classify(Method method) throws SignatureMismatchException {
         var matches = matches(method);

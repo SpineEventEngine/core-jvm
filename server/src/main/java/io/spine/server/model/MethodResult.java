@@ -59,13 +59,9 @@ final class MethodResult {
      *
      * <p>Messages of these types should not be posted to the system.
      */
-    @SuppressWarnings("deprecation") /* keeping `Nothing` and `io.spine.server.model.DoNothing`
-        for backward compatibility. */
     private static final ImmutableSet<? extends Message> IGNORED_MESSAGES = ImmutableSet.of(
-            Nothing.getDefaultInstance(),
             NoReaction.getDefaultInstance(),
             DoNothing.getDefaultInstance(),
-            io.spine.server.model.DoNothing.getDefaultInstance(),
             Empty.getDefaultInstance()
     );
 

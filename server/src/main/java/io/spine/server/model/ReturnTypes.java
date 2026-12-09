@@ -93,7 +93,8 @@ public final class ReturnTypes {
      * @param method
      *         the method to check
      * @param mayReturnIgnored
-     *         is {@code true} if the method can return {@link Nothing}
+     *         is {@code true} if the method can return an ignored result,
+     *         such as {@link io.spine.server.event.NoReaction NoReaction}
      */
     boolean matches(Method method, boolean mayReturnIgnored) {
         var actualReturnType = Invokable.from(method).getReturnType();
