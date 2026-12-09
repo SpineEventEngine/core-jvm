@@ -12,104 +12,94 @@
  * and limitations under the License.
  */
 
-package io.spine.server;
+package io.spine.server
 
-import io.spine.server.entity.Repository;
-import io.spine.system.server.SystemClient;
-import org.jspecify.annotations.Nullable;
-
-import java.util.concurrent.atomic.AtomicReference;
-
-import static com.google.common.base.Preconditions.checkNotNull;
-import static com.google.common.base.Preconditions.checkState;
-import static io.spine.util.Cleanup.runAll;
+import io.spine.system.server.SystemClient
+import io.spine.util.runAll
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * A bounded context representing a user-specific domain model.
  *
- * <p>The {@link BoundedContext} instances typically seen to the users
- * (i.e. built with a {@link BoundedContextBuilder}) are instances of this class.
+ * The [BoundedContext] instances typically seen to the users
+ * (i.e. built with a [BoundedContextBuilder]) are instances of this class.
  *
- * <p>All the user interactions with the system (such as
- * {@linkplain BoundedContext#register(Repository) repository registration},
- * {@linkplain BoundedContext#commandBus() command posting},
- * {@linkplain BoundedContext.InternalAccess#findRepository(Class) query processing}, etc.) happen
+ * All the user interactions with the system (such as
+ * [repository registration][BoundedContext.register],
+ * [command posting][BoundedContext.commandBus],
+ * [query processing][BoundedContext.InternalAccess.findRepository], etc.) happen
  * through an instance of this class.
  *
- * <p>Each {@code DomainContext} has an associated
- * {@link io.spine.system.server.SystemContext SystemContext}, which manages the meta-information
+ * Each `DomainContext` has an associated
+ * [SystemContext][io.spine.system.server.SystemContext], which manages the meta-information
  * about entities of this Bounded Context.
  *
- * @see io.spine.system.server.SystemContext SystemContext
+ * @see io.spine.system.server.SystemContext
  */
-final class DomainContext extends BoundedContext {
-
-    private final SystemClient system;
+internal class DomainContext private constructor(
+    builder: BoundedContextBuilder,
+    private val system: SystemClient
+) : BoundedContext(builder) {
 
     /**
      * The action to run once this context and its System context are closed.
      *
-     * <p>Holds {@code null} until the action is {@linkplain #runAfterClose(Runnable) set},
-     * and again once it has run, so that the action runs once.
+     * Holds `null` until the action is [set][runAfterClose], and again once it has run,
+     * so that the action runs once.
      */
-    private final AtomicReference<@Nullable Runnable> afterClose = new AtomicReference<>();
+    private val afterClose = AtomicReference<(() -> Unit)?>()
 
-    private DomainContext(BoundedContextBuilder builder, SystemClient system) {
-        super(builder);
-        this.system = checkNotNull(system);
-    }
-
-    static DomainContext newInstance(BoundedContextBuilder builder, SystemClient system) {
-        checkNotNull(builder);
-        checkNotNull(system);
-
-        var result = new DomainContext(builder, system);
-        result.init();
-        return result;
-    }
-
-    @Override
-    public SystemClient systemClient() {
-        return system;
-    }
+    override fun systemClient(): SystemClient = system
 
     /**
      * Returns this context, which is its own domain context.
      */
-    @Override
-    protected BoundedContext domainContext() {
-        return this;
-    }
+    override fun domainContext(): BoundedContext = this
 
     /**
      * Sets the action to run once this context and its System context are closed.
      *
-     * <p>{@link BoundedContextBuilder#build()} sets an action that closes the application it
+     * [BoundedContextBuilder.build] sets an action that closes the application it
      * creates for a test-only context, since nothing else can reach that application. By the time
      * the action runs, the context is closed, so the application does not close it again.
      *
-     * @throws IllegalStateException
-     *         if an action is already set
+     * @throws IllegalStateException If an action is already set.
      */
-    void runAfterClose(Runnable action) {
-        checkNotNull(action);
-        checkState(afterClose.compareAndSet(null, action),
-                   "The context `%s` already has an action to run after it is closed.", this);
+    fun runAfterClose(action: () -> Unit) {
+        check(afterClose.compareAndSet(null, action)) {
+            "The context `$this` already has an action to run after it is closed."
+        }
     }
 
     /**
-     * {@inheritDoc}
+     * Closes this context.
      *
-     * <p>Closes the System context as well, and then runs the action
-     * {@linkplain #runAfterClose(Runnable) set} to run after closing, if any. Each step is taken
+     * Closes the System context as well, and then runs the action
+     * [set][runAfterClose] to run after closing, if any. Each step is taken
      * even if an earlier one fails. The first failure is thrown, with the later ones added to it
      * as suppressed.
      */
-    @Override
-    public void close() {
-        var action = afterClose.getAndSet(null);
-        runAll(super::close,
-               system::closeSystemContext,
-               action != null ? action : () -> {});
+    override fun close() {
+        val action = afterClose.getAndSet(null)
+        runAll(
+            { super.close() },
+            { system.closeSystemContext() },
+            { action?.invoke() }
+        )
+    }
+
+    companion object {
+
+        /**
+         * Creates a new domain context and initializes it.
+         *
+         * @param builder The builder of the context.
+         * @param system The client of the System context of the created one.
+         */
+        fun newInstance(builder: BoundedContextBuilder, system: SystemClient): DomainContext {
+            val result = DomainContext(builder, system)
+            result.init()
+            return result
+        }
     }
 }
