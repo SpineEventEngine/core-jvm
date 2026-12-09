@@ -37,7 +37,7 @@ import java.lang.reflect.Modifier.isStatic
  *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
- * @throws MisplacedReceptorError If the class has misplaced receptors.
+ * @throws MisplacedReceptorAnnotationError If the class has misplaced receptors.
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
     val baseClass = cls.handlerBaseClass() ?: return
@@ -55,15 +55,20 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
             val noun = MethodNoun.of(method.declaringClass)
             when {
                 !baseClass.supports(annotation) ->
-                    unsupportedReceptor(baseClass, method.quotedReference(), annotation, noun)
+                    unsupportedReceptorAnnotation(
+                        baseClass = baseClass,
+                        method = method.quotedReference(),
+                        annotation = annotation,
+                        noun = noun
+                    )
                 isStatic(method.modifiers) ->
-                    staticReceptor(method.quotedReference(), annotation, noun)
+                    receptorAnnotationOnStatic(method.quotedReference(), annotation, noun)
                 method in accessors -> {
                     val (property, accessor) = accessors.getValue(method)
-                    accessorReceptor(property, annotation, accessor)
+                    receptorAnnotationOnAccessor(property, annotation, accessor)
                 }
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
-                    inheritedReceptor(
+                    inheritedReceptorAnnotation(
                         baseClass = baseClass,
                         method = method.quotedReference(),
                         annotation = annotation,
@@ -75,7 +80,7 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         }
         .toList()
     if (problems.isNotEmpty()) {
-        throw MisplacedReceptorError(
+        throw MisplacedReceptorAnnotationError(
             handlerClass = cls,
             baseClass = baseClass,
             problems = problems

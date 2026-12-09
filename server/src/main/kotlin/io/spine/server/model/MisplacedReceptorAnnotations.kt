@@ -12,7 +12,7 @@
  * and limitations under the License.
  */
 
-@file:JvmName("MisplacedReceptors")
+@file:JvmName("MisplacedReceptorAnnotations")
 
 package io.spine.server.model
 
@@ -43,7 +43,7 @@ import io.spine.string.withIndefiniteArticle
  *   [all the receptor annotations][Receptors.all], if the base class supports it,
  *   or if the base class does not declare [Receptors].
  */
-public fun unsupportedReceptor(
+public fun unsupportedReceptorAnnotation(
     baseClass: Class<*>,
     method: String,
     annotation: Class<out Annotation>,
@@ -88,7 +88,7 @@ public fun unsupportedReceptor(
  * @throws IllegalArgumentException If the base class does not support the annotation,
  *   or if the base class does not declare [Receptors].
  */
-public fun inheritedReceptor(
+public fun inheritedReceptorAnnotation(
     baseClass: Class<*>,
     method: String,
     annotation: Class<out Annotation>,
@@ -132,7 +132,7 @@ public fun inheritedReceptor(
  * @throws IllegalArgumentException If the annotation is not one of
  *   [all the receptor annotations][Receptors.all].
  */
-public fun staticReceptor(
+public fun receptorAnnotationOnStatic(
     method: String,
     annotation: Class<out Annotation>,
     noun: MethodNoun = MethodNoun.JAVA
@@ -164,7 +164,7 @@ public fun staticReceptor(
  * @throws IllegalArgumentException If the annotation is not one of
  *   [all the receptor annotations][Receptors.all].
  */
-public fun accessorReceptor(
+public fun receptorAnnotationOnAccessor(
     property: String,
     annotation: Class<out Annotation>,
     accessor: PropertyAccessor

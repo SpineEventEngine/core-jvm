@@ -60,8 +60,8 @@ import kotlin.reflect.KClass
  *
  * The runtime rejects a handler class with misplaced receptors when it builds a model
  * of the class: each [ModelClass] checks the class it describes, and throws
- * [MisplacedReceptorError]. The CoreJvm Compiler checks the same rules when it compiles
- * the class.
+ * [MisplacedReceptorAnnotationError]. The CoreJvm Compiler checks the same rules when
+ * it compiles the class.
  *
  * A receptor annotation must be used directly, not via a Kotlin type alias, such as
  * `typealias OnEvent = React`. The CoreJvm Compiler may fail to resolve such an alias,

@@ -94,7 +94,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Subscribe' in a process manager, naming the class and the method`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(SubscribingProcess::class.java)
         }
 
@@ -108,7 +108,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Subscribe' in a process manager on a function hidden from Java`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(SyntheticSubscribingProcess::class.java)
         }
 
@@ -122,7 +122,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Subscribe' in an aggregate`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asAggregateClass(SubscribingAggregate::class.java)
         }
 
@@ -136,7 +136,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@React' in a projection`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProjectionClass(ReactingProjection::class.java)
         }
 
@@ -150,7 +150,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Assign' in an event reactor`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asReactorClass(AssigningReactor::class.java)
         }
 
@@ -164,7 +164,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Command' in a subscriber`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asEventSubscriberClass(CommandingSubscriber::class.java)
         }
 
@@ -178,7 +178,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Subscribe' in an assignee`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asCommandAssigneeClass(SubscribingAssignee::class.java)
         }
 
@@ -192,7 +192,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@React' in a commander`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asCommanderClass(ReactingCommander::class.java)
         }
 
@@ -206,7 +206,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject '@Assign' in a commander`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asCommanderClass(AssigningCommander::class.java)
         }
 
@@ -220,7 +220,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `list every misplaced method in order, whatever its visibility`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(SubscribersOnlyProcess::class.java)
         }
 
@@ -236,7 +236,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a receptor which the class does not support, declared in a superclass`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(SubscriberInheritingProcess::class.java)
         }
 
@@ -252,7 +252,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a receptor inherited from a superclass`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(ReactorInheritingProcess::class.java)
         }
 
@@ -269,7 +269,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a contract overridden without the receptor annotation`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asCommandAssigneeClass(UnannotatedAssignee::class.java)
         }
 
@@ -342,7 +342,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a receptor whose name differs from an inherited one only after a dollar sign`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(DollarNamedReactorProcess::class.java)
         }
 
@@ -359,7 +359,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a package-private receptor of a superclass from another package`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(CrossPackageReactingProcess::class.java)
         }
 
@@ -383,7 +383,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a 'private' receptor of a superclass, even if the class declares its own`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(PrivateReactorShadowingProcess::class.java)
         }
 
@@ -400,7 +400,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a receptor which a class overloads, rather than overrides`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(NarrowReactingProcess::class.java)
         }
 
@@ -417,7 +417,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a receptor inherited from an interface`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(MixinInheritingProcess::class.java)
         }
 
@@ -434,7 +434,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a receptor of an interface which the class does not support`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(SubscribingMixinProcess::class.java)
         }
 
@@ -456,7 +456,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a static receptor of a companion object in the enclosing class`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(StaticReactingProcess::class.java)
         }
 
@@ -470,7 +470,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a static receptor of an object`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asReactorClass(StaticReactor::class.java)
         }
 
@@ -484,7 +484,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a static receptor of a Java class`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(StaticReactingJavaProcess::class.java)
         }
 
@@ -498,7 +498,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a property getter marked as a receptor`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProcessManagerClass(ReactingGetterProcess::class.java)
         }
 
@@ -512,7 +512,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a property setter marked as a receptor, even if its signature matches`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asProjectionClass(SubscribingSetterProjection::class.java)
         }
 
@@ -526,7 +526,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject a process manager class added to a context`() {
-        shouldThrow<MisplacedReceptorError> {
+        shouldThrow<MisplacedReceptorAnnotationError> {
             applicationOf(singleTenantContext("SubscribingProcesses") {
                 add(SubscribingProcess::class.java)
             })
@@ -535,7 +535,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject the repository of such process managers when the context is built`() {
-        shouldThrow<MisplacedReceptorError> {
+        shouldThrow<MisplacedReceptorAnnotationError> {
             applicationOf(singleTenantContext("SubscribingProcessRepository") {
                 add(SubscribingProcessRepository())
             })
@@ -544,7 +544,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `reject an aggregate class added to a context`() {
-        shouldThrow<MisplacedReceptorError> {
+        shouldThrow<MisplacedReceptorAnnotationError> {
             applicationOf(singleTenantContext("SubscribingAggregates") {
                 add(SubscribingAggregate::class.java)
             })
@@ -573,7 +573,7 @@ internal class ReceptorPlacementSpec {
 
     @Test
     fun `check a handler class in every model class of it`() {
-        val error = shouldThrow<MisplacedReceptorError> {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asEntityClass(SubscribingProcess::class.java)
         }
 

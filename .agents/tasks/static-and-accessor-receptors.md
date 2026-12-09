@@ -22,16 +22,23 @@ and with messages the CoreJvm Compiler can reuse.
 
 ## Plan
 
-1. `MisplacedReceptors.kt`: public `staticReceptor()` and `accessorReceptor()`, taking
-   references as strings, like `unsupportedReceptor()`. A new public enum
+1. `MisplacedReceptorAnnotations.kt`: public `receptorAnnotationOnStatic()` and
+   `receptorAnnotationOnAccessor()`, taking references as strings, like
+   `unsupportedReceptorAnnotation()`. A new public enum
    `PropertyAccessor` names the accessor (getter or setter).
 2. `ReceptorPlacement.kt`: report static receptors (including the static copies of
    `@JvmStatic` companion functions) and accessor receptors in `checkReceptorPlacement()`,
    after the unsupported-annotation check and before the inherited-receptor one.
    Accessors are told apart with the Kotlin metadata of the declaring class.
-3. Tests: `MisplacedReceptorsSpec`, `ReceptorPlacementSpec`; Kotlin fixtures with
+3. Tests: `MisplacedReceptorAnnotationsSpec`, `ReceptorPlacementSpec`; Kotlin fixtures with
    `@Suppress("MisplacedReceptor")`, a Java fixture with a static receptor.
-4. Bump the version, build, open a PR linking core-jvm-compiler#148.
+4. Rename the API after the annotation, not the receptor, since a misplaced annotation
+   makes no receptor: `MisplacedReceptorError` → `MisplacedReceptorAnnotationError`,
+   `unsupportedReceptor()` → `unsupportedReceptorAnnotation()`, `inheritedReceptor()` →
+   `inheritedReceptorAnnotation()`, file facade `MisplacedReceptors` →
+   `MisplacedReceptorAnnotations`. The suppression ID stays `"MisplacedReceptor"`, so
+   existing suppressions keep working.
+5. Bump the version, build, open a PR linking core-jvm-compiler#148.
 
 ## Done when
 

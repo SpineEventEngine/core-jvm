@@ -32,10 +32,10 @@ import java.io.Serial
  * @param handlerClass The handler class.
  * @param baseClass The base class of the handler class, which declares [Receptors].
  * @param problems The descriptions of the misplaced receptors, one per method and
- *   annotation, as [unsupportedReceptor], [staticReceptor], [accessorReceptor],
- *   and [inheritedReceptor] give them.
+ *   annotation, as [unsupportedReceptorAnnotation], [receptorAnnotationOnStatic],
+ *   [receptorAnnotationOnAccessor], and [inheritedReceptorAnnotation] give them.
  */
-public class MisplacedReceptorError internal constructor(
+public class MisplacedReceptorAnnotationError internal constructor(
     handlerClass: Class<*>,
     baseClass: Class<*>,
     problems: Collection<String>
