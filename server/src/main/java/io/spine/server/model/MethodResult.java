@@ -81,6 +81,7 @@ final class MethodResult {
     static MethodResult from(@Nullable Object rawMethodOutput) {
         var messages = toMessages(rawMethodOutput);
         messages.forEach(MethodResult::checkNotRejection);
+        messages.forEach(DeprecatedResults::checkNotDeprecated);
         var filtered = filterIgnored(messages);
         return new MethodResult(filtered);
     }

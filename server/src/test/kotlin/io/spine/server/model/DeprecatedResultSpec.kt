@@ -19,14 +19,19 @@ import io.kotest.matchers.shouldBe
 import io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
 import io.spine.server.command.model.CommanderClass.asCommanderClass
 import io.spine.server.event.model.EventReactorClass.asReactorClass
+import io.spine.server.model.given.result.ArrayJustNothingReactor
+import io.spine.server.model.given.result.ArrayNothingReactor
 import io.spine.server.model.given.result.DoNothingCommander
 import io.spine.server.model.given.result.EitherNothingReactor
 import io.spine.server.model.given.result.IterableNothingReactor
 import io.spine.server.model.given.result.JavaNothingReactor
 import io.spine.server.model.given.result.JustNothingReactor
+import io.spine.server.model.given.result.LegacyCommandsCommander
 import io.spine.server.model.given.result.NothingAssignee
 import io.spine.server.model.given.result.NothingReactor
 import io.spine.server.model.given.result.OptionalNothingReactor
+import io.spine.server.model.given.result.OptionalTypeVariableNothingReactor
+import io.spine.server.model.given.result.TypeVariableNothingReactor
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -112,6 +117,56 @@ internal class DeprecatedResultSpec {
         assertRejected(DoNothingCommander::class.java, DO_NOTHING) {
             asCommanderClass(DoNothingCommander::class.java)
         }
+    }
+
+    @Test
+    fun `reject a reactor returning an array of 'Nothing'`() {
+        assertRejected(ArrayNothingReactor::class.java, NOTHING) {
+            asReactorClass(ArrayNothingReactor::class.java)
+        }
+    }
+
+    @Test
+    fun `reject a reactor returning an array of 'Just' of 'Nothing'`() {
+        assertRejected(ArrayJustNothingReactor::class.java, NOTHING) {
+            asReactorClass(ArrayJustNothingReactor::class.java)
+        }
+    }
+
+    @Test
+    fun `reject a commander returning a list class of the deprecated 'DoNothing'`() {
+        assertRejected(LegacyCommandsCommander::class.java, DO_NOTHING) {
+            asCommanderClass(LegacyCommandsCommander::class.java)
+        }
+    }
+
+    @Test
+    fun `reject a reactor returning a type variable bounded by 'Nothing'`() {
+        assertRejected(TypeVariableNothingReactor::class.java, NOTHING) {
+            asReactorClass(TypeVariableNothingReactor::class.java)
+        }
+    }
+
+    @Test
+    fun `reject a reactor returning 'Optional' of a type variable bounded by 'Nothing'`() {
+        assertRejected(OptionalTypeVariableNothingReactor::class.java, NOTHING) {
+            asReactorClass(OptionalTypeVariableNothingReactor::class.java)
+        }
+    }
+
+    @Test
+    @Suppress("DEPRECATION") // The deprecated types are what the test checks.
+    fun `reject the deprecated types returned through a broader return type`() {
+        val nothing = shouldThrow<IllegalOutcomeException> {
+            MethodResult.from(Nothing.getDefaultInstance())
+        }
+        nothing.message shouldBe "A receptor returned the deprecated `$NOTHING`." +
+                " Please use `io.spine.server.event.NoReaction` instead."
+        val doNothing = shouldThrow<IllegalOutcomeException> {
+            MethodResult.from(listOf(DoNothing.getDefaultInstance()))
+        }
+        doNothing.message shouldBe "A receptor returned the deprecated `$DO_NOTHING`." +
+                " Please use `io.spine.server.command.DoNothing` instead."
     }
 
     @Test

@@ -98,3 +98,55 @@ internal class DoNothingCommander : AbstractCommander() {
     @Command
     internal fun on(event: PmProjectCreated): DoNothing = DoNothing.getDefaultInstance()
 }
+
+/**
+ * A list of the deprecated `DoNothing` commands.
+ */
+internal class LegacyCommands : ArrayList<DoNothing>()
+
+/**
+ * A commander which reacts to an event with a list class of the deprecated `DoNothing`.
+ */
+internal class LegacyCommandsCommander : AbstractCommander() {
+
+    @Command
+    internal fun on(event: PmProjectCreated): LegacyCommands = LegacyCommands()
+}
+
+/**
+ * An event reactor which returns a type variable bounded by the deprecated `Nothing`.
+ */
+internal class TypeVariableNothingReactor : AbstractEventReactor() {
+
+    @React
+    internal fun <T : Nothing> on(event: PmProjectCreated): T =
+        error("The receptor is rejected before it is called.")
+}
+
+/**
+ * An event reactor which returns an `Optional` of a type variable bounded by
+ * the deprecated `Nothing`.
+ */
+internal class OptionalTypeVariableNothingReactor : AbstractEventReactor() {
+
+    @React
+    internal fun <T : Nothing> on(event: PmProjectCreated): Optional<T> = Optional.empty()
+}
+
+/**
+ * An event reactor which returns an array of the deprecated `Nothing`.
+ */
+internal class ArrayNothingReactor : AbstractEventReactor() {
+
+    @React
+    internal fun on(event: PmProjectCreated): Array<Nothing> = arrayOf()
+}
+
+/**
+ * An event reactor which returns an array of `Just<Nothing>`.
+ */
+internal class ArrayJustNothingReactor : AbstractEventReactor() {
+
+    @React
+    internal fun on(event: PmProjectCreated): Array<Just<Nothing>> = arrayOf()
+}
