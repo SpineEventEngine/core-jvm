@@ -511,17 +511,17 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
      *
      * If the action set to run before closing throws, the method still closes the rest,
      * and then throws. If closing one of the parts listed above throws, the method still
-     * closes the others, and then throws.
+     * closes the others, and then throws. The first failure is thrown, with the later ones
+     * added to it as suppressed.
      */
     override fun close() {
         val isOpen = isOpen()
-        try {
-            if (isOpen) {
-                onBeforeClose?.accept(this)
-            }
-        } finally {
-            closeComponents(isOpen)
+        var failure: Throwable? = null
+        if (isOpen) {
+            failure = runKeepingFailure(failure) { onBeforeClose?.accept(this) }
         }
+        failure = runKeepingFailure(failure) { closeComponents(isOpen) }
+        throwIfAny(failure)
     }
 
     /**
@@ -553,7 +553,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
             failure = runKeepingFailure(failure) { shutDownRepositories() }
         }
         if (hasProbe()) {
-            removeProbe()
+            failure = runKeepingFailure(failure) { removeProbe() }
         }
         if (wasOpen) {
             logger.atDebug().log { closed(nameForLogging()) }

@@ -39,6 +39,7 @@ import io.spine.logging.toJavaLogging
 import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.bc.given.FinishedProjectProjection
 import io.spine.server.bc.given.ProjectAggregate
+import io.spine.server.bc.given.ProjectAggregateRepository
 import io.spine.server.bc.given.ProjectProcessManager
 import io.spine.server.bc.given.ProjectProjection
 import io.spine.server.bc.given.ProjectReport
@@ -648,6 +649,45 @@ internal class BoundedContextSpec {
         }
     }
 
+    @Nested
+    @DisplayName("throw the first failure of closing, with the later one suppressed, if")
+    inner class KeepFirstCloseFailure {
+
+        private val repositoryFailure = IllegalStateException("The repository failed to close.")
+
+        @Test
+        fun `the 'onBeforeClose' action fails, and then a repository fails to close`() {
+            val actionFailure = IllegalStateException("The action failed.")
+            val context = assumingTests()
+                .setOnBeforeClose { throw actionFailure }
+                .add(RepositoryFailingToClose(repositoryFailure))
+                .build()
+
+            val error = assertThrows<IllegalStateException> {
+                context.close()
+            }
+
+            error shouldBeSameInstanceAs actionFailure
+            error.suppressed.toList() shouldBe listOf(repositoryFailure)
+        }
+
+        @Test
+        fun `a repository fails to close, and then the probe fails to unregister`() {
+            val probeFailure = IllegalStateException("The probe failed to unregister.")
+            val context = assumingTests()
+                .add(RepositoryFailingToClose(repositoryFailure))
+                .build()
+            context.install(ProbeFailingToUnregister(probeFailure))
+
+            val error = assertThrows<IllegalStateException> {
+                context.close()
+            }
+
+            error shouldBeSameInstanceAs repositoryFailure
+            error.suppressed.toList() shouldBe listOf(probeFailure)
+        }
+    }
+
     @Test
     fun `allow only one action to run after the context is closed`() {
         val domain = context as DomainContext
@@ -704,6 +744,41 @@ private class RepositoryExposingProbe : BoundedContext.Probe {
     override fun commandListener(): Listener<CommandEnvelope> = commands
     override fun eventListener(): Listener<EventEnvelope> = events
     override fun eventDispatchers(): Set<EventDispatcher> = setOf(SecretProjectRepository())
+}
+
+/**
+ * A repository of the projects that fails to close with the given exception.
+ */
+private class RepositoryFailingToClose(
+    private val failure: RuntimeException
+) : ProjectAggregateRepository() {
+
+    override fun close() {
+        super.close()
+        throw failure
+    }
+}
+
+/**
+ * A probe that fails to unregister with the given exception.
+ */
+private class ProbeFailingToUnregister(
+    private val failure: RuntimeException
+) : BoundedContext.Probe {
+
+    private var context: BoundedContext? = null
+    override fun registerWith(context: BoundedContext) {
+        this.context = context
+    }
+    override fun isRegistered(): Boolean = context != null
+    override fun unregister() {
+        super.unregister()
+        context = null
+        throw failure
+    }
+    override fun commandListener(): Listener<CommandEnvelope> = Listener { _ -> }
+    override fun eventListener(): Listener<EventEnvelope> = Listener { _ -> }
+    override fun eventDispatchers(): Set<EventDispatcher> = setOf()
 }
 
 /**
