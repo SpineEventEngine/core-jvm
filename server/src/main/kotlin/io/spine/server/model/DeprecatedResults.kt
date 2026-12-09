@@ -16,10 +16,12 @@
 
 package io.spine.server.model
 
+import com.google.protobuf.Message
 import java.lang.reflect.GenericArrayType
 import java.lang.reflect.Method
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
+import java.lang.reflect.TypeVariable
 import java.lang.reflect.WildcardType
 
 /**
@@ -55,6 +57,21 @@ public fun deprecatedResult(
 }
 
 /**
+ * Throws [IllegalOutcomeException] if the given message, returned by a receptor,
+ * is of a deprecated signal type.
+ *
+ * Catches the receptors whose return type, such as `EventMessage`, allows
+ * the deprecated types, so that they are not posted as signals.
+ */
+internal fun checkNotDeprecated(message: Message) {
+    val type = message.javaClass.name
+    val replacement = DeprecatedResultError.replacements[type] ?: return
+    throw IllegalOutcomeException(
+        "A receptor returned the deprecated `$type`. Please use `$replacement` instead."
+    )
+}
+
+/**
  * Throws [DeprecatedResultError] if the given receptor returns a deprecated signal type,
  * by itself or as a type argument of its return type.
  *
@@ -70,19 +87,44 @@ internal fun checkNoDeprecatedResult(method: Method) {
 }
 
 /**
- * Obtains the classes this type is made of: the class itself, the component class of
- * an array, or the raw type and the classes of the type arguments of a parameterized
- * type, recursively.
+ * Obtains the classes this type is made of, recursively.
  *
- * Wildcards give the classes of their bounds. Type variables give nothing,
- * since a receptor cannot be generic in its result.
+ * They are the class itself, the generic supertypes of a class which is not a message,
+ * such as the element type of a class extending `ArrayList<Nothing>`, the component
+ * type of an array, the raw type and the type arguments of a parameterized type,
+ * and the bounds of wildcards and type variables.
  */
-private fun Type.classes(): Sequence<Class<*>> = when (this) {
-    is Class<*> -> if (isArray) componentType.classes() else sequenceOf(this)
-    is ParameterizedType ->
-        rawType.classes() + actualTypeArguments.asSequence().flatMap { it.classes() }
-    is WildcardType ->
-        (upperBounds.asSequence() + lowerBounds.asSequence()).flatMap { it.classes() }
-    is GenericArrayType -> genericComponentType.classes()
-    else -> emptySequence()
+private fun Type.classes(): List<Class<*>> {
+    val found = mutableListOf<Class<*>>()
+    collectClasses(this, mutableSetOf(), found)
+    return found
+}
+
+private fun collectClasses(type: Type, visited: MutableSet<Type>, found: MutableList<Class<*>>) {
+    if (!visited.add(type)) {
+        return
+    }
+    val parts: List<Type> = when (type) {
+        is Class<*> -> type.parts(found)
+        is ParameterizedType -> listOf(type.rawType) + type.actualTypeArguments
+        is WildcardType -> type.upperBounds.asList() + type.lowerBounds
+        is TypeVariable<*> -> type.bounds.asList()
+        is GenericArrayType -> listOf(type.genericComponentType)
+        else -> listOf()
+    }
+    parts.forEach { collectClasses(it, visited, found) }
+}
+
+/**
+ * Adds this class to the found ones, unless it is an array, and obtains the types
+ * to look into further: the component type of an array, or the generic supertypes
+ * of a class which is not a message.
+ */
+private fun Class<*>.parts(found: MutableList<Class<*>>): List<Type> {
+    if (isArray) {
+        return listOf(componentType)
+    }
+    found.add(this)
+    val isMessage = Message::class.java.isAssignableFrom(this)
+    return if (isMessage) listOf() else listOfNotNull(genericSuperclass) + genericInterfaces
 }
