@@ -76,11 +76,11 @@ public class QueryService private constructor(
      * A query that cannot be served fails the call with a status that carries only
      * the [kind][io.spine.core.ErrorCase] of the problem, which the client obtains with
      * [StreamObservers.errorCaseOf(Throwable)][io.spine.grpc.StreamObservers.errorCaseOf].
-     * The details of the problem stay on the server side.
+     * The details of the problem stay on the server side. A `null` query, which only
+     * a Java caller can pass, is refused as an invalid request.
      */
     override fun read(query: Query?, observer: StreamObserver<QueryResponse>) {
         logger.atDebug().log { "Incoming query: `${query?.shortDebugString()}`." }
-        // A `null` query from a Java caller is refused as an invalid request.
         impl.serve(query, observer, null)
     }
 

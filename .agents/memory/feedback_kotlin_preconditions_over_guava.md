@@ -1,5 +1,5 @@
 ---
-name: feedback_kotlin_preconditions_over_guava
+name: feedback-kotlin-preconditions-over-guava
 description: Kotlin code uses `require`/`check`/`requireNotNull`/`checkNotNull` from the standard library, never Guava's `Preconditions`, even when converting Java that used Guava
 metadata:
   type: feedback

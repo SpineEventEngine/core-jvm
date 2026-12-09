@@ -25,10 +25,10 @@ import java.util.concurrent.atomic.AtomicReference
  * (i.e. built with a [BoundedContextBuilder]) are instances of this class.
  *
  * All the user interactions with the system (such as
- * [repository registration][BoundedContext.register],
  * [command posting][BoundedContext.commandBus],
  * [query processing][BoundedContext.InternalAccess.findRepository], etc.) happen
- * through an instance of this class.
+ * through an instance of this class. The repositories of the context are added with
+ * its [BoundedContextBuilder].
  *
  * Each `DomainContext` has an associated
  * [SystemContext][io.spine.system.server.SystemContext], which manages the meta-information

@@ -26,7 +26,7 @@ package io.spine.server
  * [singleTenantContext] and [multiTenantContext] mark the receiver type rather than
  * the [BoundedContextBuilder] class. So only the blocks of these functions are scoped,
  * and not every other lambda that has a builder as its receiver.
- * Hence [AnnotationTarget.TYPE] among the targets.
+ * Hence the targets include [AnnotationTarget.TYPE].
  *
  * @see application
  * @see serverEnvironment

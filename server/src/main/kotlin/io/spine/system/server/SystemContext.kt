@@ -82,7 +82,7 @@ public class SystemContext private constructor(
      * The resulting [SystemClient] is the way for the domain context to access its system
      * counterpart.
      *
-     * @return new instance of [SystemClient].
+     * @return A new instance of [SystemClient].
      */
     public fun createClient(): SystemClient = DefaultSystemClient(this)
 
@@ -129,7 +129,7 @@ public class SystemContext private constructor(
          * Creates a new instance of `SystemContext` from the given [BoundedContextBuilder].
          *
          * @param builder The configuration of the instance to create.
-         * @return new `SystemContext`.
+         * @return A new `SystemContext`.
          */
         @JvmStatic
         public fun newInstance(builder: BoundedContextBuilder): SystemContext {

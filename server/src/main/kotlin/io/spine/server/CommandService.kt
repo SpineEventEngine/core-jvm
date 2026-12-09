@@ -67,11 +67,11 @@ public class CommandService private constructor(
      * the [INTERNAL_ERROR][ErrorCase.INTERNAL_ERROR] error case instead, because
      * the command may have been acknowledged already.
      *
-     * @param command The command to post.
+     * @param command The command to post. A `null` command, which only a Java caller can
+     *   pass, is refused as an invalid request.
      * @param observer The observer for the acknowledgement of the command.
      */
     override fun post(command: Command?, observer: StreamObserver<Ack>) {
-        // A `null` command from a Java caller is refused as an invalid request.
         impl.serve(command, observer, null)
     }
 

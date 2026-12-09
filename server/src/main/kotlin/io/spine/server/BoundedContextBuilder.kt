@@ -61,8 +61,7 @@ import java.util.function.Consumer
  * [added][Application.Builder.add]. The application gives each context the technologies of
  * its [ServerEnvironment].
  *
- * A builder created for tests, by one of the `assumingTests()` methods, can also
- * [build] its context by itself.
+ * A builder created for tests can also build its context by itself, without an [Application].
  */
 @Suppress("TooManyFunctions") // The builder of the central type of the server.
 public class BoundedContextBuilder private constructor(
@@ -140,8 +139,8 @@ public class BoundedContextBuilder private constructor(
      * If not set, the factory [configured][ServerEnvironment.tracing] in
      * the server environment of the application is used, if any.
      *
-     * Holds `null` if the factory was not [set][setTracerFactory] and the context was not
-     * built yet, or if the server environment of the application has no tracing configured.
+     * Holds `null` if the factory was not set and the context was not built yet, or if
+     * the server environment of the application has no tracing configured.
      */
     @Internal
     public var tracerFactory: TracerFactory? = null
@@ -230,7 +229,7 @@ public class BoundedContextBuilder private constructor(
      *   a `Repository`.
      * @param dispatcherConsumer The operation to perform if the passed instance is not
      *   a `Repository`.
-     * @return this builder.
+     * @return This builder.
      */
     private fun <D : MessageDispatcher<*, *>> ifRepository(
         dispatcher: D,
@@ -531,8 +530,8 @@ public class BoundedContextBuilder private constructor(
      * To build several contexts that work together, or to give a context the technologies
      * of a particular environment, add the builders to an `Application` instead.
      *
-     * @return new `BoundedContext`.
-     * @throws IllegalStateException if this builder was not created for tests.
+     * @return A new `BoundedContext`.
+     * @throws IllegalStateException If this builder was not created for tests.
      */
     @Internal
     @VisibleForTesting
@@ -564,7 +563,7 @@ public class BoundedContextBuilder private constructor(
      * The [Application] calls this method when it is built. The technologies not set
      * on this builder are taken from the [ServerEnvironment] of the application.
      *
-     * The resulting domain-specific Bounded Context has as internal System Bounded Context.
+     * The resulting domain-specific Bounded Context has an internal System Bounded Context.
      * The entities of the System domain describe the entities of the resulting Bounded Context.
      *
      * The System Bounded Context shares some configuration with the Domain Bounded Context,
@@ -588,7 +587,7 @@ public class BoundedContextBuilder private constructor(
      * the context does not serve.
      *
      * @param environment The environment of the application of the context.
-     * @return new `BoundedContext`.
+     * @return A new `BoundedContext`.
      */
     @Suppress("TooGenericExceptionCaught") // Closes what was created, and rethrows what was caught.
     internal fun build(environment: ServerEnvironment): BoundedContext {

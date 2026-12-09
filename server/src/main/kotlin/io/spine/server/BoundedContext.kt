@@ -129,7 +129,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     private var probe: Probe? = null
 
     /**
-     * Creates new instance.
+     * Creates a new instance.
      *
      * This constructor is for internal use of the framework. Application developers should not
      * create classes derived from `BoundedContext`.
@@ -253,7 +253,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     }
 
     /**
-     * Registering the passed command dispatcher delegate with the `CommandBus`.
+     * Registers the passed command dispatcher delegate with the `CommandBus`.
      *
      * @see registerCommandDispatcher
      */
@@ -445,7 +445,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
      * The ID allows identifying a Bounded Context in a multi-context application.
      * Two Bounded Contexts of an application cannot have the same ID.
      *
-     * @return the ID of this `BoundedContext`.
+     * @return The ID of this `BoundedContext`.
      */
     public fun name(): BoundedContextName = spec.name()
 
@@ -478,8 +478,9 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
      * Closes the `BoundedContext` performing all necessary clean-ups.
      *
      * This method performs the following:
-     *  1. Invokes the action [set][BoundedContextBuilder.setOnBeforeClose] to run before
-     *     closing, if it was configured when the context was [built][BoundedContextBuilder].
+     *  1. If the context is open, invokes the action
+     *     [set][BoundedContextBuilder.setOnBeforeClose] to run before closing, if it was
+     *     configured when the context was [built][BoundedContextBuilder].
      *  2. Closes the [execution][BoundedContextBuilder.setAsyncExecution] of
      *     asynchronous handlers. The execution waits for the handlers that are still running.
      *  3. Closes [CommandBus].
@@ -712,7 +713,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
          * the state of the requested entities is internal to this context.
          *
          * @param stateCls The class of the entity state managed by the resulting repository.
-         * @return the requested repository or [Optional.empty] if the repository manages
+         * @return The requested repository or [Optional.empty] if the repository manages
          *   an internal entity.
          * @throws IllegalStateException If the requested repository is not registered.
          * @see VisibilityGuard
@@ -773,7 +774,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
          * the technologies of its [ServerEnvironment].
          *
          * @param name The name of the built context.
-         * @return new builder instance.
+         * @return A new builder instance.
          */
         @JvmStatic
         public fun singleTenant(name: String): BoundedContextBuilder =
@@ -786,7 +787,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
          * the technologies of its [ServerEnvironment].
          *
          * @param name The name of the built context.
-         * @return new builder instance.
+         * @return A new builder instance.
          */
         @JvmStatic
         public fun multiTenant(name: String): BoundedContextBuilder =
