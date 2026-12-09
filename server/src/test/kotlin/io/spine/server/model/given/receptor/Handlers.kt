@@ -209,3 +209,16 @@ internal class SubscribingSetterProjection(id: ProjectViewId) :
     @set:Subscribe
     var lastEvent: PmProjectCreated = PmProjectCreated.getDefaultInstance()
 }
+
+/**
+ * An event reactor declared as an object, whose `@React` function is annotated
+ * with [JvmStatic], and so is compiled to a `static` method.
+ */
+@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+internal object StaticReactor : AbstractEventReactor() {
+
+    @JvmStatic
+    @React
+    fun on(@Suppress("UNUSED_PARAMETER") event: PmProjectCreated): NoReaction =
+        NoReaction.getDefaultInstance()
+}

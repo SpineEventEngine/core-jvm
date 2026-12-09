@@ -361,6 +361,8 @@ internal class StaticReactingProcess(id: ProjectId) :
 
 /**
  * A process manager which annotates the getter of a property with `@React`.
+ *
+ * The getter returns a reaction, as a reactor does.
  */
 @Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
 internal class ReactingGetterProcess(id: ProjectId) :

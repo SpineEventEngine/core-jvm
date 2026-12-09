@@ -39,13 +39,15 @@ import kotlin.reflect.KClass
  * A handler class calls only the methods it declares itself and only if they carry
  * the receptor annotations its base class lists. Any other method annotated with
  * [Assign], [Command], [React], or [Subscribe] would never be called. So, for a handler
- * class `C`, such a method is misplaced if, in the order of the checks:
+ * class `C`, such a method is misplaced if it breaks one of these rules, checked
+ * in this order:
  *
  *  1. The base class of `C` does not list its annotation, whichever type in the hierarchy
  *     of `C` declares the method.
  *  2. The method is `static`. Receptors are instance methods. A function of a companion
  *     object annotated with [JvmStatic] is compiled to a `static` method of the enclosing
- *     class with the same annotations, so it is misplaced in that class.
+ *     class with the same annotations, so it is misplaced in that class. So is
+ *     a [JvmStatic] function of a handler declared as an `object`.
  *  3. The method is an accessor of a Kotlin property, annotated through the `@get:` or
  *     `@set:` use-site target.
  *  4. A supertype of `C` declares the method with an annotation that the base class of `C`

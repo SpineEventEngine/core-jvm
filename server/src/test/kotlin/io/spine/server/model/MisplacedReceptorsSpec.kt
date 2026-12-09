@@ -135,15 +135,15 @@ internal class MisplacedReceptorsSpec {
         ) shouldBe
                 "The function `com.acme.TaskProcess.on(TaskAdded)` is annotated with" +
                 " `@React`, but it is static, and only instance functions can be receptors." +
-                " Please move it from the companion object to the class."
+                " Please declare it in the class without `@JvmStatic`."
     }
 
     @Test
     fun `describe a property accessor marked as a receptor`() {
         accessorReceptor(
             property = "`com.acme.TaskProcess.lastStatus`",
-            accessor = PropertyAccessor.SETTER,
-            annotation = React::class.java
+            annotation = React::class.java,
+            accessor = PropertyAccessor.SETTER
         ) shouldBe
                 "The setter of the property `com.acme.TaskProcess.lastStatus` is annotated" +
                 " with `@React`, but property accessors cannot be receptors. Please annotate" +
@@ -165,8 +165,8 @@ internal class MisplacedReceptorsSpec {
         shouldThrow<IllegalArgumentException> {
             accessorReceptor(
                 property = "`com.acme.TaskProcess.lastStatus`",
-                accessor = PropertyAccessor.GETTER,
-                annotation = Deprecated::class.java
+                annotation = Deprecated::class.java,
+                accessor = PropertyAccessor.GETTER
             )
         }
     }

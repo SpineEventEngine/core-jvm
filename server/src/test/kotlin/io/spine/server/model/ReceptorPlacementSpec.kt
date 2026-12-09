@@ -53,6 +53,7 @@ import io.spine.server.model.given.receptor.ReactorOverridingProcess
 import io.spine.server.model.given.receptor.ReactorWideningProcess
 import io.spine.server.model.given.receptor.SingleAssignee
 import io.spine.server.model.given.receptor.StaticReactingProcess
+import io.spine.server.model.given.receptor.StaticReactor
 import io.spine.server.model.given.receptor.SubscriberInheritingProcess
 import io.spine.server.model.given.receptor.SubscribersOnlyProcess
 import io.spine.server.model.given.receptor.SubscribingAggregate
@@ -464,7 +465,21 @@ internal class ReceptorPlacementSpec {
                 " that would never be called:" +
                 "\n - The function `$process.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is static, and only instance functions can be receptors." +
-                " Please move it from the companion object to the class."
+                " Please declare it in the class without `@JvmStatic`."
+    }
+
+    @Test
+    fun `reject a static receptor of an object`() {
+        val error = shouldThrow<MisplacedReceptorError> {
+            asReactorClass(StaticReactor::class.java)
+        }
+
+        val reactor = StaticReactor::class.java.name
+        error.message shouldBe "The event reactor class `$reactor` has a function" +
+                " that would never be called:" +
+                "\n - The function `$reactor.on(PmProjectCreated)` is annotated with" +
+                " `@React`, but it is static, and only instance functions can be receptors." +
+                " Please declare it in the class without `@JvmStatic`."
     }
 
     @Test

@@ -108,21 +108,24 @@ public fun inheritedReceptor(
 /**
  * Describes a static method marked with a receptor annotation.
  *
- * Receptors are instance methods. A function of a companion object annotated with
- * [JvmStatic] is compiled to a static method of the enclosing class too, which carries
- * the same annotations, so the method is described as one of the enclosing class.
+ * Receptors are instance methods. A Kotlin function annotated with [JvmStatic] is
+ * compiled to a static method of the class which declares it, or, for a function of
+ * a companion object, of the enclosing class. Such a static method carries the same
+ * annotations, so a function of a companion object is described as one of
+ * the enclosing class.
  *
- * For example:
+ * For example, for [MethodNoun.JAVA]:
  * ```
  * The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@React`, but it is
  * static, and only instance methods can be receptors. Please remove the `static` modifier.
  * ```
  *
- * The advice depends on the noun: a static Kotlin function is a member of a companion
- * object, so the advice for [MethodNoun.KOTLIN] is to move it to the class.
+ * For [MethodNoun.KOTLIN], the advice is to declare the function in the class
+ * without `@JvmStatic`.
  *
  * @param method The reference to the method, ready for the text,
- *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
+ *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``. For a function of a companion
+ *   object, it is the reference to the static method of the enclosing class.
  * @param annotation The receptor annotation of the method.
  * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
  *   [MethodNoun.JAVA] otherwise.
@@ -137,7 +140,7 @@ public fun staticReceptor(
     requireReceptor(annotation)
     val advice = when (noun) {
         MethodNoun.JAVA -> "Please remove the `static` modifier."
-        MethodNoun.KOTLIN -> "Please move it from the companion object to the class."
+        MethodNoun.KOTLIN -> "Please declare it in the class without `@JvmStatic`."
     }
     return "The $noun $method is annotated with `@${annotation.simpleName}`, but it is" +
             " static, and only instance ${noun}s can be receptors. $advice"
@@ -147,7 +150,7 @@ public fun staticReceptor(
  * Describes an accessor of a Kotlin property marked with a receptor annotation
  * through the `@get:` or `@set:` use-site target.
  *
- * For example:
+ * For example, for a setter:
  * ```
  * The setter of the property `com.acme.TaskProcess.lastStatus` is annotated with
  * `@React`, but property accessors cannot be receptors. Please annotate a function
@@ -156,15 +159,15 @@ public fun staticReceptor(
  *
  * @param property The reference to the property, ready for the text,
  *   such as `` `com.acme.TaskProcess.lastStatus` ``.
- * @param accessor The accessor of the property which carries the annotation.
  * @param annotation The receptor annotation of the accessor.
+ * @param accessor The accessor of the property which carries the annotation.
  * @throws IllegalArgumentException If the annotation is not one of
  *   [all the receptor annotations][Receptors.all].
  */
 public fun accessorReceptor(
     property: String,
-    accessor: PropertyAccessor,
-    annotation: Class<out Annotation>
+    annotation: Class<out Annotation>,
+    accessor: PropertyAccessor
 ): String {
     requireReceptor(annotation)
     val used = "`@${annotation.simpleName}`"
