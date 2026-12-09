@@ -21,7 +21,7 @@ import io.spine.core.tenantId
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.server.BoundedContext
 import io.spine.server.BoundedContextBuilder
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.async.AsyncExecution
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope

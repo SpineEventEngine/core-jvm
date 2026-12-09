@@ -23,8 +23,9 @@ package io.spine.server
  * by mistake.
  *
  * The annotation marks either a builder class, or the type of the receiver of a DSL function.
- * [singleTenantContext] and [multiTenantContext] mark the receiver type, since
- * [BoundedContextBuilder] is written in Java and so cannot carry a Kotlin annotation.
+ * [singleTenantContext] and [multiTenantContext] mark the receiver type rather than
+ * the [BoundedContextBuilder] class. So only the blocks of these functions are scoped,
+ * and not every other lambda that has a builder as its receiver.
  * Hence [AnnotationTarget.TYPE] among the targets.
  *
  * @see application

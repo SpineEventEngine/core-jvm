@@ -17,7 +17,7 @@ package io.spine.server.event
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.async.AsyncExecution
 import io.spine.server.async.given.AbstractAsyncHandlerSpec
 import io.spine.server.async.given.ExternalShipmentVerifier

@@ -25,7 +25,7 @@ import io.spine.environment.Environment
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.logging.Level.Companion.DEBUG
 import io.spine.logging.toJavaLogging
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.async.AsyncExecution
 import io.spine.server.async.AsyncInvocation
 import io.spine.server.async.LimitingExecution

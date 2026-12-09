@@ -34,7 +34,7 @@ import io.spine.core.BoundedContextName
 import io.spine.core.BoundedContextNames
 import io.spine.logging.Level.Companion.DEBUG
 import io.spine.logging.toJavaLogging
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.bc.given.FinishedProjectProjection
 import io.spine.server.bc.given.ProjectAggregate
 import io.spine.server.bc.given.ProjectProcessManager

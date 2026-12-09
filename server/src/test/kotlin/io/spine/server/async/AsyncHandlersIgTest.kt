@@ -22,7 +22,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.spine.base.Identifier.newUuid
 import io.spine.environment.Tests
 import io.spine.server.Application
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.application
 import io.spine.server.async.given.AcmeRpcHandler
 import io.spine.server.async.given.OrderShippingProcess
