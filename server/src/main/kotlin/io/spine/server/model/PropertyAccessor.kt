@@ -16,25 +16,24 @@ package io.spine.server.model
 
 /**
  * An accessor of a Kotlin property, as diagnostics name it.
- *
- * @property word The word for the accessor.
  */
-public enum class PropertyAccessor(public val word: String) {
+public enum class PropertyAccessor {
 
     /**
      * The accessor which reads the value of a property,
      * marked with the `@get:` use-site target.
      */
-    GETTER("getter"),
+    GETTER,
 
     /**
      * The accessor which writes the value of a property,
      * marked with the `@set:` use-site target.
      */
-    SETTER("setter");
+    SETTER;
 
     /**
-     * Returns the [word], so that the accessor reads right in a text.
+     * Returns the name of the accessor in lower case, such as `getter`,
+     * so that the accessor reads right in a text.
      */
-    override fun toString(): String = word
+    override fun toString(): String = name.lowercase()
 }
