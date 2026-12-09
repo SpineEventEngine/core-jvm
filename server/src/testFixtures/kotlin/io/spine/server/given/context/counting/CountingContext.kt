@@ -16,7 +16,7 @@ package io.spine.server.given.context.counting
 
 import io.spine.core.Subscribe
 import io.spine.server.BoundedContext
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.command.Assign
 import io.spine.server.command.SingleCommandAssignee
 import io.spine.server.given.context.counting.command.GenerateNumbers

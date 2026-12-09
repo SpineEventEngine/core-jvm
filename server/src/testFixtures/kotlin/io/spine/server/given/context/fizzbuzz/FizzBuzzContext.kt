@@ -16,7 +16,7 @@ package io.spine.server.given.context.fizzbuzz
 
 import io.spine.annotation.VisibleForTesting
 import io.spine.server.BoundedContextBuilder
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.command.Assign
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React

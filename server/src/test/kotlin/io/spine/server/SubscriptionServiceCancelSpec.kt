@@ -27,7 +27,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of the stream of updates that
+ * Supplements [SubscriptionServiceSpec] with the specs of the stream of updates that
  * a cancellation ends.
  */
 @MuteLogging

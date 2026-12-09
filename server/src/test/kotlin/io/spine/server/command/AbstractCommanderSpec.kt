@@ -18,7 +18,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.server.BoundedContext
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.async.given.SignalMonitor
 import io.spine.server.async.given.all
 import io.spine.server.async.given.newOrder

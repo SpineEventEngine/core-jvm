@@ -64,7 +64,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements `SubscriptionServiceTest` with the specs of a subscription to a topic with
+ * Supplements [SubscriptionServiceSpec] with the specs of a subscription to a topic with
  * several targets, which may be served by different Bounded Contexts.
  */
 @MuteLogging
@@ -103,8 +103,8 @@ internal class SubscriptionServiceMultiTargetSpec {
             )
         }
         val contexts = application.contexts()
-        projects = contexts.single { it.hasEntitiesWithState(PROJECT_STATE) }
-        customers = contexts.single { it.hasEntitiesWithState(CUSTOMER_STATE) }
+        projects = contexts.single { it.hasEntitiesWithState<AggProject>() }
+        customers = contexts.single { it.hasEntitiesWithState<Customer>() }
         service = SubscriptionService.of(application)
     }
 
@@ -439,9 +439,3 @@ internal class SubscriptionServiceMultiTargetSpec {
         val CUSTOMER_STATE: TypeUrl = TypeUrl.of(Customer::class.java)
     }
 }
-
-/**
- * Tells whether the context has a repository of entities with the given state type.
- */
-private fun BoundedContext.hasEntitiesWithState(type: TypeUrl): Boolean =
-    stand().exposedTypes().contains(type)

@@ -19,7 +19,7 @@ import io.spine.base.EventMessage
 import io.spine.core.EventContext
 import io.spine.core.Subscribe
 import io.spine.server.BoundedContextBuilder
-import io.spine.server.BoundedContextBuilder.assumingTests
+import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.server.command.Assign
 import io.spine.server.command.SingleCommandAssignee
 import io.spine.server.given.context.sorting.SorterKt.bucket
