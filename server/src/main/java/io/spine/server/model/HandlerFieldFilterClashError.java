@@ -26,6 +26,7 @@
 
 package io.spine.server.model;
 
+import java.io.Serial;
 import java.lang.reflect.Method;
 
 /**
@@ -52,6 +53,7 @@ import java.lang.reflect.Method;
  */
 public final class HandlerFieldFilterClashError extends ModelError {
 
+    @Serial
     private static final long serialVersionUID = 0L;
 
     HandlerFieldFilterClashError(Class<?> containingClass,

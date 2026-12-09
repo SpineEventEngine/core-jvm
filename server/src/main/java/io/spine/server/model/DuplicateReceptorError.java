@@ -16,6 +16,7 @@ package io.spine.server.model;
 
 import io.spine.string.Diags;
 
+import java.io.Serial;
 import java.util.Collection;
 
 import static java.lang.String.format;
@@ -26,6 +27,7 @@ import static java.lang.String.format;
  */
 public final class DuplicateReceptorError extends ModelError {
 
+    @Serial
     private static final long serialVersionUID = 0L;
 
     DuplicateReceptorError(Class<?> declaringClass,

@@ -36,7 +36,7 @@ public abstract class ModelClass<T> {
      * the receptors the handler class may declare. Any model class of a handler class
      * checks it, whichever kind of information the model class provides.
      *
-     * @throws MisplacedReceptorError
+     * @throws MisplacedReceptorAnnotationError
      *         if the raw class is a handler class with misplaced receptors
      */
     protected ModelClass(Class<? extends T> rawClass) {

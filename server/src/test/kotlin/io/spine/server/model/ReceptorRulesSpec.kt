@@ -44,6 +44,7 @@ import io.spine.server.model.ParamsRule.Companion.STATE_AND_EVENT_CONTEXT
 import io.spine.server.model.ResultShape.ITERABLE
 import io.spine.server.model.ResultShape.OPTIONAL
 import io.spine.server.model.ResultShape.SINGLE
+import java.util.Optional
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -162,9 +163,9 @@ internal class ReceptorRulesSpec {
     @Test
     fun `list the ignored results`() {
         ReceptorRules.ignoredResults shouldContainExactly listOf(
-            NoReaction::class,
-            DoNothing::class,
-            Empty::class
+            NoReaction.getDefaultInstance(),
+            DoNothing.getDefaultInstance(),
+            Empty.getDefaultInstance()
         )
     }
 
@@ -180,6 +181,28 @@ internal class ReceptorRulesSpec {
                 ReceptorRules.REACT
         ReceptorRules.of(Subscribe::class, firstParamIsCommand = false) shouldBeSameInstanceAs
                 ReceptorRules.SUBSCRIBE
+    }
+
+    @Test
+    fun `name the annotation and the kind of the first parameter`() {
+        ReceptorRules.REACT.toString() shouldBe "ReceptorRules(@React)"
+        ReceptorRules.COMMAND_SUBSTITUTE.toString() shouldBe
+                "ReceptorRules(@Command accepting a command)"
+        ReceptorRules.COMMAND_REACTION.toString() shouldBe
+                "ReceptorRules(@Command accepting an event)"
+    }
+
+    @Test
+    fun `not require the entity option by default`() {
+        ParamsRule(listOf(ParamRule(EventMessage::class, TypeMatch.IMPLEMENTING)))
+            .requiresEntityOption shouldBe false
+    }
+
+    @Test
+    fun `tell the allowed type of 'Throwable' as a Java class`() {
+        ReceptorSignature.throwableAllowedBy(ReceptorRules.ASSIGN) shouldBe
+                Optional.of(RejectionThrowable::class.java)
+        ReceptorSignature.throwableAllowedBy(ReceptorRules.SUBSCRIBE) shouldBe Optional.empty()
     }
 
     @Test
