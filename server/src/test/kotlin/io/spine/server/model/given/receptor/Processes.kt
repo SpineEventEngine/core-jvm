@@ -43,7 +43,7 @@ internal class ReactingProcess(id: ProjectId) :
 /**
  * A process manager which declares a `@Subscribe` method next to a `@React` one.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SubscribingProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -69,7 +69,7 @@ internal class SubscribingProcessRepository :
  * A process manager which declares only `@Subscribe` methods, an `internal` and
  * a `private` one.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SubscribersOnlyProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -89,7 +89,7 @@ internal class SubscribersOnlyProcess(id: ProjectId) :
 /**
  * An abstract process manager which declares a `@Subscribe` method.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal abstract class SubscribingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -105,7 +105,7 @@ internal abstract class SubscribingBaseProcess(id: ProjectId) :
 /**
  * A process manager which inherits a `@Subscribe` method from its superclass.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SubscriberInheritingProcess(id: ProjectId) : SubscribingBaseProcess(id) {
 
     @React
@@ -136,7 +136,7 @@ internal abstract class ReactingBaseProcess(id: ProjectId) :
 /**
  * A process manager which inherits a `@React` method without overriding it.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class ReactorInheritingProcess(id: ProjectId) : ReactingBaseProcess(id) {
 
     @React
@@ -175,7 +175,7 @@ internal class ReactorWideningProcess(id: ProjectId) : ReactingBaseProcess(id) {
  *
  * The method does not override the inherited one, so the latter is never called.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class DollarNamedReactorProcess(id: ProjectId) : ReactingBaseProcess(id) {
 
     @React
@@ -219,7 +219,7 @@ internal class DollarReactorWideningProcess(id: ProjectId) : DollarReactingBaseP
  * The Kotlin compiler marks a method annotated with [JvmSynthetic] as synthetic, as it
  * marks the methods it generates.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class SyntheticSubscribingProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -261,7 +261,7 @@ internal class SyntheticReactorOverridingProcess(id: ProjectId) : ReactingBasePr
  *
  * The method does not override the package-private one, so the latter is never called.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class CrossPackageReactingProcess(id: ProjectId) :
     PackagePrivateReactors.ReactingBase(id) {
 
@@ -304,7 +304,7 @@ internal abstract class PrivateReactorBaseProcess(id: ProjectId) :
  * A process manager which declares a `@React` method with the same signature as
  * the `private` one of its superclass.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class PrivateReactorShadowingProcess(id: ProjectId) : PrivateReactorBaseProcess(id) {
 
     @React
@@ -329,7 +329,7 @@ internal abstract class BroadReactingBaseProcess(id: ProjectId) :
  * A process manager which overloads the `@React` method of its superclass
  * with a narrower parameter, rather than overriding it.
  */
-@Suppress("MisplacedReceptor") // Rejected at runtime, as the tests show.
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
 internal class NarrowReactingProcess(id: ProjectId) : BroadReactingBaseProcess(id) {
 
     @React
@@ -337,4 +337,38 @@ internal class NarrowReactingProcess(id: ProjectId) : BroadReactingBaseProcess(i
         alter { id = event.projectId }
         return noReaction()
     }
+}
+
+/**
+ * A process manager which declares a `@React` function in its companion object
+ * and annotates it with [JvmStatic].
+ *
+ * The function is compiled to a `static` method of the process manager class too,
+ * which carries the same annotations.
+ */
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+internal class StaticReactingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    companion object {
+
+        @JvmStatic
+        @React
+        fun on(@Suppress("UNUSED_PARAMETER") event: PmProjectStarted): NoReaction =
+            NoReaction.getDefaultInstance()
+    }
+}
+
+/**
+ * A process manager which annotates the getter of a property with `@React`.
+ *
+ * The getter returns a reaction, as a reactor does.
+ */
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+internal class ReactingGetterProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @get:React
+    val reaction: NoReaction
+        get() = NoReaction.getDefaultInstance()
 }

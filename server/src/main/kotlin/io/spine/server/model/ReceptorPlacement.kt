@@ -16,7 +16,6 @@
 
 package io.spine.server.model
 
-import com.google.common.reflect.TypeToken
 import io.spine.string.Diags
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier.isPrivate
@@ -34,14 +33,21 @@ import java.lang.reflect.Modifier.isStatic
  * Other synthetic methods are checked, as the framework calls them too: the Kotlin compiler
  * marks as synthetic the functions annotated with [JvmSynthetic].
  *
+ * Each method is reported once per annotation, for the first rule it breaks.
+ *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
- * @throws MisplacedReceptorError If the class has misplaced receptors.
+ * @throws MisplacedReceptorAnnotationError If the class has misplaced receptors.
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
     val baseClass = cls.handlerBaseClass() ?: return
     val classReference = Diags.backtick(cls.name)
-    val problems = cls.typesBelow(baseClass)
+    val types = cls.typesBelow(baseClass)
+    val accessors by lazy {
+        types.flatMap { it.propertyAccessors().entries.asSequence() }
+            .associate { it.toPair() }
+    }
+    val problems = types
         .flatMap { it.declaredMethods.asSequence() }
         .filterNot { it.isBridge }
         .flatMap { method -> method.receptorAnnotations().map { method to it } }
@@ -49,9 +55,20 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
             val noun = MethodNoun.of(method.declaringClass)
             when {
                 !baseClass.supports(annotation) ->
-                    unsupportedReceptor(baseClass, method.quotedReference(), annotation, noun)
+                    unsupportedReceptorAnnotation(
+                        baseClass = baseClass,
+                        method = method.quotedReference(),
+                        annotation = annotation,
+                        noun = noun
+                    )
+                isStatic(method.modifiers) ->
+                    receptorAnnotationOnStatic(method.quotedReference(), annotation, noun)
+                method in accessors -> {
+                    val (property, accessor) = accessors.getValue(method)
+                    receptorAnnotationOnAccessor(property, annotation, accessor)
+                }
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
-                    inheritedReceptor(
+                    inheritedReceptorAnnotation(
                         baseClass = baseClass,
                         method = method.quotedReference(),
                         annotation = annotation,
@@ -63,7 +80,7 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         }
         .toList()
     if (problems.isNotEmpty()) {
-        throw MisplacedReceptorError(
+        throw MisplacedReceptorAnnotationError(
             handlerClass = cls,
             baseClass = baseClass,
             problems = problems
@@ -194,13 +211,4 @@ private fun Class<*>.mayOverride(method: Method): Boolean {
     return isPublic(modifiers) || isProtected(modifiers) ||
             (packageName == method.declaringClass.packageName &&
                     classLoader == method.declaringClass.classLoader)
-}
-
-/**
- * Obtains the parameter types of this method, with the type variables of its declaring
- * class or interface resolved for the given subclass.
- */
-private fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
-    val type = TypeToken.of(subclass)
-    return genericParameterTypes.map { type.resolveType(it).rawType }
 }

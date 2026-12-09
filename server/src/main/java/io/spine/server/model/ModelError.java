@@ -29,6 +29,8 @@ package io.spine.server.model;
 import com.google.errorprone.annotations.FormatMethod;
 import com.google.errorprone.annotations.FormatString;
 
+import java.io.Serial;
+
 import static java.lang.String.format;
 
 /**
@@ -36,6 +38,7 @@ import static java.lang.String.format;
  */
 public class ModelError extends Error {
 
+    @Serial
     private static final long serialVersionUID = 0L;
 
     protected ModelError(String message) {

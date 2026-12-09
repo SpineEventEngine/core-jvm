@@ -29,12 +29,12 @@ import io.spine.server.projection.Projection
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-@DisplayName("`MisplacedReceptors` should")
-internal class MisplacedReceptorsSpec {
+@DisplayName("`MisplacedReceptorAnnotations` should")
+internal class MisplacedReceptorAnnotationsSpec {
 
     @Test
     fun `describe a receptor which the base class does not support`() {
-        unsupportedReceptor(
+        unsupportedReceptorAnnotation(
             baseClass = ProcessManager::class.java,
             method = "`com.acme.TaskProcess.on(TaskAdded)`",
             annotation = Subscribe::class.java
@@ -47,7 +47,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `describe a receptor of a Kotlin function which the base class does not support`() {
-        unsupportedReceptor(
+        unsupportedReceptorAnnotation(
             baseClass = AbstractEventReactor::class.java,
             method = "`com.acme.TaskReactor.handle(AddTask)`",
             annotation = Assign::class.java,
@@ -60,7 +60,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `hint at the receptor which generates commands on events in a commander`() {
-        unsupportedReceptor(
+        unsupportedReceptorAnnotation(
             baseClass = AbstractCommander::class.java,
             method = "`com.acme.TaskCommander.on(TaskAdded)`",
             annotation = React::class.java
@@ -73,7 +73,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `hint at the receptor of a subscriber`() {
-        unsupportedReceptor(
+        unsupportedReceptorAnnotation(
             baseClass = AbstractSubscriber::class.java,
             method = "`com.acme.TaskSubscriber.on(TaskAdded)`",
             annotation = React::class.java
@@ -86,7 +86,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `describe a receptor inherited from a superclass`() {
-        inheritedReceptor(
+        inheritedReceptorAnnotation(
             baseClass = ProcessManager::class.java,
             method = "`com.acme.BaseProcess.on(TaskDone)`",
             annotation = React::class.java,
@@ -101,7 +101,7 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `describe a receptor of a Kotlin function inherited from a superclass`() {
-        inheritedReceptor(
+        inheritedReceptorAnnotation(
             baseClass = Projection::class.java,
             method = "`com.acme.BaseView.on(TaskDone)`",
             annotation = Subscribe::class.java,
@@ -116,9 +116,65 @@ internal class MisplacedReceptorsSpec {
     }
 
     @Test
+    fun `describe a static receptor of a Java class`() {
+        receptorAnnotationOnStatic(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotation = React::class.java
+        ) shouldBe
+                "The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@React`," +
+                " but it is static, and only instance methods can be receptors." +
+                " Please remove the `static` modifier."
+    }
+
+    @Test
+    fun `describe a static receptor of a companion object`() {
+        receptorAnnotationOnStatic(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotation = React::class.java,
+            noun = MethodNoun.KOTLIN
+        ) shouldBe
+                "The function `com.acme.TaskProcess.on(TaskAdded)` is annotated with" +
+                " `@React`, but it is static, and only instance functions can be receptors." +
+                " Please declare it in the class without `@JvmStatic`."
+    }
+
+    @Test
+    fun `describe a property accessor marked as a receptor`() {
+        receptorAnnotationOnAccessor(
+            property = "`com.acme.TaskProcess.lastStatus`",
+            annotation = React::class.java,
+            accessor = PropertyAccessor.SETTER
+        ) shouldBe
+                "The setter of the property `com.acme.TaskProcess.lastStatus` is annotated" +
+                " with `@React`, but property accessors cannot be receptors. Please annotate" +
+                " a function with `@React` instead."
+    }
+
+    @Test
+    fun `not describe a static method whose annotation marks no receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            receptorAnnotationOnStatic(
+                method = "`com.acme.TaskProcess.on(TaskAdded)`",
+                annotation = Deprecated::class.java
+            )
+        }
+    }
+
+    @Test
+    fun `not describe an accessor whose annotation marks no receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            receptorAnnotationOnAccessor(
+                property = "`com.acme.TaskProcess.lastStatus`",
+                annotation = Deprecated::class.java,
+                accessor = PropertyAccessor.GETTER
+            )
+        }
+    }
+
+    @Test
     fun `not describe an annotation which the base class supports`() {
         shouldThrow<IllegalArgumentException> {
-            unsupportedReceptor(
+            unsupportedReceptorAnnotation(
                 baseClass = ProcessManager::class.java,
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = React::class.java
@@ -129,7 +185,7 @@ internal class MisplacedReceptorsSpec {
     @Test
     fun `not describe an annotation which marks no receptor`() {
         shouldThrow<IllegalArgumentException> {
-            unsupportedReceptor(
+            unsupportedReceptorAnnotation(
                 baseClass = ProcessManager::class.java,
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = Deprecated::class.java
@@ -140,7 +196,7 @@ internal class MisplacedReceptorsSpec {
     @Test
     fun `not describe an annotation which the base class does not support as inherited`() {
         shouldThrow<IllegalArgumentException> {
-            inheritedReceptor(
+            inheritedReceptorAnnotation(
                 baseClass = ProcessManager::class.java,
                 method = "`com.acme.BaseProcess.on(TaskDone)`",
                 annotation = Subscribe::class.java,
@@ -152,7 +208,7 @@ internal class MisplacedReceptorsSpec {
     @Test
     fun `not describe a receptor for a class which declares no receptors`() {
         shouldThrow<IllegalArgumentException> {
-            unsupportedReceptor(
+            unsupportedReceptorAnnotation(
                 baseClass = ReactingProcess::class.java,
                 method = "`com.acme.TaskProcess.on(TaskAdded)`",
                 annotation = Subscribe::class.java
@@ -162,6 +218,6 @@ internal class MisplacedReceptorsSpec {
 
     @Test
     fun `provide the ID of the compile-time suppression`() {
-        MisplacedReceptorError.SUPPRESSION_ID shouldBe "MisplacedReceptor"
+        MisplacedReceptorAnnotationError.SUPPRESSION_ID shouldBe "MisplacedReceptorAnnotation"
     }
 }
