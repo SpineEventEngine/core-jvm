@@ -53,7 +53,7 @@ import static io.spine.server.command.model.AssigneeClass.asCommandAssigneeClass
 @Receptors(Assign.class)
 public abstract class AbstractAssignee
         extends AbstractCommandDispatcher
-        implements Assignee {
+        implements CommandReceiver {
 
     private final AssigneeClass<?> thisClass = asCommandAssigneeClass(getClass());
 

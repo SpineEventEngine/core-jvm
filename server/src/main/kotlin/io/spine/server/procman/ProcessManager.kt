@@ -22,11 +22,11 @@ import io.spine.logging.WithLogging
 import io.spine.server.BoundedContext
 import io.spine.server.command.Assign
 import io.spine.server.command.Command
-import io.spine.server.command.Commander
+import io.spine.server.command.CommandProducer
+import io.spine.server.command.DoNothing
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.ignored
 import io.spine.server.entity.SignalDispatchingEntity
-import io.spine.server.event.EventReactor
 import io.spine.server.event.React
 import io.spine.server.model.Receptors
 import io.spine.server.procman.model.ProcessManagerClass
@@ -68,13 +68,12 @@ import io.spine.validation.ValidatingBuilder
  * @param S The type of the process manager state.
  * @param B The type of the builders for the process manager state.
  */
-@Receptors(Assign::class, React::class, Command::class)
+@Receptors(Assign::class, Command::class, React::class)
 public abstract class ProcessManager<I : Any,
                                      S : ProcessManagerState<I>,
                                      B : ValidatingBuilder<S>> :
     SignalDispatchingEntity<I, S, B>,
-    EventReactor,
-    Commander,
+    CommandProducer,
     Querying,
     WithLogging {
 
@@ -162,6 +161,18 @@ public abstract class ProcessManager<I : Any,
             signalActor = previous
         }
     }
+
+    /**
+     * Obtains the [DoNothing] command message.
+     *
+     * A [commanding][Command] method that reacts to an event or a rejection returns this
+     * command if there is no value for the domain to produce an actual command in response.
+     * A method that substitutes a command cannot return it, as it must produce
+     * another command.
+     *
+     * This command is never posted.
+     */
+    protected fun doNothing(): DoNothing = DoNothing.getDefaultInstance()
 
     final override fun modelClass(): ProcessManagerClass<*> = asProcessManagerClass(javaClass)
 

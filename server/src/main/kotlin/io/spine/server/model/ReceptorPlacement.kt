@@ -48,8 +48,8 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         .mapNotNull { (method, annotation) ->
             val noun = MethodNoun.of(method.declaringClass)
             when {
-                !baseClass.reads(annotation) ->
-                    unreadReceptor(baseClass, method.quotedReference(), annotation, noun)
+                !baseClass.supports(annotation) ->
+                    unsupportedReceptor(baseClass, method.quotedReference(), annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     inheritedReceptor(
                         baseClass = baseClass,

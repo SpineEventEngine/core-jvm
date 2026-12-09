@@ -22,8 +22,10 @@ import io.spine.change.MessageMismatch
 import io.spine.change.StringMismatch
 import io.spine.change.ValueMismatch
 import io.spine.core.Event
-import io.spine.server.command.Assignee
+import io.spine.server.command.CommandReceiver
 import io.spine.server.dispatch.DispatchOutcome
+import io.spine.server.event.EventReceiver
+import io.spine.server.event.NoReaction
 import io.spine.server.type.CommandEnvelope
 import io.spine.server.type.EventEnvelope
 import io.spine.validation.ValidatingBuilder
@@ -33,8 +35,8 @@ import java.util.function.Predicate
  * Abstract base for entities that dispatch signals — both commands and events —
  * to their receptors.
  *
- * Such an entity is an [Assignee]: commands are dispatched to the methods
- * [assigned][io.spine.server.command.Assign] to handle them. Events are dispatched
+ * Such an entity is a [CommandReceiver] and an [EventReceiver]: commands are dispatched
+ * to the methods [assigned][io.spine.server.command.Assign] to handle them, and events
  * to the receptors reacting to them.
  *
  * This is the entity-level counterpart of [SignalDispatchingRepository]: the repository routes
@@ -70,7 +72,8 @@ public abstract class SignalDispatchingEntity<I : Any,
                                               S : EntityState<I>,
                                               B : ValidatingBuilder<S>> :
     TransactionalEntity<I, S, B>,
-    Assignee {
+    CommandReceiver,
+    EventReceiver {
 
     private val recentEventHistory = RecentEventHistory()
 
@@ -217,6 +220,18 @@ public abstract class SignalDispatchingEntity<I : Any,
      */
     internal fun dispatchEventInTransaction(event: EventEnvelope): DispatchOutcome =
         dispatchEvent(event)
+
+    /**
+     * Obtains the [NoReaction] event message.
+     *
+     * A [reacting][io.spine.server.event.React] method returns this event if there is no value
+     * for the domain to produce an actual event in response. A method
+     * [assigned][io.spine.server.command.Assign] to handle a command cannot return it, as it
+     * must produce at least one event.
+     *
+     * This event is never posted.
+     */
+    protected fun noReaction(): NoReaction = NoReaction.getDefaultInstance()
 
     /**
      * Creates a `ValueMismatch` for the case of discovering a non-default value

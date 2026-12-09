@@ -25,6 +25,7 @@ import io.spine.logging.WithLogging;
 import io.spine.protobuf.TypeConverter;
 import io.spine.server.BoundedContext;
 import io.spine.server.ContextAware;
+import io.spine.server.EventProducer;
 import io.spine.server.Identity;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
@@ -58,7 +59,7 @@ import static io.spine.util.Suppliers2.memoize;
  */
 @Receptors(React.class)
 public abstract class AbstractEventReactor
-        implements EventReactor, EventDispatcher, ContextAware, WithLogging {
+        implements EventReceiver, EventProducer, EventDispatcher, ContextAware, WithLogging {
 
     private final EventReactorClass<?> thisClass;
     private final Supplier<MessageId> eventAnchor;
@@ -103,19 +104,20 @@ public abstract class AbstractEventReactor
 
     private DispatchOutcome reactAndPost(EventEnvelope event) {
         var method = thisClass.reactorOf(event);
+        DispatchOutcome outcome;
         if (method.isPresent()) {
-            var outcome = method.get().invoke(this, event);
+            outcome = method.get()
+                            .invoke(this, event);
             DispatchOutcomeHandler
                     .from(outcome)
                     .onEvents(eventBus::post)
                     .onError(error -> postFailure(error, event))
                     .handle();
-            return outcome;
         } else {
-            var outcome = ignored(thisClass, event);
+            outcome = ignored(thisClass, event);
             logger().atDebug().log(() -> outcome.getIgnored().getReason());
-            return outcome;
         }
+        return outcome;
     }
 
     private MessageId eventAnchor() {
@@ -145,5 +147,19 @@ public abstract class AbstractEventReactor
     @Override
     public Version version() {
         return Versions.zero();
+    }
+
+    /**
+     * Obtains the {@link NoReaction} event message.
+     *
+     * <p>A {@linkplain React reacting} method returns this event if there is no value for
+     * the domain to produce an actual event in response.
+     *
+     * <p>This event is never posted.
+     *
+     * @return the default instance of {@link NoReaction}
+     */
+    protected final NoReaction noReaction() {
+        return NoReaction.getDefaultInstance();
     }
 }

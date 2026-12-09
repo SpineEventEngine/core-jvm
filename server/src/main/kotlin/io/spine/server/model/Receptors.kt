@@ -56,6 +56,11 @@ import kotlin.reflect.KClass
  * [MisplacedReceptorError]. The CoreJvm Compiler checks the same rules when it compiles
  * the class.
  *
+ * A receptor annotation must be used directly, not via a Kotlin type alias, such as
+ * `typealias OnEvent = React`. The CoreJvm Compiler may fail to resolve such an alias,
+ * for example, one that another annotation processor generates, and then reject
+ * a valid class.
+ *
  * @property value The annotations of the receptors that the classes deriving from
  *   the annotated class call.
  */

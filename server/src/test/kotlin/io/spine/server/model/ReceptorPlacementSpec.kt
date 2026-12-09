@@ -230,7 +230,7 @@ internal class ReceptorPlacementSpec {
     }
 
     @Test
-    fun `reject a receptor which the class does not read, declared in a superclass`() {
+    fun `reject a receptor which the class does not support, declared in a superclass`() {
         val error = shouldThrow<MisplacedReceptorError> {
             asProcessManagerClass(SubscriberInheritingProcess::class.java)
         }
@@ -428,7 +428,7 @@ internal class ReceptorPlacementSpec {
     }
 
     @Test
-    fun `reject a receptor of an interface which the class does not read`() {
+    fun `reject a receptor of an interface which the class does not support`() {
         val error = shouldThrow<MisplacedReceptorError> {
             asProcessManagerClass(SubscribingMixinProcess::class.java)
         }

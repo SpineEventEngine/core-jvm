@@ -89,6 +89,11 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * <p>This level of access declares that a subscriber method is a part
  * of the Bounded Context-level API.
  *
+ * <p>The annotation must be used directly, not via a Kotlin type alias, such as
+ * {@code typealias Listen = Subscribe}. An alias may hide the annotation from
+ * the compile-time checks of receptors, and it makes the receptor harder to recognize
+ * in the code.
+ *
  * <p>When subscribing to events, {@linkplain Where field filtering} is supported.
  */
 @Retention(RUNTIME)

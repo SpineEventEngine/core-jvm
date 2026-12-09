@@ -23,8 +23,8 @@ import io.spine.server.event.React
 import io.spine.string.withIndefiniteArticle
 
 /**
- * Describes a method marked with a receptor annotation which the classes deriving from
- * the given base class do not call.
+ * Describes a receptor whose annotation the given base class does not support,
+ * so the classes deriving from that base class never call the method.
  *
  * For example:
  * ```
@@ -40,10 +40,10 @@ import io.spine.string.withIndefiniteArticle
  * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
  *   [MethodNoun.JAVA] otherwise.
  * @throws IllegalArgumentException If the annotation is not one of
- *   [all the receptor annotations][Receptors.all], if the base class lists it,
+ *   [all the receptor annotations][Receptors.all], if the base class supports it,
  *   or if the base class does not declare [Receptors].
  */
-public fun unreadReceptor(
+public fun unsupportedReceptor(
     baseClass: Class<*>,
     method: String,
     annotation: Class<out Annotation>,
@@ -53,19 +53,19 @@ public fun unreadReceptor(
         "`@${annotation.simpleName}` is not a receptor annotation."
     }
     val handler = handlerClassNoun(baseClass)
-    require(!baseClass.reads(annotation)) {
-        "The ${handler}s read `@${annotation.simpleName}`."
+    require(!baseClass.supports(annotation)) {
+        "The ${handler}s support `@${annotation.simpleName}`."
     }
     val used = "`@${annotation.simpleName}`"
     return "The $noun $method is annotated with $used, but ${handler}s" +
-            " ${notReading(annotation)}, so the $noun would never be called." +
+            " ${notSupporting(annotation)}, so the $noun would never be called." +
             baseClass.hintFor(annotation)
 }
 
 /**
  * Describes a method that a supertype of a handler class, a superclass or
  * an interface, declares with a receptor annotation which the base class of the handler
- * class lists.
+ * class supports.
  *
  * For example:
  * ```
@@ -87,7 +87,7 @@ public fun unreadReceptor(
  *   such as `` `com.acme.TaskProcess` ``.
  * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
  *   [MethodNoun.JAVA] otherwise.
- * @throws IllegalArgumentException If the base class does not list the annotation,
+ * @throws IllegalArgumentException If the base class does not support the annotation,
  *   or if the base class does not declare [Receptors].
  */
 public fun inheritedReceptor(
@@ -97,8 +97,8 @@ public fun inheritedReceptor(
     handlerClass: String,
     noun: MethodNoun = MethodNoun.JAVA
 ): String {
-    require(baseClass.reads(annotation)) {
-        "The ${handlerClassNoun(baseClass)}s do not read `@${annotation.simpleName}`."
+    require(baseClass.supports(annotation)) {
+        "The ${handlerClassNoun(baseClass)}s do not support `@${annotation.simpleName}`."
     }
     val used = "`@${annotation.simpleName}`"
     return "The $noun $method is annotated with $used, but it is declared in a supertype" +
@@ -134,7 +134,7 @@ private val commandReceptors: List<Class<out Annotation>> = listOf(
  * instead of the given one, if there is such an annotation.
  *
  * For an annotation of event receptors, it is the first of [eventReceptors] that
- * this base class lists. For [Assign], it is the first of [commandReceptors].
+ * this base class supports. For [Assign], it is the first of [commandReceptors].
  * There is no hint for [Command].
  */
 private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
@@ -143,7 +143,7 @@ private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
         Assign::class.java -> commandReceptors to "commands"
         else -> emptyList<Class<out Annotation>>() to ""
     }
-    val receptor = candidates.firstOrNull { reads(it) }
+    val receptor = candidates.firstOrNull { supports(it) }
     if (receptor == null) {
         return ""
     }
@@ -153,12 +153,12 @@ private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
 
 /**
  * Tells why the classes deriving from a base class never call the methods marked
- * with the given annotation, when the base class does not list it.
+ * with the given annotation, when the base class does not support it.
  *
  * The text for [Assign] does not say "do not handle commands",
  * as commanders handle commands with [Command].
  */
-private fun notReading(annotation: Class<out Annotation>): String =
+private fun notSupporting(annotation: Class<out Annotation>): String =
     when (annotation) {
         Subscribe::class.java -> "do not subscribe to events"
         React::class.java -> "do not react to events"

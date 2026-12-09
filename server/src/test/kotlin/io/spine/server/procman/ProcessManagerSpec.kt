@@ -28,6 +28,7 @@ import io.spine.base.Identifier
 import io.spine.core.Event
 import io.spine.protobuf.AnyPacker
 import io.spine.protobuf.pack
+import io.spine.server.command.DoNothing
 import io.spine.server.entity.given.Given
 import io.spine.server.entity.rejection.StandardRejections.EntityAlreadyArchived
 import io.spine.server.event.NoReaction
@@ -56,6 +57,7 @@ import io.spine.server.type.EventEnvelope
 import io.spine.server.type.given.GivenEvent
 import io.spine.test.procman.ElephantProcess
 import io.spine.test.procman.PmDontHandle
+import io.spine.test.procman.ProjectId
 import io.spine.test.procman.command.PmAddTask
 import io.spine.test.procman.command.PmCreateProject
 import io.spine.test.procman.command.PmPlanIteration
@@ -209,6 +211,12 @@ internal class ProcessManagerSpec {
         event shouldNotBe null
         val message = AnyPacker.unpack(event.message, PmProjectCreated::class.java)
         message.projectId shouldBe LastSignalMemo.ID
+    }
+
+    @Test
+    fun `provide the 'DoNothing' command to its commanding methods`() {
+        val process = IdleProcess(LastSignalMemo.ID)
+        process.callDoNothing() shouldBe DoNothing.getDefaultInstance()
     }
 
     @Nested internal inner class
@@ -488,3 +496,11 @@ internal class ProcessManagerSpec {
     }
 }
 
+/**
+ * A process manager that only lets the spec call [doNothing].
+ */
+private class IdleProcess(id: ProjectId) :
+    ProcessManager<ProjectId, ElephantProcess, ElephantProcess.Builder>(id) {
+
+    fun callDoNothing(): DoNothing = doNothing()
+}

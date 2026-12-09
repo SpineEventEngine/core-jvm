@@ -28,6 +28,7 @@ import io.spine.server.commandbus.CommandBus;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.DispatchOutcomeHandler;
 import io.spine.server.event.EventDispatcherDelegate;
+import io.spine.server.event.EventReceiver;
 import io.spine.server.model.Receptors;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
@@ -44,11 +45,23 @@ import static io.spine.server.dispatch.DispatchOutcomes.ignored;
 
 /**
  * The abstract base for classes that generate commands in response to incoming messages.
+ *
+ * <p>Examples of use case scenarios:
+ * <ul>
+ *     <li>Converting a command into another (e.g. because of command API changes).
+ *     <li>Splitting a command that holds data for several aggregates into several commands,
+ *     one for each aggregate.
+ *     <li>Issuing a command in response to an event.
+ *     <li>Posting a command to handle a rejection using a command posted on behalf of another user.
+ * </ul>
+ *
+ * @see io.spine.server.command.Command @Command
  */
 @Receptors(io.spine.server.command.Command.class)
 public abstract class AbstractCommander
         extends AbstractCommandDispatcher
-        implements Commander, EventDispatcherDelegate, WithLogging {
+        implements CommandReceiver, EventReceiver, CommandProducer, EventDispatcherDelegate,
+                   WithLogging {
 
     private final CommanderClass<?> thisClass = asCommanderClass(getClass());
     @LazyInit
@@ -90,19 +103,20 @@ public abstract class AbstractCommander
     @Override
     public DispatchOutcome dispatchEvent(EventEnvelope event) {
         var method = thisClass.commanderOn(event);
+        DispatchOutcome outcome;
         if (method.isPresent()) {
-            var outcome = method.get().invoke(this, event);
+            outcome = method.get()
+                            .invoke(this, event);
             DispatchOutcomeHandler
                     .from(outcome)
                     .onCommands(this::postCommands)
                     .onError(error -> onError(event, error))
                     .handle();
-            return outcome;
         } else {
-            var outcome = ignored(thisClass, event);
+            outcome = ignored(thisClass, event);
             logger().atDebug().log(() -> outcome.getIgnored().getReason());
-            return outcome;
         }
+        return outcome;
     }
 
     /**
@@ -113,6 +127,21 @@ public abstract class AbstractCommander
     @Override
     public final Version version() {
         return Versions.zero();
+    }
+
+    /**
+     * Obtains the {@link DoNothing} command message.
+     *
+     * <p>A commanding method that reacts to an event or a rejection returns this command if
+     * there is no value for the domain to produce an actual command in response. A method that
+     * substitutes a command cannot return it, as it must produce another command.
+     *
+     * <p>This command is never posted.
+     *
+     * @return the default instance of {@link DoNothing}
+     */
+    protected final DoNothing doNothing() {
+        return DoNothing.getDefaultInstance();
     }
 
     private void postCommands(List<Command> commands) {

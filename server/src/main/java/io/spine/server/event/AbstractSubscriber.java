@@ -61,7 +61,7 @@ import static java.lang.String.format;
  */
 @Receptors(Subscribe.class)
 public abstract class AbstractSubscriber
-        implements EventDispatcher, StateUpdateDispatcher, EventSubscriber, ContextAware,
+        implements EventReceiver, EventDispatcher, StateUpdateDispatcher, ContextAware,
                    WithLogging {
 
     /** Model class for this subscriber. */

@@ -124,7 +124,7 @@ public final class InvalidAssignee extends AbstractAssignee {
     @Assign
     EitherOf3<SigTaskAssigned, SigTaskStarted, NoReaction>
     eitherWithNothing(SigAddTaskToProject command) {
-        return EitherOf3.withC(noReaction());
+        return EitherOf3.withC(NoReaction.getDefaultInstance());
     }
 
     @Assign
