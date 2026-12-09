@@ -50,6 +50,7 @@ import io.spine.server.commandbus.CommandDispatcherDelegate
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.successfulOutcome
 import io.spine.server.entity.Entity
+import io.spine.server.entity.Repository
 import io.spine.server.event.EventDispatcher
 import io.spine.server.event.Reaction
 import io.spine.server.event.React
@@ -191,23 +192,25 @@ internal class BoundedContextSpec {
 
         @Test
         fun AggregateRepository() =
-            registerAndAssertRepository(ProjectAggregate::class.java)
+            registerAndAssertRepository(DefaultRepository.of(ProjectAggregate::class.java))
 
         @Test
         fun ProcessManagerRepository() =
-            registerAndAssertRepository(ProjectProcessManager::class.java)
+            registerAndAssertRepository(DefaultRepository.of(ProjectProcessManager::class.java))
 
         @Test
         fun ProjectionRepository() =
-            registerAndAssertRepository(ProjectReport::class.java)
+            registerAndAssertRepository(DefaultRepository.of(ProjectReport::class.java))
 
         /**
-         * Registers a [DefaultRepository] for the given entity class and asserts that
-         * the context has entities of the given type.
+         * Registers the given repository and asserts that the context has entities of
+         * the type that the repository manages.
          */
-        private fun <I : Any, E : Entity<I, *>> registerAndAssertRepository(cls: Class<out E>) {
-            context.register(DefaultRepository.of(cls))
-            context.hasEntitiesOfType(cls) shouldBe true
+        private inline fun <I : Any, reified E : Entity<I, *>> registerAndAssertRepository(
+            repository: Repository<I, E>
+        ) {
+            context.register(repository)
+            context.hasEntitiesOfType<E>() shouldBe true
         }
 
         @Test
