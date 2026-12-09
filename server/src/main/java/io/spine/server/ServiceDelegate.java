@@ -131,11 +131,8 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
 
     /**
      * Handles the posted request.
-     *
-     * <p>A {@code null} request, which a Java caller of the service may pass, is refused as
-     * an invalid one, since its type cannot be read.
      */
-    final void serve(@Nullable T request, StreamObserver<R> observer, @Nullable Object params) {
+    final void serve(T request, StreamObserver<R> observer, @Nullable Object params) {
         ImmutableList<TypeUrl> types;
         TypeUrl internal = null;
         try {
@@ -285,12 +282,8 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      *
      * <p>By default, fails the call with {@linkplain Statuses#failure(ErrorCase) a status}
      * that carries the error case.
-     *
-     * <p>The request is {@code null} if a Java caller of the service passed {@code null}.
      */
-    protected void respondWithError(@Nullable T request,
-                                    ErrorCase errorCase,
-                                    StreamObserver<R> observer) {
+    protected void respondWithError(T request, ErrorCase errorCase, StreamObserver<R> observer) {
         observer.onError(Statuses.failure(errorCase));
     }
 
@@ -523,7 +516,7 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * unknown to the server, or the request fails validation before it reaches a bounded
      * context.
      */
-    protected final void refuse(@Nullable T request,
+    protected final void refuse(T request,
                                 ErrorCase errorCase,
                                 StreamObserver<R> observer,
                                 @Nullable String reason) {

@@ -67,12 +67,10 @@ public class CommandService private constructor(
      * the [INTERNAL_ERROR][ErrorCase.INTERNAL_ERROR] error case instead, because
      * the command may have been acknowledged already.
      *
-     * @param command The command to post. A `null` command, which only a Java caller can
-     *   pass, fails the call with the [INVALID_REQUEST][ErrorCase.INVALID_REQUEST] error case,
-     *   because it has no ID to acknowledge.
+     * @param command The command to post.
      * @param observer The observer for the acknowledgement of the command.
      */
-    override fun post(command: Command?, observer: StreamObserver<Ack>) {
+    override fun post(command: Command, observer: StreamObserver<Ack>) {
         impl.serve(command, observer, null)
     }
 
@@ -149,15 +147,14 @@ public class CommandService private constructor(
          * Responds with the acknowledgement that carries the error case.
          *
          * [INTERNAL_ERROR][ErrorCase.INTERNAL_ERROR] fails the call instead,
-         * because the bus may have acknowledged the command already. A `null` request
-         * fails the call too, because it has no ID to acknowledge.
+         * because the bus may have acknowledged the command already.
          */
         override fun respondWithError(
-            request: Command?,
+            request: Command,
             errorCase: ErrorCase,
             observer: StreamObserver<Ack>
         ) {
-            if (request == null || errorCase == INTERNAL_ERROR) {
+            if (errorCase == INTERNAL_ERROR) {
                 super.respondWithError(request, errorCase, observer)
                 return
             }

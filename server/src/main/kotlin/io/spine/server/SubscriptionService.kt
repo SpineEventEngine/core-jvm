@@ -143,17 +143,15 @@ public class SubscriptionService private constructor(
         }
     }
 
-    // A `null` request from a Java caller is refused as an invalid one.
-    override fun subscribe(topic: Topic?, observer: StreamObserver<Subscription>) {
+    override fun subscribe(topic: Topic, observer: StreamObserver<Subscription>) {
         logger.atDebug().log { "Creating the subscription to the topic: `$topic`." }
         runThreadSafe(observer, "Error processing subscription request.") { safeObserver ->
             subscriptions.serve(topic, safeObserver, null)
         }
     }
 
-    // A `null` request from a Java caller is refused as an invalid one.
     override fun activate(
-        subscription: Subscription?,
+        subscription: Subscription,
         observer: StreamObserver<SubscriptionUpdate>
     ) {
         logger.atDebug().log { "Activating the subscription: `$subscription`." }
@@ -164,7 +162,7 @@ public class SubscriptionService private constructor(
             "Error activating the subscription."
         ) { safeObserver ->
             val callback = forwardingTo(safeObserver)
-            subscription?.let { releaseOnCancel(observer, it, callback) }
+            releaseOnCancel(observer, subscription, callback)
             val responseObserver = forwardErrorsOnly<Response>(safeObserver)
             activation.serve(subscription, responseObserver, callback)
         }
@@ -198,8 +196,7 @@ public class SubscriptionService private constructor(
         }
     }
 
-    // A `null` request from a Java caller is refused as an invalid one.
-    override fun cancel(subscription: Subscription?, observer: StreamObserver<Response>) {
+    override fun cancel(subscription: Subscription, observer: StreamObserver<Response>) {
         logger.atDebug().log {
             "Incoming cancel request for the subscription topic: `$subscription`."
         }

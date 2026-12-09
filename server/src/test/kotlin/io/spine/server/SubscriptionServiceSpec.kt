@@ -36,7 +36,6 @@ import io.spine.client.Topic
 import io.spine.client.TopicFactory
 import io.spine.core.ErrorCase
 import io.spine.core.ErrorCase.INTERNAL_ERROR
-import io.spine.core.ErrorCase.INVALID_REQUEST
 import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
 import io.spine.core.Response
 import io.spine.grpc.MemoizingObserver
@@ -328,26 +327,6 @@ internal class SubscriptionServiceSpec {
 
     @Nested inner class
     `handle exceptions and call observer error callback for` {
-
-        @Test
-        @MuteLogging
-        fun `subscription process`() {
-            // The type of a missing request cannot be read.
-            subscriptionService.subscribe(null, observer)
-            observer.responses().shouldBeEmpty()
-            observer.isCompleted.shouldBeFalse()
-            assertErrorCase(observer, INVALID_REQUEST)
-        }
-
-        @Test
-        @MuteLogging
-        fun `activation process`() {
-            // The type of a missing request cannot be read.
-            subscriptionService.activate(null, activationObserver)
-            activationObserver.responses().shouldBeEmpty()
-            activationObserver.isCompleted.shouldBeFalse()
-            assertErrorCase(activationObserver, INVALID_REQUEST)
-        }
 
         @Test
         @MuteLogging

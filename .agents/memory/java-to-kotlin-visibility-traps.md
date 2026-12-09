@@ -154,13 +154,14 @@ Converting a Java class that has same-package collaborators to Kotlin changes wh
   `BoundedContextBuilder.tracerFactory`). `io.spine.annotation.Internal` does not target
   `PROPERTY_GETTER`, so the annotation lands on the synthetic `get…$annotations()` method, and
   `@get:Internal` does not compile. Make the property `internal`, or keep a function.
-- **A `null` from Java must stay nullable through every override it reaches** (2026-12-09,
-  `CommandService.respondWithError`). `ServiceDelegate` catches the NPE of a `null` request and
-  passes the request on to `respondWithError`; one override declared non-null threw a second NPE
-  from the catch block. Declare the parameter nullable in each override on that path, and mark
-  the Java parameter `@Nullable` too: in a `@NullMarked` package, Kotlin reads a plain `T` as
-  non-null, so a `Command?` override "overrides nothing". Only a clean build caught that; the
-  incremental local build compiled it.
+- **Do not keep a Java `null` tolerance that nobody needs** (owner, 2026-12-09, PR #1785).
+  A gRPC service method takes a non-null request: gRPC never passes `null`, so a `null` from
+  an in-process Java caller is a programmer error, and the NPE of Kotlin's parameter check is
+  the right answer. Java code that turned such a `null` into `INVALID_REQUEST` by catching
+  the NPE was an accident, not a contract, even when a test pinned it. When a Kotlin override
+  does need `T?`, mark the Java parameter `@Nullable` too: in a `@NullMarked` package, Kotlin
+  reads a plain `T` as non-null, so a `Command?` override "overrides nothing". Only a clean
+  build catches that; the incremental build compiles it.
 
 **Why:** Discovered while converting `TransactionalEntity.java` (2026-07-06), `Transaction.java`
 (2026-07-07), and `AbstractEntity.java` (2026-07-17) to Kotlin. These are compile-/runtime-level facts,

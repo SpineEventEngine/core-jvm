@@ -76,11 +76,10 @@ public class QueryService private constructor(
      * A query that cannot be served fails the call with a status that carries only
      * the [kind][io.spine.core.ErrorCase] of the problem, which the client obtains with
      * [StreamObservers.errorCaseOf(Throwable)][io.spine.grpc.StreamObservers.errorCaseOf].
-     * The details of the problem stay on the server side. A `null` query, which only
-     * a Java caller can pass, is refused as an invalid request.
+     * The details of the problem stay on the server side.
      */
-    override fun read(query: Query?, observer: StreamObserver<QueryResponse>) {
-        logger.atDebug().log { "Incoming query: `${query?.shortDebugString()}`." }
+    override fun read(query: Query, observer: StreamObserver<QueryResponse>) {
+        logger.atDebug().log { "Incoming query: `${query.shortDebugString()}`." }
         impl.serve(query, observer, null)
     }
 
@@ -92,11 +91,10 @@ public class QueryService private constructor(
      * if a read-side filter of the application removed it.
      *
      * A query that cannot be executed fails the call with a status that carries only
-     * the [kind][io.spine.core.ErrorCase] of the problem, as [read] does. A `null` query,
-     * which only a Java caller can pass, is refused as an invalid request.
+     * the [kind][io.spine.core.ErrorCase] of the problem, as [read] does.
      */
-    override fun execute(query: AppQuery?, observer: StreamObserver<AppQueryResponse>) {
-        logger.atDebug().log { "Incoming Application Query: `${query?.shortDebugString()}`." }
+    override fun execute(query: AppQuery, observer: StreamObserver<AppQueryResponse>) {
+        logger.atDebug().log { "Incoming Application Query: `${query.shortDebugString()}`." }
         appQueries.serve(query, observer, null)
     }
 

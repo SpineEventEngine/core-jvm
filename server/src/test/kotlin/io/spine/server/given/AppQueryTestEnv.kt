@@ -204,7 +204,7 @@ internal class BoardServer(
      *
      * @return The error of the call.
      */
-    fun failToExecute(query: AppQuery?): Throwable {
+    fun failToExecute(query: AppQuery): Throwable {
         val observer = memoizingObserver<AppQueryResponse>()
         service.execute(query, observer)
         observer.responses().shouldBeEmpty()

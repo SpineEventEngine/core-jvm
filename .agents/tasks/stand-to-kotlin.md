@@ -47,8 +47,7 @@ that no member needs `@JvmName`.
       the builder, since Kotlin's outer class cannot read the private members of a nested
       class.
 - [x] `QueryService` and `SubscriptionService`: `of()` in the companion with `@JvmStatic`.
-      The overrides take `Query?`, `Topic?` and `Subscription?`, so that a `null` request
-      from Java is still answered with `INVALID_REQUEST`.
+      The overrides take non-null requests, so a `null` request from Java gets an NPE.
 - [x] `BoundedContextBuilder`: the public API stays; `assumingTests()` goes into
       the companion with `@JvmStatic`. The package-private members become `internal`.
 - [x] `BoundedContext`: the public API stays. `register()`, `registerEventDispatcher()`,
@@ -77,7 +76,8 @@ that no member needs `@JvmName`.
 - 2026-12-08 — `Stand`, the services, the builder and the `Stand` tests converted.
 - 2026-12-09 — `BoundedContext`, its subclasses, `CommandService` and the two remaining
   tests converted; the `@JvmName` annotations removed.
-- 2026-12-09 — reviewed. Fixes from the review: `post(null)` and `execute(null)` are
-  answered with `INVALID_REQUEST`; the constructor of `InternalAccess` checks its caller,
-  since Java sees it as `public`; `tracerFactory` became `internal`, since `@Internal`
-  cannot reach its getter.
+- 2026-12-09 — reviewed. Fixes from the review: the constructor of `InternalAccess` checks
+  its caller, since Java sees it as `public`; `tracerFactory` became `internal`, since
+  `@Internal` cannot reach its getter.
+- 2026-12-09 — the owner asked to drop the handling of `null` requests: the services take
+  non-null requests, and `ServiceDelegate` is back to its `master` version.
