@@ -12,7 +12,10 @@
  * and limitations under the License.
  */
 
-@file:Suppress("DEPRECATION", "UNUSED_PARAMETER") // Rejected at runtime, as the tests show.
+// The fixtures return the deprecated `Nothing` and `DoNothing` of `io.spine.server.model`
+// to be rejected, as the tests show; the replacements are `io.spine.server.event.NoReaction`
+// and `io.spine.server.command.DoNothing`. The receptors never read their parameters.
+@file:Suppress("DEPRECATION", "UNUSED_PARAMETER")
 
 package io.spine.server.model.given.result
 

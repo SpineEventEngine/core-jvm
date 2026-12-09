@@ -39,11 +39,12 @@ Each PR bumps the version once; PRs touching the same files are stacked.
 ### PR 1. Deprecated signal types are model errors (this branch, targets `master`)
 
 - New `DeprecatedResultError : ModelError` (Kotlin, `io.spine.server.model`), with
-  the companion holding `REPLACEMENTS: Map<String, String>`, from the qualified name of
+  the companion holding `replacements: Map<String, String>`, from the qualified name of
   each deprecated type to its replacement.
-- Public `deprecatedResult(method: String, type: String): String` next to it, taking the
+- Public `deprecatedResult(method: String, type: String, noun: MethodNoun = JAVA): String`
+  in `DeprecatedResults.kt`, taking the
   method reference ready for the text and the qualified name of the deprecated type; it
-  requires `type` to be a key of `REPLACEMENTS`. Gives the sample texts of the issue:
+  requires `type` to be a key of `replacements`. Gives the sample texts of the issue:
   ``The method `com.acme.TaskProcess.on(TaskDone)` returns the deprecated
   `io.spine.server.model.Nothing`. Please use `io.spine.server.event.NoReaction` instead.``
   A Kotlin function is called a "function", as `unsupportedReceptor()` does (`MethodNoun`).

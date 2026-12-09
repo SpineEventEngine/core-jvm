@@ -37,6 +37,7 @@ option java_multiple_files = true;
 // A command that implies no action.
 //
 // Deprecated: please use `spine.server.command.DoNothing` instead.
+//
 // A receptor which returns this type is rejected as a model error.
 //
 message DoNothing {

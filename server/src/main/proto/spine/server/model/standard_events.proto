@@ -26,6 +26,7 @@ option java_multiple_files = true;
 // An empty event.
 //
 // Deprecated: please use `spine.server.event.NoReaction` instead.
+//
 // A receptor which returns this type is rejected as a model error.
 //
 message Nothing {
