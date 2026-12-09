@@ -28,7 +28,6 @@ package io.spine.server.model;
 
 import java.lang.reflect.Method;
 
-
 /**
  * An error indicating that two message handlers have clashing
  * {@linkplain io.spine.core.Where @Where filtering} signatures.

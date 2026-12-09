@@ -58,8 +58,6 @@ public final class SignatureMismatch {
 
     /**
      * The message telling what the mismatch is.
-     *
-     * <p>This field exists to avoid formatting the message each time from the message template.
      */
     private final String message;
 

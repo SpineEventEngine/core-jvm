@@ -130,8 +130,9 @@ public enum MatchCriterion {
             var thrown = prohibited.stream()
                     .map(Class::getName)
                     .collect(toImmutableList());
-            var allowedName = allowed == null ? null : allowed.getName();
-            var text = SignatureTexts.prohibitedException(thrown, allowedName);
+            var text = allowed == null
+                       ? SignatureTexts.prohibitedException(thrown)
+                       : SignatureTexts.prohibitedException(thrown, allowed.getName());
             return SignatureMismatch.create(this, text);
         }
     };

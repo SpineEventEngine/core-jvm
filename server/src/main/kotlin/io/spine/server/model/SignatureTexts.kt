@@ -12,6 +12,13 @@
  * and limitations under the License.
  */
 
+/*
+ * The texts of the errors in the signatures of receptors.
+ *
+ * The functions take plain strings, so that the runtime and the checks at compile time
+ * report the same problems with the same texts. They only compose the text and do not
+ * format their arguments.
+ */
 @file:JvmName("SignatureTexts")
 
 package io.spine.server.model
@@ -36,8 +43,9 @@ public fun parametersMismatch(annotation: String): String =
 /**
  * Tells that a receptor has an access modifier other than the recommended ones.
  *
- * @param modifier The access modifier of the receptor, ready for the text.
- * @param recommended The recommended access modifiers, ready for the text.
+ * @param modifier The access modifier of the receptor as it is printed,
+ *   such as `public` or `` `protected` ``.
+ * @param recommended The recommended access modifiers as they are printed.
  * @param annotation The simple name of the receptor annotation, such as `React`.
  */
 public fun accessModifierMismatch(
@@ -50,20 +58,25 @@ public fun accessModifierMismatch(
             " Please refer to the documentation of `@$annotation` for details."
 
 /**
- * Tells that a receptor declares exceptions which its annotation does not allow.
+ * Tells that a receptor declares exceptions, though the receptors of its kind must not throw.
  *
  * @param thrown The qualified names of the declared exception classes.
- * @param allowed The qualified name of the only allowed exception class,
- *   or `null` if the receptor may not throw.
  */
-public fun prohibitedException(thrown: List<String>, allowed: String?): String {
-    val declared = "The method throws ${thrown.joinToString { "`$it`" }}."
-    return if (allowed == null) {
-        "$declared Throwing is not allowed for this kind of methods."
-    } else {
-        "$declared Only `$allowed` is allowed for this kind of methods."
-    }
-}
+public fun prohibitedException(thrown: List<String>): String =
+    "${methodThrows(thrown)} Throwing is not allowed for this kind of methods."
+
+/**
+ * Tells that a receptor declares exceptions other than the one which
+ * the receptors of its kind may throw.
+ *
+ * @param thrown The qualified names of the declared exception classes.
+ * @param allowed The qualified name of the allowed exception class.
+ */
+public fun prohibitedException(thrown: List<String>, allowed: String): String =
+    "${methodThrows(thrown)} Only `$allowed` is allowed for this kind of methods."
+
+private fun methodThrows(thrown: List<String>): String =
+    "The method throws ${thrown.joinToString { "`$it`" }}."
 
 /**
  * Lists the issues of a receptor signature.
@@ -74,6 +87,8 @@ public fun prohibitedException(thrown: List<String>, allowed: String?): String {
  *  - Error: Invalid parameter types. Please refer to the documentation of `@React` ...
  * ```
  *
+ * The errors go first, followed by the warnings.
+ *
  * @param method The reference to the method, such as `com.acme.TaskProcess.on(TaskDone)`.
  * @param errors The texts of the errors.
  * @param warnings The texts of the warnings.
@@ -82,7 +97,7 @@ public fun prohibitedException(thrown: List<String>, allowed: String?): String {
 public fun signatureMismatch(
     method: String,
     errors: List<String>,
-    warnings: List<String> = listOf()
+    warnings: List<String> = emptyList()
 ): String {
     val count = errors.size + warnings.size
     require(count > 0) { "There must be at least one issue with the method `$method`." }
@@ -96,7 +111,7 @@ public fun signatureMismatch(
  * Tells that a class declares two receptors of the same message.
  *
  * @param cls The qualified name of the class.
- * @param params The parameters which the receptors share, ready for the text.
+ * @param params The parameters which the receptors share, as they are printed.
  * @param first The name of the first receptor.
  * @param second The name of the second receptor.
  */
@@ -113,8 +128,8 @@ public fun duplicateReceptors(
  * Tells that two receptors of a class filter the same message type by different fields.
  *
  * @param cls The qualified name of the class.
- * @param first The first receptor, ready for the text.
- * @param second The second receptor, ready for the text.
+ * @param first The first receptor, as [java.lang.reflect.Method.toString] prints it.
+ * @param second The second receptor, as [java.lang.reflect.Method.toString] prints it.
  */
 public fun filterClash(cls: String, first: String, second: String): String =
     "Handler class $cls declares methods $first and $second with clashing field filters." +
@@ -125,7 +140,7 @@ public fun filterClash(cls: String, first: String, second: String): String =
  * the receptors of this kind cannot have.
  *
  * @param kind The kind of the receptor, such as `command accepting`.
- * @param method The receptor, ready for the text.
+ * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
  */
 public fun filteredReceptor(kind: String, method: String): String =
     "A $kind method cannot declare argument filters but `$method` does."

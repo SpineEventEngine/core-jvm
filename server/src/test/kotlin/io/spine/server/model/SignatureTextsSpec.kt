@@ -38,7 +38,11 @@ internal class SignatureTextsSpec {
 
     @Test
     fun `tell that the access modifier is not recommended`() {
-        accessModifierMismatch("public", listOf("`private`", "package-private"), "React") shouldBe
+        accessModifierMismatch(
+            modifier = "public",
+            recommended = listOf("`private`", "package-private"),
+            annotation = "React"
+        ) shouldBe
                 "The access modifier is public." +
                 " We recommend it to be one of: `private`, package-private." +
                 " Please refer to the documentation of `@React` for details."
@@ -46,7 +50,7 @@ internal class SignatureTextsSpec {
 
     @Test
     fun `tell that throwing is not allowed`() {
-        prohibitedException(listOf("java.io.IOException", "java.lang.Exception"), null) shouldBe
+        prohibitedException(listOf("java.io.IOException", "java.lang.Exception")) shouldBe
                 "The method throws `java.io.IOException`, `java.lang.Exception`." +
                 " Throwing is not allowed for this kind of methods."
     }
@@ -77,20 +81,29 @@ internal class SignatureTextsSpec {
     @Test
     fun `require at least one issue`() {
         shouldThrow<IllegalArgumentException> {
-            signatureMismatch("com.acme.Task.on(TaskDone)", listOf())
+            signatureMismatch("com.acme.Task.on(TaskDone)", emptyList())
         }
     }
 
     @Test
     fun `tell that two receptors share parameters`() {
-        duplicateReceptors("com.acme.Task", "TaskDone", "on", "handle") shouldBe
+        duplicateReceptors(
+            cls = "com.acme.Task",
+            params = "TaskDone",
+            first = "on",
+            second = "handle"
+        ) shouldBe
                 "The `com.acme.Task` class defines more than one method with parameters" +
                 " `TaskDone`. Methods encountered: `on`, `handle`."
     }
 
     @Test
     fun `tell that two receptors filter by different fields`() {
-        filterClash("com.acme.Task", "on(TaskDone)", "handle(TaskDone)") shouldBe
+        filterClash(
+            cls = "com.acme.Task",
+            first = "on(TaskDone)",
+            second = "handle(TaskDone)"
+        ) shouldBe
                 "Handler class com.acme.Task declares methods on(TaskDone) and handle(TaskDone)" +
                 " with clashing field filters.${nl}It's only allowed to filter" +
                 " by one field per message type."
