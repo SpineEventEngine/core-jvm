@@ -1,0 +1,146 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+/*
+ * The texts of the errors in the signatures of receptors.
+ *
+ * The functions take plain strings, so that the runtime and the checks at compile time
+ * report the same problems with the same texts. They only compose the text and do not
+ * format their arguments.
+ */
+@file:JvmName("SignatureTexts")
+
+package io.spine.server.model
+
+/**
+ * Tells that the return type of a receptor does not match the rules of its annotation.
+ *
+ * @param annotation The simple name of the receptor annotation, such as `React`.
+ */
+public fun returnTypeMismatch(annotation: String): String =
+    "The return type does not match the constraints set for `@$annotation`-annotated method."
+
+/**
+ * Tells that the parameters of a receptor do not match the rules of its annotation.
+ *
+ * @param annotation The simple name of the receptor annotation, such as `React`.
+ */
+public fun parametersMismatch(annotation: String): String =
+    "Invalid parameter types." +
+            " Please refer to the documentation of `@$annotation` for allowed types of parameters."
+
+/**
+ * Tells that a receptor has an access modifier other than the recommended ones.
+ *
+ * @param modifier The access modifier of the receptor as it is printed,
+ *   such as `public` or `` `protected` ``.
+ * @param recommended The recommended access modifiers as they are printed.
+ * @param annotation The simple name of the receptor annotation, such as `React`.
+ */
+public fun accessModifierMismatch(
+    modifier: String,
+    recommended: List<String>,
+    annotation: String
+): String =
+    "The access modifier is $modifier." +
+            " We recommend it to be one of: ${recommended.joinToString()}." +
+            " Please refer to the documentation of `@$annotation` for details."
+
+/**
+ * Tells that a receptor declares exceptions, though the receptors of its kind must not throw.
+ *
+ * @param thrown The qualified names of the declared exception classes.
+ */
+public fun prohibitedException(thrown: List<String>): String =
+    "${methodThrows(thrown)} Throwing is not allowed for this kind of methods."
+
+/**
+ * Tells that a receptor declares exceptions other than the one which
+ * the receptors of its kind may throw.
+ *
+ * @param thrown The qualified names of the declared exception classes.
+ * @param allowed The qualified name of the allowed exception class.
+ */
+public fun prohibitedException(thrown: List<String>, allowed: String): String =
+    "${methodThrows(thrown)} Only `$allowed` is allowed for this kind of methods."
+
+private fun methodThrows(thrown: List<String>): String =
+    "The method throws ${thrown.joinToString { "`$it`" }}."
+
+/**
+ * Lists the issues of a receptor signature.
+ *
+ * For example:
+ * ```
+ * The method `com.acme.TaskProcess.on(TaskDone)` is declared with an issue:
+ *  - Error: Invalid parameter types. Please refer to the documentation of `@React` ...
+ * ```
+ *
+ * The errors go first, followed by the warnings.
+ *
+ * @param method The reference to the method, such as `com.acme.TaskProcess.on(TaskDone)`.
+ * @param errors The texts of the errors.
+ * @param warnings The texts of the warnings.
+ * @throws IllegalArgumentException If there are neither errors nor warnings.
+ */
+public fun signatureMismatch(
+    method: String,
+    errors: List<String>,
+    warnings: List<String> = emptyList()
+): String {
+    val count = errors.size + warnings.size
+    require(count > 0) { "There must be at least one issue with the method `$method`." }
+    val issues = if (count > 1) "issues" else "an issue"
+    val lines = errors.map { " - Error: $it" } + warnings.map { " - Warning: $it" }
+    return "The method `$method` is declared with $issues:" + System.lineSeparator() +
+            lines.joinToString(System.lineSeparator())
+}
+
+/**
+ * Tells that a class declares two receptors of the same message.
+ *
+ * @param cls The qualified name of the class.
+ * @param params The parameters which the receptors share, as they are printed.
+ * @param first The name of the first receptor.
+ * @param second The name of the second receptor.
+ */
+public fun duplicateReceptors(
+    cls: String,
+    params: String,
+    first: String,
+    second: String
+): String =
+    "The `$cls` class defines more than one method with parameters `$params`." +
+            " Methods encountered: `$first`, `$second`."
+
+/**
+ * Tells that two receptors of a class filter the same message type by different fields.
+ *
+ * @param cls The qualified name of the class.
+ * @param first The first receptor, as [java.lang.reflect.Method.toString] prints it.
+ * @param second The second receptor, as [java.lang.reflect.Method.toString] prints it.
+ */
+public fun filterClash(cls: String, first: String, second: String): String =
+    "Handler class $cls declares methods $first and $second with clashing field filters." +
+            System.lineSeparator() + "It's only allowed to filter by one field per message type."
+
+/**
+ * Tells that a receptor of the given kind declares an argument filter, which
+ * the receptors of this kind cannot have.
+ *
+ * @param kind The kind of the receptor, such as `command accepting`.
+ * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
+ */
+public fun filteredReceptor(kind: String, method: String): String =
+    "A $kind method cannot declare argument filters but `$method` does."

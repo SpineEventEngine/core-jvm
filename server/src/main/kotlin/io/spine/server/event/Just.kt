@@ -28,7 +28,6 @@ package io.spine.server.event
 
 import io.spine.base.EventMessage
 import io.spine.server.event.Just.Companion.noReaction
-import io.spine.server.event.Just.Companion.nothing
 import io.spine.server.tuple.Single
 import java.io.Serial
 
@@ -55,18 +54,6 @@ public class Just<E : EventMessage>(event: E) : Single<E>(event) {
         }
 
         /**
-         * The instance of `Just<Nothing>`.
-         */
-        @Deprecated(
-            message = "Please use `noReaction` instead.",
-            replaceWith = ReplaceWith("noReaction")
-        )
-        @Suppress("DEPRECATION") // propagating it by the annotation above.
-        public val nothing: Just<io.spine.server.model.Nothing> by lazy {
-            Just(io.spine.server.model.Nothing.getDefaultInstance())
-        }
-
-        /**
          * A factory method for Java.
          *
          * Prefer the primary constructor in Kotlin.
@@ -83,18 +70,5 @@ public class Just<E : EventMessage>(event: E) : Single<E>(event) {
          */
         @JvmStatic
         public fun noReaction(): Just<NoReaction> = noReaction
-
-        /**
-         * Obtains the instance of `Just<Noting>` for Java code.
-         *
-         * Prefer the [nothing] property of the companion object in Kotlin.
-         */
-        @JvmStatic
-        @Deprecated(
-            message = "Please use `noReaction()` instead.",
-            replaceWith = ReplaceWith("noReaction()")
-        )
-        @Suppress("DEPRECATION") // propagating it by the annotation above.
-        public fun nothing(): Just<io.spine.server.model.Nothing> = nothing
     }
 }

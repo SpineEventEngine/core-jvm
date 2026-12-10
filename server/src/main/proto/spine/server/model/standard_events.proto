@@ -25,12 +25,9 @@ option java_multiple_files = true;
 
 // An empty event.
 //
-// Use this event type when message processing does not produce any output.
-//
-// This type is treated by the framework in a special way. A `Nothing` event is never posted
-// for processing after being emitted. Neither is it stored.
-
 // Deprecated: please use `spine.server.event.NoReaction` instead.
+//
+// A receptor which returns this type is rejected as a model error.
 //
 message Nothing {
     option deprecated = true;

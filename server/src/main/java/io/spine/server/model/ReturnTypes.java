@@ -28,13 +28,18 @@ package io.spine.server.model;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.reflect.Invokable;
+import com.google.common.reflect.TypeParameter;
 import com.google.common.reflect.TypeToken;
+import kotlin.jvm.JvmClassMappingKt;
 
 import javax.annotation.concurrent.Immutable;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.collect.ImmutableList.toImmutableList;
 
 /**
  * Specifies types of values a handler methods may return.
@@ -70,6 +75,48 @@ public final class ReturnTypes {
     }
 
     /**
+     * Creates an instance from the rules for a kind of receptors.
+     *
+     * @param rules
+     *         the rules for the receptors
+     * @return the types the receptors may return, or {@linkplain #onlyVoid() only {@code void}}
+     *         if the rules allow no results
+     */
+    public static ReturnTypes of(ReceptorRules rules) {
+        checkNotNull(rules);
+        if (rules.getResults().isEmpty()) {
+            return VOID;
+        }
+        return new ReturnTypes(tokensOf(rules.getResults()),
+                               tokensOf(rules.getProhibitedResults()));
+    }
+
+    private static ImmutableList<TypeToken<?>> tokensOf(List<ResultRule> results) {
+        return results.stream()
+                .map(ReturnTypes::tokenOf)
+                .collect(toImmutableList());
+    }
+
+    private static TypeToken<?> tokenOf(ResultRule result) {
+        var type = JvmClassMappingKt.getJavaClass(result.getType());
+        return switch (result.getShape()) {
+            case SINGLE -> TypeToken.of(type);
+            case ITERABLE -> iterableOf(type);
+            case OPTIONAL -> optionalOf(type);
+        };
+    }
+
+    private static <T> TypeToken<Iterable<T>> iterableOf(Class<T> type) {
+        return new TypeToken<Iterable<T>>() {}
+                .where(new TypeParameter<T>() {}, type);
+    }
+
+    private static <T> TypeToken<Optional<T>> optionalOf(Class<T> type) {
+        return new TypeToken<Optional<T>>() {}
+                .where(new TypeParameter<T>() {}, type);
+    }
+
+    /**
      * Obtains the instance representing the {@code void} return type.
      */
     public static ReturnTypes onlyVoid() {
@@ -93,7 +140,8 @@ public final class ReturnTypes {
      * @param method
      *         the method to check
      * @param mayReturnIgnored
-     *         is {@code true} if the method can return {@link Nothing}
+     *         is {@code true} if the method can return an ignored result,
+     *         such as {@link io.spine.server.event.NoReaction NoReaction}
      */
     boolean matches(Method method, boolean mayReturnIgnored) {
         var actualReturnType = Invokable.from(method).getReturnType();

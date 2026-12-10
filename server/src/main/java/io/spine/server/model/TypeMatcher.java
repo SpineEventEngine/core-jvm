@@ -81,10 +81,10 @@ public interface TypeMatcher extends Predicate<Class<?>> {
      *      e.g. {@code UserId.class} always matches {@code UserId.class}.
      *
      *      <li> Different types never match.
-     *      e.g. {@code UserId.class} always does not match {@code Nothing.class};
+     *      e.g. {@code UserId.class} always does not match {@code NoReaction.class};
      *
      *      <li> If {@code actual} is a subtype of {@code expected}, they match.
-     *      e.g. {@code matches(EventMessage, Nothing)} returns {@code true}.
+     *      e.g. {@code matches(EventMessage, NoReaction)} returns {@code true}.
      *
      *      <li> The generic parameters are taken into account in a similar manner:
      *      same always match, a subtype matches a parent type, different types don't match;

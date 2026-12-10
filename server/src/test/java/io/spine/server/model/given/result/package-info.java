@@ -12,18 +12,13 @@
  * and limitations under the License.
  */
 
-@file:Suppress("DEPRECATION") /* We do not want the deprecation warning in Kotlin because of
-    our `Nothing` type deprecated in Java. We want deprecation warnings in Kotlin code
-    that are caused by deprecations in this file. */
-
-package io.spine.server.model
-
 /**
- * The alias for cases of naming collisions between
- * [io.spine.server.model.Nothing] and [kotlin.Nothing].
+ * Test environment classes for the check of receptors returning deprecated signal types.
  */
-@Deprecated(
-    message = "Please use `io.spine.server.event.NoReaction` instead",
-    replaceWith = ReplaceWith("NoReaction", "io.spine.server.event.NoReaction"),
-)
-public typealias NoReaction = Nothing
+@CheckReturnValue
+@NullMarked
+package io.spine.server.model.given.result;
+
+import com.google.errorprone.annotations.CheckReturnValue;
+
+import org.jspecify.annotations.NullMarked;

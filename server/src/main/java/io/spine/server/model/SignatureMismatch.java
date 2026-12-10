@@ -29,13 +29,12 @@ package io.spine.server.model;
 import com.google.common.collect.ImmutableList;
 import io.spine.annotation.Internal;
 import io.spine.annotation.VisibleForTesting;
-import org.jspecify.annotations.NonNull;
 
 import java.lang.reflect.Method;
 import java.util.Optional;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static java.lang.String.format;
+import static com.google.common.collect.ImmutableList.toImmutableList;
 
 /**
  * The mismatch of a signature.
@@ -59,45 +58,28 @@ public final class SignatureMismatch {
 
     /**
      * The message telling what the mismatch is.
-     *
-     * <p>This field exists to avoid formatting the message each time from the message template.
      */
     private final String message;
 
-    private SignatureMismatch(MatchCriterion criterion, Object[] values) {
+    private SignatureMismatch(MatchCriterion criterion, String message) {
         this.unmetCriterion = criterion;
         this.severity = criterion.severity();
-        this.message = criterion.formatMsg(values);
+        this.message = message;
     }
 
     static String formatMsg(Method method, Iterable<SignatureMismatch> mismatches) {
         var list = ImmutableList.copyOf(mismatches);
-        var singularOrPlural = list.size() > 1 ? "issues" : "an issue";
-        var methodRef = Methods.reference(method);
-        var prolog = format(
-                "The method `%s` is declared with %s:%n",
-                methodRef,
-                singularOrPlural
-        );
-        var issues = buildList(list);
-        return prolog + issues;
+        var errors = textsOf(list, true);
+        var warnings = textsOf(list, false);
+        return SignatureTexts.signatureMismatch(Methods.reference(method), errors, warnings);
     }
 
-    private static @NonNull StringBuilder buildList(ImmutableList<SignatureMismatch> list) {
-        var stringBuilder = new StringBuilder(100);
-        var lastMismatch = list.get(list.size() - 1);
-        var newLine = System.lineSeparator();
-        list.forEach(mismatch -> {
-            var kind = mismatch.isError() ? "Error: " : "Warning: ";
-            stringBuilder.append(" - ")
-                         .append(kind)
-                         .append(mismatch);
-            var isLast = mismatch.equals(lastMismatch);
-            if (!isLast) {
-                stringBuilder.append(newLine);
-            }
-        });
-        return stringBuilder;
+    private static ImmutableList<String>
+    textsOf(ImmutableList<SignatureMismatch> mismatches, boolean errors) {
+        return mismatches.stream()
+                .filter(mismatch -> mismatch.isError() == errors)
+                .map(SignatureMismatch::toString)
+                .collect(toImmutableList());
     }
 
     /** Returns whether this mismatch is of {@code ERROR} severity. */
@@ -119,19 +101,19 @@ public final class SignatureMismatch {
     }
 
     /**
-     * Creates a new mismatch from the criterion and the values, which violated the criterion.
+     * Creates a new mismatch of the criterion.
      *
      * @param criterion
      *         the criterion
-     * @param values
-     *         the values, which did not meet the criterion requirements
+     * @param message
+     *         the text telling what the mismatch is
      * @return a new {@code SignatureMismatch} instance wrapped in {@code Optional}
      *         that is guaranteed to be non-empty
      */
-    static Optional<SignatureMismatch> create(MatchCriterion criterion, Object... values) {
+    static Optional<SignatureMismatch> create(MatchCriterion criterion, String message) {
         checkNotNull(criterion);
-        checkNotNull(values);
-        var result = new SignatureMismatch(criterion, values);
+        checkNotNull(message);
+        var result = new SignatureMismatch(criterion, message);
         return Optional.of(result);
     }
 

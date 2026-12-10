@@ -14,23 +14,17 @@
 
 package io.spine.server.event.model;
 
-import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.Immutable;
 import io.spine.base.EntityState;
-import io.spine.code.proto.EntityStateOption;
-import io.spine.core.EventContext;
 import io.spine.server.model.ExtractedArguments;
 import io.spine.server.model.MethodParams;
 import io.spine.server.model.ParameterSpec;
-import io.spine.server.model.TypeMatcher;
+import io.spine.server.model.ParamsRule;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
-import io.spine.type.TypeName;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static io.spine.protobuf.AnyPacker.unpack;
-import static io.spine.server.model.TypeMatcher.classImplementing;
-import static io.spine.server.model.TypeMatcher.exactly;
 
 /**
  * A {@link ParameterSpec} of an entity state subscriber method.
@@ -38,37 +32,29 @@ import static io.spine.server.model.TypeMatcher.exactly;
 @Immutable
 enum StateSubscriberSpec implements ParameterSpec<EventEnvelope> {
 
-    MESSAGE(classImplementing(EntityState.class)) {
+    MESSAGE(ParamsRule.STATE) {
         @Override
         protected ExtractedArguments arrangeArguments(EntityState<?> state, EventEnvelope event) {
             return ExtractedArguments.ofOne(state);
         }
     },
 
-    MESSAGE_AND_EVENT_CONTEXT(classImplementing(EntityState.class), exactly(EventContext.class)) {
+    MESSAGE_AND_EVENT_CONTEXT(ParamsRule.STATE_AND_EVENT_CONTEXT) {
         @Override
         protected ExtractedArguments arrangeArguments(EntityState<?> state, EventEnvelope event) {
             return ExtractedArguments.ofTwo(state, event.context());
         }
     };
 
-    private final ImmutableList<TypeMatcher> criteria;
+    private final ParamsRule rule;
 
-    StateSubscriberSpec(TypeMatcher... criteria) {
-        this.criteria = ImmutableList.copyOf(criteria);
+    StateSubscriberSpec(ParamsRule rule) {
+        this.rule = rule;
     }
 
     @Override
     public boolean matches(MethodParams params) {
-        if (!params.match(criteria)) {
-            return false;
-        }
-        @SuppressWarnings("unchecked") // Checked above.
-        var firstParameter =
-                (Class<? extends EntityState<?>>) params.type(0);
-        var entityOption = EntityStateOption.valueOf(TypeName.of(firstParameter)
-                                                             .messageDescriptor());
-        return entityOption.isPresent();
+        return rule.matches(params);
     }
 
     @Override
