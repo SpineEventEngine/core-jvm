@@ -51,9 +51,13 @@ import io.spine.server.model.given.receptor.ReactingProjection
 import io.spine.server.model.given.receptor.ReactorInheritingProcess
 import io.spine.server.model.given.receptor.ReactorOverridingProcess
 import io.spine.server.model.given.receptor.ReactorWideningProcess
+import io.spine.server.model.given.receptor.SeveralReceptorsBaseProcess
+import io.spine.server.model.given.receptor.SeveralReceptorsInheritingProcess
+import io.spine.server.model.given.receptor.SeveralReceptorsProcess
 import io.spine.server.model.given.receptor.SingleAssignee
 import io.spine.server.model.given.receptor.StaticReactingProcess
 import io.spine.server.model.given.receptor.StaticReactor
+import io.spine.server.model.given.receptor.StaticSubscribingProcess
 import io.spine.server.model.given.receptor.SubscriberInheritingProcess
 import io.spine.server.model.given.receptor.SubscribersOnlyProcess
 import io.spine.server.model.given.receptor.SubscribingAggregate
@@ -100,10 +104,10 @@ internal class ReceptorPlacementSpec {
 
         val process = SubscribingProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
-                " but process managers do not subscribe to events, so the function would" +
-                " never be called. Please use `@React` to handle events in a process manager."
+                " but process managers do not subscribe to events." +
+                " Please use `@React` to handle events in a process manager."
     }
 
     @Test
@@ -114,10 +118,10 @@ internal class ReceptorPlacementSpec {
 
         val process = SyntheticSubscribingProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
-                " but process managers do not subscribe to events, so the function would" +
-                " never be called. Please use `@React` to handle events in a process manager."
+                " but process managers do not subscribe to events." +
+                " Please use `@React` to handle events in a process manager."
     }
 
     @Test
@@ -128,10 +132,10 @@ internal class ReceptorPlacementSpec {
 
         val aggregate = SubscribingAggregate::class.java.name
         error.message shouldBe "The aggregate class `$aggregate` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$aggregate.on(PmProjectCreated)` is annotated with" +
-                " `@Subscribe`, but aggregates do not subscribe to events, so the function" +
-                " would never be called. Please use `@React` to handle events in an aggregate."
+                " `@Subscribe`, but aggregates do not subscribe to events." +
+                " Please use `@React` to handle events in an aggregate."
     }
 
     @Test
@@ -142,10 +146,10 @@ internal class ReceptorPlacementSpec {
 
         val projection = ReactingProjection::class.java.name
         error.message shouldBe "The projection class `$projection` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$projection.on(PmProjectCreated)` is annotated with" +
-                " `@React`, but projections do not react to events, so the function would" +
-                " never be called. Please use `@Subscribe` to handle events in a projection."
+                " `@React`, but projections do not react to events." +
+                " Please use `@Subscribe` to handle events in a projection."
     }
 
     @Test
@@ -156,10 +160,9 @@ internal class ReceptorPlacementSpec {
 
         val reactor = AssigningReactor::class.java.name
         error.message shouldBe "The event reactor class `$reactor` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$reactor.handle(PmCreateProject)` is annotated with" +
-                " `@Assign`, but event reactors are not command assignees, so the function" +
-                " would never be called."
+                " `@Assign`, but event reactors are not command assignees."
     }
 
     @Test
@@ -170,10 +173,9 @@ internal class ReceptorPlacementSpec {
 
         val subscriber = CommandingSubscriber::class.java.name
         error.message shouldBe "The subscriber class `$subscriber` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$subscriber.on(PmProjectCreated)` is annotated with" +
-                " `@Command`, but subscribers do not generate commands, so the function" +
-                " would never be called."
+                " `@Command`, but subscribers do not generate commands."
     }
 
     @Test
@@ -184,10 +186,9 @@ internal class ReceptorPlacementSpec {
 
         val assignee = SubscribingAssignee::class.java.name
         error.message shouldBe "The assignee class `$assignee` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$assignee.on(PmProjectCreated)` is annotated with" +
-                " `@Subscribe`, but assignees do not subscribe to events, so the function" +
-                " would never be called."
+                " `@Subscribe`, but assignees do not subscribe to events."
     }
 
     @Test
@@ -198,10 +199,10 @@ internal class ReceptorPlacementSpec {
 
         val commander = ReactingCommander::class.java.name
         error.message shouldBe "The commander class `$commander` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$commander.on(PmProjectCreated)` is annotated with" +
-                " `@React`, but commanders do not react to events, so the function would" +
-                " never be called. Please use `@Command` to handle events in a commander."
+                " `@React`, but commanders do not react to events." +
+                " Please use `@Command` to handle events in a commander."
     }
 
     @Test
@@ -212,10 +213,10 @@ internal class ReceptorPlacementSpec {
 
         val commander = AssigningCommander::class.java.name
         error.message shouldBe "The commander class `$commander` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$commander.handle(PmCreateProject)` is annotated with" +
-                " `@Assign`, but commanders are not command assignees, so the function would" +
-                " never be called. Please use `@Command` to handle commands in a commander."
+                " `@Assign`, but commanders are not command assignees." +
+                " Please use `@Command` to handle commands in a commander."
     }
 
     @Test
@@ -225,11 +226,10 @@ internal class ReceptorPlacementSpec {
         }
 
         val process = SubscribersOnlyProcess::class.java.name
-        val reason = "is annotated with `@Subscribe`, but process managers do not subscribe" +
-                " to events, so the function would never be called." +
-                " Please use `@React` to handle events in a process manager."
+        val reason = "is annotated with `@Subscribe`, but process managers do not" +
+                " subscribe to events. Please use `@React` to handle events in a process manager."
         error.message shouldBe "The process manager class `$process` has functions" +
-                " that would never be called:" +
+                " that cannot be receptors:" +
                 "\n - The function `$process.on(PmProjectCreated)` $reason" +
                 "\n - The function `$process.on(PmTaskAdded)` $reason"
     }
@@ -243,11 +243,10 @@ internal class ReceptorPlacementSpec {
         val process = SubscriberInheritingProcess::class.java.name
         val superclass = SubscribingBaseProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
-                " `@Subscribe`, but process managers do not subscribe to events, so the function" +
-                " would never be called. Please use `@React` to handle events in" +
-                " a process manager."
+                " `@Subscribe`, but process managers do not subscribe to events." +
+                " Please use `@React` to handle events in a process manager."
     }
 
     @Test
@@ -259,7 +258,7 @@ internal class ReceptorPlacementSpec {
         val process = ReactorInheritingProcess::class.java.name
         val superclass = ReactingBaseProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the function" +
@@ -276,7 +275,7 @@ internal class ReceptorPlacementSpec {
         val assignee = UnannotatedAssignee::class.java.name
         val superclass = AssigneeContract::class.java.name
         error.message shouldBe "The assignee class `$assignee` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$superclass.handle(PmCreateProject)` is annotated with" +
                 " `@Assign`, but it is declared in a supertype of `$assignee`, and only" +
                 " the receptors declared in the class itself are called. Override the function" +
@@ -349,7 +348,7 @@ internal class ReceptorPlacementSpec {
         val process = DollarNamedReactorProcess::class.java.name
         val superclass = ReactingBaseProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the function" +
@@ -366,7 +365,7 @@ internal class ReceptorPlacementSpec {
         val process = CrossPackageReactingProcess::class.java.name
         val superclass = PackagePrivateReactors.ReactingBase::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the method" +
@@ -390,7 +389,7 @@ internal class ReceptorPlacementSpec {
         val process = PrivateReactorShadowingProcess::class.java.name
         val superclass = PrivateReactorBaseProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the function" +
@@ -407,7 +406,7 @@ internal class ReceptorPlacementSpec {
         val process = NarrowReactingProcess::class.java.name
         val superclass = BroadReactingBaseProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$superclass.on(EventMessage)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the function" +
@@ -424,7 +423,7 @@ internal class ReceptorPlacementSpec {
         val process = MixinInheritingProcess::class.java.name
         val mixin = ReactingMixin::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$mixin.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in a supertype of `$process`, and only" +
                 " the receptors declared in the class itself are called. Override the function" +
@@ -441,10 +440,10 @@ internal class ReceptorPlacementSpec {
         val process = SubscribingMixinProcess::class.java.name
         val mixin = SubscribingMixin::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$mixin.on(PmTaskAdded)` is annotated with `@Subscribe`," +
-                " but process managers do not subscribe to events, so the function would" +
-                " never be called. Please use `@React` to handle events in a process manager."
+                " but process managers do not subscribe to events." +
+                " Please use `@React` to handle events in a process manager."
     }
 
     @Test
@@ -462,7 +461,7 @@ internal class ReceptorPlacementSpec {
 
         val process = StaticReactingProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$process.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is static, and only instance functions can be receptors." +
                 " Please declare it in the class without `@JvmStatic`."
@@ -476,7 +475,7 @@ internal class ReceptorPlacementSpec {
 
         val reactor = StaticReactor::class.java.name
         error.message shouldBe "The event reactor class `$reactor` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The function `$reactor.on(PmProjectCreated)` is annotated with" +
                 " `@React`, but it is static, and only instance functions can be receptors." +
                 " Please declare it in the class without `@JvmStatic`."
@@ -490,7 +489,7 @@ internal class ReceptorPlacementSpec {
 
         val process = StaticReactingJavaProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a method" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The method `$process.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is static, and only instance methods can be receptors." +
                 " Please remove the `static` modifier."
@@ -504,7 +503,7 @@ internal class ReceptorPlacementSpec {
 
         val process = ReactingGetterProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The getter of the property `$process.reaction` is annotated with" +
                 " `@React`, but property accessors cannot be receptors. Please annotate" +
                 " a function with `@React` instead."
@@ -518,10 +517,59 @@ internal class ReceptorPlacementSpec {
 
         val projection = SubscribingSetterProjection::class.java.name
         error.message shouldBe "The projection class `$projection` has a function" +
-                " that would never be called:" +
+                " that cannot be a receptor:" +
                 "\n - The setter of the property `$projection.lastEvent` is annotated with" +
                 " `@Subscribe`, but property accessors cannot be receptors. Please annotate" +
                 " a function with `@Subscribe` instead."
+    }
+
+    @Test
+    fun `report only several annotations for a method which breaks other rules too`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(StaticSubscribingProcess::class.java)
+        }
+
+        val process = StaticSubscribingProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a function" +
+                " that cannot be a receptor:" +
+                "\n - The function `$process.on(PmProjectStarted)` is annotated with" +
+                " `@React` and `@Subscribe`, but a function can have only one receptor" +
+                " annotation. Please keep the annotation that matches what the function" +
+                " accepts and returns."
+    }
+
+    @Test
+    fun `reject several annotations supported by the class, along with other problems`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(SeveralReceptorsProcess::class.java)
+        }
+
+        val process = SeveralReceptorsProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - The function `$process.on(PmProjectStarted)` is annotated with" +
+                " `@Command` and `@React`, but a function can have only one receptor" +
+                " annotation. Please keep the annotation that matches what the function" +
+                " accepts and returns." +
+                "\n - The function `$process.on(PmTaskAdded)` is annotated with `@Subscribe`," +
+                " but process managers do not subscribe to events." +
+                " Please use `@React` to handle events in a process manager."
+    }
+
+    @Test
+    fun `reject several annotations in a superclass, even if an override has only one`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(SeveralReceptorsInheritingProcess::class.java)
+        }
+
+        val process = SeveralReceptorsInheritingProcess::class.java.name
+        val superclass = SeveralReceptorsBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has a function" +
+                " that cannot be a receptor:" +
+                "\n - The function `$superclass.on(PmProjectStarted)` is annotated with" +
+                " `@Command` and `@React`, but a function can have only one receptor" +
+                " annotation. Please keep the annotation that matches what the function" +
+                " accepts and returns."
     }
 
     @Test

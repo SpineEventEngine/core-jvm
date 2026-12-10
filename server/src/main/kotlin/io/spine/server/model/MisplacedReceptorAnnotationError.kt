@@ -20,8 +20,8 @@ import io.spine.string.withIndefiniteArticle
 import java.io.Serial
 
 /**
- * An error thrown when a handler class has methods marked with receptor annotations
- * that the class would never call.
+ * An error thrown when a handler class has methods which are marked with receptor
+ * annotations, but cannot be receptors of the class.
  *
  * See [Receptors] for the rules which tell where a receptor belongs.
  *
@@ -31,9 +31,7 @@ import java.io.Serial
  *
  * @param handlerClass The handler class.
  * @param baseClass The base class of the handler class, which declares [Receptors].
- * @param problems The descriptions of the misplaced receptors, one per method and
- *   annotation, as [unsupportedReceptorAnnotation], [receptorAnnotationOnStatic],
- *   [receptorAnnotationOnAccessor], and [inheritedReceptorAnnotation] give them.
+ * @param problems The descriptions of the misplaced receptors, one per method.
  */
 public class MisplacedReceptorAnnotationError internal constructor(
     handlerClass: Class<*>,
@@ -68,13 +66,12 @@ public class MisplacedReceptorAnnotationError internal constructor(
             val type = Diags.backtick(handlerClass.name)
             val noun = MethodNoun.of(handlerClass).word
             val methods = if (problems.size == 1) {
-                noun.withIndefiniteArticle()
+                "${noun.withIndefiniteArticle()} that cannot be a receptor"
             } else {
-                noun.pluralize(problems.size)
+                "${noun.pluralize(problems.size)} that cannot be receptors"
             }
             val lines = problems.sorted().joinToString(separator = "") { "\n - $it" }
-            return "The ${handlerClassNoun(baseClass)} class $type has $methods" +
-                    " that would never be called:$lines"
+            return "The ${handlerClassNoun(baseClass)} class $type has $methods:$lines"
         }
     }
 }

@@ -16,6 +16,7 @@ package io.spine.server.model.given.receptor
 
 import io.spine.base.EventMessage
 import io.spine.core.Subscribe
+import io.spine.server.command.Command
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
 import io.spine.server.model.given.receptor.other.PackagePrivateReactors
@@ -371,4 +372,72 @@ internal class ReactingGetterProcess(id: ProjectId) :
     @get:React
     val reaction: NoReaction
         get() = NoReaction.getDefaultInstance()
+}
+
+/**
+ * A process manager with a static function annotated with both `@React` and `@Subscribe`.
+ *
+ * Apart from having two receptor annotations, the function is static, and process managers
+ * do not support `@Subscribe`.
+ */
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+internal class StaticSubscribingProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    companion object {
+
+        @JvmStatic
+        @React
+        @Subscribe
+        fun on(@Suppress("UNUSED_PARAMETER") event: PmProjectStarted): NoReaction =
+            NoReaction.getDefaultInstance()
+    }
+}
+
+/**
+ * A process manager which declares a method with two receptor annotations, both supported
+ * by process managers, next to a `@Subscribe` method.
+ */
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+internal class SeveralReceptorsProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    @Command
+    internal fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+
+    @Subscribe
+    internal fun on(event: PmTaskAdded) {
+        alter { addTask(event.task) }
+    }
+}
+
+/**
+ * An abstract process manager which declares a method with two receptor annotations.
+ */
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+internal abstract class SeveralReceptorsBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    @Command
+    internal open fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides a method with two receptor annotations,
+ * repeating only `@React`.
+ */
+@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+internal class SeveralReceptorsInheritingProcess(id: ProjectId) :
+    SeveralReceptorsBaseProcess(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
 }

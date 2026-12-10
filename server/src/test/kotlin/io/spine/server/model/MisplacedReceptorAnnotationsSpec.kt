@@ -20,6 +20,7 @@ import io.kotest.matchers.shouldBe
 import io.spine.core.Subscribe
 import io.spine.server.command.AbstractCommander
 import io.spine.server.command.Assign
+import io.spine.server.command.Command
 import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.React
@@ -33,6 +34,51 @@ import org.junit.jupiter.api.Test
 internal class MisplacedReceptorAnnotationsSpec {
 
     @Test
+    fun `describe a method with two receptor annotations`() {
+        severalReceptorAnnotations(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotations = listOf(Subscribe::class.java, React::class.java)
+        ) shouldBe
+                "The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@React`" +
+                " and `@Subscribe`, but a method can have only one receptor annotation." +
+                " Please keep the annotation that matches what the method accepts and returns."
+    }
+
+    @Test
+    fun `describe a Kotlin function with more than two receptor annotations`() {
+        severalReceptorAnnotations(
+            method = "`com.acme.TaskProcess.on(TaskAdded)`",
+            annotations = listOf(Subscribe::class.java, React::class.java, Command::class.java),
+            noun = MethodNoun.KOTLIN
+        ) shouldBe
+                "The function `com.acme.TaskProcess.on(TaskAdded)` is annotated with" +
+                " `@Command`, `@React`, and `@Subscribe`, but a function can have only one" +
+                " receptor annotation. Please keep the annotation that matches what" +
+                " the function accepts and returns."
+    }
+
+    @Test
+    fun `not describe a single annotation as several ones`() {
+        shouldThrow<IllegalArgumentException> {
+            severalReceptorAnnotations(
+                method = "`com.acme.TaskProcess.on(TaskAdded)`",
+                annotations = listOf(React::class.java, React::class.java)
+            )
+        }
+    }
+
+    @Test
+    fun `not describe several annotations if one of them marks no receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            severalReceptorAnnotations(
+                method = "`com.acme.TaskProcess.on(TaskAdded)`",
+                annotations = listOf(React::class.java, Subscribe::class.java,
+                    Deprecated::class.java)
+            )
+        }
+    }
+
+    @Test
     fun `describe a receptor which the base class does not support`() {
         unsupportedReceptorAnnotation(
             baseClass = ProcessManager::class.java,
@@ -40,9 +86,8 @@ internal class MisplacedReceptorAnnotationsSpec {
             annotation = Subscribe::class.java
         ) shouldBe
                 "The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with" +
-                " `@Subscribe`, but process managers do not subscribe to events, so the method" +
-                " would never be called. Please use `@React` to handle events in" +
-                " a process manager."
+                " `@Subscribe`, but process managers do not subscribe to events." +
+                " Please use `@React` to handle events in a process manager."
     }
 
     @Test
@@ -54,8 +99,7 @@ internal class MisplacedReceptorAnnotationsSpec {
             noun = MethodNoun.KOTLIN
         ) shouldBe
                 "The function `com.acme.TaskReactor.handle(AddTask)` is annotated with" +
-                " `@Assign`, but event reactors are not command assignees, so the function" +
-                " would never be called."
+                " `@Assign`, but event reactors are not command assignees."
     }
 
     @Test
@@ -66,9 +110,8 @@ internal class MisplacedReceptorAnnotationsSpec {
             annotation = React::class.java
         ) shouldBe
                 "The method `com.acme.TaskCommander.on(TaskAdded)` is annotated with" +
-                " `@React`, but commanders do not react to events, so the method" +
-                " would never be called. Please use `@Command` to handle events in" +
-                " a commander."
+                " `@React`, but commanders do not react to events." +
+                " Please use `@Command` to handle events in a commander."
     }
 
     @Test
@@ -79,9 +122,8 @@ internal class MisplacedReceptorAnnotationsSpec {
             annotation = React::class.java
         ) shouldBe
                 "The method `com.acme.TaskSubscriber.on(TaskAdded)` is annotated with" +
-                " `@React`, but subscribers do not react to events, so the method" +
-                " would never be called. Please use `@Subscribe` to handle events in" +
-                " a subscriber."
+                " `@React`, but subscribers do not react to events." +
+                " Please use `@Subscribe` to handle events in a subscriber."
     }
 
     @Test

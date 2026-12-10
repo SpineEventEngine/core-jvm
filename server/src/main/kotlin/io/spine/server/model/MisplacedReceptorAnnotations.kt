@@ -23,14 +23,54 @@ import io.spine.server.event.React
 import io.spine.string.withIndefiniteArticle
 
 /**
- * Describes a receptor whose annotation the given base class does not support,
- * so the classes deriving from that base class never call the method.
+ * Describes a method marked with several receptor annotations.
+ *
+ * Each receptor annotation tells which messages a method handles and what it produces
+ * in response, so a method can have only one of them.
+ *
+ * For example:
+ * ```
+ * The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@React` and
+ * `@Subscribe`, but a method can have only one receptor annotation. Please keep
+ * the annotation that matches what the method accepts and returns.
+ * ```
+ *
+ * @param method The reference to the method, ready for the text,
+ *   such as `` `com.acme.TaskProcess.on(TaskAdded)` ``.
+ * @param annotations The receptor annotations of the method. The text lists them
+ *   in the order of [Receptors.all].
+ * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
+ *   [MethodNoun.JAVA] otherwise.
+ * @throws IllegalArgumentException If there are fewer than two different annotations,
+ *   or if one of them is not one of [all the receptor annotations][Receptors.all].
+ */
+public fun severalReceptorAnnotations(
+    method: String,
+    annotations: Collection<Class<out Annotation>>,
+    noun: MethodNoun = MethodNoun.JAVA
+): String {
+    annotations.forEach(::requireReceptor)
+    val used = Receptors.all
+        .filter { it in annotations }
+        .map { "`@${it.simpleName}`" }
+    require(used.size > 1) {
+        "The $noun $method must have several receptor annotations. Encountered: $used."
+    }
+    val separator = if (used.size == 2) " and " else ", and "
+    val list = used.dropLast(1).joinToString() + separator + used.last()
+    return "The $noun $method is annotated with $list, but a $noun can have only one" +
+            " receptor annotation. Please keep the annotation that matches what the $noun" +
+            " accepts and returns."
+}
+
+/**
+ * Describes a receptor whose annotation the given base class does not support.
  *
  * For example:
  * ```
  * The method `com.acme.TaskProcess.on(TaskAdded)` is annotated with `@Subscribe`,
- * but process managers do not subscribe to events, so the method would never be called.
- * Please use `@React` to handle events in a process manager.
+ * but process managers do not subscribe to events. Please use `@React` to handle events
+ * in a process manager.
  * ```
  *
  * @param baseClass The base class of the handler class, which declares [Receptors].
@@ -56,8 +96,7 @@ public fun unsupportedReceptorAnnotation(
     }
     val used = "`@${annotation.simpleName}`"
     return "The $noun $method is annotated with $used, but ${handler}s" +
-            " ${notSupporting(annotation)}, so the $noun would never be called." +
-            baseClass.hintFor(annotation)
+            " ${notSupporting(annotation)}." + baseClass.hintFor(annotation)
 }
 
 /**
@@ -230,7 +269,7 @@ private fun Class<*>.hintFor(annotation: Class<out Annotation>): String {
 }
 
 /**
- * Tells why the classes deriving from a base class never call the methods marked
+ * Tells why the classes deriving from a base class cannot have receptors marked
  * with the given annotation, when the base class does not support it.
  *
  * The text for [Assign] does not say "do not handle commands",
