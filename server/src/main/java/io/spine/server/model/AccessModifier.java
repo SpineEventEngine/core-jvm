@@ -27,7 +27,7 @@
 package io.spine.server.model;
 
 import io.spine.core.ContractFor;
-import io.spine.reflect.J2Kt;
+import kotlin.Metadata;
 import kotlin.jvm.internal.Reflection;
 import kotlin.reflect.KClass;
 import kotlin.reflect.KVisibility;
@@ -160,17 +160,27 @@ public final class AccessModifier implements Predicate<Method> {
      * is effectively {@code internal} because the class is being used from either an outer
      * Java or Kotlin class, or from the same Kotlin file. Otherwise, being private, it cannot
      * be added to a Bounded Context.
+     *
+     * <p>A method declared in a Java class is never {@code internal}. Such a class has no
+     * {@code kotlin.Metadata} annotation. It is checked first, because Kotlin reflection
+     * represents the methods of Java classes as Kotlin functions too.
+     *
+     * <p>The overloads generated for a function annotated with {@code @JvmOverloads} have
+     * the visibility of the function.
      */
     private static boolean isInternal(Method m) {
-        var method = J2Kt.findKotlinMethod(m);
-        if (method.isEmpty()) {
+        var declaringClass = m.getDeclaringClass();
+        if (!declaringClass.isAnnotationPresent(Metadata.class)) {
             return false;
         }
-        var kotlinMethod = method.get();
+        var kotlinMethod = Methods.sourceFunction(m);
+        if (kotlinMethod == null) {
+            return false;
+        }
         if (kotlinMethod.getVisibility() == INTERNAL) {
             return true;
         }
-        KClass<?> kotlinClass = Reflection.getOrCreateKotlinClass(m.getDeclaringClass());
+        KClass<?> kotlinClass = Reflection.getOrCreateKotlinClass(declaringClass);
         var publicMethod = (kotlinMethod.getVisibility() == KVisibility.PUBLIC);
         var classVisibility = kotlinClass.getVisibility();
         var internalClass = (classVisibility == INTERNAL || classVisibility == KVisibility.PRIVATE);

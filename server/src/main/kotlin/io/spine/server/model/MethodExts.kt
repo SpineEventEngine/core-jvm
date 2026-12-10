@@ -19,10 +19,14 @@ package io.spine.server.model
 import com.google.common.reflect.TypeToken
 import io.spine.string.Diags
 import java.lang.reflect.Method
+import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
+import kotlin.reflect.KParameter
+import kotlin.reflect.full.functions
 import kotlin.reflect.full.declaredMemberExtensionProperties
 import kotlin.reflect.full.declaredMemberProperties
 import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.javaMethod
 import kotlin.reflect.jvm.javaSetter
 import kotlin.reflect.jvm.kotlinFunction
 
@@ -57,6 +61,37 @@ public fun Method.reference(): String {
 private fun Method.unmangledName(): String {
     val sourceName = if ('$' in name) kotlinFunction?.name else null
     return sourceName?.takeIf { name.startsWith("$it\$") } ?: name
+}
+
+/**
+ * Obtains the Kotlin function from which this method is compiled.
+ *
+ * Unlike [kotlinFunction], finds the function for an overload which the compiler generates
+ * for a function annotated with `@JvmOverloads`. Such an overload has the name of
+ * the function, and lacks some of the parameters that have default values.
+ *
+ * @return the function, or `null` if this method is not compiled from a Kotlin function.
+ */
+internal fun Method.sourceFunction(): KFunction<*>? =
+    kotlinFunction ?: declaringClass.kotlin.functions.firstOrNull { it.isOverloadedBy(this) }
+
+/**
+ * Tells if the given method is an overload generated for this function
+ * annotated with `@JvmOverloads`.
+ *
+ * Each overload drops one more parameter with a default value, starting from the last one.
+ */
+private fun KFunction<*>.isOverloadedBy(method: Method): Boolean {
+    val compiled = javaMethod?.takeIf { it != method && it.name == method.name }
+        ?: return false
+    val params = parameters.filter { it.kind != KParameter.Kind.INSTANCE }
+    val types = compiled.parameterTypes.toList()
+    val optional = params.indices.filter { params[it].isOptional }
+    val methodTypes = method.parameterTypes.toList()
+    return params.size == types.size && (1..optional.size).any { dropped ->
+        val omitted = optional.takeLast(dropped).toSet()
+        types.filterIndexed { index, _ -> index !in omitted } == methodTypes
+    }
 }
 
 /**
