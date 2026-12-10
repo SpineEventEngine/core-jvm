@@ -37,7 +37,7 @@ import static io.spine.util.Exceptions.illegalStateWithCauseOf;
 import static java.util.Objects.isNull;
 
 /**
- * Creates {@code Client} instances for the only Bounded Context of the passed application.
+ * Creates {@code Client} instances for a Bounded Context of an application.
  *
  * <p>As {@code Client} requires a gRPC server to be connected to, the factory assembles
  * and starts a {@link GrpcContainer}. The server and the created clients are working in-process.
@@ -68,11 +68,11 @@ final class ClientFactory implements Closeable {
 
     /**
      * Creates a factory producing {@code Client}s that would send their requests
-     * to the only context of the specified application.
+     * to the given context of the given application.
      */
-    ClientFactory(Application application) {
+    ClientFactory(Application application, BoundedContext context) {
         this.application = application;
-        this.context = application.contexts().get(0);
+        this.context = context;
         this.clients = new ArrayList<>();
     }
 
