@@ -14,8 +14,6 @@
 
 package io.spine.server.model
 
-import io.kotest.inspectors.forAll
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.spine.server.model.AccessModifier.KOTLIN_INTERNAL
 import io.spine.server.model.AccessModifier.PUBLIC
@@ -23,10 +21,7 @@ import io.spine.server.model.given.method.FunctionOfGenericClass
 import io.spine.server.model.given.method.FunctionWithDefault
 import io.spine.server.model.given.method.FunctionsOfInternalClass
 import io.spine.server.model.given.method.FunctionsOfPublicClass
-import io.spine.server.model.given.method.OverloadsOfInternalClass
-import io.spine.server.model.given.method.OverloadsOfPublicClass
 import io.spine.server.model.given.method.PrivateJavaClass
-import io.spine.server.model.given.method.PublicOverloads
 import java.lang.reflect.Method
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -70,27 +65,6 @@ internal class AccessModifierSpec {
     }
 
     @Test
-    fun `recognize the overloads of an 'internal' function`() {
-        overloadsIn<OverloadsOfPublicClass>().forAll {
-            AccessModifier.fromMethod(it) shouldBe KOTLIN_INTERNAL
-        }
-    }
-
-    @Test
-    fun `treat the overloads of a 'public' function of an 'internal' class as 'internal'`() {
-        overloadsIn<OverloadsOfInternalClass>().forAll {
-            AccessModifier.fromMethod(it) shouldBe KOTLIN_INTERNAL
-        }
-    }
-
-    @Test
-    fun `recognize the overloads of a 'public' function of a 'public' class`() {
-        overloadsIn<PublicOverloads>().forAll {
-            AccessModifier.fromMethod(it) shouldBe PUBLIC
-        }
-    }
-
-    @Test
     fun `not apply Kotlin visibility to a method of a 'private' Java class`() {
         val method = PrivateJavaClass.get().function("plain")
 
@@ -123,15 +97,6 @@ internal class AccessModifierSpec {
  */
 private inline fun <reified T : Any> modifierOf(function: String): AccessModifier =
     AccessModifier.fromMethod(T::class.java.function(function))
-
-/**
- * Obtains the methods compiled from the function `on` annotated with `@JvmOverloads`
- * in the class [T]: the function itself and its two overloads.
- */
-private inline fun <reified T : Any> overloadsIn(): List<Method> =
-    T::class.java.declaredMethods
-        .filter { !it.isSynthetic && it.name.substringBefore('$') == "on" }
-        .also { it shouldHaveSize 3 }
 
 /**
  * Finds the method compiled from the function with the given name.

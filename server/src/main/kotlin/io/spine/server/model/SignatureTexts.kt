@@ -38,6 +38,21 @@ public fun typeParameters(names: List<String>): String {
 }
 
 /**
+ * Tells that the Kotlin function of a receptor declares parameters with default values,
+ * which receptors cannot have.
+ *
+ * @param names The names of the parameters with default values, in the order of declaration.
+ * @throws IllegalArgumentException If the list is empty.
+ */
+public fun defaultValues(names: List<String>): String {
+    require(names.isNotEmpty()) { "There must be at least one parameter." }
+    val declared = if (names.size == 1) "the parameter" else "the parameters"
+    val values = if (names.size == 1) "a default value" else "default values"
+    return "The function declares $declared ${names.joinToString { "`$it`" }} with $values." +
+            " Receptors cannot have parameters with default values."
+}
+
+/**
  * Tells that a receptor overrides a method of a superclass which is not marked
  * with [ContractFor][io.spine.core.ContractFor].
  *

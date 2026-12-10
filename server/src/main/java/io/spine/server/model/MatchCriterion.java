@@ -75,6 +75,26 @@ public enum MatchCriterion {
     },
 
     /**
+     * The criterion, which checks that the Kotlin function of the method declares
+     * no parameters with default values.
+     *
+     * <p>The framework passes all the arguments to a receptor, so default values bring
+     * nothing to it. With {@code @JvmOverloads}, they also make the compiler generate
+     * a method for each overload, annotated as the function is, which would make
+     * several receptors of one function.
+     */
+    DEFAULT_VALUES(ERROR) {
+        @Override
+        Optional<SignatureMismatch> test(Method method, ReceptorSignature<?, ?> signature) {
+            var names = Methods.parametersWithDefaultValues(method);
+            if (names.isEmpty()) {
+                return Optional.empty();
+            }
+            return SignatureMismatch.create(this, SignatureTexts.defaultValues(names));
+        }
+    },
+
+    /**
      * The criterion, which checks that the method return type is among the
      * {@linkplain ReceptorSignature#returnTypes() expected}.
      */

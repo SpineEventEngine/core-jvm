@@ -19,9 +19,7 @@ package io.spine.server.model
 import com.google.common.reflect.TypeToken
 import io.spine.string.Diags
 import java.lang.reflect.Method
-import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
-import kotlin.reflect.KParameter
 import kotlin.reflect.full.functions
 import kotlin.reflect.full.declaredMemberExtensionProperties
 import kotlin.reflect.full.declaredMemberProperties
@@ -64,34 +62,27 @@ private fun Method.unmangledName(): String {
 }
 
 /**
- * Obtains the Kotlin function from which this method is compiled.
+ * Obtains the names of the parameters with default values of the Kotlin function
+ * this method is compiled from.
  *
- * Unlike [kotlinFunction], finds the function for an overload which the compiler generates
- * for a function annotated with `@JvmOverloads`. Such an overload has the name of
- * the function, and lacks some of the parameters that have default values.
+ * Besides the method compiled from the function itself, the compiler generates a method
+ * for each overload of a function annotated with `@JvmOverloads`. Such a method has
+ * the JVM name of the function, but no Kotlin function of its own, so the function is
+ * found by the name.
  *
- * @return the function, or `null` if this method is not compiled from a Kotlin function.
+ * @return the names in the order of declaration, or an empty list if this method is not
+ *   compiled from a Kotlin function, or the function has no parameters with default values.
  */
-internal fun Method.sourceFunction(): KFunction<*>? =
-    kotlinFunction ?: declaringClass.kotlin.functions.firstOrNull { it.isOverloadedBy(this) }
-
-/**
- * Tells if the given method is an overload generated for this function
- * annotated with `@JvmOverloads`.
- *
- * Each overload drops one more parameter with a default value, starting from the last one.
- */
-private fun KFunction<*>.isOverloadedBy(method: Method): Boolean {
-    val compiled = javaMethod?.takeIf { it != method && it.name == method.name }
-        ?: return false
-    val params = parameters.filter { it.kind != KParameter.Kind.INSTANCE }
-    val types = compiled.parameterTypes.toList()
-    val optional = params.indices.filter { params[it].isOptional }
-    val methodTypes = method.parameterTypes.toList()
-    return params.size == types.size && (1..optional.size).any { dropped ->
-        val omitted = optional.takeLast(dropped).toSet()
-        types.filterIndexed { index, _ -> index !in omitted } == methodTypes
+internal fun Method.parametersWithDefaultValues(): List<String> {
+    if (!declaringClass.isAnnotationPresent(Metadata::class.java)) {
+        return emptyList()
     }
+    val functions = kotlinFunction?.let(::listOf)
+        ?: declaringClass.kotlin.functions.filter { it.javaMethod?.name == name }
+    return functions
+        .flatMap { function -> function.parameters.filter { it.isOptional } }
+        .mapNotNull { it.name }
+        .distinct()
 }
 
 /**

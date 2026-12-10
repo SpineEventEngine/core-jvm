@@ -44,6 +44,27 @@ internal class SignatureTextsSpec {
     }
 
     @Test
+    fun `tell that the function declares a parameter with a default value`() {
+        defaultValues(listOf("context")) shouldBe
+                "The function declares the parameter `context` with a default value." +
+                " Receptors cannot have parameters with default values."
+    }
+
+    @Test
+    fun `tell that the function declares parameters with default values`() {
+        defaultValues(listOf("event", "context")) shouldBe
+                "The function declares the parameters `event`, `context` with default values." +
+                " Receptors cannot have parameters with default values."
+    }
+
+    @Test
+    fun `require at least one parameter with a default value`() {
+        shouldThrow<IllegalArgumentException> {
+            defaultValues(emptyList())
+        }
+    }
+
+    @Test
     fun `tell that an overridden method is not a contract`() {
         contractNotMarked(
             method = "com.acme.Task.on(TaskDone)",

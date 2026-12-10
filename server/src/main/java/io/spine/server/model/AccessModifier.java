@@ -31,6 +31,7 @@ import kotlin.Metadata;
 import kotlin.jvm.internal.Reflection;
 import kotlin.reflect.KClass;
 import kotlin.reflect.KVisibility;
+import kotlin.reflect.jvm.ReflectJvmMapping;
 import org.jetbrains.annotations.Contract;
 
 import java.lang.reflect.Method;
@@ -164,16 +165,13 @@ public final class AccessModifier implements Predicate<Method> {
      * <p>A method declared in a Java class is never {@code internal}. Such a class has no
      * {@code kotlin.Metadata} annotation. It is checked first, because Kotlin reflection
      * represents the methods of Java classes as Kotlin functions too.
-     *
-     * <p>The overloads generated for a function annotated with {@code @JvmOverloads} have
-     * the visibility of the function.
      */
     private static boolean isInternal(Method m) {
         var declaringClass = m.getDeclaringClass();
         if (!declaringClass.isAnnotationPresent(Metadata.class)) {
             return false;
         }
-        var kotlinMethod = Methods.sourceFunction(m);
+        var kotlinMethod = ReflectJvmMapping.getKotlinFunction(m);
         if (kotlinMethod == null) {
             return false;
         }

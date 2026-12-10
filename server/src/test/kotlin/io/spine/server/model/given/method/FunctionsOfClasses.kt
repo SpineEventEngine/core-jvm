@@ -74,36 +74,3 @@ internal class FunctionWithDefault {
 
     fun on(value: String = "") = Unit
 }
-
-/**
- * A `public` class with an `internal` function annotated with `@JvmOverloads`.
- *
- * The compiler generates a method for each overload, which does not have
- * a Kotlin function of its own.
- */
-@Suppress("UNUSED_PARAMETER", "unused") // The functions are accessed via reflection.
-class OverloadsOfPublicClass {
-
-    @JvmOverloads
-    internal fun on(value: String, extra: String = "", count: Int = 0) = Unit
-}
-
-/**
- * An `internal` class with a `public` function annotated with `@JvmOverloads`.
- */
-@Suppress("UNUSED_PARAMETER", "unused") // The functions are accessed via reflection.
-internal class OverloadsOfInternalClass {
-
-    @JvmOverloads
-    fun on(value: String, extra: String = "", count: Int = 0) = Unit
-}
-
-/**
- * A `public` class with a `public` function annotated with `@JvmOverloads`.
- */
-@Suppress("UNUSED_PARAMETER", "unused") // The functions are accessed via reflection.
-class PublicOverloads {
-
-    @JvmOverloads
-    fun on(value: String, extra: String = "", count: Int = 0) = Unit
-}
