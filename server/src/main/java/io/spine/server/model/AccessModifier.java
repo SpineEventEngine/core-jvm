@@ -131,17 +131,15 @@ public final class AccessModifier implements Predicate<Method> {
     private static void validateContract(Method contract, Method implementation) {
         var annotation = contract.getAnnotation(ContractFor.class);
         if (annotation == null) {
-            throw new ModelError(
-                    "Handler method `%s` overrides `%s` which is not marked with `@ContractFor`.",
-                    implementation, contract
-            );
+            throw new ModelError(ContractTexts.contractNotMarked(
+                    implementation.toString(), contract.toString()
+            ));
         }
         var target = annotation.handler();
         if (!implementation.isAnnotationPresent(target)) {
-            throw new ModelError(
-                    "Handler method `%s` overrides the contract `%s` but is not marked with `@%s`.",
-                    implementation, contract, target.getSimpleName()
-            );
+            throw new ModelError(ContractTexts.contractHandlerMismatch(
+                    implementation.toString(), contract.toString(), target.getSimpleName()
+            ));
         }
     }
 
