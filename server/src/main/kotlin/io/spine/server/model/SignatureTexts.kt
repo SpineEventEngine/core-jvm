@@ -41,22 +41,22 @@ public fun typeParameters(names: List<String>): String {
  * Tells that a receptor overrides a method of a superclass which is not marked
  * with [ContractFor][io.spine.core.ContractFor].
  *
- * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
- * @param contract The overridden method, as [java.lang.reflect.Method.toString] prints it.
+ * @param method The reference to the receptor, such as `com.acme.Task.on(TaskDone)`.
+ * @param contract The reference to the overridden method, such as `com.acme.Base.on(TaskDone)`.
  */
 public fun contractNotMarked(method: String, contract: String): String =
-    "Handler method `$method` overrides `$contract` which is not marked with `@ContractFor`."
+    "The method `$method` overrides `$contract`, which is not marked with `@ContractFor`."
 
 /**
  * Tells that a receptor overrides a contract method, but is not marked with the annotation
  * which the contract requires.
  *
- * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
- * @param contract The contract method, as [java.lang.reflect.Method.toString] prints it.
+ * @param method The reference to the receptor, such as `com.acme.Task.on(TaskDone)`.
+ * @param contract The reference to the contract method, such as `com.acme.Base.on(TaskDone)`.
  * @param annotation The simple name of the annotation the contract requires, such as `React`.
  */
 public fun contractHandlerMismatch(method: String, contract: String, annotation: String): String =
-    "Handler method `$method` overrides the contract `$contract`" +
+    "The method `$method` overrides the contract `$contract`," +
             " but is not marked with `@$annotation`."
 
 /**
@@ -164,12 +164,13 @@ public fun duplicateReceptors(
  * Tells that two receptors of a class filter the same message type by different fields.
  *
  * @param cls The qualified name of the class.
- * @param first The first receptor, as [java.lang.reflect.Method.toString] prints it.
- * @param second The second receptor, as [java.lang.reflect.Method.toString] prints it.
+ * @param first The reference to the first receptor, such as `com.acme.Task.on(TaskDone)`.
+ * @param second The reference to the second receptor.
  */
 public fun filterClash(cls: String, first: String, second: String): String =
-    "Handler class $cls declares methods $first and $second with clashing field filters." +
-            System.lineSeparator() + "It's only allowed to filter by one field per message type."
+    "The class `$cls` declares the methods `$first` and `$second`," +
+            " which filter the same message type by different fields." +
+            " A class can filter a message type by one field only."
 
 /**
  * Tells that a receptor of the given kind declares an argument filter, which

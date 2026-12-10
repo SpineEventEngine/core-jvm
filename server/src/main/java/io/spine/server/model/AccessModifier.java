@@ -132,13 +132,15 @@ public final class AccessModifier implements Predicate<Method> {
         var annotation = contract.getAnnotation(ContractFor.class);
         if (annotation == null) {
             throw new ModelError(SignatureTexts.contractNotMarked(
-                    implementation.toString(), contract.toString()
+                    Methods.reference(implementation), Methods.reference(contract)
             ));
         }
         var target = annotation.handler();
         if (!implementation.isAnnotationPresent(target)) {
             throw new ModelError(SignatureTexts.contractHandlerMismatch(
-                    implementation.toString(), contract.toString(), target.getSimpleName()
+                    Methods.reference(implementation),
+                    Methods.reference(contract),
+                    target.getSimpleName()
             ));
         }
     }

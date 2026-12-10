@@ -46,22 +46,22 @@ internal class SignatureTextsSpec {
     @Test
     fun `tell that an overridden method is not a contract`() {
         contractNotMarked(
-            method = "void com.acme.Task.on(TaskDone)",
-            contract = "void com.acme.Base.on(TaskDone)"
+            method = "com.acme.Task.on(TaskDone)",
+            contract = "com.acme.Base.on(TaskDone)"
         ) shouldBe
-                "Handler method `void com.acme.Task.on(TaskDone)` overrides" +
-                " `void com.acme.Base.on(TaskDone)` which is not marked with `@ContractFor`."
+                "The method `com.acme.Task.on(TaskDone)` overrides" +
+                " `com.acme.Base.on(TaskDone)`, which is not marked with `@ContractFor`."
     }
 
     @Test
     fun `tell which annotation a contract requires`() {
         contractHandlerMismatch(
-            method = "void com.acme.Task.on(TaskDone)",
-            contract = "void com.acme.Base.on(TaskDone)",
+            method = "com.acme.Task.on(TaskDone)",
+            contract = "com.acme.Base.on(TaskDone)",
             annotation = "React"
         ) shouldBe
-                "Handler method `void com.acme.Task.on(TaskDone)` overrides the contract" +
-                " `void com.acme.Base.on(TaskDone)` but is not marked with `@React`."
+                "The method `com.acme.Task.on(TaskDone)` overrides the contract" +
+                " `com.acme.Base.on(TaskDone)`, but is not marked with `@React`."
     }
 
     @Test
@@ -141,12 +141,12 @@ internal class SignatureTextsSpec {
     fun `tell that two receptors filter by different fields`() {
         filterClash(
             cls = "com.acme.Task",
-            first = "on(TaskDone)",
-            second = "handle(TaskDone)"
+            first = "com.acme.Task.on(TaskDone)",
+            second = "com.acme.Task.handle(TaskDone)"
         ) shouldBe
-                "Handler class com.acme.Task declares methods on(TaskDone) and handle(TaskDone)" +
-                " with clashing field filters.${nl}It's only allowed to filter" +
-                " by one field per message type."
+                "The class `com.acme.Task` declares the methods `com.acme.Task.on(TaskDone)`" +
+                " and `com.acme.Task.handle(TaskDone)`, which filter the same message type" +
+                " by different fields. A class can filter a message type by one field only."
     }
 
     @Test
