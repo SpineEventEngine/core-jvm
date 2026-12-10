@@ -14,8 +14,6 @@
 
 package io.spine.server.delivery;
 
-import io.spine.server.model.ModelError;
-
 import java.util.List;
 
 /**
@@ -47,10 +45,8 @@ final class GroupByTargetAndDeliver implements DeliveryAction {
      * repetitive delivery. However, if a JVM {@link Error} is thrown, only the messages
      * that were delivered successfully are marked as delivered. Moreover, a JVM {@link Error}
      * halts the delivery for all the subsequent messages in the batch.
-     * However, this is not true for {@link ModelError}s, which are treated
-     * in the same way as exceptions.
      *
-     * @return errors occurred during the delivery
+     * @return the exceptions that occurred during the delivery
      */
     @Override
     public DeliveryErrors executeFor(List<InboxMessage> messages) {
@@ -62,9 +58,7 @@ final class GroupByTargetAndDeliver implements DeliveryAction {
             try {
                 delivery.deliver(deliveryPackage, monitor, conveyor);
             } catch (RuntimeException exception) {
-                errors.addException(exception);
-            } catch (@SuppressWarnings("ErrorNotRethrown") /* False-positive */ ModelError error) {
-                errors.addError(error);
+                errors.add(exception);
             }
         }
         return errors.build();

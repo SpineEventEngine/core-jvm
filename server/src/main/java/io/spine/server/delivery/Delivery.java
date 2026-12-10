@@ -21,6 +21,7 @@ import com.google.protobuf.util.Durations;
 import io.spine.annotation.Experimental;
 import io.spine.annotation.Internal;
 import io.spine.annotation.VisibleForTesting;
+import io.spine.base.Mistake;
 import io.spine.core.BoundedContextName;
 import io.spine.core.BoundedContextNames;
 import io.spine.logging.WithLogging;
@@ -742,6 +743,9 @@ public final class Delivery implements WithLogging {
      * Notifies that the contents of the shard with the given index have been updated
      * with some message.
      *
+     * <p>An exception thrown by an observer is logged, unless it is a {@link Mistake},
+     * which is rethrown.
+     *
      * @param message
      *         a message that was written into the shard
      */
@@ -750,6 +754,8 @@ public final class Delivery implements WithLogging {
         for (var observer : shardObservers) {
             try {
                 observer.onMessage(message);
+            } catch (Mistake m) {
+                throw m;
             } catch (Exception e) {
                 logger().atError().withCause(e).log(() -> format(
                         "Error calling a shard observer with the message `%s`.",
