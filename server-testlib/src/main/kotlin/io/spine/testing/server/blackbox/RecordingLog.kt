@@ -30,7 +30,7 @@ import java.lang.System.lineSeparator
 import java.util.Collections.synchronizedList
 
 /**
- * The log of an application under test, which keeps the texts of its records, and passes
+ * The log of an application under test, which keeps the texts of its records and passes
  * the records on to another log.
  *
  * @param destination The log that writes the records.
@@ -64,7 +64,7 @@ internal class RecordingLog(private val destination: ApplicationLog) : Applicati
         val text = message()
         val recorded = event()
         records.add(text + lineSeparator() + recorded.explanation())
-        destination.logEvent(level, { text }, { recorded })
+        destination.logEvent(level = level, message = { text }, event = { recorded })
     }
 }
 

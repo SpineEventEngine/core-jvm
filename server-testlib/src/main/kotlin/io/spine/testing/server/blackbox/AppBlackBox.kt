@@ -38,6 +38,7 @@ import io.spine.testing.server.query.AppQueryResult.Refused
 import io.spine.testing.server.query.AppQueryResultSubject
 import io.spine.time.ZoneId
 import io.spine.type.toCompactJson
+import io.spine.util.closeAll
 
 /**
  * Tests the Application Queries of an application, which may have several Bounded Contexts.
@@ -179,8 +180,7 @@ public class AppBlackBox private constructor(
         val type = CommandClass.of(command)
         val handling = boxes.values.find {
             type in it.context().commandBus().registeredCommandClasses()
-        }
-        handling ?: throw AssertionError(
+        } ?: throw AssertionError(
             "No context of the application handles the command `${type.typeUrl()}`."
         )
         handling.receivesCommand(command)
@@ -216,7 +216,7 @@ public class AppBlackBox private constructor(
      *
      * The test fails if the application refuses the query, or fails to execute it.
      * The message of the failure has the error case, and what the application wrote to
-     * its log about the problem. To check a refusal, please use [assertAppQuery].
+     * its log about the problem. To check a refusal, use [assertAppQuery].
      *
      * @param R The type of the `Response` message of the Application Query.
      * @param query The `Query` message of the Application Query.
@@ -262,13 +262,12 @@ public class AppBlackBox private constructor(
     /**
      * Closes the application, together with its contexts and its server environment, and
      * the [clients][BlackBox.clients] of the black boxes of the contexts.
+     *
+     * Each part is closed even if closing another one fails. Then the first failure is
+     * thrown, with the later ones suppressed.
      */
     override fun close() {
-        try {
-            application.closeIfOpen()
-        } finally {
-            boxes.values.forEach { it.close() }
-        }
+        (listOf<AutoCloseable>(application) + boxes.values).closeAll()
     }
 
     public companion object {
@@ -279,7 +278,7 @@ public class AppBlackBox private constructor(
          * If the builder has no server environment, the application gets a new one with
          * the technologies of the [Tests][io.spine.environment.Tests] environment.
          *
-         * @param builder The builder to which the contexts, and the handlers of
+         * @param builder The builder to which the contexts and the handlers of
          *   the Application Queries are added.
          * @see appBlackBox
          */
@@ -301,7 +300,7 @@ public class AppBlackBox private constructor(
  * Unless the block sets a server environment, the application gets a new one with
  * the technologies of the [Tests][io.spine.environment.Tests] environment.
  *
- * @param block The function that adds the contexts, and the handlers of the Application
+ * @param block The function that adds the contexts and the handlers of the Application
  *   Queries.
  * @see AppBlackBox.from
  */

@@ -44,6 +44,7 @@ import io.spine.server.app.UnsupportedRequestRejected
 import io.spine.server.query.AppQueryContext
 import io.spine.server.query.AppQueryHandler
 import io.spine.server.serverEnvironment
+import io.spine.server.singleTenantContext
 import io.spine.server.stand.ReadSideContext
 import io.spine.server.stand.ReadSideFilter
 import io.spine.test.client.app.CountActiveUsers
@@ -62,6 +63,7 @@ import io.spine.test.client.users.command.logInUser
 import io.spine.test.client.users.command.unsupportedCommand
 import io.spine.test.client.users.event.userLoggedIn
 import io.spine.testing.logging.mute.MuteLogging
+import io.spine.testing.server.blackbox.given.RepositoryThrowingExceptionOnClose
 import io.spine.time.ZoneIds
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -374,6 +376,20 @@ internal class AppBlackBoxSpec {
         shouldThrow<StatusRuntimeException> { client.asGuest().run(countUsers) }
     }
 
+    @Test
+    fun `close the clients of the contexts even if the application fails to close`() {
+        val failing = object : RepositoryThrowingExceptionOnClose() {
+            override fun throwException() = error("The repository fails on purpose.")
+        }
+        val app = open { add(singleTenantContext("Failing") { add(failing) }) }
+        val clients = listOf(BOARD, USERS).map { app.context(it).clients().withMatchingTenant() }
+
+        val failure = shouldThrow<IllegalStateException> { app.close() }
+
+        failure.message shouldContain "on purpose"
+        clients.forEach { it.isOpen.shouldBeFalse() }
+    }
+
     /**
      * Creates the black box over the application of the Board and the Users contexts.
      * The application is closed after the test.
@@ -410,7 +426,7 @@ private class ActorProbe : AppQueryHandler<CountActiveUsers.Query, CountActiveUs
     private val recorded = mutableListOf<ActorContext>()
 
     /**
-     * The actor contexts of the queries, in the order of the queries.
+     * The actor contexts of the executed queries, in the order of execution.
      */
     val actors: List<ActorContext> = recorded
 

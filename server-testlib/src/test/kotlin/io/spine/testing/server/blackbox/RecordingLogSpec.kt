@@ -60,7 +60,7 @@ internal class RecordingLogSpec {
 
         log.log(WARNING, message)
         log.logEvent(WARNING, eventSource)
-        log.logEvent(WARNING, message, eventSource)
+        log.logEvent(level = WARNING, message = message, event = eventSource)
 
         calls shouldBe 4
         destination.records shouldContainExactly listOf(
@@ -72,7 +72,9 @@ internal class RecordingLogSpec {
 
     @Test
     fun `print an event of a type that has no reason`() {
-        val records = log.recordsDuring { log.logEvent(WARNING, { "Message" }, { event }) }
+        val records = log.recordsDuring {
+            log.logEvent(level = WARNING, message = { "Message" }, event = { event })
+        }
 
         records shouldHaveSize 1
         records.single() shouldStartWith "Message"
