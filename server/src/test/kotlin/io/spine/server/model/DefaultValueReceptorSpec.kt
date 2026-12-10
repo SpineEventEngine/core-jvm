@@ -15,6 +15,7 @@
 package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.server.event.model.EventReactorClass.asReactorClass
@@ -22,6 +23,7 @@ import io.spine.server.event.model.EventSubscriberClass.asEventSubscriberClass
 import io.spine.server.model.given.receptor.DefaultContextSubscriber
 import io.spine.server.model.given.receptor.DefaultValuesReactor
 import io.spine.server.model.given.receptor.OverloadedSubscriber
+import io.spine.test.procman.event.PmProjectCreated
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -61,5 +63,13 @@ internal class DefaultValueReceptorSpec {
         }
         error.message shouldContain
                 " - Error: The function declares the parameter `context` with a default value."
+    }
+
+    @Test
+    fun `find the function of an overload generated for it`() {
+        val generated = OverloadedSubscriber::class.java
+            .getDeclaredMethod("on", PmProjectCreated::class.java)
+
+        generated.parametersWithDefaultValues() shouldContainExactly listOf("context")
     }
 }
