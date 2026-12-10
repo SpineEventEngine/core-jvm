@@ -103,9 +103,12 @@ How it works:
   the actor, the tenant, and the time zone of the fixture. So it passes the checks and
   the filters of a query of a client.
 - The fixture listens to the log of the application. Before it builds the application, it
-  replaces `builder.applicationLog` with a recording log. The recording log passes each
+  replaces `builder.applicationLog` with the internal `ExplainingLog`. It passes each
   record on to the log that the test had set. If the test set none, it writes the record
   with Spine Logging. No change in `server` is needed.
+- A test that checks the records of the log passes a public `RecordingLog` to the builder.
+  It works for an application without `AppBlackBox` too. The result of a refused query
+  stays internal (the owner, 2026-12-10).
 - When `run()` meets a refusal, the failure message of the test names the error case and
   the reason recorded in the log: the `AppQueryExecutionFailed` record of a failed handler
   or filter, or the reason of a refused request. A test that expects a refusal calls
@@ -138,12 +141,12 @@ One pull request.
 - [x] 1. `BlackBox`, `StBlackBox`, `MtBlackBox`, `ClientFactory`: the context is given, and
       is not the first one of the application. `BlackBox.from(Application)` keeps its check
       of one context.
-- [x] 2. `RecordingLog` (`internal`) in `server-testlib`.
+- [x] 2. `ExplainingLog` (`internal`) in `server-testlib`.
 - [x] 3. `AppBlackBox` with `appBlackBox { }` and `from(Application.Builder)`: the context
       boxes, `withTenant()`, `withActor()`, `in()`, `context()`, `close()`.
 - [x] 4. `receivesCommand()` and `receivesCommands()`.
 - [x] 5. `AppQueryResultSubject`; `run()` and `assertAppQuery()`.
-- [x] 6. Specs in `server-testlib`: `AppBlackBoxSpec`, `RecordingLogSpec`,
+- [x] 6. Specs in `server-testlib`: `AppBlackBoxSpec`, `ExplainingLogSpec`,
       `AppQueryResultSubjectSpec`, and `AppBlackBoxJavaSpec`. They use the Board and
       the Users contexts through `testFixtures(project(":server"))`. Gradle accepts
       the dependency.
@@ -153,6 +156,8 @@ One pull request.
 - [x] 8. Docs: KDoc of the new classes, and the `package-info.java` files of the `blackbox`
       and the `query` packages.
 - [x] 9. Version bump (`.952`), dependency reports, `pre-pr`.
+- [x] 10. Public `RecordingLog` in `io.spine.testing.server`, moved from the tests of
+      `server`. It replaces the logs that the specs of `server-testlib` had.
 
 ## Verification
 

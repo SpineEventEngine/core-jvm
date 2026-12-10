@@ -27,7 +27,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import io.spine.base.EventMessage
 import io.spine.base.Identifier.newUuid
 import io.spine.core.ActorContext
 import io.spine.core.ErrorCase.INTERNAL_ERROR
@@ -36,10 +35,8 @@ import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
 import io.spine.core.UserId
 import io.spine.core.tenantId
 import io.spine.core.userId
-import io.spine.logging.Level
 import io.spine.net.emailAddress
 import io.spine.server.Application
-import io.spine.server.app.ApplicationLog
 import io.spine.server.app.UnsupportedRequestRejected
 import io.spine.server.query.AppQueryContext
 import io.spine.server.query.AppQueryHandler
@@ -63,6 +60,7 @@ import io.spine.test.client.users.command.logInUser
 import io.spine.test.client.users.command.unsupportedCommand
 import io.spine.test.client.users.event.userLoggedIn
 import io.spine.testing.logging.mute.MuteLogging
+import io.spine.testing.server.RecordingLog
 import io.spine.testing.server.blackbox.given.RepositoryThrowingExceptionOnClose
 import io.spine.time.ZoneIds
 import org.junit.jupiter.api.AfterEach
@@ -353,7 +351,7 @@ internal class AppBlackBoxSpec {
 
     @Test
     fun `pass the records of the application on to the log of its builder`() {
-        val log = EventLog()
+        val log = RecordingLog()
         val app = open { applicationLog = log }
 
         app.assertAppQuery(countUsers).isRefusedWith(UNSUPPORTED_REQUEST)
@@ -465,22 +463,4 @@ private class OnlyFor(private val reader: UserId) : ReadSideFilter<CountActiveUs
         context: ReadSideContext
     ): CountActiveUsers.Response? =
         if (context.actorContext.actor == reader) message else null
-}
-
-/**
- * Keeps the events of its records.
- */
-private class EventLog : ApplicationLog {
-
-    val events = mutableListOf<EventMessage>()
-
-    override fun log(level: Level, message: () -> String) = Unit
-
-    override fun logEvent(level: Level, event: () -> EventMessage) {
-        events.add(event())
-    }
-
-    override fun logEvent(level: Level, message: () -> String, event: () -> EventMessage) {
-        events.add(event())
-    }
 }

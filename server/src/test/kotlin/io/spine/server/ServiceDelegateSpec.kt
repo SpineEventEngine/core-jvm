@@ -31,10 +31,10 @@ import io.spine.core.ErrorCase.INVALID_REQUEST
 import io.spine.core.TenantId
 import io.spine.grpc.StreamObservers.memoizingObserver
 import io.spine.server.app.RefusedRequest
-import io.spine.server.given.RecordingLog
 import io.spine.server.given.errorCase
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.testing.logging.mute.MuteLogging
+import io.spine.testing.server.RecordingLog
 import io.spine.testing.server.testApplication
 import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach

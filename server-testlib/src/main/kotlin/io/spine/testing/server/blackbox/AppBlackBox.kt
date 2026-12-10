@@ -96,7 +96,7 @@ import io.spine.util.closeAll
 @Suppress("TooManyFunctions") // Setting up, running, and checking are in one fluent API.
 public class AppBlackBox private constructor(
     private val application: Application,
-    private val log: RecordingLog
+    private val log: ExplainingLog
 ) : Closeable {
 
     /**
@@ -236,6 +236,10 @@ public class AppBlackBox private constructor(
     /**
      * Runs the given Application Query, and obtains the subject for checking its result.
      *
+     * The subject tells the error case of a refusal. To check what the application wrote
+     * about the refusal, give the builder of the application
+     * a [RecordingLog][io.spine.testing.server.RecordingLog].
+     *
      * @param query The `Query` message of the Application Query.
      */
     public fun assertAppQuery(query: AppQueryMessage<*>): AppQueryResultSubject =
@@ -245,7 +249,7 @@ public class AppBlackBox private constructor(
         val request = requests().query().appQuery(query)
         // The query is synchronous: the observer has the result when the call returns.
         val observer = memoizingObserver<AppQueryResponse>()
-        val records = log.recordsDuring { queryService.execute(request, observer) }
+        val records = log.explanationsDuring { queryService.execute(request, observer) }
         val error = observer.error
         if (error != null) {
             return Refused(errorCaseOf(error).orElse(INTERNAL_ERROR), records)
@@ -287,7 +291,7 @@ public class AppBlackBox private constructor(
             if (builder.serverEnvironment == null) {
                 builder.setServerEnvironment(serverEnvironment {})
             }
-            val log = RecordingLog(builder.applicationLog ?: PrintingLog)
+            val log = ExplainingLog(builder.applicationLog ?: PrintingLog)
             builder.setApplicationLog(log)
             return AppBlackBox(builder.build(), log)
         }

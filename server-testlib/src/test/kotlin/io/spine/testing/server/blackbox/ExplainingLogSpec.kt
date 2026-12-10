@@ -20,30 +20,29 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.spine.base.Error
-import io.spine.base.EventMessage
 import io.spine.core.userId
-import io.spine.logging.Level
 import io.spine.logging.Level.Companion.WARNING
-import io.spine.server.app.ApplicationLog
 import io.spine.server.app.RequestOfUnregisteredTenantRejected
 import io.spine.server.app.TenantCheckFailed
 import io.spine.test.client.users.event.UserLoggedOut
 import io.spine.test.client.users.event.userLoggedOut
+import io.spine.testing.server.RecordingLog
+import io.spine.testing.server.RecordingLog.Record
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-@DisplayName("`RecordingLog` should")
-internal class RecordingLogSpec {
+@DisplayName("`ExplainingLog` should")
+internal class ExplainingLogSpec {
 
-    private val destination = TextLog()
-    private val log = RecordingLog(destination)
+    private val destination = RecordingLog()
+    private val log = ExplainingLog(destination)
     private val event = userLoggedOut { user = userId { value = "Alice" } }
 
     @Test
-    fun `keep the texts written during an action`() {
+    fun `explain the records written during an action`() {
         log.log(WARNING) { "Before" }
 
-        val records = log.recordsDuring {
+        val records = log.explanationsDuring {
             log.log(WARNING) { "First" }
             log.log(WARNING) { "Second" }
         }
@@ -64,15 +63,15 @@ internal class RecordingLogSpec {
 
         calls shouldBe 4
         destination.records shouldContainExactly listOf(
-            "Message" to null,
-            null to event,
-            "Message" to event
+            Record(level = WARNING, message = "Message", event = null),
+            Record(level = WARNING, message = null, event = event),
+            Record(level = WARNING, message = "Message", event = event)
         )
     }
 
     @Test
     fun `print an event of a type that has no reason`() {
-        val records = log.recordsDuring {
+        val records = log.explanationsDuring {
             log.logEvent(level = WARNING, message = { "Message" }, event = { event })
         }
 
@@ -89,7 +88,7 @@ internal class RecordingLogSpec {
             .setError(Error.newBuilder().setMessage("No connection.").buildPartial())
             .buildPartial()
 
-        val records = log.recordsDuring { log.logEvent(WARNING) { failed } }
+        val records = log.explanationsDuring { log.logEvent(WARNING) { failed } }
 
         records.single().lines() shouldContainExactly listOf("Cannot check.", "No connection.")
     }
@@ -100,27 +99,7 @@ internal class RecordingLogSpec {
             .setReason("Not registered.")
             .buildPartial()
 
-        log.recordsDuring { log.logEvent(WARNING) { rejected } } shouldContainExactly
+        log.explanationsDuring { log.logEvent(WARNING) { rejected } } shouldContainExactly
                 listOf("Not registered.")
-    }
-
-    /**
-     * Keeps the messages and the events of its records.
-     */
-    private class TextLog : ApplicationLog {
-
-        val records = mutableListOf<Pair<String?, EventMessage?>>()
-
-        override fun log(level: Level, message: () -> String) {
-            records.add(message() to null)
-        }
-
-        override fun logEvent(level: Level, event: () -> EventMessage) {
-            records.add(null to event())
-        }
-
-        override fun logEvent(level: Level, message: () -> String, event: () -> EventMessage) {
-            records.add(message() to event())
-        }
     }
 }

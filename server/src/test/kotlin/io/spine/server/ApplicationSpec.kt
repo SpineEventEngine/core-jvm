@@ -29,13 +29,13 @@ import io.spine.environment.Environment
 import io.spine.server.app.DefaultLog
 import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.given.DeliveryTestEnv.CalculatorRepository
-import io.spine.server.given.RecordingLog
 import io.spine.server.integration.ThirdPartyContext
 import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.tenant.TenantIndex
 import io.spine.server.tenant.given.InMemoryTenantIndex
 import io.spine.server.transport.memory.InMemoryTransportFactory
 import io.spine.test.client.app.CountActiveUsersHandler
+import io.spine.testing.server.RecordingLog
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName

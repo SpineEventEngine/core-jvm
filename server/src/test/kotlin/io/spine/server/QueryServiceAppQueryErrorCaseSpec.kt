@@ -42,6 +42,7 @@ import io.spine.server.given.BoardServer
 import io.spine.server.given.appQueryHandler
 import io.spine.server.given.cardsWith
 import io.spine.server.given.errorCase
+import io.spine.server.given.single
 import io.spine.server.query.AppQueryHandler
 import io.spine.server.tenant.TenantIndex
 import io.spine.test.client.app.CountActiveUsers

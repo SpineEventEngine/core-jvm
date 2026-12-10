@@ -34,6 +34,7 @@ import io.spine.server.given.BoardServer
 import io.spine.server.given.appQueryHandler
 import io.spine.server.given.errorCase
 import io.spine.server.given.only
+import io.spine.server.given.single
 import io.spine.server.given.titles
 import io.spine.server.stand.ReadSideContext
 import io.spine.server.stand.ReadSideFilter

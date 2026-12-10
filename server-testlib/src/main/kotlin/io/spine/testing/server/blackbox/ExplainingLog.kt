@@ -24,46 +24,49 @@ import io.spine.server.app.ApplicationLog
 import io.spine.server.app.RequestOfUnregisteredTenantRejected
 import io.spine.server.app.TenantCheckFailed
 import io.spine.server.app.UnsupportedRequestRejected
+import io.spine.testing.server.RecordingLog
+import io.spine.testing.server.RecordingLog.Record
 import io.spine.type.TypeName
 import io.spine.type.toCompactJson
 import java.lang.System.lineSeparator
-import java.util.Collections.synchronizedList
 
 /**
- * The log of an application under test, which keeps the texts of its records and passes
- * the records on to another log.
+ * The log of an application under test, which explains its records to a developer who reads
+ * the failure of a test, and passes the records on to another log.
  *
  * @param destination The log that writes the records.
  */
-internal class RecordingLog(private val destination: ApplicationLog) : ApplicationLog {
+internal class ExplainingLog(private val destination: ApplicationLog) : ApplicationLog {
 
-    private val records = synchronizedList(mutableListOf<String>())
+    private val recording = RecordingLog()
 
     /**
-     * Runs the given action, and obtains the texts of the records written meanwhile.
+     * Runs the given action, and obtains the explanations of the records written meanwhile.
      */
-    fun recordsDuring(action: () -> Unit): List<String> {
-        val before = records.size
+    fun explanationsDuring(action: () -> Unit): List<String> {
+        val before = recording.records.size
         action()
-        return synchronized(records) { records.drop(before) }
+        return recording.records
+            .drop(before)
+            .map { it.explanation() }
     }
 
     override fun log(level: Level, message: () -> String) {
         val text = message()
-        records.add(text)
+        recording.log(level) { text }
         destination.log(level) { text }
     }
 
     override fun logEvent(level: Level, event: () -> EventMessage) {
         val recorded = event()
-        records.add(recorded.explanation())
+        recording.logEvent(level) { recorded }
         destination.logEvent(level) { recorded }
     }
 
     override fun logEvent(level: Level, message: () -> String, event: () -> EventMessage) {
         val text = message()
         val recorded = event()
-        records.add(text + lineSeparator() + recorded.explanation())
+        recording.logEvent(level = level, message = { text }, event = { recorded })
         destination.logEvent(level = level, message = { text }, event = { recorded })
     }
 }
@@ -89,6 +92,12 @@ internal object PrintingLog : ApplicationLog {
         logger.at(level).log { message() + lineSeparator() + event().printed() }
     }
 }
+
+/**
+ * Joins the message of this record, if any, with the explanation of its event, if any.
+ */
+private fun Record.explanation(): String =
+    listOfNotNull(message, event?.explanation()).joinToString(lineSeparator())
 
 /**
  * Tells a developer who reads the failure of a test what this event of the log means.
