@@ -17,6 +17,7 @@ package io.spine.server.model;
 import com.google.common.collect.ImmutableSet;
 import io.spine.logging.WithLogging;
 import io.spine.server.type.MessageEnvelope;
+import kotlin.jvm.JvmClassMappingKt;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -105,6 +106,34 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
     }
 
     /**
+     * Obtains the type of {@code Throwable} which the given rules allow receptors to declare.
+     *
+     * @param rules
+     *         the rules for the receptors
+     * @return the type, or empty {@code Optional} if the receptors may throw nothing
+     */
+    protected static Optional<Class<? extends Throwable>> throwableAllowedBy(ReceptorRules rules) {
+        checkNotNull(rules);
+        var allowed = rules.getAllowedThrowable();
+        if (allowed == null) {
+            return Optional.empty();
+        }
+        return Optional.of(JvmClassMappingKt.getJavaClass(allowed));
+    }
+
+    /**
+     * Obtains the annotation of the receptors governed by the given rules.
+     *
+     * @param rules
+     *         the rules for the receptors
+     * @return the receptor annotation
+     */
+    protected static Class<? extends Annotation> annotationOf(ReceptorRules rules) {
+        checkNotNull(rules);
+        return JvmClassMappingKt.getJavaClass(rules.getAnnotation());
+    }
+
+    /**
      * Checks whether the passed {@code method} matches the constraints set by this instance.
      *
      * <p>{@link SignatureMismatch.Severity#WARN WARN}-level mismatches are silently ignored
@@ -119,6 +148,8 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
      *         this signature
      * @throws SignatureMismatchException
      *         in case of any {@link SignatureMismatch.Severity#ERROR ERROR}-level mismatches
+     * @throws DeprecatedResultError
+     *         if the method returns a deprecated signal type of {@code spine.server.model}
      * @implNote This method never returns {@code false} for methods that contain
      *         matching {@linkplain #annotation() annotation}, but do not match otherwise.
      *         It throws instead.
@@ -127,6 +158,7 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
         if (skipMethod(method)) {
             return false;
         }
+        DeprecatedResults.checkNoDeprecatedResult(method);
         var mismatches = match(method);
         var hasErrors = mismatches.stream()
                 .anyMatch(SignatureMismatch::isError);
@@ -203,6 +235,8 @@ public abstract class ReceptorSignature<R extends Receptor<?, ?, E>,
      * @throws SignatureMismatchException
      *         in case there are {@link SignatureMismatch.Severity#ERROR ERROR}-level
      *         mismatches encountered
+     * @throws DeprecatedResultError
+     *         if the method returns a deprecated signal type of {@code spine.server.model}
      */
     public final Optional<R> classify(Method method) throws SignatureMismatchException {
         var matches = matches(method);

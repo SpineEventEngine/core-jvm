@@ -34,17 +34,11 @@ option java_package = "io.spine.server.model";
 option java_outer_classname = "StandardCommandsProto";
 option java_multiple_files = true;
 
-// A system command that implies no action.
-//
-// Use this command type when a commanding method does not produce any output in response to
-// an event.
-//
-// This type is treated by the framework in a special way. A `DoNothing` command is never posted
-// for processing after being emitted. Neither is it stored.
-//
-// There can be no handlers for a `DoNothing` command.
+// A command that implies no action.
 //
 // Deprecated: please use `spine.server.command.DoNothing` instead.
+//
+// A receptor which returns this type is rejected as a model error.
 //
 message DoNothing {
     option deprecated = true;

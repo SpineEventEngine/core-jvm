@@ -28,11 +28,8 @@ package io.spine.server.model;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.protobuf.Empty;
 import com.google.protobuf.Message;
 import io.spine.base.RejectionMessage;
-import io.spine.server.event.NoReaction;
-import io.spine.server.command.DoNothing;
 import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
@@ -59,15 +56,8 @@ final class MethodResult {
      *
      * <p>Messages of these types should not be posted to the system.
      */
-    @SuppressWarnings("deprecation") /* keeping `Nothing` and `io.spine.server.model.DoNothing`
-        for backward compatibility. */
-    private static final ImmutableSet<? extends Message> IGNORED_MESSAGES = ImmutableSet.of(
-            Nothing.getDefaultInstance(),
-            NoReaction.getDefaultInstance(),
-            DoNothing.getDefaultInstance(),
-            io.spine.server.model.DoNothing.getDefaultInstance(),
-            Empty.getDefaultInstance()
-    );
+    private static final ImmutableSet<Message> IGNORED_MESSAGES =
+            ImmutableSet.copyOf(ReceptorRules.ignoredResults);
 
     private final ImmutableList<Message> messages;
 
@@ -85,6 +75,7 @@ final class MethodResult {
     static MethodResult from(@Nullable Object rawMethodOutput) {
         var messages = toMessages(rawMethodOutput);
         messages.forEach(MethodResult::checkNotRejection);
+        messages.forEach(DeprecatedResults::checkNotDeprecated);
         var filtered = filterIgnored(messages);
         return new MethodResult(filtered);
     }

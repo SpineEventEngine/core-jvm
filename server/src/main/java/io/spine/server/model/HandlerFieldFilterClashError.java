@@ -29,8 +29,6 @@ package io.spine.server.model;
 import java.io.Serial;
 import java.lang.reflect.Method;
 
-import static java.lang.String.format;
-
 /**
  * An error indicating that two message handlers have clashing
  * {@linkplain io.spine.core.Where @Where filtering} signatures.
@@ -61,8 +59,7 @@ public final class HandlerFieldFilterClashError extends ModelError {
     HandlerFieldFilterClashError(Class<?> containingClass,
                                  Method firstMethod,
                                  Method secondMethod) {
-        super(format("Handler class %s declares methods %s and %s with clashing field filters.%n" +
-                             "It's only allowed to filter by one field per message type.",
-                     containingClass.getName(), firstMethod, secondMethod));
+        super(SignatureTexts.filterClash(
+                containingClass.getName(), firstMethod.toString(), secondMethod.toString()));
     }
 }

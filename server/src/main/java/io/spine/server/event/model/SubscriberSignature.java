@@ -28,21 +28,21 @@ package io.spine.server.event.model;
 
 import com.google.common.collect.ObjectArrays;
 import io.spine.base.EntityState;
-import io.spine.core.Subscribe;
 import io.spine.server.model.AllowedParams;
 import io.spine.server.model.ParameterSpec;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.ReturnTypes;
 import io.spine.server.type.EventEnvelope;
 
 import java.lang.reflect.Method;
-
-import static io.spine.server.model.ReturnTypes.onlyVoid;
 
 /**
  * A signature of {@link SubscriberMethod}.
  */
 public class SubscriberSignature extends EventAcceptingSignature<SubscriberMethod> {
 
+    private static final ReceptorRules RULES = ReceptorRules.SUBSCRIBE;
+    private static final ReturnTypes TYPES = ReturnTypes.of(RULES);
     private static final AllowedParams<EventEnvelope> PARAMS = new AllowedParams<>(combinedSpecs());
 
     private static ParameterSpec<EventEnvelope>[] combinedSpecs() {
@@ -55,12 +55,12 @@ public class SubscriberSignature extends EventAcceptingSignature<SubscriberMetho
     }
 
     public SubscriberSignature() {
-        super(Subscribe.class);
+        super(annotationOf(RULES));
     }
 
     @Override
     protected ReturnTypes returnTypes() {
-        return onlyVoid();
+        return TYPES;
     }
 
     @Override
@@ -80,7 +80,7 @@ public class SubscriberSignature extends EventAcceptingSignature<SubscriberMetho
      */
     @Override
     public boolean mayReturnIgnored() {
-        return true;
+        return RULES.getMayReturnIgnored();
     }
 
     private static boolean isEntitySubscriber(Method method) {
