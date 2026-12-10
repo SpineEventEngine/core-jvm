@@ -33,7 +33,7 @@ import java.lang.reflect.Modifier.isStatic
  * Other synthetic methods are checked, as the framework calls them too: the Kotlin compiler
  * marks as synthetic the functions annotated with [JvmSynthetic].
  *
- * Each method is reported once per annotation, for the first rule it breaks.
+ * Each misplaced method is reported once, for the first rule it breaks.
  *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
@@ -50,10 +50,18 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
     val problems = types
         .flatMap { it.declaredMethods.asSequence() }
         .filterNot { it.isBridge }
-        .flatMap { method -> method.receptorAnnotations().map { method to it } }
-        .mapNotNull { (method, annotation) ->
+        .map { method -> method to method.receptorAnnotations() }
+        .filter { (_, annotations) -> annotations.isNotEmpty() }
+        .mapNotNull { (method, annotations) ->
+            val annotation = annotations.first()
             val noun = MethodNoun.of(method.declaringClass)
             when {
+                annotations.size > 1 ->
+                    severalReceptorAnnotations(
+                        method = method.quotedReference(),
+                        annotations = annotations,
+                        noun = noun
+                    )
                 !baseClass.supports(annotation) ->
                     unsupportedReceptorAnnotation(
                         baseClass = baseClass,

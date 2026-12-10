@@ -36,21 +36,28 @@ import kotlin.reflect.KClass
  * not declare it: the annotation tells the checks below which receptors a class calls,
  * but does not change which receptors the framework calls.
  *
- * A handler class calls only the methods it declares itself and only if they carry
- * the receptor annotations its base class lists. Any other method annotated with
- * [Assign], [Command], [React], or [Subscribe] would never be called. So, for a handler
- * class `C`, such a method is misplaced if it breaks one of these rules, checked
- * in this order:
+ * A receptor annotation tells which messages a method handles and what it produces
+ * in response. So a method has at most one of the annotations [Assign], [Command], [React],
+ * and [Subscribe].
  *
- *  1. The base class of `C` does not list its annotation, whichever type in the hierarchy
+ * A handler class calls only the methods it declares itself and only if they carry
+ * the receptor annotations its base class lists.
+ *
+ * For a handler class `C`, a method with a receptor annotation is misplaced in the cases
+ * below. They are checked in this order, and only the first one that applies to the method
+ * is reported:
+ *
+ *  1. The method has several receptor annotations, whichever type in the hierarchy
+ *     of `C` declares it.
+ *  2. The base class of `C` does not list its annotation, whichever type in the hierarchy
  *     of `C` declares the method.
- *  2. The method is `static`. Receptors are instance methods. A function of a companion
+ *  3. The method is `static`. Receptors are instance methods. A function of a companion
  *     object annotated with [JvmStatic] is compiled to a `static` method of the enclosing
  *     class with the same annotations, so it is misplaced in that class. So is
  *     a [JvmStatic] function of a handler declared as an `object`.
- *  3. The method is an accessor of a Kotlin property, annotated through the `@get:` or
+ *  4. The method is an accessor of a Kotlin property, annotated through the `@get:` or
  *     `@set:` use-site target.
- *  4. A supertype of `C` declares the method with an annotation that the base class of `C`
+ *  5. A supertype of `C` declares the method with an annotation that the base class of `C`
  *     lists, and `C` declares no method that overrides it and carries the same annotation.
  *     A `private` method cannot be overridden, so it is always misplaced.
  *     A method marked with [ContractFor][io.spine.core.ContractFor] is no exception.
