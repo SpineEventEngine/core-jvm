@@ -18,6 +18,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.spine.core.BoundedContextNames
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.serverEnvironment
 import io.spine.testing.server.testApplication
@@ -61,6 +62,17 @@ internal class BlackBoxApplicationSpec {
             }
 
             exception.message shouldContain "2 contexts"
+        }
+    }
+
+    @Test
+    fun `reject a name that no context of the application has`() {
+        testApplication { add(BoundedContextBuilder.assumingTests()) }.use { application ->
+            val exception = shouldThrow<IllegalArgumentException> {
+                BlackBox.of(application, BoundedContextNames.newName("Missing"))
+            }
+
+            exception.message shouldContain "`Missing`"
         }
     }
 }
