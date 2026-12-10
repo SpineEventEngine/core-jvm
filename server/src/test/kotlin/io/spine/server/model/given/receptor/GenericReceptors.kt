@@ -1,0 +1,62 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.model.given.receptor
+
+import io.spine.core.EventContext
+import io.spine.core.Subscribe
+import io.spine.server.event.AbstractEventReactor
+import io.spine.server.event.AbstractSubscriber
+import io.spine.server.event.NoReaction
+import io.spine.server.event.React
+import io.spine.test.procman.event.PmProjectCreated
+
+/**
+ * A subscriber whose receptor declares a type parameter bound by an event class.
+ */
+internal class GenericSubscriber : AbstractSubscriber() {
+
+    @Subscribe
+    fun <E : PmProjectCreated> on(@Suppress("UNUSED_PARAMETER") event: E) = Unit
+}
+
+/**
+ * A reactor whose receptor declares two type parameters.
+ */
+internal class TwoTypeParametersReactor : AbstractEventReactor() {
+
+    @React
+    @Suppress("UNUSED_PARAMETER")
+    fun <E : PmProjectCreated, C : EventContext> on(event: E, context: C): NoReaction =
+        NoReaction.getDefaultInstance()
+}
+
+/**
+ * A subscriber whose generic receptor also has a parameter of a wrong type.
+ */
+internal class GenericSubscriberWithWrongParameter : AbstractSubscriber() {
+
+    @Subscribe
+    @Suppress("UNUSED_PARAMETER")
+    fun <E : PmProjectCreated> on(event: E, note: String) = Unit
+}
+
+/**
+ * A generic subscriber whose receptor declares no type parameters of its own.
+ */
+internal class GenericClassSubscriber<T> : AbstractSubscriber() {
+
+    @Subscribe
+    fun on(@Suppress("UNUSED_PARAMETER") event: PmProjectCreated) = Unit
+}

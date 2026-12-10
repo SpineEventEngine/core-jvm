@@ -25,6 +25,46 @@ internal class SignatureTextsSpec {
     private val nl = System.lineSeparator()
 
     @Test
+    fun `tell that the method declares a type parameter`() {
+        typeParameters(listOf("E")) shouldBe
+                "The method declares the type parameter `E`." +
+                " Receptors cannot have type parameters."
+    }
+
+    @Test
+    fun `tell that the method declares type parameters`() {
+        typeParameters(listOf("E", "F")) shouldBe
+                "The method declares type parameters `E`, `F`." +
+                " Receptors cannot have type parameters."
+    }
+
+    @Test
+    fun `require at least one type parameter`() {
+        shouldThrow<IllegalArgumentException> { typeParameters(emptyList()) }
+    }
+
+    @Test
+    fun `tell that an overridden method is not a contract`() {
+        contractNotMarked(
+            method = "void com.acme.Task.on(TaskDone)",
+            contract = "void com.acme.Base.on(TaskDone)"
+        ) shouldBe
+                "Handler method `void com.acme.Task.on(TaskDone)` overrides" +
+                " `void com.acme.Base.on(TaskDone)` which is not marked with `@ContractFor`."
+    }
+
+    @Test
+    fun `tell which annotation a contract requires`() {
+        contractHandlerMismatch(
+            method = "void com.acme.Task.on(TaskDone)",
+            contract = "void com.acme.Base.on(TaskDone)",
+            annotation = "React"
+        ) shouldBe
+                "Handler method `void com.acme.Task.on(TaskDone)` overrides the contract" +
+                " `void com.acme.Base.on(TaskDone)` but is not marked with `@React`."
+    }
+
+    @Test
     fun `tell that the return type does not match`() {
         returnTypeMismatch("React") shouldBe
                 "The return type does not match the constraints set for `@React`-annotated method."

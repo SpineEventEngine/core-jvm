@@ -20,8 +20,44 @@
  * format their arguments.
  */
 @file:JvmName("SignatureTexts")
+@file:Suppress("TooManyFunctions") // One function per text, which the compile-time check shares.
 
 package io.spine.server.model
+
+/**
+ * Tells that a receptor declares type parameters, which receptors cannot have.
+ *
+ * @param names The names of the type parameters, in the order of declaration.
+ * @throws IllegalArgumentException If the list is empty.
+ */
+public fun typeParameters(names: List<String>): String {
+    require(names.isNotEmpty()) { "There must be at least one type parameter." }
+    val declared = if (names.size == 1) "the type parameter" else "type parameters"
+    return "The method declares $declared ${names.joinToString { "`$it`" }}." +
+            " Receptors cannot have type parameters."
+}
+
+/**
+ * Tells that a receptor overrides a method of a superclass which is not marked
+ * with [ContractFor][io.spine.core.ContractFor].
+ *
+ * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
+ * @param contract The overridden method, as [java.lang.reflect.Method.toString] prints it.
+ */
+public fun contractNotMarked(method: String, contract: String): String =
+    "Handler method `$method` overrides `$contract` which is not marked with `@ContractFor`."
+
+/**
+ * Tells that a receptor overrides a contract method, but is not marked with the annotation
+ * which the contract requires.
+ *
+ * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
+ * @param contract The contract method, as [java.lang.reflect.Method.toString] prints it.
+ * @param annotation The simple name of the annotation the contract requires, such as `React`.
+ */
+public fun contractHandlerMismatch(method: String, contract: String, annotation: String): String =
+    "Handler method `$method` overrides the contract `$contract`" +
+            " but is not marked with `@$annotation`."
 
 /**
  * Tells that the return type of a receptor does not match the rules of its annotation.

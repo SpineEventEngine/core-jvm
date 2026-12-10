@@ -131,13 +131,13 @@ public final class AccessModifier implements Predicate<Method> {
     private static void validateContract(Method contract, Method implementation) {
         var annotation = contract.getAnnotation(ContractFor.class);
         if (annotation == null) {
-            throw new ModelError(ContractTexts.contractNotMarked(
+            throw new ModelError(SignatureTexts.contractNotMarked(
                     implementation.toString(), contract.toString()
             ));
         }
         var target = annotation.handler();
         if (!implementation.isAnnotationPresent(target)) {
-            throw new ModelError(ContractTexts.contractHandlerMismatch(
+            throw new ModelError(SignatureTexts.contractHandlerMismatch(
                     implementation.toString(), contract.toString(), target.getSimpleName()
             ));
         }

@@ -31,7 +31,9 @@ import io.spine.annotation.Internal;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.TypeVariable;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static io.spine.server.model.MethodExceptionCheck.check;
@@ -50,6 +52,27 @@ import static io.spine.server.model.SignatureMismatch.Severity.WARN;
  */
 @Internal
 public enum MatchCriterion {
+
+    /**
+     * The criterion, which checks that the method declares no type parameters.
+     *
+     * <p>Receptors are called by the framework, never by the code of users, so type
+     * parameters bring nothing to them. Type parameters of the class declaring
+     * the method are not checked.
+     */
+    TYPE_PARAMETERS(ERROR) {
+        @Override
+        Optional<SignatureMismatch> test(Method method, ReceptorSignature<?, ?> signature) {
+            var typeParameters = method.getTypeParameters();
+            if (typeParameters.length == 0) {
+                return Optional.empty();
+            }
+            var names = Stream.of(typeParameters)
+                    .map(TypeVariable::getName)
+                    .collect(toImmutableList());
+            return SignatureMismatch.create(this, SignatureTexts.typeParameters(names));
+        }
+    },
 
     /**
      * The criterion, which checks that the method return type is among the
