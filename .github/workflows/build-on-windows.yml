@@ -37,6 +37,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # The same mirror as in `build-on-ubuntu.yml`; see the comment there.
+      - name: Read Maven Central through a mirror
+        shell: pwsh
+        run: |
+          $gradleHome = $env:GRADLE_USER_HOME
+          if (-not $gradleHome) { $gradleHome = Join-Path $env:USERPROFILE '.gradle' }
+          $initD = Join-Path $gradleHome 'init.d'
+          New-Item -ItemType Directory -Force -Path $initD | Out-Null
+          Copy-Item ./config/scripts/central-mirror.init.gradle.kts -Destination $initD
+
       # See: https://github.com/al-cheb/configure-pagefile-action
       - name: Configure Pagefile
         uses: al-cheb/configure-pagefile-action@v1.3

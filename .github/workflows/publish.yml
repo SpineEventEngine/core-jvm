@@ -30,7 +30,7 @@ on:
 jobs:
   publish:
     name: Publish to Maven repositories
-    uses: SpineEventEngine/config/.github/workflows/publishing.yml@d9461455a5474219e95ef275838c4d0c52f88044
+    uses: SpineEventEngine/config/.github/workflows/publishing.yml@ad2c6e9ca6a51c62355fd670f14b93081098469e
     permissions:
       contents: read
       packages: write
