@@ -108,7 +108,7 @@ How it works:
   with Spine Logging. No change in `server` is needed.
 - A test that checks the records of the log passes a public `RecordingLog` to the builder.
   It works for an application without `AppBlackBox` too. The result of a refused query
-  stays internal (the owner, 2026-12-10).
+  stays internal.
 - When `run()` meets a refusal, the failure message of the test names the error case and
   the reason recorded in the log: the `AppQueryExecutionFailed` record of a failed handler
   or filter, or the reason of a refused request. A test that expects a refusal calls

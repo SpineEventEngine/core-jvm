@@ -21,7 +21,8 @@ import io.spine.logging.Level
 import io.spine.testing.server.RecordingLog
 
 /**
- * Obtains the only record of this log, checking that its event is of the type [E].
+ * Obtains the level and the event of the only record of this log, checking that the event
+ * is of the type [E].
  */
 internal inline fun <reified E : EventMessage> RecordingLog.single(): Pair<Level, E> {
     val records = records

@@ -21,6 +21,8 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.spine.base.Error
 import io.spine.core.userId
+import io.spine.logging.Level.Companion.DEBUG
+import io.spine.logging.Level.Companion.ERROR
 import io.spine.logging.Level.Companion.WARNING
 import io.spine.server.app.RequestOfUnregisteredTenantRejected
 import io.spine.server.app.TenantCheckFailed
@@ -57,15 +59,15 @@ internal class ExplainingLogSpec {
         val message = { calls++; "Message" }
         val eventSource = { calls++; event }
 
-        log.log(WARNING, message)
+        log.log(DEBUG, message)
         log.logEvent(WARNING, eventSource)
-        log.logEvent(level = WARNING, message = message, event = eventSource)
+        log.logEvent(level = ERROR, message = message, event = eventSource)
 
         calls shouldBe 4
         destination.records shouldContainExactly listOf(
-            Record(level = WARNING, message = "Message", event = null),
+            Record(level = DEBUG, message = "Message", event = null),
             Record(level = WARNING, message = null, event = event),
-            Record(level = WARNING, message = "Message", event = event)
+            Record(level = ERROR, message = "Message", event = event)
         )
     }
 

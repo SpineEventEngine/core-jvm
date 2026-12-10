@@ -28,11 +28,11 @@ import java.util.Collections.synchronizedList
  *     applicationLog = log
  *     add(singleTenantContext("Users") { add(UserRepository()) })
  * }
- * // Send a request that the application refuses.
+ * // Send a request that no context of the application serves.
  * log.events.single().shouldBeInstanceOf<UnsupportedRequestRejected>()
  * ```
  *
- * The log keeps the records of all levels, and prints none of them.
+ * The log keeps the records of all levels, and prints none of them. It is thread-safe.
  */
 public class RecordingLog : ApplicationLog {
 
@@ -40,6 +40,8 @@ public class RecordingLog : ApplicationLog {
 
     /**
      * The records written so far, in the order of writing.
+     *
+     * The obtained list does not change when the log gets new records.
      */
     public val records: List<Record>
         get() = synchronized(recorded) { recorded.toList() }
