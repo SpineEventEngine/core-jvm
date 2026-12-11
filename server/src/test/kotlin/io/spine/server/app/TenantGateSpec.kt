@@ -27,10 +27,11 @@ import io.spine.logging.Level.Companion.WARNING
 import io.spine.server.Application
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.given.FailingIndex
-import io.spine.server.given.RecordingLog
+import io.spine.server.given.single
 import io.spine.server.tenant.TenantIndex
 import io.spine.test.projection.Project
 import io.spine.testing.client.TestActorRequestFactory
+import io.spine.testing.server.RecordingLog
 import io.spine.testing.server.testApplication
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName

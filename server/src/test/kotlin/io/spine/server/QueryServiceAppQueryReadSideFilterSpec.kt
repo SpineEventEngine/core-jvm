@@ -28,6 +28,7 @@ import io.spine.logging.Level.Companion.ERROR
 import io.spine.server.app.AppQueryExecutionFailed
 import io.spine.server.given.BoardServer
 import io.spine.server.given.errorCase
+import io.spine.server.given.single
 import io.spine.server.given.titles
 import io.spine.server.stand.ReadSideContext
 import io.spine.server.stand.ReadSideFilter

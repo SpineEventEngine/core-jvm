@@ -151,10 +151,35 @@ public abstract class BlackBox implements WithLogging, Closeable {
         checkArgument(contexts.size() == 1,
                       "A black box needs an application of one context," +
                               " but the application has %s contexts.", contexts.size());
-        var box = contexts.get(0).isMultiTenant()
-                  ? new MtBlackBox(application)
-                  : new StBlackBox(application);
+        return of(application, contexts.get(0).name());
+    }
+
+    /**
+     * Creates a new instance over the context with the given name.
+     *
+     * <p>The application may have other contexts. Closing the black box closes
+     * the application, together with all its contexts.
+     *
+     * @throws IllegalArgumentException
+     *         if the application has no context with this name
+     */
+    static BlackBox of(Application application, BoundedContextName name) {
+        var box = find(application, name).isMultiTenant()
+                  ? new MtBlackBox(application, name)
+                  : new StBlackBox(application, name);
         return box;
+    }
+
+    /**
+     * Finds the context with the given name in the given application.
+     */
+    private static BoundedContext find(Application application, BoundedContextName name) {
+        return application.contexts()
+                .stream()
+                .filter(context -> context.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> newIllegalArgumentException(
+                        "The application has no context named `%s`.", name.getValue()));
     }
 
     /**
@@ -248,15 +273,20 @@ public abstract class BlackBox implements WithLogging, Closeable {
     }
 
     /**
-     * Creates a new instance over the only context of the given application.
+     * Creates a new instance over the context with the given name.
+     *
+     * @param application
+     *         the application of the context
+     * @param name
+     *         the name of the context under test
      */
-    BlackBox(Application application) {
+    BlackBox(Application application, BoundedContextName name) {
         super();
         this.application = application;
-        this.context = application.contexts().get(0);
+        this.context = find(application, name);
         this.probe = new BlackboxProbe();
         context.install(probe);
-        this.clientFactory = new ClientFactory(application);
+        this.clientFactory = new ClientFactory(application, context);
         this.actor = defaultActor();
         this.postedCommands = synchronizedSet(new HashSet<>());
         this.postedEvents = synchronizedSet(new HashSet<>());

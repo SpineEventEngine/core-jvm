@@ -14,29 +14,23 @@
 
 package io.spine.server.query;
 
-import io.spine.client.AppQueryResponse;
 import io.spine.core.UserId;
-import io.spine.grpc.MemoizingObserver;
-import io.spine.protobuf.AnyPacker;
 import io.spine.server.Application;
-import io.spine.server.QueryService;
-import io.spine.server.ServerEnvironment;
 import io.spine.server.app.AppQueryExecutionFailed;
-import io.spine.server.given.RecordingLog;
 import io.spine.test.client.app.CountActiveUsers;
 import io.spine.test.client.board.Card;
 import io.spine.test.client.board.CardId;
 import io.spine.test.client.board.Context;
 import io.spine.test.client.board.command.CreateCard;
-import io.spine.testing.client.TestActorRequestFactory;
+import io.spine.testing.core.given.GivenUserId;
+import io.spine.testing.server.RecordingLog;
+import io.spine.testing.server.blackbox.AppBlackBox;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
-import static io.spine.core.ErrorCase.INTERNAL_ERROR;
 import static io.spine.base.Identifier.newUuid;
-import static io.spine.grpc.StreamObservers.errorCaseOf;
-import static io.spine.grpc.StreamObservers.noOpObserver;
+import static io.spine.core.ErrorCase.INTERNAL_ERROR;
 
 /**
  * Verifies that a handler of Application Queries can be written in Java, added to
@@ -45,64 +39,45 @@ import static io.spine.grpc.StreamObservers.noOpObserver;
 @DisplayName("`AppQueryHandler` should")
 class AppQueryHandlerJavaSpec {
 
+    private static final CountActiveUsers.Query QUERY =
+            CountActiveUsers.Query.getDefaultInstance();
+
     @Test
     @DisplayName("be implemented in Java, added to an application, and executed")
     void beImplementedInJava() {
         var handler = new CardCounter();
-        var requests = new TestActorRequestFactory(getClass());
-        var observer = new MemoizingObserver<AppQueryResponse>();
-        var application = Application.newBuilder()
-                .setServerEnvironment(ServerEnvironment.newBuilder().build())
-                .add(Context.builder())
-                .add(handler)
+        var reader = GivenUserId.generated();
+        var createCard = CreateCard.newBuilder()
+                .setId(CardId.newBuilder().setUuid(newUuid()))
+                .setTitle("Call the handler from Java")
                 .build();
-        try (application) {
-            var createCard = CreateCard.newBuilder()
-                    .setId(CardId.newBuilder().setUuid(newUuid()))
-                    .setTitle("Call the handler from Java")
-                    .build();
-            application.contexts()
-                       .get(0)
-                       .commandBus()
-                       .post(requests.createCommand(createCard), noOpObserver());
-            var query = requests.query()
-                                .appQuery(CountActiveUsers.Query.getDefaultInstance());
-
-            QueryService.of(application)
-                        .execute(query, observer);
+        var builder = Application.newBuilder()
+                .add(Context.builder())
+                .add(handler);
+        try (var app = AppBlackBox.from(builder)) {
+            app.withActor(reader)
+               .receivesCommand(createCard)
+               .assertAppQuery(QUERY)
+               .hasResponseThat()
+               .isEqualTo(CountActiveUsers.Response.newBuilder()
+                                  .setCount(1)
+                                  .build());
         }
-
-        assertThat(observer.getError()).isNull();
-        var packed = observer.firstResponse()
-                             .getMessage(0);
-        var response = AnyPacker.unpack(packed, CountActiveUsers.Response.class);
-        assertThat(response.getCount()).isEqualTo(1L);
-        assertThat(handler.reader).isEqualTo(requests.actor());
+        assertThat(handler.reader).isEqualTo(reader);
     }
 
     @Test
     @DisplayName("fail the query if a handler written in Java returns `null`")
     void failOnNullResponse() {
-        var handler = new Silent();
         var log = new RecordingLog();
-        var observer = new MemoizingObserver<AppQueryResponse>();
-        var application = Application.newBuilder()
-                .setServerEnvironment(ServerEnvironment.newBuilder().build())
+        var builder = Application.newBuilder()
                 .setApplicationLog(log)
                 .add(Context.builder())
-                .add(handler)
-                .build();
-        try (application) {
-            var query = new TestActorRequestFactory(getClass())
-                    .query()
-                    .appQuery(CountActiveUsers.Query.getDefaultInstance());
-
-            QueryService.of(application)
-                        .execute(query, observer);
+                .add(new Silent());
+        try (var app = AppBlackBox.from(builder)) {
+            app.assertAppQuery(QUERY)
+               .isRefusedWith(INTERNAL_ERROR);
         }
-
-        var errorCase = errorCaseOf(observer.getError()).orElseThrow();
-        assertThat(errorCase).isEqualTo(INTERNAL_ERROR);
         assertThat(log.getEvents()).hasSize(1);
         var failed = (AppQueryExecutionFailed) log.getEvents().get(0);
         assertThat(failed.getReason()).contains(Silent.class.getName());

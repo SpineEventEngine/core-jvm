@@ -43,9 +43,9 @@ import io.spine.server.app.TenantCheckFailed
 import io.spine.server.app.UnsupportedRequestRejected
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.given.FailingIndex
-import io.spine.server.given.RecordingLog
 import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.errorCase
+import io.spine.server.given.single
 import io.spine.server.tenant.TenantIndex
 import io.spine.system.server.event.CommandReceived
 import io.spine.system.server.event.QueryTenantNotExpected
@@ -61,6 +61,7 @@ import io.spine.test.commandservice.CmdServDontHandle
 import io.spine.test.projection.Project
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
+import io.spine.testing.server.RecordingLog
 import io.spine.testing.server.testApplication
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.AfterEach

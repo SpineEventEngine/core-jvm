@@ -45,6 +45,7 @@ import io.spine.test.client.board.command.completeCard
 import io.spine.test.client.board.command.createCard
 import io.spine.test.client.users.command.logInUser
 import io.spine.testing.client.TestActorRequestFactory
+import io.spine.testing.server.RecordingLog
 import io.spine.testing.server.testApplication
 import io.spine.test.client.board.NAME as BOARD
 import io.spine.test.client.board.builder as boardBuilder

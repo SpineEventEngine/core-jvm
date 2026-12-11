@@ -16,6 +16,7 @@ package io.spine.testing.server.blackbox;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import io.spine.core.BoundedContextName;
 import io.spine.core.Command;
 import io.spine.core.Event;
 import io.spine.core.TenantId;
@@ -40,10 +41,10 @@ final class MtBlackBox extends BlackBox {
     private @MonotonicNonNull TenantId tenantId;
 
     /**
-     * Creates a new multi-tenant instance over the only context of the given application.
+     * Creates a new instance over the multi-tenant context with the given name.
      */
-    MtBlackBox(Application application) {
-        super(application);
+    MtBlackBox(Application application, BoundedContextName name) {
+        super(application, name);
     }
 
     /**
