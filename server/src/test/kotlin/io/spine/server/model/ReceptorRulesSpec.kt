@@ -34,6 +34,8 @@ import io.spine.server.command.Command
 import io.spine.server.command.DoNothing
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
+import io.spine.server.model.ParamRule.Companion.exactly
+import io.spine.server.model.ParamRule.Companion.implementing
 import io.spine.server.model.ParamsRule.COMMAND
 import io.spine.server.model.ParamsRule.COMMAND_AND_CONTEXT
 import io.spine.server.model.ParamsRule.EVENT
@@ -149,15 +151,15 @@ internal class ReceptorRulesSpec {
     @Test
     fun `match the context of a command exactly`() {
         COMMAND_AND_CONTEXT.params shouldContainExactly listOf(
-            ParamRule(TypeMatch.IMPLEMENTING, CommandMessage::class),
-            ParamRule(TypeMatch.EXACTLY, CommandContext::class)
+            implementing<CommandMessage>(),
+            exactly<CommandContext>()
         )
     }
 
     @Test
     fun `refuse to implement a class which is not an interface`() {
         shouldThrow<IllegalArgumentException> {
-            ParamRule(TypeMatch.IMPLEMENTING, CommandContext::class)
+            implementing<CommandContext>()
         }
     }
 

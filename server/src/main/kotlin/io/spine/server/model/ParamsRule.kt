@@ -24,60 +24,12 @@ import io.spine.base.RejectionMessage
 import io.spine.code.proto.EntityStateOption
 import io.spine.core.CommandContext
 import io.spine.core.EventContext
+import io.spine.server.model.ParamRule.Companion.exactly
+import io.spine.server.model.ParamRule.Companion.implementing
 import io.spine.server.model.TypeMatch.EXACTLY
 import io.spine.server.model.TypeMatch.IMPLEMENTING
 import io.spine.type.TypeName
 import kotlin.reflect.KClass
-
-/**
- * How the type of a parameter is matched against the type of a rule.
- */
-public enum class TypeMatch {
-
-    /**
-     * The parameter is a class, not an interface, which implements the interface of the rule.
-     */
-    IMPLEMENTING,
-
-    /**
-     * The parameter is the class of the rule itself.
-     */
-    EXACTLY
-}
-
-/**
- * The rule for one parameter of a receptor.
- *
- * @property match How the parameter is matched against the [type].
- * @property type The type the parameter is matched against.
- */
-@Immutable
-public data class ParamRule(
-    public val match: TypeMatch,
-    public val type: KClass<*>
-) {
-
-    init {
-        require(match != IMPLEMENTING || type.java.isInterface) {
-            "`${type.qualifiedName}` must be an interface to be implemented."
-        }
-    }
-
-    /**
-     * Obtains the matcher which applies this rule to a class of a parameter.
-     */
-    internal fun matcher(): TypeMatcher = when (match) {
-        IMPLEMENTING -> TypeMatcher.classImplementing(type.java)
-        EXACTLY -> TypeMatcher.exactly(type.java)
-    }
-}
-
-private val command = ParamRule(IMPLEMENTING, CommandMessage::class)
-private val commandContext = ParamRule(EXACTLY, CommandContext::class)
-private val event = ParamRule(IMPLEMENTING, EventMessage::class)
-private val eventContext = ParamRule(EXACTLY, EventContext::class)
-private val rejection = ParamRule(IMPLEMENTING, RejectionMessage::class)
-private val state = ParamRule(IMPLEMENTING, EntityState::class)
 
 /**
  * One of the lists of parameters which a receptor may have.
@@ -86,14 +38,9 @@ private val state = ParamRule(IMPLEMENTING, EntityState::class)
  * private to this file.
  *
  * @param params The rules for the parameters, in the order of the parameters.
- * @property requiresEntityOption Tells if the type of the first parameter must be
- *   an entity state declared with the `(entity)` option.
  */
 @Immutable
-public enum class ParamsRule(
-    vararg params: ParamRule,
-    public val requiresEntityOption: Boolean = false
-) {
+public enum class ParamsRule(vararg params: ParamRule) {
 
     /**
      * A command.
@@ -133,13 +80,13 @@ public enum class ParamsRule(
     /**
      * An entity state declared with the `(entity)` option.
      */
-    STATE(state, requiresEntityOption = true),
+    STATE(state),
 
     /**
      * An entity state declared with the `(entity)` option, and the context of the event
      * which changed the state.
      */
-    STATE_AND_EVENT_CONTEXT(state, eventContext, requiresEntityOption = true);
+    STATE_AND_EVENT_CONTEXT(state, eventContext);
 
     /**
      * The rules for the parameters, in the order of the parameters.
@@ -151,6 +98,15 @@ public enum class ParamsRule(
      */
     public val firstIsCommand: Boolean
         get() = params.first().type == CommandMessage::class
+
+    /**
+     * Tells if the type of the first parameter must be an entity state declared
+     * with the `(entity)` option.
+     *
+     * It is so if the first parameter is an entity state.
+     */
+    public val requiresEntityOption: Boolean
+        get() = params.first().type == EntityState::class
 
     private val matchers: List<TypeMatcher> by lazy {
         this.params.map { it.matcher() }
@@ -173,4 +129,71 @@ public enum class ParamsRule(
         val state = type(0) as Class<out Message>
         return EntityStateOption.valueOf(TypeName.of(state).messageDescriptor()).isPresent
     }
+}
+
+private val command = implementing<CommandMessage>()
+private val commandContext = exactly<CommandContext>()
+private val event = implementing<EventMessage>()
+private val eventContext = exactly<EventContext>()
+private val rejection = implementing<RejectionMessage>()
+private val state = implementing<EntityState<*>>()
+
+/**
+ * The rule for one parameter of a receptor.
+ *
+ * @property match How the parameter is matched against the [type].
+ * @property type The type the parameter is matched against.
+ */
+@Immutable
+public data class ParamRule(
+    public val match: TypeMatch,
+    public val type: KClass<*>
+) {
+
+    init {
+        require(match != IMPLEMENTING || type.java.isInterface) {
+            "`${type.qualifiedName}` must be an interface to be implemented."
+        }
+    }
+
+    /**
+     * Obtains the matcher which applies this rule to a class of a parameter.
+     */
+    internal fun matcher(): TypeMatcher = when (match) {
+        IMPLEMENTING -> TypeMatcher.classImplementing(type.java)
+        EXACTLY -> TypeMatcher.exactly(type.java)
+    }
+
+    /**
+     * Creates the rules for the parameters of each kind of match.
+     */
+    internal companion object {
+
+        /**
+         * Creates the rule for a parameter of a class which implements the interface [T].
+         */
+        inline fun <reified T : Any> implementing(): ParamRule =
+            ParamRule(IMPLEMENTING, T::class)
+
+        /**
+         * Creates the rule for a parameter of the class [T] itself.
+         */
+        inline fun <reified T : Any> exactly(): ParamRule = ParamRule(EXACTLY, T::class)
+    }
+}
+
+/**
+ * How the type of a parameter is matched against the type of a rule.
+ */
+public enum class TypeMatch {
+
+    /**
+     * The parameter is a class, not an interface, which implements the interface of the rule.
+     */
+    IMPLEMENTING,
+
+    /**
+     * The parameter is the class of the rule itself.
+     */
+    EXACTLY
 }
