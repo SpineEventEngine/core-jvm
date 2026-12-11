@@ -41,7 +41,7 @@ internal class ExplainingLogSpec {
     private val event = userLoggedOut { user = userId { value = "Alice" } }
 
     @Test
-    fun `explain the records written during an action`() {
+    fun `explain the records written during an action, passing all records on`() {
         log.log(WARNING) { "Before" }
 
         val records = log.explanationsDuring {
@@ -51,6 +51,8 @@ internal class ExplainingLogSpec {
         log.log(WARNING) { "After" }
 
         records shouldContainExactly listOf("First", "Second")
+        destination.records.map { it.message } shouldContainExactly
+                listOf("Before", "First", "Second", "After")
     }
 
     @Test
