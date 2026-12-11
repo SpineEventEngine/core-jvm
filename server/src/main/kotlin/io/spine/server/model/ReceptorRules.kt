@@ -28,19 +28,33 @@ import io.spine.server.command.Command
 import io.spine.server.command.DoNothing
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
-import io.spine.server.model.ParamsRule.Companion.COMMAND
-import io.spine.server.model.ParamsRule.Companion.COMMAND_AND_CONTEXT
-import io.spine.server.model.ParamsRule.Companion.EVENT
-import io.spine.server.model.ParamsRule.Companion.EVENT_AND_CONTEXT
-import io.spine.server.model.ParamsRule.Companion.REJECTION_AND_COMMAND
-import io.spine.server.model.ParamsRule.Companion.REJECTION_AND_COMMAND_CONTEXT
-import io.spine.server.model.ParamsRule.Companion.REJECTION_COMMAND_AND_CONTEXT
-import io.spine.server.model.ParamsRule.Companion.STATE
-import io.spine.server.model.ParamsRule.Companion.STATE_AND_EVENT_CONTEXT
+import io.spine.server.model.ParamsRule.COMMAND
+import io.spine.server.model.ParamsRule.COMMAND_AND_CONTEXT
+import io.spine.server.model.ParamsRule.EVENT
+import io.spine.server.model.ParamsRule.EVENT_AND_CONTEXT
+import io.spine.server.model.ParamsRule.REJECTION_AND_COMMAND
+import io.spine.server.model.ParamsRule.REJECTION_AND_COMMAND_CONTEXT
+import io.spine.server.model.ParamsRule.REJECTION_COMMAND_AND_CONTEXT
+import io.spine.server.model.ParamsRule.STATE
+import io.spine.server.model.ParamsRule.STATE_AND_EVENT_CONTEXT
 import io.spine.server.model.ResultShape.ITERABLE
 import io.spine.server.model.ResultShape.OPTIONAL
 import io.spine.server.model.ResultShape.SINGLE
 import kotlin.reflect.KClass
+
+/**
+ * The lists of parameters of the receptors which accept events, rejections included.
+ *
+ * The list is top-level, as the entries of [ReceptorRules] are created before
+ * its companion object.
+ */
+private val events: List<ParamsRule> = ImmutableList.of(
+    EVENT,
+    EVENT_AND_CONTEXT,
+    REJECTION_AND_COMMAND_CONTEXT,
+    REJECTION_AND_COMMAND,
+    REJECTION_COMMAND_AND_CONTEXT
+)
 
 /**
  * The rules for the signature of a receptor of one kind.
@@ -65,9 +79,9 @@ import kotlin.reflect.KClass
  *   along with its subtypes, or `null` if a receptor may throw nothing.
  */
 @Immutable
-public class ReceptorRules
+public enum class ReceptorRules
 @Suppress("LongParameterList") // Each parameter is one rule of the signature.
-private constructor(
+constructor(
     public val annotation: KClass<out Annotation>,
     public val firstParamIsCommand: Boolean?,
     public val params: List<ParamsRule>,
@@ -76,6 +90,92 @@ private constructor(
     public val mayReturnIgnored: Boolean,
     public val allowedThrowable: KClass<out Throwable>?
 ) {
+
+    /**
+     * The rules for the receptors marked with [Assign].
+     */
+    ASSIGN(
+        annotation = Assign::class,
+        firstParamIsCommand = null,
+        params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
+        results = ImmutableList.of(
+            ResultRule(SINGLE, EventMessage::class),
+            ResultRule(ITERABLE, EventMessage::class)
+        ),
+        prohibitedResults = ImmutableList.of(),
+        mayReturnIgnored = false,
+        allowedThrowable = RejectionThrowable::class
+    ),
+
+    /**
+     * The rules for the receptors marked with [Command] which substitute a command.
+     */
+    COMMAND_SUBSTITUTE(
+        annotation = Command::class,
+        firstParamIsCommand = true,
+        params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
+        results = ImmutableList.of(
+            ResultRule(SINGLE, CommandMessage::class),
+            ResultRule(ITERABLE, CommandMessage::class)
+        ),
+        prohibitedResults = ImmutableList.of(),
+        mayReturnIgnored = false,
+        allowedThrowable = RejectionThrowable::class
+    ),
+
+    /**
+     * The rules for the receptors marked with [Command] which react to an event.
+     */
+    COMMAND_REACTION(
+        annotation = Command::class,
+        firstParamIsCommand = false,
+        params = ImmutableList.of(EVENT, EVENT_AND_CONTEXT, REJECTION_AND_COMMAND_CONTEXT),
+        results = ImmutableList.of(
+            ResultRule(SINGLE, CommandMessage::class),
+            ResultRule(ITERABLE, CommandMessage::class),
+            ResultRule(OPTIONAL, CommandMessage::class)
+        ),
+        prohibitedResults = ImmutableList.of(),
+        mayReturnIgnored = true,
+        allowedThrowable = null
+    ),
+
+    /**
+     * The rules for the receptors marked with [React].
+     */
+    REACT(
+        annotation = React::class,
+        firstParamIsCommand = null,
+        params = events,
+        results = ImmutableList.of(
+            ResultRule(SINGLE, EventMessage::class),
+            ResultRule(ITERABLE, EventMessage::class),
+            ResultRule(OPTIONAL, EventMessage::class)
+        ),
+        prohibitedResults = ImmutableList.of(
+            ResultRule(SINGLE, RejectionMessage::class),
+            ResultRule(ITERABLE, RejectionMessage::class),
+            ResultRule(OPTIONAL, RejectionMessage::class)
+        ),
+        mayReturnIgnored = true,
+        allowedThrowable = null
+    ),
+
+    /**
+     * The rules for the receptors marked with [Subscribe].
+     */
+    SUBSCRIBE(
+        annotation = Subscribe::class,
+        firstParamIsCommand = null,
+        params = ImmutableList.builder<ParamsRule>()
+            .addAll(events)
+            .add(STATE, STATE_AND_EVENT_CONTEXT)
+            .build(),
+        results = ImmutableList.of(),
+        prohibitedResults = ImmutableList.of(),
+        mayReturnIgnored = true,
+        allowedThrowable = null
+    );
 
     override fun toString(): String {
         val variant = when (firstParamIsCommand) {
@@ -87,7 +187,7 @@ private constructor(
     }
 
     /**
-     * Provides the rules of all the receptors.
+     * Provides the definitions which the rules of all the receptors share.
      */
     public companion object {
 
@@ -104,14 +204,6 @@ private constructor(
          */
         public const val SUPPRESSION_ID: String = "ReceptorSignature"
 
-        private val events = ImmutableList.of(
-            EVENT,
-            EVENT_AND_CONTEXT,
-            REJECTION_AND_COMMAND_CONTEXT,
-            REJECTION_AND_COMMAND,
-            REJECTION_COMMAND_AND_CONTEXT
-        )
-
         /**
          * The results which are never posted, as they tell that the receptor did nothing.
          *
@@ -124,104 +216,6 @@ private constructor(
             DoNothing.getDefaultInstance(),
             Empty.getDefaultInstance()
         )
-
-        /**
-         * The rules for the receptors marked with [Assign].
-         */
-        @JvmField
-        public val ASSIGN: ReceptorRules = ReceptorRules(
-            annotation = Assign::class,
-            firstParamIsCommand = null,
-            params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
-            results = ImmutableList.of(
-                ResultRule(SINGLE, EventMessage::class),
-                ResultRule(ITERABLE, EventMessage::class)
-            ),
-            prohibitedResults = ImmutableList.of(),
-            mayReturnIgnored = false,
-            allowedThrowable = RejectionThrowable::class
-        )
-
-        /**
-         * The rules for the receptors marked with [Command] which substitute a command.
-         */
-        @JvmField
-        public val COMMAND_SUBSTITUTE: ReceptorRules = ReceptorRules(
-            annotation = Command::class,
-            firstParamIsCommand = true,
-            params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
-            results = ImmutableList.of(
-                ResultRule(SINGLE, CommandMessage::class),
-                ResultRule(ITERABLE, CommandMessage::class)
-            ),
-            prohibitedResults = ImmutableList.of(),
-            mayReturnIgnored = false,
-            allowedThrowable = RejectionThrowable::class
-        )
-
-        /**
-         * The rules for the receptors marked with [Command] which react to an event.
-         */
-        @JvmField
-        public val COMMAND_REACTION: ReceptorRules = ReceptorRules(
-            annotation = Command::class,
-            firstParamIsCommand = false,
-            params = ImmutableList.of(EVENT, EVENT_AND_CONTEXT, REJECTION_AND_COMMAND_CONTEXT),
-            results = ImmutableList.of(
-                ResultRule(SINGLE, CommandMessage::class),
-                ResultRule(ITERABLE, CommandMessage::class),
-                ResultRule(OPTIONAL, CommandMessage::class)
-            ),
-            prohibitedResults = ImmutableList.of(),
-            mayReturnIgnored = true,
-            allowedThrowable = null
-        )
-
-        /**
-         * The rules for the receptors marked with [React].
-         */
-        @JvmField
-        public val REACT: ReceptorRules = ReceptorRules(
-            annotation = React::class,
-            firstParamIsCommand = null,
-            params = events,
-            results = ImmutableList.of(
-                ResultRule(SINGLE, EventMessage::class),
-                ResultRule(ITERABLE, EventMessage::class),
-                ResultRule(OPTIONAL, EventMessage::class)
-            ),
-            prohibitedResults = ImmutableList.of(
-                ResultRule(SINGLE, RejectionMessage::class),
-                ResultRule(ITERABLE, RejectionMessage::class),
-                ResultRule(OPTIONAL, RejectionMessage::class)
-            ),
-            mayReturnIgnored = true,
-            allowedThrowable = null
-        )
-
-        /**
-         * The rules for the receptors marked with [Subscribe].
-         */
-        @JvmField
-        public val SUBSCRIBE: ReceptorRules = ReceptorRules(
-            annotation = Subscribe::class,
-            firstParamIsCommand = null,
-            params = ImmutableList.builder<ParamsRule>()
-                .addAll(events)
-                .add(STATE, STATE_AND_EVENT_CONTEXT)
-                .build(),
-            results = ImmutableList.of(),
-            prohibitedResults = ImmutableList.of(),
-            mayReturnIgnored = true,
-            allowedThrowable = null
-        )
-
-        /**
-         * The rules of all the receptors.
-         */
-        @JvmField
-        public val all: List<ReceptorRules> =
-            ImmutableList.of(ASSIGN, COMMAND_SUBSTITUTE, COMMAND_REACTION, REACT, SUBSCRIBE)
 
         /**
          * Obtains the rules for a receptor marked with the given annotation.
@@ -238,7 +232,7 @@ private constructor(
             annotation: KClass<out Annotation>,
             firstParamIsCommand: Boolean
         ): ReceptorRules {
-            val rules = all.filter { it.annotation == annotation }
+            val rules = entries.filter { it.annotation == annotation }
             require(rules.isNotEmpty()) {
                 "`@${annotation.simpleName}` is not a receptor annotation."
             }
