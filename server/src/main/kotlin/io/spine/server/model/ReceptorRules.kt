@@ -37,24 +37,10 @@ import io.spine.server.model.ParamsRule.REJECTION_AND_COMMAND_CONTEXT
 import io.spine.server.model.ParamsRule.REJECTION_COMMAND_AND_CONTEXT
 import io.spine.server.model.ParamsRule.STATE
 import io.spine.server.model.ParamsRule.STATE_AND_EVENT_CONTEXT
-import io.spine.server.model.ResultShape.ITERABLE
-import io.spine.server.model.ResultShape.OPTIONAL
-import io.spine.server.model.ResultShape.SINGLE
+import io.spine.server.model.ResultRule.Companion.iterable
+import io.spine.server.model.ResultRule.Companion.optional
+import io.spine.server.model.ResultRule.Companion.single
 import kotlin.reflect.KClass
-
-/**
- * The lists of parameters of the receptors which accept events, rejections included.
- *
- * The list is top-level, as the entries of [ReceptorRules] are created before
- * its companion object.
- */
-private val events: List<ParamsRule> = ImmutableList.of(
-    EVENT,
-    EVENT_AND_CONTEXT,
-    REJECTION_AND_COMMAND_CONTEXT,
-    REJECTION_AND_COMMAND,
-    REJECTION_COMMAND_AND_CONTEXT
-)
 
 /**
  * The rules for the signature of a receptor of one kind.
@@ -67,8 +53,6 @@ private val events: List<ParamsRule> = ImmutableList.of(
  * method reacts to an event.
  *
  * @property annotation The annotation of the receptors.
- * @property firstParamIsCommand Tells if the first parameter of the receptors is a command,
- *   for the annotations which have rules for both cases, or `null` for the others.
  * @property params The lists of parameters a receptor may have.
  * @property results The results a receptor may return, or an empty list if a receptor
  *   must be `void`.
@@ -79,11 +63,8 @@ private val events: List<ParamsRule> = ImmutableList.of(
  *   along with its subtypes, or `null` if a receptor may throw nothing.
  */
 @Immutable
-public enum class ReceptorRules
-@Suppress("LongParameterList") // Each parameter is one rule of the signature.
-constructor(
+public enum class ReceptorRules(
     public val annotation: KClass<out Annotation>,
-    public val firstParamIsCommand: Boolean?,
     public val params: List<ParamsRule>,
     public val results: List<ResultRule>,
     public val prohibitedResults: List<ResultRule>,
@@ -96,13 +77,15 @@ constructor(
      */
     ASSIGN(
         annotation = Assign::class,
-        firstParamIsCommand = null,
-        params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
-        results = ImmutableList.of(
-            ResultRule(SINGLE, EventMessage::class),
-            ResultRule(ITERABLE, EventMessage::class)
+        params = anyOf(
+            COMMAND,
+            COMMAND_AND_CONTEXT
         ),
-        prohibitedResults = ImmutableList.of(),
+        results = anyOf(
+            single<EventMessage>(),
+            iterable<EventMessage>()
+        ),
+        prohibitedResults = none(),
         mayReturnIgnored = false,
         allowedThrowable = RejectionThrowable::class
     ),
@@ -112,13 +95,15 @@ constructor(
      */
     COMMAND_SUBSTITUTE(
         annotation = Command::class,
-        firstParamIsCommand = true,
-        params = ImmutableList.of(COMMAND, COMMAND_AND_CONTEXT),
-        results = ImmutableList.of(
-            ResultRule(SINGLE, CommandMessage::class),
-            ResultRule(ITERABLE, CommandMessage::class)
+        params = anyOf(
+            COMMAND,
+            COMMAND_AND_CONTEXT
         ),
-        prohibitedResults = ImmutableList.of(),
+        results = anyOf(
+            single<CommandMessage>(),
+            iterable<CommandMessage>()
+        ),
+        prohibitedResults = none(),
         mayReturnIgnored = false,
         allowedThrowable = RejectionThrowable::class
     ),
@@ -128,14 +113,17 @@ constructor(
      */
     COMMAND_REACTION(
         annotation = Command::class,
-        firstParamIsCommand = false,
-        params = ImmutableList.of(EVENT, EVENT_AND_CONTEXT, REJECTION_AND_COMMAND_CONTEXT),
-        results = ImmutableList.of(
-            ResultRule(SINGLE, CommandMessage::class),
-            ResultRule(ITERABLE, CommandMessage::class),
-            ResultRule(OPTIONAL, CommandMessage::class)
+        params = anyOf(
+            EVENT,
+            EVENT_AND_CONTEXT,
+            REJECTION_AND_COMMAND_CONTEXT
         ),
-        prohibitedResults = ImmutableList.of(),
+        results = anyOf(
+            single<CommandMessage>(),
+            iterable<CommandMessage>(),
+            optional<CommandMessage>()
+        ),
+        prohibitedResults = none(),
         mayReturnIgnored = true,
         allowedThrowable = null
     ),
@@ -145,17 +133,16 @@ constructor(
      */
     REACT(
         annotation = React::class,
-        firstParamIsCommand = null,
         params = events,
-        results = ImmutableList.of(
-            ResultRule(SINGLE, EventMessage::class),
-            ResultRule(ITERABLE, EventMessage::class),
-            ResultRule(OPTIONAL, EventMessage::class)
+        results = anyOf(
+            single<EventMessage>(),
+            iterable<EventMessage>(),
+            optional<EventMessage>()
         ),
-        prohibitedResults = ImmutableList.of(
-            ResultRule(SINGLE, RejectionMessage::class),
-            ResultRule(ITERABLE, RejectionMessage::class),
-            ResultRule(OPTIONAL, RejectionMessage::class)
+        prohibitedResults = anyOf(
+            single<RejectionMessage>(),
+            iterable<RejectionMessage>(),
+            optional<RejectionMessage>()
         ),
         mayReturnIgnored = true,
         allowedThrowable = null
@@ -166,22 +153,28 @@ constructor(
      */
     SUBSCRIBE(
         annotation = Subscribe::class,
-        firstParamIsCommand = null,
-        params = ImmutableList.builder<ParamsRule>()
-            .addAll(events)
-            .add(STATE, STATE_AND_EVENT_CONTEXT)
-            .build(),
-        results = ImmutableList.of(),
-        prohibitedResults = ImmutableList.of(),
+        params = events.plusAnyOf(
+            STATE,
+            STATE_AND_EVENT_CONTEXT
+        ),
+        results = none(),
+        prohibitedResults = none(),
         mayReturnIgnored = true,
         allowedThrowable = null
     );
 
+    /**
+     * Tells if the first parameter of the receptors is a command.
+     *
+     * It is so if every list of [params] starts with a command.
+     */
+    public val firstParamIsCommand: Boolean = params.all { it.firstIsCommand }
+
     override fun toString(): String {
-        val variant = when (firstParamIsCommand) {
-            true -> " accepting a command"
-            false -> " accepting an event"
-            null -> ""
+        val variant = when {
+            entries.count { it.annotation == annotation } == 1 -> ""
+            firstParamIsCommand -> " accepting a command"
+            else -> " accepting an event"
         }
         return "ReceptorRules(@${annotation.simpleName}$variant)"
     }
@@ -211,7 +204,7 @@ constructor(
          * the types take them from the instances.
          */
         @JvmField
-        public val ignoredResults: List<Message> = ImmutableList.of(
+        public val ignoredResults: List<Message> = anyOf(
             NoReaction.getDefaultInstance(),
             DoNothing.getDefaultInstance(),
             Empty.getDefaultInstance()
@@ -241,3 +234,42 @@ constructor(
         }
     }
 }
+
+/**
+ * The lists of parameters of the receptors which accept events, rejections included.
+ *
+ * The list is top-level, as the entries of [ReceptorRules] are created before
+ * its companion object.
+ */
+private val events: List<ParamsRule> = anyOf(
+    EVENT,
+    EVENT_AND_CONTEXT,
+    REJECTION_AND_COMMAND_CONTEXT,
+    REJECTION_AND_COMMAND,
+    REJECTION_COMMAND_AND_CONTEXT
+)
+
+/**
+ * Tells that a receptor may have no items of the kind, such as results.
+ */
+@Suppress("NOTHING_TO_INLINE") // Only reads better than `ImmutableList.of()`.
+private inline fun <T> none(): List<T> = ImmutableList.of()
+
+/**
+ * Lists the alternatives a receptor may have, such as its lists of parameters
+ * or its results.
+ *
+ * The list is unmodifiable.
+ */
+private fun <T : Any> anyOf(vararg items: T): List<T> = ImmutableList.copyOf(items)
+
+/**
+ * Lists these alternatives followed by the given ones.
+ *
+ * The list is unmodifiable.
+ */
+private fun <T : Any> List<T>.plusAnyOf(vararg more: T): List<T> =
+    ImmutableList.builder<T>()
+        .addAll(this)
+        .addAll(more.asList())
+        .build()

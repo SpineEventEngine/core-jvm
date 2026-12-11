@@ -146,6 +146,12 @@ public enum class ParamsRule(
      */
     public val params: List<ParamRule> = ImmutableList.copyOf(params)
 
+    /**
+     * Tells if the first parameter is a command.
+     */
+    public val firstIsCommand: Boolean
+        get() = params.first().type == CommandMessage::class
+
     private val matchers: List<TypeMatcher> by lazy {
         this.params.map { it.matcher() }
     }

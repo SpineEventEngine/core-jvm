@@ -16,8 +16,10 @@ package io.spine.server.model
 
 import com.google.protobuf.Empty
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -41,9 +43,9 @@ import io.spine.server.model.ParamsRule.REJECTION_AND_COMMAND_CONTEXT
 import io.spine.server.model.ParamsRule.REJECTION_COMMAND_AND_CONTEXT
 import io.spine.server.model.ParamsRule.STATE
 import io.spine.server.model.ParamsRule.STATE_AND_EVENT_CONTEXT
-import io.spine.server.model.ResultShape.ITERABLE
-import io.spine.server.model.ResultShape.OPTIONAL
-import io.spine.server.model.ResultShape.SINGLE
+import io.spine.server.model.ResultRule.Companion.iterable
+import io.spine.server.model.ResultRule.Companion.optional
+import io.spine.server.model.ResultRule.Companion.single
 import java.util.Optional
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -57,8 +59,8 @@ internal class ReceptorRulesSpec {
             annotation shouldBe Assign::class
             params shouldContainExactly listOf(COMMAND, COMMAND_AND_CONTEXT)
             results shouldContainExactly listOf(
-                ResultRule(SINGLE, EventMessage::class),
-                ResultRule(ITERABLE, EventMessage::class)
+                single<EventMessage>(),
+                iterable<EventMessage>()
             )
             prohibitedResults.shouldBeEmpty()
             mayReturnIgnored shouldBe false
@@ -73,8 +75,8 @@ internal class ReceptorRulesSpec {
             firstParamIsCommand shouldBe true
             params shouldContainExactly listOf(COMMAND, COMMAND_AND_CONTEXT)
             results shouldContainExactly listOf(
-                ResultRule(SINGLE, CommandMessage::class),
-                ResultRule(ITERABLE, CommandMessage::class)
+                single<CommandMessage>(),
+                iterable<CommandMessage>()
             )
             mayReturnIgnored shouldBe false
             allowedThrowable shouldBe RejectionThrowable::class
@@ -92,9 +94,9 @@ internal class ReceptorRulesSpec {
                 REJECTION_AND_COMMAND_CONTEXT
             )
             results shouldContainExactly listOf(
-                ResultRule(SINGLE, CommandMessage::class),
-                ResultRule(ITERABLE, CommandMessage::class),
-                ResultRule(OPTIONAL, CommandMessage::class)
+                single<CommandMessage>(),
+                iterable<CommandMessage>(),
+                optional<CommandMessage>()
             )
             mayReturnIgnored shouldBe true
             allowedThrowable.shouldBeNull()
@@ -113,14 +115,14 @@ internal class ReceptorRulesSpec {
                 REJECTION_COMMAND_AND_CONTEXT
             )
             results shouldContainExactly listOf(
-                ResultRule(SINGLE, EventMessage::class),
-                ResultRule(ITERABLE, EventMessage::class),
-                ResultRule(OPTIONAL, EventMessage::class)
+                single<EventMessage>(),
+                iterable<EventMessage>(),
+                optional<EventMessage>()
             )
             prohibitedResults shouldContainExactly listOf(
-                ResultRule(SINGLE, RejectionMessage::class),
-                ResultRule(ITERABLE, RejectionMessage::class),
-                ResultRule(OPTIONAL, RejectionMessage::class)
+                single<RejectionMessage>(),
+                iterable<RejectionMessage>(),
+                optional<RejectionMessage>()
             )
             mayReturnIgnored shouldBe true
             allowedThrowable.shouldBeNull()
@@ -183,7 +185,29 @@ internal class ReceptorRulesSpec {
     }
 
     @Test
+    fun `tell the lists of parameters which start with a command`() {
+        ParamsRule.entries.filter { it.firstIsCommand } shouldBe
+                listOf(COMMAND, COMMAND_AND_CONTEXT)
+    }
+
+    @Test
+    fun `tell the receptors whose first parameter is a command`() {
+        ReceptorRules.entries.filter { it.firstParamIsCommand } shouldBe
+                listOf(ReceptorRules.ASSIGN, ReceptorRules.COMMAND_SUBSTITUTE)
+    }
+
+    @Test
+    fun `agree within each receptor on whether the first parameter is a command`() {
+        ReceptorRules.entries.forEach { rules ->
+            withClue(rules) {
+                rules.params.map { it.firstIsCommand }.distinct() shouldHaveSize 1
+            }
+        }
+    }
+
+    @Test
     fun `name the annotation and the kind of the first parameter`() {
+        ReceptorRules.ASSIGN.toString() shouldBe "ReceptorRules(@Assign)"
         ReceptorRules.REACT.toString() shouldBe "ReceptorRules(@React)"
         ReceptorRules.COMMAND_SUBSTITUTE.toString() shouldBe
                 "ReceptorRules(@Command accepting a command)"
