@@ -14,16 +14,20 @@
 
 package io.spine.testing.server.blackbox
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import io.spine.base.Error
+import io.spine.base.EventMessage
 import io.spine.core.userId
+import io.spine.logging.Level
 import io.spine.logging.Level.Companion.DEBUG
 import io.spine.logging.Level.Companion.ERROR
 import io.spine.logging.Level.Companion.WARNING
+import io.spine.server.app.ApplicationLog
 import io.spine.server.app.RequestOfUnregisteredTenantRejected
 import io.spine.server.app.TenantCheckFailed
 import io.spine.test.client.users.event.UserLoggedOut
@@ -74,6 +78,41 @@ internal class ExplainingLogSpec {
     }
 
     @Test
+    fun `leave it to the other log whether to call the functions of a record`() {
+        val silentLog = ExplainingLog(SilentLog)
+        var calls = 0
+        val message = { calls++; "Message" }
+        val eventSource = { calls++; event }
+
+        silentLog.log(DEBUG, message)
+        silentLog.logEvent(WARNING, eventSource)
+        silentLog.logEvent(level = ERROR, message = message, event = eventSource)
+        calls shouldBe 0
+
+        silentLog.explanationsDuring {
+            silentLog.log(DEBUG, message)
+            silentLog.logEvent(level = ERROR, message = message, event = eventSource)
+        } shouldHaveSize 2
+        calls shouldBe 3
+    }
+
+    @Test
+    fun `reject an action that starts while another one runs`() {
+        val records = log.explanationsDuring {
+            log.log(WARNING) { "Outer" }
+            val failure = shouldThrow<IllegalStateException> {
+                log.explanationsDuring { log.log(WARNING) { "Inner" } }
+            }
+            failure.message shouldContain "another action"
+            log.log(WARNING) { "Still outer" }
+        }
+
+        records shouldContainExactly listOf("Outer", "Still outer")
+        log.explanationsDuring { log.log(WARNING) { "Next" } } shouldContainExactly
+                listOf("Next")
+    }
+
+    @Test
     fun `print an event of a type that has no reason`() {
         val records = log.explanationsDuring {
             log.logEvent(level = WARNING, message = { "Message" }, event = { event })
@@ -106,4 +145,16 @@ internal class ExplainingLogSpec {
         log.explanationsDuring { log.logEvent(WARNING) { rejected } } shouldContainExactly
                 listOf("Not registered.")
     }
+}
+
+/**
+ * The log that writes nothing, and calls none of the functions of a record.
+ */
+private object SilentLog : ApplicationLog {
+
+    override fun log(level: Level, message: () -> String) = Unit
+
+    override fun logEvent(level: Level, event: () -> EventMessage) = Unit
+
+    override fun logEvent(level: Level, message: () -> String, event: () -> EventMessage) = Unit
 }

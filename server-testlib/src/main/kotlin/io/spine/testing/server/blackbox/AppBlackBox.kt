@@ -221,6 +221,8 @@ public class AppBlackBox private constructor(
      * @param R The type of the `Response` message of the Application Query.
      * @param query The `Query` message of the Application Query.
      * @return The response, or `null` if a read-side filter of the application removed it.
+     * @throws IllegalStateException If another call of `run()` on this black box has
+     *   not returned yet.
      */
     public fun <R : Message> run(query: AppQueryMessage<R>): R? {
         lateinit var result: AppQueryResult

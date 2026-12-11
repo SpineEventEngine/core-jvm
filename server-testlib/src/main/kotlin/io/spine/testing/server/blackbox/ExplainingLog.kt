@@ -29,53 +29,76 @@ import io.spine.testing.server.RecordingLog.Record
 import io.spine.type.TypeName
 import io.spine.type.toCompactJson
 import java.lang.System.lineSeparator
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The log of an application under test, which passes its records on to another log.
  *
  * While an action runs, the log also keeps the records, to explain them to a developer who
- * reads the failure of a test. It keeps no records at other times.
+ * reads the failure of a test. It keeps no records at other times, and then passes on
+ * the functions of each record as they are, leaving it to the other log whether to call them.
+ *
+ * Only one action at a time can run with the log keeping its records.
  *
  * @param destination The log that writes the records.
  */
 internal class ExplainingLog(private val destination: ApplicationLog) : ApplicationLog {
 
     /**
-     * Keeps the records while an action runs, or `null` if no action runs.
+     * Keeps the records while an action runs, or holds `null` if no action runs.
      */
-    @Volatile
-    private var recording: RecordingLog? = null
+    private val recording = AtomicReference<RecordingLog?>(null)
 
     /**
      * Runs the given action, and obtains the explanations of the records written meanwhile.
+     *
+     * @throws IllegalStateException If another action runs with the log keeping its records.
      */
     fun explanationsDuring(action: () -> Unit): List<String> {
         val records = RecordingLog()
-        recording = records
+        check(recording.compareAndSet(null, records)) {
+            "The log already keeps the records of another action." +
+                    " Only one action at a time can run with the log keeping its records."
+        }
         try {
             action()
         } finally {
-            recording = null
+            recording.set(null)
         }
         return records.records.map { it.explanation() }
     }
 
     override fun log(level: Level, message: () -> String) {
+        val records = recording.get()
+        if (records == null) {
+            destination.log(level, message)
+            return
+        }
         val text = message()
-        recording?.log(level) { text }
+        records.log(level) { text }
         destination.log(level) { text }
     }
 
     override fun logEvent(level: Level, event: () -> EventMessage) {
+        val records = recording.get()
+        if (records == null) {
+            destination.logEvent(level, event)
+            return
+        }
         val recorded = event()
-        recording?.logEvent(level) { recorded }
+        records.logEvent(level) { recorded }
         destination.logEvent(level) { recorded }
     }
 
     override fun logEvent(level: Level, message: () -> String, event: () -> EventMessage) {
+        val records = recording.get()
+        if (records == null) {
+            destination.logEvent(level = level, message = message, event = event)
+            return
+        }
         val text = message()
         val recorded = event()
-        recording?.logEvent(level = level, message = { text }, event = { recorded })
+        records.logEvent(level = level, message = { text }, event = { recorded })
         destination.logEvent(level = level, message = { text }, event = { recorded })
     }
 }
