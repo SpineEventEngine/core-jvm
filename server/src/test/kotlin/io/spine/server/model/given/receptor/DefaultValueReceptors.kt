@@ -20,12 +20,14 @@ import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
+import io.spine.server.model.ReceptorRules
 import io.spine.test.procman.event.PmProjectCreated
 import io.spine.test.procman.event.PmTaskAdded
 
 /**
  * A subscriber whose receptor has a default value of the context parameter.
  */
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 internal class DefaultContextSubscriber : AbstractSubscriber() {
 
     @Subscribe
@@ -39,6 +41,7 @@ internal class DefaultContextSubscriber : AbstractSubscriber() {
 /**
  * A reactor whose receptor has default values of both parameters.
  */
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 internal class DefaultValuesReactor : AbstractEventReactor() {
 
     @React
@@ -55,6 +58,7 @@ internal class DefaultValuesReactor : AbstractEventReactor() {
  * The compiler generates the method `on(PmProjectCreated)`, annotated with
  * `@Subscribe` as the function is.
  */
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 internal class OverloadedSubscriber : AbstractSubscriber() {
 
     @Subscribe

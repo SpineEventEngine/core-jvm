@@ -32,6 +32,8 @@ import java.lang.reflect.Method;
  * Thrown for a {@linkplain Receptor receptor} in case
  * its {@link Receptor#rawMethod() wrapped method} does not match
  * {@linkplain ReceptorSignature method signature}, set for the handler.
+ *
+ * <p>The compile-time check can be suppressed with {@link ReceptorRules#SUPPRESSION_ID}.
  */
 public class SignatureMismatchException extends RuntimeException {
 

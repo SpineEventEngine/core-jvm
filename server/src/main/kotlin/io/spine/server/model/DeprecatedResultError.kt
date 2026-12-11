@@ -28,6 +28,8 @@ import java.lang.reflect.Method
  * The runtime and the compile-time checks of the CoreJvm Compiler describe such
  * a receptor with the same [deprecatedResult] text.
  *
+ * The compile-time check can be suppressed for a method with [SUPPRESSION_ID].
+ *
  * @param method The receptor.
  * @param type The deprecated type the receptor returns.
  */
@@ -58,6 +60,18 @@ public class DeprecatedResultError internal constructor(
             "io.spine.server.model.Nothing" to NoReaction::class.java.name,
             "io.spine.server.model.DoNothing" to DoNothing::class.java.name
         )
+
+        /**
+         * The ID of the suppression which turns off the compile-time check
+         * of deprecated results for a method.
+         *
+         * It is `@Suppress("DeprecatedReceptorResult")` in Kotlin and
+         * `@SuppressWarnings("DeprecatedReceptorResult")` in Java. It applies to
+         * a method only, never to a whole class. The runtime ignores it, so a receptor
+         * returning a deprecated type is rejected anyway. The suppression allows
+         * compiling such receptors for tests.
+         */
+        public const val SUPPRESSION_ID: String = "DeprecatedReceptorResult"
 
         @Serial
         private const val serialVersionUID: Long = 0L

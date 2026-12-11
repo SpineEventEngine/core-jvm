@@ -41,6 +41,7 @@ import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.event.AbstractEventReactor;
 import io.spine.server.event.NoReaction;
 import io.spine.server.event.React;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.given.SignatureTestEvent;
 
 import java.io.IOException;
@@ -56,6 +57,7 @@ import java.io.IOException;
  *
  * @see io.spine.server.event.model.EventReactorSignatureTest
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class InvalidReactor extends AbstractEventReactor {
 
     @React

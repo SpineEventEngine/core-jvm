@@ -52,4 +52,29 @@ public enum class ResultShape {
 public data class ResultRule(
     public val shape: ResultShape,
     public val type: KClass<out Message>
-)
+) {
+
+    /**
+     * Creates the rules for the results of each shape.
+     */
+    internal companion object {
+
+        /**
+         * Creates the rule for one message of the type [T].
+         */
+        inline fun <reified T : Message> single(): ResultRule =
+            ResultRule(ResultShape.SINGLE, T::class)
+
+        /**
+         * Creates the rule for an `Iterable` of messages of the type [T].
+         */
+        inline fun <reified T : Message> iterable(): ResultRule =
+            ResultRule(ResultShape.ITERABLE, T::class)
+
+        /**
+         * Creates the rule for an `Optional` message of the type [T].
+         */
+        inline fun <reified T : Message> optional(): ResultRule =
+            ResultRule(ResultShape.OPTIONAL, T::class)
+    }
+}

@@ -18,6 +18,7 @@ import io.spine.base.EventMessage
 import io.spine.core.Subscribe
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
+import io.spine.server.model.MisplacedReceptorAnnotationError
 import io.spine.server.procman.ProcessManager
 import io.spine.test.procman.Project
 import io.spine.test.procman.ProjectId
@@ -50,7 +51,8 @@ internal abstract class MixinBaseProcess(id: ProjectId) :
  * A process manager which inherits the `@React` method of [ReactingMixin] through
  * its superclass and [ExtendedReactingMixin], without overriding it.
  */
-@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+// Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor")
 internal class MixinInheritingProcess(id: ProjectId) : MixinBaseProcess(id) {
 
     @React
@@ -72,7 +74,8 @@ internal interface SubscribingMixin {
 /**
  * A process manager which implements [SubscribingMixin].
  */
-@Suppress("MisplacedReceptorAnnotation", "MisplacedReceptor") // Rejected at runtime.
+// Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor")
 internal class SubscribingMixinProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id), SubscribingMixin {
 

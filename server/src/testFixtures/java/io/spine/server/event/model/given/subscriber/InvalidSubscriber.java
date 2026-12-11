@@ -26,6 +26,7 @@ import io.spine.model.contexts.projects.rejection.ProjectRejections;
 import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.event.NoReaction;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.given.SignatureTestEvent;
 
 import java.io.IOException;
@@ -40,6 +41,7 @@ import java.io.IOException;
  *
  * @see io.spine.server.event.model.EventSubscriberSignatureTest
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class InvalidSubscriber extends AbstractSubscriber {
 
     @Subscribe

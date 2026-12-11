@@ -16,6 +16,7 @@ package io.spine.server.model.given.result;
 
 import io.spine.server.event.AbstractEventReactor;
 import io.spine.server.event.React;
+import io.spine.server.model.DeprecatedResultError;
 import io.spine.test.procman.event.PmProjectCreated;
 
 /**
@@ -26,6 +27,7 @@ import io.spine.test.procman.event.PmProjectCreated;
 @SuppressWarnings("deprecation") // Rejected at runtime, as the tests show.
 public final class JavaNothingReactor extends AbstractEventReactor {
 
+    @SuppressWarnings(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     io.spine.server.model.Nothing on(PmProjectCreated event) {
         return io.spine.server.model.Nothing.getDefaultInstance();

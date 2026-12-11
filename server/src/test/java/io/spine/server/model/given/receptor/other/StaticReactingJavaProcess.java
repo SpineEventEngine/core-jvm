@@ -16,6 +16,7 @@ package io.spine.server.model.given.receptor.other;
 
 import io.spine.server.event.NoReaction;
 import io.spine.server.event.React;
+import io.spine.server.model.MisplacedReceptorAnnotationError;
 import io.spine.server.procman.ProcessManager;
 import io.spine.test.procman.Project;
 import io.spine.test.procman.ProjectId;
@@ -27,7 +28,8 @@ import io.spine.test.procman.event.PmProjectStarted;
  * <p>The class is in Java, since Kotlin has no {@code static} methods other than
  * the copies of the {@code @JvmStatic} functions of companion objects.
  */
-@SuppressWarnings({"MisplacedReceptorAnnotation", "MisplacedReceptor"}) // Rejected at runtime.
+// Rejected at runtime.
+@SuppressWarnings({MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor"})
 public final class StaticReactingJavaProcess
         extends ProcessManager<ProjectId, Project, Project.Builder> {
 

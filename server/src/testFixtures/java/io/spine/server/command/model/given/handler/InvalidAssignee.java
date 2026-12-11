@@ -40,6 +40,7 @@ import io.spine.server.command.AbstractAssignee;
 import io.spine.server.command.Assign;
 import io.spine.server.event.NoReaction;
 import io.spine.server.command.DoNothing;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.given.SignatureTestCommand;
 import io.spine.server.tuple.EitherOf3;
 
@@ -54,6 +55,7 @@ import static io.spine.util.Exceptions.newIllegalStateException;
  * for the same commands. This is the way to avoid myriads of small classes that enumerate
  * all possible combinations or params.
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class InvalidAssignee extends AbstractAssignee {
 
     @Assign
