@@ -19,10 +19,15 @@ package io.spine.server.model
 import com.google.common.reflect.TypeToken
 import io.spine.string.Diags
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
+import kotlin.reflect.KParameter
+import kotlin.reflect.full.functions
 import kotlin.reflect.full.declaredMemberExtensionProperties
 import kotlin.reflect.full.declaredMemberProperties
 import kotlin.reflect.jvm.javaGetter
+import kotlin.reflect.jvm.javaMethod
 import kotlin.reflect.jvm.javaSetter
 import kotlin.reflect.jvm.kotlinFunction
 
@@ -58,6 +63,75 @@ private fun Method.unmangledName(): String {
     val sourceName = if ('$' in name) kotlinFunction?.name else null
     return sourceName?.takeIf { name.startsWith("$it\$") } ?: name
 }
+
+/**
+ * Obtains the names of the parameters with default values of the Kotlin function
+ * this method is compiled from.
+ *
+ * Besides the method compiled from the function itself, the compiler generates a method
+ * for each overload of a function annotated with `@JvmOverloads`. Such a method has no
+ * Kotlin function of its own, so the function which generates it is looked up
+ * in the declaring class.
+ *
+ * A function which overrides another one cannot declare default values, but inherits
+ * those of the overridden function. So the default values of an override are not reported.
+ *
+ * @return the names in the order of declaration, or an empty list if this method is not
+ *   compiled from a Kotlin function, or the function declares no parameters
+ *   with default values.
+ */
+internal fun Method.parametersWithDefaultValues(): List<String> {
+    if (!declaringClass.isAnnotationPresent(Metadata::class.java) || overridesAnother()) {
+        return emptyList()
+    }
+    val function = kotlinFunction
+        ?: declaringClass.kotlin.functions.firstOrNull { it.generates(this) }
+    return function?.parameters
+        ?.filter { it.isOptional }
+        ?.mapNotNull { it.name }
+        .orEmpty()
+}
+
+/**
+ * Tells if the given method is an overload which the compiler generates for this function
+ * annotated with `@JvmOverloads`.
+ *
+ * Such an overload has the JVM name and the access modifier of the function, and lacks
+ * some of its parameters with default values, starting from the last one.
+ */
+private fun KFunction<*>.generates(method: Method): Boolean {
+    val compiled = javaMethod?.takeIf {
+        it.name == method.name && it.access() == method.access()
+    } ?: return false
+    val params = parameters.filter { it.kind != KParameter.Kind.INSTANCE }
+    val types = compiled.parameterTypes.toList()
+    val methodTypes = method.parameterTypes.toList()
+    val optional = params.indices.filter { params[it].isOptional }
+    return (1..optional.size).any { dropped ->
+        val omitted = optional.takeLast(dropped).toSet()
+        types.filterIndexed { index, _ -> index !in omitted } == methodTypes
+    }
+}
+
+/**
+ * Tells if this method overrides a method of a superclass or an interface.
+ */
+private fun Method.overridesAnother(): Boolean =
+    TypeToken.of(declaringClass).types.rawTypes()
+        .filter { it != declaringClass }
+        .any { type ->
+            type.declaredMethods.any {
+                !Modifier.isPrivate(it.modifiers) &&
+                        it.name == name &&
+                        it.parameterTypes.contentEquals(parameterTypes)
+            }
+        }
+
+/**
+ * Obtains the JVM access modifier of this method, or `0` if the method is package-private.
+ */
+private fun Method.access(): Int =
+    modifiers and (Modifier.PUBLIC or Modifier.PROTECTED or Modifier.PRIVATE)
 
 /**
  * Obtains the parts of the name of this method which precede a `$` sign, the longest first.

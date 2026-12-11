@@ -77,7 +77,7 @@ import java.util.Collections.synchronizedMap
  * @param S The type of message routing for covariance in return types.
  * @property defaultRoute The route to be used if there is no matching entry set in [routes].
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions") // Both inline and Java versions of `route()` and `remove()`.
 public sealed class MessageRouting<
         I : Any,
         M : Routable,

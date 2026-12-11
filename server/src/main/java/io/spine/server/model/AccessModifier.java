@@ -27,10 +27,11 @@
 package io.spine.server.model;
 
 import io.spine.core.ContractFor;
-import io.spine.reflect.J2Kt;
+import kotlin.Metadata;
 import kotlin.jvm.internal.Reflection;
 import kotlin.reflect.KClass;
 import kotlin.reflect.KVisibility;
+import kotlin.reflect.jvm.ReflectJvmMapping;
 import org.jetbrains.annotations.Contract;
 
 import java.lang.reflect.Method;
@@ -131,17 +132,17 @@ public final class AccessModifier implements Predicate<Method> {
     private static void validateContract(Method contract, Method implementation) {
         var annotation = contract.getAnnotation(ContractFor.class);
         if (annotation == null) {
-            throw new ModelError(
-                    "Handler method `%s` overrides `%s` which is not marked with `@ContractFor`.",
-                    implementation, contract
-            );
+            throw new ModelError(SignatureTexts.contractNotMarked(
+                    Methods.reference(implementation), Methods.reference(contract)
+            ));
         }
         var target = annotation.handler();
         if (!implementation.isAnnotationPresent(target)) {
-            throw new ModelError(
-                    "Handler method `%s` overrides the contract `%s` but is not marked with `@%s`.",
-                    implementation, contract, target.getSimpleName()
-            );
+            throw new ModelError(SignatureTexts.contractHandlerMismatch(
+                    Methods.reference(implementation),
+                    Methods.reference(contract),
+                    target.getSimpleName()
+            ));
         }
     }
 
@@ -160,17 +161,24 @@ public final class AccessModifier implements Predicate<Method> {
      * is effectively {@code internal} because the class is being used from either an outer
      * Java or Kotlin class, or from the same Kotlin file. Otherwise, being private, it cannot
      * be added to a Bounded Context.
+     *
+     * <p>A method declared in a Java class is never {@code internal}. Such a class has no
+     * {@code kotlin.Metadata} annotation. It is checked first, because Kotlin reflection
+     * represents the methods of Java classes as Kotlin functions too.
      */
     private static boolean isInternal(Method m) {
-        var method = J2Kt.findKotlinMethod(m);
-        if (method.isEmpty()) {
+        var declaringClass = m.getDeclaringClass();
+        if (!declaringClass.isAnnotationPresent(Metadata.class)) {
             return false;
         }
-        var kotlinMethod = method.get();
+        var kotlinMethod = ReflectJvmMapping.getKotlinFunction(m);
+        if (kotlinMethod == null) {
+            return false;
+        }
         if (kotlinMethod.getVisibility() == INTERNAL) {
             return true;
         }
-        KClass<?> kotlinClass = Reflection.getOrCreateKotlinClass(m.getDeclaringClass());
+        KClass<?> kotlinClass = Reflection.getOrCreateKotlinClass(declaringClass);
         var publicMethod = (kotlinMethod.getVisibility() == KVisibility.PUBLIC);
         var classVisibility = kotlinClass.getVisibility();
         var internalClass = (classVisibility == INTERNAL || classVisibility == KVisibility.PRIVATE);

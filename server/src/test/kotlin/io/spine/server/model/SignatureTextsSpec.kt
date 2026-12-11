@@ -25,6 +25,67 @@ internal class SignatureTextsSpec {
     private val nl = System.lineSeparator()
 
     @Test
+    fun `tell that the method declares a type parameter`() {
+        typeParameters(listOf("E")) shouldBe
+                "The method declares the type parameter `E`." +
+                " Receptors cannot have type parameters."
+    }
+
+    @Test
+    fun `tell that the method declares type parameters`() {
+        typeParameters(listOf("E", "F")) shouldBe
+                "The method declares type parameters `E`, `F`." +
+                " Receptors cannot have type parameters."
+    }
+
+    @Test
+    fun `require at least one type parameter`() {
+        shouldThrow<IllegalArgumentException> { typeParameters(emptyList()) }
+    }
+
+    @Test
+    fun `tell that the function declares a parameter with a default value`() {
+        defaultValues(listOf("context")) shouldBe
+                "The function declares the parameter `context` with a default value." +
+                " Receptors cannot have parameters with default values."
+    }
+
+    @Test
+    fun `tell that the function declares parameters with default values`() {
+        defaultValues(listOf("event", "context")) shouldBe
+                "The function declares the parameters `event`, `context` with default values." +
+                " Receptors cannot have parameters with default values."
+    }
+
+    @Test
+    fun `require at least one parameter with a default value`() {
+        shouldThrow<IllegalArgumentException> {
+            defaultValues(emptyList())
+        }
+    }
+
+    @Test
+    fun `tell that an overridden method is not a contract`() {
+        contractNotMarked(
+            method = "com.acme.Task.on(TaskDone)",
+            contract = "com.acme.Base.on(TaskDone)"
+        ) shouldBe
+                "The method `com.acme.Task.on(TaskDone)` overrides" +
+                " `com.acme.Base.on(TaskDone)`, which is not marked with `@ContractFor`."
+    }
+
+    @Test
+    fun `tell which annotation a contract requires`() {
+        contractHandlerMismatch(
+            method = "com.acme.Task.on(TaskDone)",
+            contract = "com.acme.Base.on(TaskDone)",
+            annotation = "React"
+        ) shouldBe
+                "The method `com.acme.Task.on(TaskDone)` overrides the contract" +
+                " `com.acme.Base.on(TaskDone)`, but is not marked with `@React`."
+    }
+
+    @Test
     fun `tell that the return type does not match`() {
         returnTypeMismatch("React") shouldBe
                 "The return type does not match the constraints set for `@React`-annotated method."
@@ -101,12 +162,12 @@ internal class SignatureTextsSpec {
     fun `tell that two receptors filter by different fields`() {
         filterClash(
             cls = "com.acme.Task",
-            first = "on(TaskDone)",
-            second = "handle(TaskDone)"
+            first = "com.acme.Task.on(TaskDone)",
+            second = "com.acme.Task.handle(TaskDone)"
         ) shouldBe
-                "Handler class com.acme.Task declares methods on(TaskDone) and handle(TaskDone)" +
-                " with clashing field filters.${nl}It's only allowed to filter" +
-                " by one field per message type."
+                "The class `com.acme.Task` declares the methods `com.acme.Task.on(TaskDone)`" +
+                " and `com.acme.Task.handle(TaskDone)`, which filter the same message type" +
+                " by different fields. A class can filter a message type by one field only."
     }
 
     @Test
