@@ -21,6 +21,7 @@ import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
 import io.spine.test.procman.event.PmProjectCreated
+import io.spine.test.procman.event.PmTaskAdded
 
 /**
  * A subscriber whose receptor has a default value of the context parameter.
@@ -63,4 +64,48 @@ internal class OverloadedSubscriber : AbstractSubscriber() {
         event: PmProjectCreated,
         context: EventContext = EventContext.getDefaultInstance()
     ) = Unit
+}
+
+/**
+ * A class with a function annotated with `@JvmOverloads` among other functions
+ * with the same JVM name and parameters with default values.
+ *
+ * The `private` function `note` has the JVM name `on` and, without its parameter with
+ * the default value, the same parameters as the overload generated for the function `on`.
+ */
+@Suppress("UNUSED_PARAMETER", "unused") // The functions are accessed via reflection.
+internal class OverloadAmongNamesakes {
+
+    @JvmName("on")
+    private fun note(event: PmProjectCreated, note: String = "") = Unit
+
+    @JvmOverloads
+    fun on(
+        event: PmProjectCreated,
+        context: EventContext = EventContext.getDefaultInstance()
+    ) = Unit
+
+    fun on(event: PmTaskAdded, comment: String = "") = Unit
+}
+
+/**
+ * A class with a function which declares a parameter with a default value.
+ */
+@Suppress("UNUSED_PARAMETER") // The function is accessed via reflection.
+internal open class DefaultValueOwner {
+
+    open fun on(
+        event: PmProjectCreated,
+        context: EventContext = EventContext.getDefaultInstance()
+    ) = Unit
+}
+
+/**
+ * A class which overrides a function with a parameter with a default value.
+ *
+ * The override inherits the default value, but cannot declare one of its own.
+ */
+internal class DefaultValueInheritor : DefaultValueOwner() {
+
+    override fun on(event: PmProjectCreated, context: EventContext) = Unit
 }

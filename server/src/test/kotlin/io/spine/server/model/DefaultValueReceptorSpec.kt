@@ -15,13 +15,18 @@
 package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.spine.core.EventContext
 import io.spine.server.event.model.EventReactorClass.asReactorClass
 import io.spine.server.event.model.EventSubscriberClass.asEventSubscriberClass
 import io.spine.server.model.given.receptor.DefaultContextSubscriber
+import io.spine.server.model.given.receptor.DefaultValueInheritor
+import io.spine.server.model.given.receptor.DefaultValueOwner
 import io.spine.server.model.given.receptor.DefaultValuesReactor
+import io.spine.server.model.given.receptor.OverloadAmongNamesakes
 import io.spine.server.model.given.receptor.OverloadedSubscriber
 import io.spine.test.procman.event.PmProjectCreated
 import org.junit.jupiter.api.DisplayName
@@ -71,5 +76,23 @@ internal class DefaultValueReceptorSpec {
             .getDeclaredMethod("on", PmProjectCreated::class.java)
 
         generated.parametersWithDefaultValues() shouldContainExactly listOf("context")
+    }
+
+    @Test
+    fun `find the very function of an overload among its namesakes`() {
+        val generated = OverloadAmongNamesakes::class.java
+            .getDeclaredMethod("on", PmProjectCreated::class.java)
+
+        generated.parametersWithDefaultValues() shouldContainExactly listOf("context")
+    }
+
+    @Test
+    fun `not blame an override for the default values it inherits`() {
+        val params = arrayOf(PmProjectCreated::class.java, EventContext::class.java)
+        val inherited = DefaultValueOwner::class.java.getDeclaredMethod("on", *params)
+        val overriding = DefaultValueInheritor::class.java.getDeclaredMethod("on", *params)
+
+        inherited.parametersWithDefaultValues() shouldContainExactly listOf("context")
+        overriding.parametersWithDefaultValues().shouldBeEmpty()
     }
 }
