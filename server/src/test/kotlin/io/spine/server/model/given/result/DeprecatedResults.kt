@@ -27,8 +27,10 @@ import io.spine.server.command.Command
 import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.Just
 import io.spine.server.event.React
+import io.spine.server.model.DeprecatedResultError
 import io.spine.server.model.DoNothing
 import io.spine.server.model.Nothing
+import io.spine.server.model.ReceptorRules
 import io.spine.server.tuple.EitherOf2
 import io.spine.test.procman.command.PmCreateProject
 import io.spine.test.procman.event.PmProjectCreated
@@ -40,7 +42,7 @@ import java.util.Optional
  */
 internal class NothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): Nothing = Nothing.getDefaultInstance()
 }
@@ -50,7 +52,7 @@ internal class NothingReactor : AbstractEventReactor() {
  */
 internal class JustNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): Just<Nothing> =
         Just(Nothing.getDefaultInstance())
@@ -61,7 +63,7 @@ internal class JustNothingReactor : AbstractEventReactor() {
  */
 internal class OptionalNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): Optional<Nothing> = Optional.empty()
 }
@@ -71,7 +73,7 @@ internal class OptionalNothingReactor : AbstractEventReactor() {
  */
 internal class IterableNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): Iterable<Nothing> = listOf()
 }
@@ -81,7 +83,7 @@ internal class IterableNothingReactor : AbstractEventReactor() {
  */
 internal class EitherNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): EitherOf2<PmProjectStarted, Nothing> =
         EitherOf2.withB(Nothing.getDefaultInstance())
@@ -92,7 +94,7 @@ internal class EitherNothingReactor : AbstractEventReactor() {
  */
 internal class NothingAssignee : AbstractAssignee() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @Assign
     internal fun handle(command: PmCreateProject): Nothing = Nothing.getDefaultInstance()
 }
@@ -102,7 +104,7 @@ internal class NothingAssignee : AbstractAssignee() {
  */
 internal class DoNothingCommander : AbstractCommander() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @Command
     internal fun on(event: PmProjectCreated): DoNothing = DoNothing.getDefaultInstance()
 }
@@ -117,7 +119,7 @@ internal class LegacyCommands : ArrayList<DoNothing>()
  */
 internal class LegacyCommandsCommander : AbstractCommander() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @Command
     internal fun on(event: PmProjectCreated): LegacyCommands = LegacyCommands()
 }
@@ -127,7 +129,8 @@ internal class LegacyCommandsCommander : AbstractCommander() {
  */
 internal class TypeVariableNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult", "ReceptorSignature") // Rejected at runtime.
+    // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID, ReceptorRules.SUPPRESSION_ID)
     @React
     internal fun <T : Nothing> on(event: PmProjectCreated): T =
         error("The receptor is rejected before it is called.")
@@ -139,7 +142,8 @@ internal class TypeVariableNothingReactor : AbstractEventReactor() {
  */
 internal class OptionalTypeVariableNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult", "ReceptorSignature") // Rejected at runtime.
+    // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID, ReceptorRules.SUPPRESSION_ID)
     @React
     internal fun <T : Nothing> on(event: PmProjectCreated): Optional<T> = Optional.empty()
 }
@@ -149,7 +153,7 @@ internal class OptionalTypeVariableNothingReactor : AbstractEventReactor() {
  */
 internal class ArrayNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): Array<Nothing> = arrayOf()
 }
@@ -159,7 +163,7 @@ internal class ArrayNothingReactor : AbstractEventReactor() {
  */
 internal class ArrayJustNothingReactor : AbstractEventReactor() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @React
     internal fun on(event: PmProjectCreated): Array<Just<Nothing>> = arrayOf()
 }
@@ -181,7 +185,7 @@ internal class CommandsOf<T : CommandMessage> {
  */
 internal class NestedCommandsCommander : AbstractCommander() {
 
-    @Suppress("DeprecatedReceptorResult") // Rejected at runtime.
+    @Suppress(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
     @Command
     internal fun on(event: PmProjectCreated): CommandsOf<DoNothing>.Commands =
         CommandsOf<DoNothing>().Commands()

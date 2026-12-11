@@ -28,8 +28,9 @@ package io.spine.server.model.handler.given;
 
 import io.spine.core.Subscribe;
 import io.spine.model.contexts.projects.event.SigProjectCreated;
+import io.spine.server.model.ReceptorRules;
 
-@SuppressWarnings("ReceptorSignature") // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public class InvalidProtectedSubscriber extends InvalidContractSubscriber {
 
     /**

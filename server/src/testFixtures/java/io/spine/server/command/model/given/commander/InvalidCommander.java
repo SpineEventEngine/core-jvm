@@ -26,6 +26,7 @@ import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Command;
 import io.spine.server.command.DoNothing;
 import io.spine.server.event.NoReaction;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.given.SignatureTestCommand;
 import io.spine.server.tuple.EitherOf3;
 
@@ -40,7 +41,7 @@ import static io.spine.util.Exceptions.newIllegalStateException;
  * for the same commands. Again, this seems to be the simplest way to test invalid signatures
  * by enumerating different invalid options.
  */
-@SuppressWarnings("ReceptorSignature") // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class InvalidCommander extends AbstractCommander {
 
     @Command
