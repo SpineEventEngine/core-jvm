@@ -16,6 +16,7 @@ package io.spine.testing.server.blackbox;
 
 import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import io.spine.core.BoundedContextName;
 import io.spine.core.Command;
 import io.spine.core.Event;
 import io.spine.core.TenantId;
@@ -32,8 +33,11 @@ import static io.spine.util.Exceptions.newIllegalStateException;
  */
 final class StBlackBox extends BlackBox {
 
-    StBlackBox(Application application) {
-        super(application);
+    /**
+     * Creates a new instance over the single-tenant context with the given name.
+     */
+    StBlackBox(Application application, BoundedContextName name) {
+        super(application, name);
     }
 
     @Override
