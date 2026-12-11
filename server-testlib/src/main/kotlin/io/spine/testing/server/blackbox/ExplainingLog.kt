@@ -31,42 +31,51 @@ import io.spine.type.toCompactJson
 import java.lang.System.lineSeparator
 
 /**
- * The log of an application under test, which explains its records to a developer who reads
- * the failure of a test, and passes the records on to another log.
+ * The log of an application under test, which passes its records on to another log.
+ *
+ * While an action runs, the log also keeps the records, to explain them to a developer who
+ * reads the failure of a test. It keeps no records at other times.
  *
  * @param destination The log that writes the records.
  */
 internal class ExplainingLog(private val destination: ApplicationLog) : ApplicationLog {
 
-    private val recording = RecordingLog()
+    /**
+     * Keeps the records while an action runs, or `null` if no action runs.
+     */
+    @Volatile
+    private var recording: RecordingLog? = null
 
     /**
      * Runs the given action, and obtains the explanations of the records written meanwhile.
      */
     fun explanationsDuring(action: () -> Unit): List<String> {
-        val before = recording.records.size
-        action()
-        return recording.records
-            .drop(before)
-            .map { it.explanation() }
+        val records = RecordingLog()
+        recording = records
+        try {
+            action()
+        } finally {
+            recording = null
+        }
+        return records.records.map { it.explanation() }
     }
 
     override fun log(level: Level, message: () -> String) {
         val text = message()
-        recording.log(level) { text }
+        recording?.log(level) { text }
         destination.log(level) { text }
     }
 
     override fun logEvent(level: Level, event: () -> EventMessage) {
         val recorded = event()
-        recording.logEvent(level) { recorded }
+        recording?.logEvent(level) { recorded }
         destination.logEvent(level) { recorded }
     }
 
     override fun logEvent(level: Level, message: () -> String, event: () -> EventMessage) {
         val text = message()
         val recorded = event()
-        recording.logEvent(level = level, message = { text }, event = { recorded })
+        recording?.logEvent(level = level, message = { text }, event = { recorded })
         destination.logEvent(level = level, message = { text }, event = { recorded })
     }
 }

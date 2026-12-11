@@ -32,7 +32,7 @@ internal class AppQueryResultSubjectSpec {
     private val response = userId { value = "Alice" }
     private val answered = Answered(response)
     private val removed = Answered(null)
-    private val refused = Refused(TENANT_ERROR, listOf("The tenant is not registered."))
+    private val refused = Refused(TENANT_ERROR)
 
     @Nested inner class
     `given a response` {
@@ -78,11 +78,11 @@ internal class AppQueryResultSubjectSpec {
         }
 
         @Test
-        fun `fail the other checks, telling the reason`() {
-            val reason = "The tenant is not registered."
-            failureOf { assertResult(refused).isRefusedWith(INTERNAL_ERROR) } shouldContain reason
-            failureOf { assertResult(refused).hasResponseThat() } shouldContain reason
-            failureOf { assertResult(refused).hasNoResponse() } shouldContain reason
+        fun `fail the other checks, telling the error case`() {
+            val case = TENANT_ERROR.name
+            failureOf { assertResult(refused).isRefusedWith(INTERNAL_ERROR) } shouldContain case
+            failureOf { assertResult(refused).hasResponseThat() } shouldContain case
+            failureOf { assertResult(refused).hasNoResponse() } shouldContain case
         }
     }
 

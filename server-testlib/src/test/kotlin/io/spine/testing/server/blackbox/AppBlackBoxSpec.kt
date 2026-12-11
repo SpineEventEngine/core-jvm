@@ -25,6 +25,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.base.Identifier.newUuid
@@ -347,6 +348,18 @@ internal class AppBlackBoxSpec {
         }
 
         failure.message shouldContain "tenant@example.com"
+    }
+
+    @Test
+    fun `keep the log of the application out of the checks of a query result`() {
+        val app = open { add(FailingHandler()) }
+
+        val failure = shouldThrow<AssertionError> {
+            app.assertAppQuery(countUsers).isRefusedWith(UNSUPPORTED_REQUEST)
+        }
+
+        failure.message shouldContain INTERNAL_ERROR.name
+        failure.message shouldNotContain FailingHandler.MESSAGE
     }
 
     @Test

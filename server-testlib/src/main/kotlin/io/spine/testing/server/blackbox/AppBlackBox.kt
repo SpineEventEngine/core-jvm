@@ -25,7 +25,6 @@ import io.spine.core.TenantId
 import io.spine.core.UserId
 import io.spine.grpc.StreamObservers.errorCaseOf
 import io.spine.grpc.StreamObservers.memoizingObserver
-import io.spine.protobuf.AnyPacker
 import io.spine.server.Application
 import io.spine.server.Closeable
 import io.spine.server.QueryService
@@ -39,6 +38,7 @@ import io.spine.testing.server.query.AppQueryResultSubject
 import io.spine.time.ZoneId
 import io.spine.type.toCompactJson
 import io.spine.util.closeAll
+import java.lang.System.lineSeparator
 
 /**
  * Tests the Application Queries of an application, which may have several Bounded Contexts.
@@ -222,16 +222,20 @@ public class AppBlackBox private constructor(
      * @param query The `Query` message of the Application Query.
      * @return The response, or `null` if a read-side filter of the application removed it.
      */
-    public fun <R : Message> run(query: AppQueryMessage<R>): R? =
-        when (val result = execute(query)) {
+    public fun <R : Message> run(query: AppQueryMessage<R>): R? {
+        lateinit var result: AppQueryResult
+        val explanations = log.explanationsDuring { result = execute(query) }
+        return when (val executed = result) {
             is Answered -> {
                 @Suppress("UNCHECKED_CAST") // The handler of the query returns `R`.
-                result.response as R?
+                executed.response as R?
             }
             is Refused -> throw AssertionError(
-                "The Application Query `${query.descriptorForType.fullName}` was $result"
+                (listOf("The Application Query `${query.descriptorForType.fullName}`" +
+                        " was $executed.") + explanations).joinToString(lineSeparator())
             )
         }
+    }
 
     /**
      * Runs the given Application Query, and obtains the subject for checking its result.
@@ -249,13 +253,12 @@ public class AppBlackBox private constructor(
         val request = requests().query().appQuery(query)
         // The query is synchronous: the observer has the result when the call returns.
         val observer = memoizingObserver<AppQueryResponse>()
-        val records = log.explanationsDuring { queryService.execute(request, observer) }
+        queryService.execute(request, observer)
         val error = observer.error
         if (error != null) {
-            return Refused(errorCaseOf(error).orElse(INTERNAL_ERROR), records)
+            return Refused(errorCaseOf(error).orElse(INTERNAL_ERROR))
         }
-        val packed = observer.firstResponse().messageList.singleOrNull()
-        return Answered(packed?.let { AnyPacker.unpack(it) })
+        return Answered.of(observer.firstResponse())
     }
 
     private fun requests(): TestActorRequestFactory =

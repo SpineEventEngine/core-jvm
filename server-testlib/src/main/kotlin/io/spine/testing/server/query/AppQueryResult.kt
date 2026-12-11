@@ -15,8 +15,9 @@
 package io.spine.testing.server.query
 
 import com.google.protobuf.Message
+import io.spine.client.AppQueryResponse
 import io.spine.core.ErrorCase
-import java.lang.System.lineSeparator
+import io.spine.protobuf.AnyPacker
 
 /**
  * Tells how an application under test answered an Application Query.
@@ -32,17 +33,32 @@ internal sealed interface AppQueryResult {
 
         override fun toString(): String =
             if (response == null) "answered with no response" else "answered with: $response"
+
+        companion object {
+
+            /**
+             * Obtains the answer that the application sent to a client.
+             *
+             * @throws IllegalStateException If the reply has more than one message.
+             */
+            fun of(reply: AppQueryResponse): Answered {
+                val messages = reply.messageList
+                check(messages.size <= 1) {
+                    "The reply to an Application Query has ${messages.size} messages," +
+                            " but a reply has at most one."
+                }
+                return Answered(messages.singleOrNull()?.let { AnyPacker.unpack(it) })
+            }
+        }
     }
 
     /**
      * The application refused the query, or failed to execute it.
      *
      * @property errorCase The kind of the problem.
-     * @property records What the application wrote to its log while it served the query.
      */
-    class Refused(val errorCase: ErrorCase, val records: List<String>) : AppQueryResult {
+    class Refused(val errorCase: ErrorCase) : AppQueryResult {
 
-        override fun toString(): String =
-            (listOf("refused with `$errorCase`") + records).joinToString(lineSeparator())
+        override fun toString(): String = "refused with `$errorCase`"
     }
 }
