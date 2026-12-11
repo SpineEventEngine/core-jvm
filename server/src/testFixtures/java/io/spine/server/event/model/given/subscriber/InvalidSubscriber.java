@@ -40,6 +40,7 @@ import java.io.IOException;
  *
  * @see io.spine.server.event.model.EventSubscriberSignatureTest
  */
+@SuppressWarnings("ReceptorSignature") // Rejected at runtime.
 public final class InvalidSubscriber extends AbstractSubscriber {
 
     @Subscribe

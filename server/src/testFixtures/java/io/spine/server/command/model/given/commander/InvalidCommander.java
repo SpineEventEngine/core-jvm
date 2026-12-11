@@ -40,6 +40,7 @@ import static io.spine.util.Exceptions.newIllegalStateException;
  * for the same commands. Again, this seems to be the simplest way to test invalid signatures
  * by enumerating different invalid options.
  */
+@SuppressWarnings("ReceptorSignature") // Rejected at runtime.
 public final class InvalidCommander extends AbstractCommander {
 
     @Command

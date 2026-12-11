@@ -91,6 +91,19 @@ private constructor(
      */
     public companion object {
 
+        /**
+         * The ID of the suppression which turns off the compile-time checks
+         * of receptor signatures for a method or a class.
+         *
+         * The checks include those of the contract which a receptor overrides.
+         *
+         * It is `@Suppress("ReceptorSignature")` in Kotlin and
+         * `@SuppressWarnings("ReceptorSignature")` in Java. The runtime ignores it,
+         * so a class with an invalid receptor signature is rejected anyway.
+         * The suppression allows compiling such classes for tests.
+         */
+        public const val SUPPRESSION_ID: String = "ReceptorSignature"
+
         private val events = ImmutableList.of(
             EVENT,
             EVENT_AND_CONTEXT,

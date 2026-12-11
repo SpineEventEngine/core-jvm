@@ -29,6 +29,7 @@ package io.spine.server.model.handler.given;
 import io.spine.core.Subscribe;
 import io.spine.model.contexts.projects.event.SigProjectCreated;
 
+@SuppressWarnings("ReceptorSignature") // Rejected at runtime.
 public class MismatchedProtectedSubscriber extends TestContractReactor {
 
     /**

@@ -26,6 +26,7 @@ import io.spine.test.procman.event.PmProjectCreated;
 @SuppressWarnings("deprecation") // Rejected at runtime, as the tests show.
 public final class JavaNothingReactor extends AbstractEventReactor {
 
+    @SuppressWarnings("DeprecatedReceptorResult") // Rejected at runtime.
     @React
     io.spine.server.model.Nothing on(PmProjectCreated event) {
         return io.spine.server.model.Nothing.getDefaultInstance();

@@ -199,6 +199,11 @@ internal class DeprecatedResultSpec {
                 " Please use `io.spine.server.event.NoReaction` instead."
     }
 
+    @Test
+    fun `provide the ID of the compile-time suppression`() {
+        DeprecatedResultError.SUPPRESSION_ID shouldBe "DeprecatedReceptorResult"
+    }
+
     private fun assertRejected(handler: Class<*>, type: String, build: () -> Any) {
         val error = shouldThrow<DeprecatedResultError> {
             build()

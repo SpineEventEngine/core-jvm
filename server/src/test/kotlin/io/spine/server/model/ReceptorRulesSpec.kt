@@ -216,4 +216,9 @@ internal class ReceptorRulesSpec {
             ReceptorRules.of(Deprecated::class, firstParamIsCommand = false)
         }
     }
+
+    @Test
+    fun `provide the ID of the compile-time suppression`() {
+        ReceptorRules.SUPPRESSION_ID shouldBe "ReceptorSignature"
+    }
 }

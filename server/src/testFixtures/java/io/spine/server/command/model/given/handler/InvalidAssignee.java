@@ -54,6 +54,7 @@ import static io.spine.util.Exceptions.newIllegalStateException;
  * for the same commands. This is the way to avoid myriads of small classes that enumerate
  * all possible combinations or params.
  */
+@SuppressWarnings("ReceptorSignature") // Rejected at runtime.
 public final class InvalidAssignee extends AbstractAssignee {
 
     @Assign

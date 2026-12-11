@@ -56,6 +56,8 @@ public fun defaultValues(names: List<String>): String {
  * Tells that a receptor overrides a method of a superclass which is not marked
  * with [ContractFor][io.spine.core.ContractFor].
  *
+ * The compile-time check can be suppressed with [ReceptorRules.SUPPRESSION_ID].
+ *
  * @param method The reference to the receptor, such as `com.acme.Task.on(TaskDone)`.
  * @param contract The reference to the overridden method, such as `com.acme.Base.on(TaskDone)`.
  */
@@ -65,6 +67,8 @@ public fun contractNotMarked(method: String, contract: String): String =
 /**
  * Tells that a receptor overrides a contract method, but is not marked with the annotation
  * which the contract requires.
+ *
+ * The compile-time check can be suppressed with [ReceptorRules.SUPPRESSION_ID].
  *
  * @param method The reference to the receptor, such as `com.acme.Task.on(TaskDone)`.
  * @param contract The reference to the contract method, such as `com.acme.Base.on(TaskDone)`.
