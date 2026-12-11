@@ -1,6 +1,6 @@
 ---
 slug: receptor-rules-enum
-branch: claude/receptor-rules-enum (stacked on `claude/receptor-suppression-ids`, PR #1802)
+branch: claude/receptor-suppression-ids (PR #1802)
 owner: claude
 status: in-progress
 started: 2026-12-11
@@ -51,7 +51,7 @@ the types real enums instead, so the upper-case names are legitimate enum entrie
 6. `./gradlew build`, `dokkaGenerate`, `publishToMavenLocal`.
 7. Tell the compiler session (core-jvm-compiler PR #151) the new version so it rebuilds.
 
-## Open
+## Placement
 
-- PR #1802 is not pushed yet. This branch can only open as a PR stacked on it after
-  #1802 is pushed.
+The change goes into PR #1802 itself, not a stacked PR. #1802 is therefore breaking,
+and its version is `.970`.
