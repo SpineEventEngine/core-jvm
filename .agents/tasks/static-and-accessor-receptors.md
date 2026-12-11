@@ -39,9 +39,9 @@ and with messages the CoreJvm Compiler can reuse.
    `MisplacedReceptorAnnotations`, suppression ID `"MisplacedReceptor"` →
    `"MisplacedReceptorAnnotation"`.
    - The CoreJvm Compiler inlines the ID, a `const`, from the CoreJvm it is built with.
-     The compiler this repository builds with still checks for `"MisplacedReceptor"`,
-     so the test fixtures list both IDs. Drop `"MisplacedReceptor"` from them once
-     this repository adopts a compiler built with the new ID.
+     While this repository built with a compiler checking for `"MisplacedReceptor"`,
+     the test fixtures listed both IDs. The legacy ID was dropped from them on
+     adopting CoreJvm Compiler `2.0.0-SNAPSHOT.128`, built with the new ID.
 5. Bump the version, build, open a PR linking core-jvm-compiler#148.
 
 ## Done when

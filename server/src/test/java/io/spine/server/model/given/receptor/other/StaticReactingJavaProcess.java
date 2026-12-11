@@ -29,7 +29,7 @@ import io.spine.test.procman.event.PmProjectStarted;
  * the copies of the {@code @JvmStatic} functions of companion objects.
  */
 // Rejected at runtime.
-@SuppressWarnings({MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor"})
+@SuppressWarnings(MisplacedReceptorAnnotationError.SUPPRESSION_ID)
 public final class StaticReactingJavaProcess
         extends ProcessManager<ProjectId, Project, Project.Builder> {
 

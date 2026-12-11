@@ -52,7 +52,7 @@ internal abstract class MixinBaseProcess(id: ProjectId) :
  * its superclass and [ExtendedReactingMixin], without overriding it.
  */
 // Rejected at runtime.
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor")
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID)
 internal class MixinInheritingProcess(id: ProjectId) : MixinBaseProcess(id) {
 
     @React
@@ -75,7 +75,7 @@ internal interface SubscribingMixin {
  * A process manager which implements [SubscribingMixin].
  */
 // Rejected at runtime.
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor")
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID)
 internal class SubscribingMixinProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id), SubscribingMixin {
 
