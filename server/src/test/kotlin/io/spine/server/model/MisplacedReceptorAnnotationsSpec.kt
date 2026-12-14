@@ -12,7 +12,6 @@
  * and limitations under the License.
  */
 
-
 package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
@@ -155,6 +154,51 @@ internal class MisplacedReceptorAnnotationsSpec {
                 " and only the receptors declared in the class itself are called. Override" +
                 " the function in `com.acme.TaskView`, or move it there if it cannot be" +
                 " overridden, and annotate it with `@Subscribe`."
+    }
+
+    @Test
+    fun `describe a receptor of a Kotlin abstract class`() {
+        receptorAnnotationInAbstractType(
+            method = "`com.acme.BaseProcess.on(TaskDone)`",
+            annotation = React::class.java,
+            supertype = "`com.acme.BaseProcess`",
+            kind = AbstractTypeKind.ABSTRACT_CLASS,
+            noun = MethodNoun.KOTLIN
+        ) shouldBe
+                "The function `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`," +
+                " but it is declared in the abstract class `com.acme.BaseProcess`, and only" +
+                " the receptors declared in a concrete handler class are called. Please declare" +
+                " the receptor in the concrete class, or mark the function with" +
+                " `@ContractFor(handler = React::class)` instead of `@React` and annotate" +
+                " its overrides with `@React`."
+    }
+
+    @Test
+    fun `describe a receptor of a Java interface`() {
+        receptorAnnotationInAbstractType(
+            method = "`com.acme.Assigning.handle(AddTask)`",
+            annotation = Assign::class.java,
+            supertype = "`com.acme.Assigning`",
+            kind = AbstractTypeKind.INTERFACE
+        ) shouldBe
+                "The method `com.acme.Assigning.handle(AddTask)` is annotated with `@Assign`," +
+                " but it is declared in the interface `com.acme.Assigning`, and only" +
+                " the receptors declared in a concrete handler class are called. Please declare" +
+                " the receptor in the concrete class, or mark the method with" +
+                " `@ContractFor(handler = Assign.class)` instead of `@Assign` and annotate" +
+                " its overrides with `@Assign`."
+    }
+
+    @Test
+    fun `not describe an annotation of an abstract type which marks no receptor`() {
+        shouldThrow<IllegalArgumentException> {
+            receptorAnnotationInAbstractType(
+                method = "`com.acme.BaseProcess.on(TaskDone)`",
+                annotation = DisplayName::class.java,
+                supertype = "`com.acme.BaseProcess`",
+                kind = AbstractTypeKind.ABSTRACT_CLASS
+            )
+        }
     }
 
     @Test

@@ -18,6 +18,7 @@ package io.spine.server.model
 
 import io.spine.string.Diags
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier.isAbstract
 import java.lang.reflect.Modifier.isPrivate
 import java.lang.reflect.Modifier.isProtected
 import java.lang.reflect.Modifier.isPublic
@@ -75,6 +76,14 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
                     val (property, accessor) = accessors.getValue(method)
                     receptorAnnotationOnAccessor(property, annotation, accessor)
                 }
+                method.declaringClass != cls && method.declaringClass.isAbstractType() ->
+                    receptorAnnotationInAbstractType(
+                        method = method.quotedReference(),
+                        annotation = annotation,
+                        supertype = Diags.backtick(method.declaringClass.name),
+                        kind = method.declaringClass.abstractTypeKind(),
+                        noun = noun
+                    )
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     inheritedReceptorAnnotation(
                         baseClass = baseClass,
@@ -118,6 +127,17 @@ private fun Class<*>.typesBelow(baseClass: Class<*>): Sequence<Class<*>> {
 }
 
 /**
+ * Tells if this type is an abstract class or an interface.
+ */
+private fun Class<*>.isAbstractType(): Boolean = isAbstract(modifiers)
+
+/**
+ * Obtains the kind of this abstract class or interface.
+ */
+private fun Class<*>.abstractTypeKind(): AbstractTypeKind =
+    if (isInterface) AbstractTypeKind.INTERFACE else AbstractTypeKind.ABSTRACT_CLASS
+
+/**
  * Obtains the receptor annotations of this method.
  */
 private fun Method.receptorAnnotations(): List<Class<out Annotation>> =
@@ -143,8 +163,8 @@ private fun Method.quotedReference(): String = Diags.backtick(reference())
  * as when a class of the same package overrides a package-private method with
  * a `public` one.
  *
- * For example, `handle(C)` of `SingleCommandAssignee<C>` is overridden by
- * `handle(MyCommand)` in a class that extends `SingleCommandAssignee<MyCommand>`.
+ * For example, `on(E)` of `BaseProcess<E>` is overridden by `on(TaskDone)` in a class
+ * that extends `BaseProcess<TaskDone>`.
  */
 private fun Class<*>.overrides(method: Method, annotation: Class<out Annotation>): Boolean {
     if (isPrivate(method.modifiers) || isStatic(method.modifiers)) {
