@@ -319,7 +319,8 @@ public fun duplicateRejectionReceptors(
     rejection: String,
     methods: List<String>
 ): String {
-    val name = methods.firstOrNull()?.substringBefore('(') ?: "on"
+    requireDuplicates(methods)
+    val name = methods.first().substringBefore('(')
     return duplicates(
         "The class `$cls` has more than one `@$annotation` method for the rejection `$rejection`:",
         methods.map { "`$it`" },
@@ -371,9 +372,12 @@ public fun duplicateRejectionCommandReceptors(
  * describe the methods, and its closing.
  */
 private fun duplicates(opening: String, lines: List<String>, closing: String): String {
-    require(lines.size > 1) { "There must be at least two duplicate receptors." }
+    requireDuplicates(lines)
     return listing(opening, lines, closing)
 }
+
+private fun requireDuplicates(methods: List<String>) =
+    require(methods.size > 1) { "There must be at least two duplicate receptors." }
 
 private fun listing(opening: String, lines: List<String>, closing: String): String =
     (listOf(opening) + lines.map { " - $it" } + closing)
@@ -467,4 +471,6 @@ public fun filteredStateSubscriber(
  * is pronounced: "an `@Assign`", but "a `@Command`".
  */
 private fun article(annotation: String): String =
-    if (annotation.isNotEmpty() && annotation[0].uppercaseChar() in "AEIOU") "an" else "a"
+    if (annotation.take(1).uppercase() in vowels) "an" else "a"
+
+private val vowels = setOf("A", "E", "I", "O", "U")

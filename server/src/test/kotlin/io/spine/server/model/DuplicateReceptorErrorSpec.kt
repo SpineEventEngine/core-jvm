@@ -16,6 +16,7 @@ package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.spine.core.Subscribe
 import io.spine.server.event.model.SubscriberSignature
 import io.spine.server.model.given.map.DupEventFilterValue
 import io.spine.server.model.given.map.DuplicateEventSubscribers
@@ -107,6 +108,15 @@ internal class DuplicateReceptorErrorSpec {
                 "on(SigCannotCreateProject, SigCreateProject)"
             )
         )
+    }
+
+    @Test
+    fun `require at least two receptors to tell about`() {
+        shouldThrow<IllegalArgumentException> {
+            duplicateReceptors(
+                DuplicateEventSubscribers::class.java, emptyList(), Subscribe::class.java
+            )
+        }
     }
 
     private fun errorOf(cls: Class<*>): String? =
