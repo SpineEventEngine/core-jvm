@@ -166,9 +166,9 @@ public fun signatureMismatch(
  * Tells that a class declares two receptors with the same annotation, which receive
  * the same messages.
  *
- * Such receptors take the same message type, the same type of the command in response to
- * which a rejection was thrown, if any, and filter the messages by the same value of
- * the same field, if they filter them.
+ * Such receptors take the same message type. If they receive rejections and take
+ * the command that caused the rejection, they take the same type of the command.
+ * If they filter the messages, they filter them by the same value of the same field.
  *
  * The compile-time check can be suppressed with [DuplicateReceptorError.SUPPRESSION_ID].
  *

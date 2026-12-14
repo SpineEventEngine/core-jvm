@@ -189,7 +189,7 @@ public enum class ReceptorRules(
          * of receptor signatures for a method or a class.
          *
          * The checks include those of the contract which a receptor overrides,
-         * and of the argument filter which a receptor cannot have.
+         * and of the argument filters on receptors that cannot have them.
          *
          * It is `@Suppress("ReceptorSignature")` in Kotlin and
          * `@SuppressWarnings("ReceptorSignature")` in Java. The runtime ignores it,

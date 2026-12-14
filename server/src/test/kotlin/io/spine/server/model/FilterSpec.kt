@@ -27,6 +27,8 @@ import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.InboxStorage
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.entity.AbstractEntity
+import io.spine.server.model.UnfilteredReceptorKind.COMMAND_ACCEPTING
+import io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER
 import io.spine.server.model.given.filter.CreateProjectCommander
 import io.spine.server.model.given.filter.CreateProjectEventCommander
 import io.spine.server.model.given.filter.ModSplitAggregate
@@ -34,8 +36,6 @@ import io.spine.server.model.given.filter.ProjectCreatedReactor
 import io.spine.server.model.given.filter.ProjectCreatedSubscriber
 import io.spine.server.model.given.filter.ProjectTasksRepository
 import io.spine.server.model.given.filter.ProjectTasksSubscriber
-import io.spine.server.model.UnfilteredReceptorKind.COMMAND_ACCEPTING
-import io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER
 import io.spine.server.model.given.storage.ModelTestStorageFactory
 import io.spine.server.nodeId
 import io.spine.server.serverEnvironment

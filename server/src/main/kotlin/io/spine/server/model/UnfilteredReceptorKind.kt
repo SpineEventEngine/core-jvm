@@ -15,24 +15,25 @@
 package io.spine.server.model
 
 /**
- * The kind of a receptor which cannot filter its messages with [Where][io.spine.core.Where],
- * as diagnostics name it.
+ * The kind of a receptor that cannot filter its messages with [Where][io.spine.core.Where].
+ *
+ * The kind is named in diagnostics.
  *
  * @see filteredReceptor
  */
 public enum class UnfilteredReceptorKind {
 
     /**
-     * A receptor which accepts a command: a method annotated with
+     * A receptor that accepts a command: a method annotated with
      * [Assign][io.spine.server.command.Assign], or with [Command][io.spine.server.command.Command]
-     * which takes a command.
+     * that takes a command.
      *
-     * A command has exactly one receptor, so there is nothing to choose among by a field.
+     * A command has exactly one receptor, so there is nothing to select by a field value.
      */
     COMMAND_ACCEPTING,
 
     /**
-     * A method annotated with [Subscribe][io.spine.core.Subscribe] which takes the state
+     * A receptor annotated with [Subscribe][io.spine.core.Subscribe] that takes the state
      * of an entity.
      */
     STATE_SUBSCRIBER;
