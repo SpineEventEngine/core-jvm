@@ -160,10 +160,14 @@ public fun inheritedReceptorAnnotation(
  * ```
  * The function `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`, but it is
  * declared in the abstract class `com.acme.BaseProcess`, and only the receptors declared
- * in a concrete handler class are called. Please declare the receptor in the concrete
- * class, or mark the function with `@ContractFor(handler = React::class)` instead of
- * `@React` and annotate its overrides with `@React`.
+ * in a concrete handler class are called. Please move the receptor to the concrete class,
+ * or, if the subclasses override the function, mark it with
+ * `@ContractFor(handler = React::class)` instead of `@React` and annotate the overrides
+ * with `@React`.
  * ```
+ *
+ * The advice to use `ContractFor` is conditional, as it does not apply to a method which
+ * cannot be overridden, such as a `final` or a `private` one.
  *
  * For [MethodNoun.JAVA], the advice refers to the annotation class as `React.class`.
  *
@@ -194,9 +198,10 @@ public fun receptorAnnotationInAbstractType(
     }
     return "The $noun $method is annotated with $used, but it is declared in the $kind" +
             " $supertype, and only the receptors declared in a concrete handler class" +
-            " are called. Please declare the receptor in the concrete class, or mark" +
-            " the $noun with `@ContractFor(handler = $handler)` instead of $used and" +
-            " annotate its overrides with $used."
+            " are called. Please move the receptor to the concrete class, or, if" +
+            " the subclasses override the $noun, mark it with" +
+            " `@ContractFor(handler = $handler)` instead of $used and annotate" +
+            " the overrides with $used."
 }
 
 /**

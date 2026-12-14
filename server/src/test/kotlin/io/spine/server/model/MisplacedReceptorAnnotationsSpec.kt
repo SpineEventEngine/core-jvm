@@ -167,10 +167,10 @@ internal class MisplacedReceptorAnnotationsSpec {
         ) shouldBe
                 "The function `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`," +
                 " but it is declared in the abstract class `com.acme.BaseProcess`, and only" +
-                " the receptors declared in a concrete handler class are called. Please declare" +
-                " the receptor in the concrete class, or mark the function with" +
-                " `@ContractFor(handler = React::class)` instead of `@React` and annotate" +
-                " its overrides with `@React`."
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`."
     }
 
     @Test
@@ -183,10 +183,10 @@ internal class MisplacedReceptorAnnotationsSpec {
         ) shouldBe
                 "The method `com.acme.Assigning.handle(AddTask)` is annotated with `@Assign`," +
                 " but it is declared in the interface `com.acme.Assigning`, and only" +
-                " the receptors declared in a concrete handler class are called. Please declare" +
-                " the receptor in the concrete class, or mark the method with" +
-                " `@ContractFor(handler = Assign.class)` instead of `@Assign` and annotate" +
-                " its overrides with `@Assign`."
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the method, mark it with `@ContractFor(handler = Assign.class)` instead of" +
+                " `@Assign` and annotate the overrides with `@Assign`."
     }
 
     @Test

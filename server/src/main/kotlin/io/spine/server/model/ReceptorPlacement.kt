@@ -76,7 +76,7 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
                     val (property, accessor) = accessors.getValue(method)
                     receptorAnnotationOnAccessor(property, annotation, accessor)
                 }
-                method.declaringClass != cls && isAbstract(method.declaringClass.modifiers) ->
+                isAbstract(method.declaringClass.modifiers) ->
                     method.inAbstractType(annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     inheritedReceptorAnnotation(

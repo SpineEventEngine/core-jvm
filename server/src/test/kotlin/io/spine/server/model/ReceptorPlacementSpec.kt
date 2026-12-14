@@ -285,10 +285,10 @@ internal class ReceptorPlacementSpec {
                 " that cannot be receptors:" +
                 "\n - The function `$superclass.on(PmProjectCreated)` is annotated with" +
                 " `@React`, but it is declared in the abstract class `$superclass`, and only" +
-                " the receptors declared in a concrete handler class are called. Please declare" +
-                " the receptor in the concrete class, or mark the function with" +
-                " `@ContractFor(handler = React::class)` instead of `@React` and annotate" +
-                " its overrides with `@React`." +
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`." +
                 "\n - ${inAbstractClass("$superclass.on(PmProjectStarted)", superclass)}" +
                 "\n - ${inAbstractClass("$superclass.on(PmTaskAdded)", superclass)}"
     }
@@ -309,6 +309,20 @@ internal class ReceptorPlacementSpec {
     }
 
     @Test
+    fun `reject the receptors of an abstract class, when building its own model`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(AbstractReactingBaseProcess::class.java)
+        }
+
+        val process = AbstractReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - ${inAbstractClass("$process.on(PmProjectCreated)", process)}" +
+                "\n - ${inAbstractClass("$process.on(PmProjectStarted)", process)}" +
+                "\n - ${inAbstractClass("$process.on(PmTaskAdded)", process)}"
+    }
+
+    @Test
     fun `reject a receptor annotation on a contract, even if the class overrides it`() {
         val error = shouldThrow<MisplacedReceptorAnnotationError> {
             asCommandAssigneeClass(AnnotatedContractAssignee::class.java)
@@ -320,10 +334,10 @@ internal class ReceptorPlacementSpec {
                 " that cannot be a receptor:" +
                 "\n - The function `$superclass.handle(PmCreateProject)` is annotated with" +
                 " `@Assign`, but it is declared in the abstract class `$superclass`, and only" +
-                " the receptors declared in a concrete handler class are called. Please declare" +
-                " the receptor in the concrete class, or mark the function with" +
-                " `@ContractFor(handler = Assign::class)` instead of `@Assign` and annotate" +
-                " its overrides with `@Assign`."
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = Assign::class)` instead of" +
+                " `@Assign` and annotate the overrides with `@Assign`."
     }
 
     @Test
@@ -476,10 +490,10 @@ internal class ReceptorPlacementSpec {
                 " that cannot be a receptor:" +
                 "\n - The function `$mixin.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is declared in the interface `$mixin`, and only" +
-                " the receptors declared in a concrete handler class are called. Please declare" +
-                " the receptor in the concrete class, or mark the function with" +
-                " `@ContractFor(handler = React::class)` instead of `@React` and annotate" +
-                " its overrides with `@React`."
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`."
     }
 
     @Test
@@ -494,10 +508,10 @@ internal class ReceptorPlacementSpec {
                 " that cannot be a receptor:" +
                 "\n - The function `$mixin.on(EventMessage)` is annotated with" +
                 " `@React`, but it is declared in the interface `$mixin`, and only" +
-                " the receptors declared in a concrete handler class are called. Please declare" +
-                " the receptor in the concrete class, or mark the function with" +
-                " `@ContractFor(handler = React::class)` instead of `@React` and annotate" +
-                " its overrides with `@React`."
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`."
     }
 
     @Test
@@ -509,9 +523,9 @@ internal class ReceptorPlacementSpec {
         val process = JavaMixinProcess::class.java.name
         val mixin = ReactingJavaMixin::class.java.name
         val advice = "and only the receptors declared in a concrete handler class are called." +
-                " Please declare the receptor in the concrete class, or mark the method with" +
-                " `@ContractFor(handler = React.class)` instead of `@React` and annotate" +
-                " its overrides with `@React`."
+                " Please move the receptor to the concrete class, or, if the subclasses" +
+                " override the method, mark it with `@ContractFor(handler = React.class)`" +
+                " instead of `@React` and annotate the overrides with `@React`."
         error.message shouldBe "The process manager class `$process` has functions" +
                 " that cannot be receptors:" +
                 "\n - The method `$mixin.on(PmProjectCreated)` is annotated with `@React`," +
@@ -717,10 +731,10 @@ internal class ReceptorPlacementSpec {
     private fun inAbstractClass(function: String, superclass: String): String =
         "The function `$function` is annotated with `@React`, but it is declared in" +
                 " the abstract class `$superclass`, and only the receptors declared in" +
-                " a concrete handler class are called. Please declare the receptor in" +
-                " the concrete class, or mark the function with" +
-                " `@ContractFor(handler = React::class)` instead of `@React` and annotate" +
-                " its overrides with `@React`."
+                " a concrete handler class are called. Please move the receptor to" +
+                " the concrete class, or, if the subclasses override the function, mark it" +
+                " with `@ContractFor(handler = React::class)` instead of `@React` and" +
+                " annotate the overrides with `@React`."
 
     /**
      * Builds an application of the given context and closes it at once.
