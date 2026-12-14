@@ -55,7 +55,7 @@ message CatchUp {
         //
         google.protobuf.Timestamp since_when = 2 [(required) = true, (when).in = PAST];
 
-        // The type URLs of events to read from the Event Store.
+        // The full Protobuf type names of events to read from the Event Store.
         repeated string event_type = 3;
     }
 

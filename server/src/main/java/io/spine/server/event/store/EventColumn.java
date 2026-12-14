@@ -31,6 +31,7 @@ import io.spine.core.Event;
 import io.spine.query.Columns;
 import io.spine.query.RecordColumn;
 import io.spine.query.RecordColumns;
+import io.spine.type.TypeName;
 
 import static io.spine.query.RecordColumn.create;
 
@@ -49,9 +50,8 @@ final class EventColumn {
      * equal to {@code "spine.test.TaskAdded"}.
      */
     static final RecordColumn<Event, String>
-            type = create("type", String.class, (m) -> m.enclosedTypeUrl()
-                                                        .typeName()
-                                                        .value());
+            type = create("type", String.class, (m) -> TypeName.ofEnclosed(m.getMessage())
+                                                               .value());
 
     /**
      * Stores the time when the event was created.

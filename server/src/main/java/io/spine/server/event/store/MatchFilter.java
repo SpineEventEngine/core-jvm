@@ -28,14 +28,12 @@ package io.spine.server.event.store;
 
 import com.google.protobuf.Any;
 import com.google.protobuf.Message;
-import io.spine.base.EventMessage;
 import io.spine.base.Field;
 import io.spine.base.FieldFilter;
 import io.spine.core.Event;
 import io.spine.core.EventContext;
 import io.spine.server.event.EventFilter;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -52,11 +50,11 @@ import static java.util.stream.Collectors.toList;
 final class MatchFilter implements Predicate<Event> {
 
     /**
-     * The type URL of events to accept.
+     * The name of the type of events to accept.
      *
      * <p>If null, all events are accepted.
      */
-    private final @Nullable TypeUrl eventTypeUrl;
+    private final @Nullable TypeName eventType;
 
     /**
      * The list of aggregate IDs of which events to accept.
@@ -69,18 +67,17 @@ final class MatchFilter implements Predicate<Event> {
     private final Collection<FieldFilter> contextFieldFilters;
 
     MatchFilter(EventFilter filter) {
-        this.eventTypeUrl = getEventTypeUrl(filter);
+        this.eventType = getEventType(filter);
         this.aggregateIds = getAggregateIdentifiers(filter);
         this.eventFieldFilters = filter.getEventFieldFilterList();
         this.contextFieldFilters = filter.getContextFieldFilterList();
     }
 
-    private static @Nullable TypeUrl getEventTypeUrl(EventFilter filter) {
-        var eventType = filter.getEventType();
+    private static @Nullable TypeName getEventType(EventFilter filter) {
+        var eventType = filter.getEventType().trim();
         var result = eventType.isEmpty()
                      ? null
-                     : TypeName.of(eventType)
-                               .toUrl();
+                     : TypeName.of(eventType);
         return result;
     }
 
@@ -98,12 +95,12 @@ final class MatchFilter implements Predicate<Event> {
             return false;
         }
 
-        var eventMessage = event.enclosedMessage();
-        var context = event.context();
-
-        if (!checkEventType(eventMessage)) {
+        if (!checkEventType(event)) {
             return false;
         }
+
+        var eventMessage = event.enclosedMessage();
+        var context = event.context();
 
         if (!checkAggregateIds(context)) {
             return false;
@@ -126,8 +123,9 @@ final class MatchFilter implements Predicate<Event> {
         return result;
     }
 
-    private boolean checkEventType(EventMessage event) {
-        var result = (eventTypeUrl == null) || eventTypeUrl.equals(event.typeUrl());
+    private boolean checkEventType(Event event) {
+        var result = (eventType == null)
+                || eventType.equals(TypeName.ofEnclosed(event.getMessage()));
         return result;
     }
 
