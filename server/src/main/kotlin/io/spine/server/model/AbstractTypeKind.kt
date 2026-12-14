@@ -12,7 +12,6 @@
  * and limitations under the License.
  */
 
-
 package io.spine.server.model
 
 /**
