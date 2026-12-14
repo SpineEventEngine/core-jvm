@@ -16,6 +16,9 @@ package io.spine.server.model
 
 import com.google.errorprone.annotations.Immutable
 import com.google.protobuf.Message
+import io.spine.server.model.ResultShape.ITERABLE
+import io.spine.server.model.ResultShape.OPTIONAL
+import io.spine.server.model.ResultShape.SINGLE
 import kotlin.reflect.KClass
 
 /**
@@ -63,18 +66,18 @@ public data class ResultRule(
          * Creates the rule for one message of the type [T].
          */
         inline fun <reified T : Message> single(): ResultRule =
-            ResultRule(ResultShape.SINGLE, T::class)
+            ResultRule(SINGLE, T::class)
 
         /**
          * Creates the rule for an `Iterable` of messages of the type [T].
          */
         inline fun <reified T : Message> iterable(): ResultRule =
-            ResultRule(ResultShape.ITERABLE, T::class)
+            ResultRule(ITERABLE, T::class)
 
         /**
          * Creates the rule for an `Optional` message of the type [T].
          */
         inline fun <reified T : Message> optional(): ResultRule =
-            ResultRule(ResultShape.OPTIONAL, T::class)
+            ResultRule(OPTIONAL, T::class)
     }
 }

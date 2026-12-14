@@ -64,7 +64,7 @@ public final class PackagePrivateReactors {
      * the package-private one.
      */
     // Rejected at runtime: it does not annotate the override.
-    @SuppressWarnings({MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor"})
+    @SuppressWarnings(MisplacedReceptorAnnotationError.SUPPRESSION_ID)
     public static class WideningBase extends ReactingBase {
 
         protected WideningBase(ProjectId id) {
