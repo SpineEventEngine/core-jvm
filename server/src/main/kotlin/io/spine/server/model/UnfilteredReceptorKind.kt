@@ -21,7 +21,7 @@ package io.spine.server.model
  *
  * @see filteredReceptor
  */
-public enum class UnfilteredReceptorKind {
+public enum class UnfilteredReceptorKind(private val text: String) {
 
     /**
      * A receptor that accepts a command: a method annotated with
@@ -30,17 +30,17 @@ public enum class UnfilteredReceptorKind {
      *
      * A command has exactly one receptor, so there is nothing to select by a field value.
      */
-    COMMAND_ACCEPTING,
+    COMMAND_ACCEPTING("command-accepting"),
 
     /**
      * A receptor annotated with [Subscribe][io.spine.core.Subscribe] that takes the state
      * of an entity.
      */
-    STATE_SUBSCRIBER;
+    STATE_SUBSCRIBER("state subscriber");
 
     /**
-     * Returns the name of the kind in lower case with words separated by spaces,
-     * such as `command accepting`, so that the kind reads right in a text.
+     * Returns the name of the kind as it reads in a text before the word "method",
+     * such as `command-accepting`.
      */
-    override fun toString(): String = name.lowercase().replace('_', ' ')
+    override fun toString(): String = text
 }

@@ -177,7 +177,7 @@ internal class SignatureTextsSpec {
     @Test
     fun `tell that a receptor cannot be filtered`() {
         filteredReceptor(COMMAND_ACCEPTING, "com.acme.Task.handle(StartTask)") shouldBe
-                "A command accepting method cannot declare argument filters" +
+                "A command-accepting method cannot declare argument filters" +
                 " but `com.acme.Task.handle(StartTask)` does."
         filteredReceptor(STATE_SUBSCRIBER, "com.acme.Tasks.on(TaskList)") shouldBe
                 "A state subscriber method cannot declare argument filters" +
