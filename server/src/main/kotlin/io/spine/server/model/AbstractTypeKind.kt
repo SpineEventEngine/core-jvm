@@ -20,23 +20,22 @@ package io.spine.server.model
  *
  * A handler class calls only the receptors it declares itself, so receptors
  * of an abstract class or an interface are never called.
- *
- * @property words The name of the kind in a text.
  */
-public enum class AbstractTypeKind(public val words: String) {
+public enum class AbstractTypeKind {
 
     /**
      * An abstract class.
      */
-    ABSTRACT_CLASS("abstract class"),
+    ABSTRACT_CLASS,
 
     /**
      * An interface.
      */
-    INTERFACE("interface");
+    INTERFACE;
 
     /**
-     * Returns the [words], so that the kind reads right in a text.
+     * Returns the name of the kind in lower case with words separated by spaces,
+     * such as `abstract class`, so that the kind reads right in a text.
      */
-    override fun toString(): String = words
+    override fun toString(): String = name.lowercase().replace('_', ' ')
 }
