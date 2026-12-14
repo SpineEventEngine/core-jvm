@@ -33,7 +33,7 @@ import kotlin.reflect.KClass
  * carry the annotation instead.
  *
  * In cases when there is a limitation on the allowed access modifiers for a handler method,
- * a method that inherits a contract may be declared `protected`.
+ * a method that overrides a contract may be declared `protected`.
  *
  * Example.
  * The abstract base that defines the contract method. In Kotlin:

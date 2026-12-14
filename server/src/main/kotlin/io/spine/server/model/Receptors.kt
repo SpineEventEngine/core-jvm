@@ -58,14 +58,13 @@ import kotlin.reflect.KClass
  *     a [JvmStatic] function of a handler declared as an `object`.
  *  4. The method is an accessor of a Kotlin property, annotated through the `@get:` or
  *     `@set:` use-site target.
- *  5. An abstract class or an interface in the hierarchy of `C` declares the method,
- *     whether `C` overrides it or not. The rule holds for abstract, `open`, and `final`
- *     methods alike, for the functions of Kotlin interfaces, and for the `default` methods
- *     of Java interfaces. A method marked with
- *     [ContractFor][io.spine.core.ContractFor] is no exception: a supertype fixes
- *     the signature of the receptors of its subclasses with
- *     [ContractFor][io.spine.core.ContractFor] alone, and the subclasses annotate
- *     the overrides with the receptor annotation.
+ *  5. An abstract class or an interface which `C` extends or implements declares
+ *     the method, whether `C` overrides it or not. The rule holds for abstract, `open`,
+ *     and `final` methods alike, for the functions of Kotlin interfaces, and for
+ *     the `default` methods of Java interfaces. A method marked with
+ *     [ContractFor][io.spine.core.ContractFor] is no exception. A supertype fixes
+ *     the signature of the receptors of its subclasses with `ContractFor` alone.
+ *     The subclasses annotate the overrides with the receptor annotation.
  *  6. A concrete superclass of `C` declares the method with an annotation that the base
  *     class of `C` lists, and `C` declares no method that overrides it and carries
  *     the same annotation. A `private` method cannot be overridden, so it is always
