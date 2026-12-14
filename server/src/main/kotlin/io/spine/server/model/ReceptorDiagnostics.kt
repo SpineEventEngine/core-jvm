@@ -48,37 +48,46 @@ internal fun duplicateReceptors(
         .sortedBy { it.shortReference() }
     val references = methods.map { it.shortReference() }
     val className = cls.name
-    val name = annotation.simpleName
+    val annotationName = annotation.simpleName
     val message = methods.first().messageType()
     val state = methods.firstOrNull { it.messageType().isA<EntityState<*>>() }
     val command = receptors.first().key().originClass()
     val where = ArgumentFilter.filterAnnotationOf(methods.first())
     return when {
         message.isA<CommandMessage>() -> duplicateCommandReceptors(
-            cls = className, annotation = name, command = message.simpleName, methods = references
+            cls = className,
+            annotation = annotationName,
+            command = message.simpleName,
+            methods = references
         )
         state != null -> duplicateStateSubscribers(
             cls = className, state = state.messageType().simpleName, methods = references
         )
         command != null -> duplicateRejectionCommandReceptors(
             cls = className,
-            annotation = name,
+            annotation = annotationName,
             rejection = message.simpleName,
             command = command.simpleName,
             methods = references
         )
         where != null -> duplicateFilterValues(
             cls = className,
-            annotation = name,
+            annotation = annotationName,
             event = message.simpleName,
             field = where.field,
             methods = methods.associate { it.shortReference() to it.filterValue() }
         )
         message.isA<RejectionMessage>() -> duplicateRejectionReceptors(
-            cls = className, annotation = name, rejection = message.simpleName, methods = references
+            cls = className,
+            annotation = annotationName,
+            rejection = message.simpleName,
+            methods = references
         )
         else -> duplicateEventReceptors(
-            cls = className, annotation = name, event = message.simpleName, methods = references
+            cls = className,
+            annotation = annotationName,
+            event = message.simpleName,
+            methods = references
         )
     }
 }
