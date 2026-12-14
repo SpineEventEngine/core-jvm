@@ -28,8 +28,7 @@ import io.spine.test.procman.event.PmProjectStarted;
  * <p>The class is in Java, since Kotlin has no {@code static} methods other than
  * the copies of the {@code @JvmStatic} functions of companion objects.
  */
-// Rejected at runtime.
-@SuppressWarnings({MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor"})
+@SuppressWarnings(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
 public final class StaticReactingJavaProcess
         extends ProcessManager<ProjectId, Project, Project.Builder> {
 

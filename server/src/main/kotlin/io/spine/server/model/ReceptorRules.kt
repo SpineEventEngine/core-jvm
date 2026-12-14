@@ -133,7 +133,7 @@ public enum class ReceptorRules(
      */
     REACT(
         annotation = React::class,
-        params = events,
+        params = eventsAndRejections,
         results = anyOf(
             single<EventMessage>(),
             iterable<EventMessage>(),
@@ -153,7 +153,7 @@ public enum class ReceptorRules(
      */
     SUBSCRIBE(
         annotation = Subscribe::class,
-        params = events.plusAnyOf(
+        params = eventsAndRejections.plusAnyOf(
             STATE,
             STATE_AND_EVENT_CONTEXT
         ),
@@ -236,12 +236,12 @@ public enum class ReceptorRules(
 }
 
 /**
- * The lists of parameters of the receptors which accept events, rejections included.
+ * The lists of parameters of the receptors which accept events or rejections.
  *
  * The list is top-level, as the entries of [ReceptorRules] are created before
  * its companion object.
  */
-private val events: List<ParamsRule> = anyOf(
+private val eventsAndRejections: List<ParamsRule> = anyOf(
     EVENT,
     EVENT_AND_CONTEXT,
     REJECTION_AND_COMMAND_CONTEXT,
