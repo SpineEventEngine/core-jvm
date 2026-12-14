@@ -27,6 +27,10 @@ import io.spine.server.entity.given.Given
 import io.spine.server.entity.model.EntityClass.asEntityClass
 import io.spine.server.event.model.EventReactorClass.asReactorClass
 import io.spine.server.event.model.EventSubscriberClass.asEventSubscriberClass
+import io.spine.server.model.given.receptor.AbstractReactingBaseProcess
+import io.spine.server.model.given.receptor.AbstractReactorInheritingProcess
+import io.spine.server.model.given.receptor.AbstractReactorOverridingProcess
+import io.spine.server.model.given.receptor.AnnotatedContractAssignee
 import io.spine.server.model.given.receptor.AssigneeContract
 import io.spine.server.model.given.receptor.AssigningAggregate
 import io.spine.server.model.given.receptor.AssigningCommander
@@ -38,10 +42,13 @@ import io.spine.server.model.given.receptor.CrossPackageReactingProcess
 import io.spine.server.model.given.receptor.DollarNamedReactorProcess
 import io.spine.server.model.given.receptor.DollarReactorWideningProcess
 import io.spine.server.model.given.receptor.GenericMixinProcess
+import io.spine.server.model.given.receptor.GenericReactorOverridingProcess
+import io.spine.server.model.given.receptor.JavaMixinProcess
 import io.spine.server.model.given.receptor.MixinInheritingProcess
 import io.spine.server.model.given.receptor.NarrowReactingProcess
 import io.spine.server.model.given.receptor.PrivateReactorBaseProcess
 import io.spine.server.model.given.receptor.PrivateReactorShadowingProcess
+import io.spine.server.model.given.receptor.Reacting
 import io.spine.server.model.given.receptor.ReactingBaseProcess
 import io.spine.server.model.given.receptor.ReactingCommander
 import io.spine.server.model.given.receptor.ReactingGetterProcess
@@ -71,9 +78,9 @@ import io.spine.server.model.given.receptor.SubscribingSetterProjection
 import io.spine.server.model.given.receptor.SyntheticReactingProcess
 import io.spine.server.model.given.receptor.SyntheticReactorOverridingProcess
 import io.spine.server.model.given.receptor.SyntheticSubscribingProcess
-import io.spine.server.model.given.receptor.UnannotatedAssignee
 import io.spine.server.model.given.receptor.WidenedPackageReactorProcess
 import io.spine.server.model.given.receptor.other.PackagePrivateReactors
+import io.spine.server.model.given.receptor.other.ReactingJavaMixin
 import io.spine.server.model.given.receptor.other.StaticReactingJavaProcess
 import io.spine.server.procman.given.dispatch.PmDispatcher
 import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
@@ -267,20 +274,77 @@ internal class ReceptorPlacementSpec {
     }
 
     @Test
-    fun `reject a contract overridden without the receptor annotation`() {
+    fun `reject a receptor of an abstract class, even if the class overrides it`() {
         val error = shouldThrow<MisplacedReceptorAnnotationError> {
-            asCommandAssigneeClass(UnannotatedAssignee::class.java)
+            asProcessManagerClass(AbstractReactorOverridingProcess::class.java)
         }
 
-        val assignee = UnannotatedAssignee::class.java.name
+        val process = AbstractReactorOverridingProcess::class.java.name
+        val superclass = AbstractReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - The function `$superclass.on(PmProjectCreated)` is annotated with" +
+                " `@React`, but it is declared in the abstract class `$superclass`, and only" +
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`." +
+                "\n - ${inAbstractClass("$superclass.on(PmProjectStarted)", superclass)}" +
+                "\n - ${inAbstractClass("$superclass.on(PmTaskAdded)", superclass)}"
+    }
+
+    @Test
+    fun `reject a receptor of an abstract class which the class does not override`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(AbstractReactorInheritingProcess::class.java)
+        }
+
+        val process = AbstractReactorInheritingProcess::class.java.name
+        val superclass = AbstractReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - ${inAbstractClass("$superclass.on(PmProjectCreated)", superclass)}" +
+                "\n - ${inAbstractClass("$superclass.on(PmProjectStarted)", superclass)}" +
+                "\n - ${inAbstractClass("$superclass.on(PmTaskAdded)", superclass)}"
+    }
+
+    @Test
+    fun `reject the receptors of an abstract class, when building its own model`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(AbstractReactingBaseProcess::class.java)
+        }
+
+        val process = AbstractReactingBaseProcess::class.java.name
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - ${inAbstractClass("$process.on(PmProjectCreated)", process)}" +
+                "\n - ${inAbstractClass("$process.on(PmProjectStarted)", process)}" +
+                "\n - ${inAbstractClass("$process.on(PmTaskAdded)", process)}"
+    }
+
+    @Test
+    fun `reject a receptor annotation on a contract, even if the class overrides it`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asCommandAssigneeClass(AnnotatedContractAssignee::class.java)
+        }
+
+        val assignee = AnnotatedContractAssignee::class.java.name
         val superclass = AssigneeContract::class.java.name
         error.message shouldBe "The assignee class `$assignee` has a function" +
                 " that cannot be a receptor:" +
                 "\n - The function `$superclass.handle(PmCreateProject)` is annotated with" +
-                " `@Assign`, but it is declared in a supertype of `$assignee`, and only" +
-                " the receptors declared in the class itself are called. Override the function" +
-                " in `$assignee`, or move it there if it cannot be overridden, and annotate" +
-                " it with `@Assign`."
+                " `@Assign`, but it is declared in the abstract class `$superclass`, and only" +
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = Assign::class)` instead of" +
+                " `@Assign` and annotate the overrides with `@Assign`."
+    }
+
+    @Test
+    fun `accept a receptor which overrides a generic receptor of a superclass`() {
+        val processClass = asProcessManagerClass(GenericReactorOverridingProcess::class.java)
+
+        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
     }
 
     @Test
@@ -425,10 +489,49 @@ internal class ReceptorPlacementSpec {
         error.message shouldBe "The process manager class `$process` has a function" +
                 " that cannot be a receptor:" +
                 "\n - The function `$mixin.on(PmProjectStarted)` is annotated with" +
-                " `@React`, but it is declared in a supertype of `$process`, and only" +
-                " the receptors declared in the class itself are called. Override the function" +
-                " in `$process`, or move it there if it cannot be overridden, and annotate" +
-                " it with `@React`."
+                " `@React`, but it is declared in the interface `$mixin`, and only" +
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`."
+    }
+
+    @Test
+    fun `reject a receptor of an interface, even if the class overrides it`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(GenericMixinProcess::class.java)
+        }
+
+        val process = GenericMixinProcess::class.java.name
+        val mixin = Reacting::class.java.name
+        error.message shouldBe "The process manager class `$process` has a function" +
+                " that cannot be a receptor:" +
+                "\n - The function `$mixin.on(EventMessage)` is annotated with" +
+                " `@React`, but it is declared in the interface `$mixin`, and only" +
+                " the receptors declared in a concrete handler class are called. Please move" +
+                " the receptor to the concrete class, or, if the subclasses override" +
+                " the function, mark it with `@ContractFor(handler = React::class)` instead of" +
+                " `@React` and annotate the overrides with `@React`."
+    }
+
+    @Test
+    fun `reject receptors of a Java interface, whether the class overrides them or not`() {
+        val error = shouldThrow<MisplacedReceptorAnnotationError> {
+            asProcessManagerClass(JavaMixinProcess::class.java)
+        }
+
+        val process = JavaMixinProcess::class.java.name
+        val mixin = ReactingJavaMixin::class.java.name
+        val advice = "and only the receptors declared in a concrete handler class are called." +
+                " Please move the receptor to the concrete class, or, if the subclasses" +
+                " override the method, mark it with `@ContractFor(handler = React.class)`" +
+                " instead of `@React` and annotate the overrides with `@React`."
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - The method `$mixin.on(PmProjectCreated)` is annotated with `@React`," +
+                " but it is declared in the interface `$mixin`, $advice" +
+                "\n - The method `$mixin.on(PmProjectStarted)` is annotated with `@React`," +
+                " but it is declared in the interface `$mixin`, $advice"
     }
 
     @Test
@@ -444,13 +547,6 @@ internal class ReceptorPlacementSpec {
                 "\n - The function `$mixin.on(PmTaskAdded)` is annotated with `@Subscribe`," +
                 " but process managers do not subscribe to events." +
                 " Please use `@React` to handle events in a process manager."
-    }
-
-    @Test
-    fun `accept a receptor which overrides a generic interface method`() {
-        val processClass = asProcessManagerClass(GenericMixinProcess::class.java)
-
-        processClass.reactsOnEvent(EventClass.from(PmProjectStarted::class.java)).shouldBeTrue()
     }
 
     @Test
@@ -628,6 +724,17 @@ internal class ReceptorPlacementSpec {
         error.message shouldStartWith "The process manager class" +
                 " `${SubscribingProcess::class.java.name}` has a function"
     }
+
+    /**
+     * Describes a `@React` function declared in the given abstract class.
+     */
+    private fun inAbstractClass(function: String, superclass: String): String =
+        "The function `$function` is annotated with `@React`, but it is declared in" +
+                " the abstract class `$superclass`, and only the receptors declared in" +
+                " a concrete handler class are called. Please move the receptor to" +
+                " the concrete class, or, if the subclasses override the function, mark it" +
+                " with `@ContractFor(handler = React::class)` instead of `@React` and" +
+                " annotate the overrides with `@React`."
 
     /**
      * Builds an application of the given context and closes it at once.

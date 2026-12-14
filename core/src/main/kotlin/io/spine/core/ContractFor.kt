@@ -26,8 +26,14 @@ import kotlin.reflect.KClass
  * or simply a "contract". The `handler` type of the contract must match the type of
  * the handler method.
  *
+ * A contract method does not carry the annotation of the handler method itself, such as
+ * `@Subscribe`. Only the handler methods declared in a concrete handler class are called, so
+ * such an annotation on a method of an abstract class or an interface is an error, whether
+ * the handler class overrides the method or not. The methods that implement the contract
+ * carry the annotation instead.
+ *
  * In cases when there is a limitation on the allowed access modifiers for a handler method,
- * a method that inherits a contract may be declared `protected`.
+ * a method that overrides a contract may be declared `protected`.
  *
  * Example.
  * The abstract base that defines the contract method. In Kotlin:

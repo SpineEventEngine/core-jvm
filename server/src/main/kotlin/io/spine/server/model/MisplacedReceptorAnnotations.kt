@@ -100,9 +100,12 @@ public fun unsupportedReceptorAnnotation(
 }
 
 /**
- * Describes a method that a supertype of a handler class, a superclass or
- * an interface, declares with a receptor annotation which the base class of the handler
- * class supports.
+ * Describes a method that a concrete superclass of a handler class declares with
+ * a receptor annotation which the base class of the handler class supports, and which
+ * the handler class does not override with the same annotation.
+ *
+ * A method of an abstract class or an interface is described by
+ * [receptorAnnotationInAbstractType] instead.
  *
  * For example:
  * ```
@@ -142,6 +145,63 @@ public fun inheritedReceptorAnnotation(
             " of $handlerClass, and only the receptors declared in the class itself" +
             " are called. Override the $noun in $handlerClass, or move it there if it" +
             " cannot be overridden, and annotate it with $used."
+}
+
+/**
+ * Describes a method that an abstract class or an interface declares with a receptor
+ * annotation.
+ *
+ * A handler class calls only the receptors it declares itself, so such a method is
+ * never called, whether a handler class overrides it or not. A supertype which fixes
+ * the signature of the receptors of its subclasses marks the method with
+ * [ContractFor][io.spine.core.ContractFor] instead.
+ *
+ * For example, for [MethodNoun.KOTLIN]:
+ * ```
+ * The function `com.acme.BaseProcess.on(TaskDone)` is annotated with `@React`, but it is
+ * declared in the abstract class `com.acme.BaseProcess`, and only the receptors declared
+ * in a concrete handler class are called. Please move the receptor to the concrete class,
+ * or, if the subclasses override the function, mark it with
+ * `@ContractFor(handler = React::class)` instead of `@React` and annotate the overrides
+ * with `@React`.
+ * ```
+ *
+ * The advice to use `ContractFor` is conditional, as it does not apply to a method which
+ * cannot be overridden, such as a `final` or a `private` one.
+ *
+ * For [MethodNoun.JAVA], the advice refers to the annotation class as `React.class`.
+ *
+ * @param method The reference to the method, ready for the text,
+ *   such as `` `com.acme.BaseProcess.on(TaskDone)` ``.
+ * @param annotation The receptor annotation of the method.
+ * @param supertype The reference to the abstract class or the interface which declares
+ *   the method, ready for the text, such as `` `com.acme.BaseProcess` ``.
+ * @param kind The kind of the type which declares the method.
+ * @param noun The word for the method: [MethodNoun.KOTLIN] for Kotlin code,
+ *   [MethodNoun.JAVA] otherwise.
+ * @throws IllegalArgumentException If the annotation is not one of
+ *   [all the receptor annotations][Receptors.all].
+ */
+public fun receptorAnnotationInAbstractType(
+    method: String,
+    annotation: Class<out Annotation>,
+    supertype: String,
+    kind: AbstractTypeKind,
+    noun: MethodNoun = MethodNoun.JAVA
+): String {
+    requireReceptor(annotation)
+    val name = annotation.simpleName
+    val used = "`@$name`"
+    val handler = when (noun) {
+        MethodNoun.JAVA -> "$name.class"
+        MethodNoun.KOTLIN -> "$name::class"
+    }
+    return "The $noun $method is annotated with $used, but it is declared in the $kind" +
+            " $supertype, and only the receptors declared in a concrete handler class" +
+            " are called. Please move the receptor to the concrete class, or, if" +
+            " the subclasses override the $noun, mark it with" +
+            " `@ContractFor(handler = $handler)` instead of $used and annotate" +
+            " the overrides with $used."
 }
 
 /**

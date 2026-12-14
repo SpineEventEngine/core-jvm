@@ -19,6 +19,7 @@ import io.spine.core.Subscribe
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
 import io.spine.server.model.MisplacedReceptorAnnotationError
+import io.spine.server.model.given.receptor.other.ReactingJavaMixin
 import io.spine.server.procman.ProcessManager
 import io.spine.test.procman.Project
 import io.spine.test.procman.ProjectId
@@ -29,6 +30,7 @@ import io.spine.test.procman.event.PmTaskAdded
 /**
  * An interface which declares a default `@React` method.
  */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
 internal interface ReactingMixin {
 
     @React
@@ -87,6 +89,7 @@ internal class SubscribingMixinProcess(id: ProjectId) :
 /**
  * An interface which declares an abstract `@React` method with a generic parameter.
  */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
 internal interface Reacting<E : EventMessage> {
 
     @React
@@ -96,11 +99,27 @@ internal interface Reacting<E : EventMessage> {
 /**
  * A process manager which implements [Reacting] with a `@React` method.
  */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
 internal class GenericMixinProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id), Reacting<PmProjectStarted> {
 
     @React
     override fun on(event: PmProjectStarted): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which implements the abstract `@React` method of [ReactingJavaMixin]
+ * with a `@React` method, and inherits its `default` `@React` method.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class JavaMixinProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id), ReactingJavaMixin {
+
+    @React
+    override fun on(event: PmProjectCreated): NoReaction {
         alter { id = event.projectId }
         return noReaction()
     }

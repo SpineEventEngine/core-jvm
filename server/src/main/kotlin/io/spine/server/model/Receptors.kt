@@ -41,7 +41,8 @@ import kotlin.reflect.KClass
  * and [Subscribe].
  *
  * A handler class calls only the methods it declares itself and only if they carry
- * the receptor annotations its base class lists.
+ * the receptor annotations its base class lists. So a receptor annotation belongs only on
+ * a method of a concrete class.
  *
  * For a handler class `C`, a method with a receptor annotation is misplaced in the cases
  * below. They are checked in this order, and only the first one that applies to the method
@@ -57,10 +58,18 @@ import kotlin.reflect.KClass
  *     a [JvmStatic] function of a handler declared as an `object`.
  *  4. The method is an accessor of a Kotlin property, annotated through the `@get:` or
  *     `@set:` use-site target.
- *  5. A supertype of `C` declares the method with an annotation that the base class of `C`
- *     lists, and `C` declares no method that overrides it and carries the same annotation.
- *     A `private` method cannot be overridden, so it is always misplaced.
- *     A method marked with [ContractFor][io.spine.core.ContractFor] is no exception.
+ *  5. An abstract class or an interface in the hierarchy of `C` declares the method:
+ *     `C` itself, if it is abstract, or a supertype of `C`, whether `C` overrides
+ *     the method or not. The rule holds for abstract, `open`, and `final` methods alike,
+ *     for the functions of Kotlin interfaces, and for the `default` methods of Java
+ *     interfaces. A method marked with
+ *     [ContractFor][io.spine.core.ContractFor] is no exception. A supertype fixes
+ *     the signature of the receptors of its subclasses with `ContractFor` alone.
+ *     The subclasses annotate the overrides with the receptor annotation.
+ *  6. A concrete superclass of `C` declares the method with an annotation that the base
+ *     class of `C` lists, and `C` declares no method that overrides it and carries
+ *     the same annotation. A `private` method cannot be overridden, so it is always
+ *     misplaced.
  *
  * The hierarchy of `C` here is `C` itself, its superclasses below its base class, and
  * the interfaces these classes implement, directly or through other interfaces.

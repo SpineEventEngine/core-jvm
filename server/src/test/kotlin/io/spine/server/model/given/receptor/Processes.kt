@@ -118,11 +118,12 @@ internal class SubscriberInheritingProcess(id: ProjectId) : SubscribingBaseProce
 }
 
 /**
- * An abstract process manager which declares a `@React` method.
+ * A process manager which declares a `@React` method for its subclasses.
  *
+ * The class is not abstract, since an abstract class cannot declare receptors.
  * Its subclasses call the method only if they override it with a `@React` method.
  */
-internal abstract class ReactingBaseProcess(id: ProjectId) :
+internal open class ReactingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
     @React
@@ -186,10 +187,10 @@ internal class DollarNamedReactorProcess(id: ProjectId) : ReactingBaseProcess(id
 }
 
 /**
- * An abstract process manager which declares an `internal` `@React` method whose name
- * has a `$` sign.
+ * A process manager which declares an `internal` `@React` method whose name has
+ * a `$` sign, for its subclasses.
  */
-internal abstract class DollarReactingBaseProcess(id: ProjectId) :
+internal open class DollarReactingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
     @React
@@ -213,6 +214,85 @@ internal class DollarReactorWideningProcess(id: ProjectId) : DollarReactingBaseP
     @Suppress("FunctionName", "FunctionNaming") // The `$` sign is the point of the test.
     public override fun `on$custom`(event: PmProjectStarted): NoReaction =
         super.`on$custom`(event)
+}
+
+/**
+ * A process manager which declares a `@React` method accepting an event of
+ * the type parameter, for its subclasses.
+ */
+internal open class GenericReactingBaseProcess<E : EventMessage>(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    open fun on(@Suppress("UNUSED_PARAMETER") event: E): NoReaction = noReaction()
+}
+
+/**
+ * A process manager which overrides the generic `@React` method of its superclass
+ * with a `@React` method.
+ */
+internal class GenericReactorOverridingProcess(id: ProjectId) :
+    GenericReactingBaseProcess<PmProjectStarted>(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction = super.on(event)
+}
+
+/**
+ * An abstract process manager which declares `@React` methods: an abstract one,
+ * an `open` one, and a `final` one.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal abstract class AbstractReactingBaseProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @React
+    abstract fun on(event: PmProjectStarted): NoReaction
+
+    @React
+    open fun on(event: PmTaskAdded): NoReaction {
+        alter { addTask(event.task) }
+        return noReaction()
+    }
+
+    @React
+    fun on(event: PmProjectCreated): NoReaction {
+        alter { id = event.projectId }
+        return noReaction()
+    }
+}
+
+/**
+ * A process manager which overrides the abstract and the `open` `@React` methods
+ * of its abstract superclass with `@React` methods.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class AbstractReactorOverridingProcess(id: ProjectId) :
+    AbstractReactingBaseProcess(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction {
+        alter { status = Project.Status.STARTED }
+        return noReaction()
+    }
+
+    @React
+    override fun on(event: PmTaskAdded): NoReaction = super.on(event)
+}
+
+/**
+ * A process manager which implements the abstract `@React` method of its abstract
+ * superclass, and inherits the `open` and the `final` ones without overriding them.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class AbstractReactorInheritingProcess(id: ProjectId) :
+    AbstractReactingBaseProcess(id) {
+
+    @React
+    override fun on(event: PmProjectStarted): NoReaction {
+        alter { status = Project.Status.STARTED }
+        return noReaction()
+    }
 }
 
 /**
@@ -286,11 +366,11 @@ internal class WidenedPackageReactorProcess(id: ProjectId) :
 }
 
 /**
- * An abstract process manager which declares a `private` `@React` method.
+ * A process manager which declares a `private` `@React` method.
  *
- * A subclass cannot override the method, so it is never called.
+ * A subclass cannot override the method, so it is never called for the subclass.
  */
-internal abstract class PrivateReactorBaseProcess(id: ProjectId) :
+internal open class PrivateReactorBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
     // The process manager never calls it, as the tests show.
@@ -317,9 +397,10 @@ internal class PrivateReactorShadowingProcess(id: ProjectId) : PrivateReactorBas
 }
 
 /**
- * An abstract process manager which declares a `@React` method accepting any event.
+ * A process manager which declares a `@React` method accepting any event,
+ * for its subclasses.
  */
-internal abstract class BroadReactingBaseProcess(id: ProjectId) :
+internal open class BroadReactingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
     @React
