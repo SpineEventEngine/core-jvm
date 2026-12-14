@@ -38,6 +38,8 @@ import io.spine.system.server.test.InvalidText;
 import io.spine.system.server.test.WatchId;
 
 import static com.google.common.base.Preconditions.checkArgument;
+import static io.spine.protobuf.AnyPacker.TYPE_URL_PREFIX;
+import static io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR;
 import static io.spine.protobuf.AnyPacker.unpack;
 import static io.spine.server.route.EventRoute.withId;
 import static io.spine.string.TemplateStrings.format;
@@ -50,10 +52,15 @@ public final class ViolationsWatch extends Projection<WatchId, InvalidText, Inva
     public static final WatchId DEFAULT = WatchId.generate();
     private static final String LAST_MESSAGE_TYPE_PATH = "last_message.type_url";
 
+    /**
+     * The part of the type URL that {@code AnyPacker} writes before a type name.
+     */
+    private static final String PACKED_TYPE_URL_PREFIX = TYPE_URL_PREFIX + TYPE_URL_SEPARATOR;
+
     @Subscribe
     void onInvalidText(
             @Where(field = LAST_MESSAGE_TYPE_PATH,
-                   equals = "type.spine.io/spine.system.server.test.TextValidated")
+                   equals = PACKED_TYPE_URL_PREFIX + "spine.system.server.test.TextValidated")
             ConstraintViolated event) {
         var violations = event.getViolationList();
         checkArgument(violations.size() == 1);
@@ -68,7 +75,7 @@ public final class ViolationsWatch extends Projection<WatchId, InvalidText, Inva
     @Subscribe
     void onInvalidVerification(
             @Where(field = LAST_MESSAGE_TYPE_PATH,
-                   equals = "type.spine.io/spine.system.server.test.StartVerification")
+                   equals = PACKED_TYPE_URL_PREFIX + "spine.system.server.test.StartVerification")
             ConstraintViolated event) {
         var violations = event.getViolationList();
         checkArgument(violations.size() == 1);

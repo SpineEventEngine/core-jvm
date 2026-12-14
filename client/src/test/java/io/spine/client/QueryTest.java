@@ -40,8 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @DisplayName("`Query` should")
 class QueryTest {
 
-    private static final String TARGET_ENTITY_TYPE_URL =
-            "type.spine.io/spine.test.queries.TestEntity";
+    private static final String TARGET_ENTITY_TYPE_NAME = "spine.test.queries.TestEntity";
 
     private static final KnownTypes knownTypes = KnownTypes.instance();
 
@@ -60,15 +59,15 @@ class QueryTest {
     }
 
     @Test
-    @DisplayName("obtain entity type url for known query target type")
-    void returnTypeUrlForKnownType() {
+    @DisplayName("obtain the type of a known query target")
+    void returnTypeOfKnownTarget() {
         var target = Targets.allOf(TestEntity.class);
         var query = Query.newBuilder()
                 .setTarget(target)
                 .buildPartial();
         var type = query.targetType();
         assertNotNull(type);
-        assertEquals(TARGET_ENTITY_TYPE_URL, type.toString());
+        assertEquals(TARGET_ENTITY_TYPE_NAME, type.typeName().value());
     }
 
     @Test
