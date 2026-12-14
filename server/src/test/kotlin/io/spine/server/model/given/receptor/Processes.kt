@@ -20,6 +20,7 @@ import io.spine.server.command.Command
 import io.spine.server.event.NoReaction
 import io.spine.server.event.React
 import io.spine.server.model.MisplacedReceptorAnnotationError
+import io.spine.server.model.ReceptorRules
 import io.spine.server.model.given.receptor.other.PackagePrivateReactors
 import io.spine.server.procman.ProcessManager
 import io.spine.server.procman.ProcessManagerRepository
@@ -220,6 +221,7 @@ internal class DollarReactorWideningProcess(id: ProjectId) : DollarReactingBaseP
  * A process manager which declares a `@React` method accepting an event of
  * the type parameter, for its subclasses.
  */
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Used only as a superclass.
 internal open class GenericReactingBaseProcess<E : EventMessage>(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -400,6 +402,7 @@ internal class PrivateReactorShadowingProcess(id: ProjectId) : PrivateReactorBas
  * A process manager which declares a `@React` method accepting any event,
  * for its subclasses.
  */
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Used only as a superclass.
 internal open class BroadReactingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
