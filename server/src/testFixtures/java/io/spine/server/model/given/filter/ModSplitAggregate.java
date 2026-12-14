@@ -29,6 +29,7 @@ package io.spine.server.model.given.filter;
 import io.spine.core.Where;
 import io.spine.server.aggregate.Aggregate;
 import io.spine.server.command.Assign;
+import io.spine.server.model.ReceptorRules;
 import io.spine.test.model.ModCreateProject;
 import io.spine.test.model.ModProjectCreated;
 import io.spine.test.model.filter.ModProject;
@@ -37,6 +38,7 @@ import io.spine.test.model.filter.ModProject;
  * This aggregate declares a command-handling method that breaks the contract imposed by
  * {@link Assign}, by using {@link Where} filters.
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class ModSplitAggregate extends Aggregate<String, ModProject, ModProject.Builder> {
 
     private static final String FANCY_ID = "1";

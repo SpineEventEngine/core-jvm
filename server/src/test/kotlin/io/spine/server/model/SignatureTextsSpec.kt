@@ -16,6 +16,8 @@ package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.spine.server.model.UnfilteredReceptorKind.COMMAND_ACCEPTING
+import io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -147,15 +149,17 @@ internal class SignatureTextsSpec {
     }
 
     @Test
-    fun `tell that two receptors share parameters`() {
+    fun `tell that two receptors receive the same messages`() {
         duplicateReceptors(
             cls = "com.acme.Task",
-            params = "TaskDone",
-            first = "on",
-            second = "handle"
+            first = "com.acme.Task.on(TaskDone)",
+            second = "com.acme.Task.handle(TaskDone)",
+            annotation = "React"
         ) shouldBe
-                "The `com.acme.Task` class defines more than one method with parameters" +
-                " `TaskDone`. Methods encountered: `on`, `handle`."
+                "The class `com.acme.Task` declares the methods `com.acme.Task.on(TaskDone)`" +
+                " and `com.acme.Task.handle(TaskDone)`, which are annotated with `@React`" +
+                " and receive the same messages." +
+                " A class can have only one `@React` method for a message."
     }
 
     @Test
@@ -172,8 +176,11 @@ internal class SignatureTextsSpec {
 
     @Test
     fun `tell that a receptor cannot be filtered`() {
-        filteredReceptor("command accepting", "com.acme.Task.handle(StartTask)") shouldBe
+        filteredReceptor(COMMAND_ACCEPTING, "com.acme.Task.handle(StartTask)") shouldBe
                 "A command accepting method cannot declare argument filters" +
                 " but `com.acme.Task.handle(StartTask)` does."
+        filteredReceptor(STATE_SUBSCRIBER, "com.acme.Tasks.on(TaskList)") shouldBe
+                "A state subscriber method cannot declare argument filters" +
+                " but `com.acme.Tasks.on(TaskList)` does."
     }
 }

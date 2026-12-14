@@ -104,10 +104,8 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
         if (seenMethods.containsKey(key)) {
             var alreadyPresent = seenMethods.get(key)
                                             .rawMethod();
-            var methodName = alreadyPresent.getName();
-            var duplicateMethodName = receptor.rawMethod().getName();
             throw new DuplicateReceptorError(
-                    declaringClass, key, methodName, duplicateMethodName
+                    declaringClass, alreadyPresent, receptor.rawMethod(), signature.annotation()
             );
         } else {
             seenMethods.put(key, receptor);

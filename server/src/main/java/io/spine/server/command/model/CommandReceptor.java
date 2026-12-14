@@ -29,6 +29,7 @@ import java.lang.reflect.Method;
 import java.util.Optional;
 
 import static io.spine.server.event.RejectionFactory.reject;
+import static io.spine.server.model.UnfilteredReceptorKind.COMMAND_ACCEPTING;
 
 /**
  * An abstract base for methods that accept a command message and optionally its context.
@@ -41,7 +42,7 @@ public abstract class CommandReceptor<T extends EventProducer>
         extends AbstractReceptor<T, CommandMessage, CommandClass, CommandEnvelope> {
 
     CommandReceptor(Method method, ParameterSpec<CommandEnvelope> params) {
-        super(checkNotFiltered(method, "command accepting"), params);
+        super(checkNotFiltered(method, COMMAND_ACCEPTING), params);
     }
 
     @Override

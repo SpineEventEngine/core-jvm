@@ -34,6 +34,8 @@ import io.spine.server.model.given.filter.ProjectCreatedReactor
 import io.spine.server.model.given.filter.ProjectCreatedSubscriber
 import io.spine.server.model.given.filter.ProjectTasksRepository
 import io.spine.server.model.given.filter.ProjectTasksSubscriber
+import io.spine.server.model.UnfilteredReceptorKind.COMMAND_ACCEPTING
+import io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER
 import io.spine.server.model.given.storage.ModelTestStorageFactory
 import io.spine.server.nodeId
 import io.spine.server.serverEnvironment
@@ -77,17 +79,26 @@ internal class FilterSpec {
 
         @Test
         fun `'@Assign'-ed command-handling method`() {
-            assertInvalid(ModSplitAggregate::class.java)
+            assertInvalid(ModSplitAggregate::class.java) shouldBe filteredReceptor(
+                COMMAND_ACCEPTING,
+                "${ModSplitAggregate::class.java.name}.handleFancy(ModCreateProject)"
+            )
         }
 
         @Test
         fun `command-accepting '@Command'-er`() {
-            assertInvalid(CreateProjectCommander::class.java)
+            assertInvalid(CreateProjectCommander::class.java) shouldBe filteredReceptor(
+                COMMAND_ACCEPTING,
+                "${CreateProjectCommander::class.java.name}.onCommand(ModCreateProject)"
+            )
         }
 
         @Test
         fun `state '@Subscribe'-r method`() {
-            assertInvalid(ProjectTasksSubscriber::class.java)
+            assertInvalid(ProjectTasksSubscriber::class.java) shouldBe filteredReceptor(
+                STATE_SUBSCRIBER,
+                "${ProjectTasksSubscriber::class.java.name}.onChanged(ModProjectTasks)"
+            )
         }
     }
 
@@ -179,11 +190,15 @@ internal class FilterSpec {
         }
     }
 
-    private fun assertInvalid(classWithHandler: Class<*>) {
+    /**
+     * Asserts that the model of the given class cannot be built.
+     *
+     * @return the message of the error.
+     */
+    private fun assertInvalid(classWithHandler: Class<*>): String? =
         shouldThrow<ModelError> {
             triggerModelConstruction(classWithHandler)
-        }
-    }
+        }.message
 
     private fun triggerModelConstruction(modelClass: Class<*>) {
         val instance = try {

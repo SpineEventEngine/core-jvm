@@ -15,6 +15,7 @@
 package io.spine.server.model.given;
 
 import io.spine.server.command.Command;
+import io.spine.server.model.DuplicateReceptorError;
 import io.spine.server.procman.ProcessManager;
 import io.spine.server.test.shared.EmptyProcess;
 import io.spine.test.reflect.command.RefCreateProject;
@@ -33,6 +34,7 @@ public class ModelTestEnv {
      * A commander that declares two methods substituting the same command, which is
      * forbidden by the {@linkplain io.spine.server.command.model.CommanderClass model}.
      */
+    @SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
     public static class FaultyCommander
             extends ProcessManager<String, EmptyProcess, EmptyProcess.Builder> {
 

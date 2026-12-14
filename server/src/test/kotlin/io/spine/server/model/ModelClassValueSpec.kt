@@ -117,7 +117,8 @@ internal class ModelClassValueSpec {
                 val error = shouldThrow<DuplicateReceptorError> {
                     asProcessManagerClass(FaultyCommander::class.java)
                 }
-                error.message shouldContain RefCreateProject::class.java.name
+                error.message shouldContain FaultyCommander::class.java.name
+                error.message shouldContain "(${RefCreateProject::class.java.simpleName})"
             }
         }
     }

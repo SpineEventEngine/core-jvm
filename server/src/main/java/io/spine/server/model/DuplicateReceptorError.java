@@ -17,6 +17,8 @@ package io.spine.server.model;
 import io.spine.string.Diags;
 
 import java.io.Serial;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Method;
 import java.util.Collection;
 
 import static java.lang.String.format;
@@ -27,15 +29,30 @@ import static java.lang.String.format;
  */
 public final class DuplicateReceptorError extends ModelError {
 
+    /**
+     * The ID of the suppression which turns off the compile-time check
+     * of duplicate receptors for a method or a class.
+     *
+     * <p>It is {@code @Suppress("DuplicateReceptor")} in Kotlin and
+     * {@code @SuppressWarnings("DuplicateReceptor")} in Java. The runtime ignores it,
+     * so a class with duplicate receptors is rejected anyway. The suppression allows
+     * compiling such classes for tests.
+     */
+    public static final String SUPPRESSION_ID = "DuplicateReceptor";
+
     @Serial
     private static final long serialVersionUID = 0L;
 
     DuplicateReceptorError(Class<?> declaringClass,
-                           DispatchKey key,
-                           String firstMethodName,
-                           String secondMethodName) {
+                           Method firstMethod,
+                           Method secondMethod,
+                           Class<? extends Annotation> annotation) {
         super(SignatureTexts.duplicateReceptors(
-                declaringClass.getName(), key.toString(), firstMethodName, secondMethodName));
+                declaringClass.getName(),
+                Methods.reference(firstMethod),
+                Methods.reference(secondMethod),
+                annotation.getSimpleName()
+        ));
     }
 
     @SuppressWarnings("unused") /* Reserved for future use in code generation when

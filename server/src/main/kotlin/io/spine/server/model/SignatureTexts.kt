@@ -163,24 +163,34 @@ public fun signatureMismatch(
 }
 
 /**
- * Tells that a class declares two receptors of the same message.
+ * Tells that a class declares two receptors with the same annotation, which receive
+ * the same messages.
+ *
+ * Such receptors take the same message type, the same type of the command in response to
+ * which a rejection was thrown, if any, and filter the messages by the same value of
+ * the same field, if they filter them.
+ *
+ * The compile-time check can be suppressed with [DuplicateReceptorError.SUPPRESSION_ID].
  *
  * @param cls The qualified name of the class.
- * @param params The parameters which the receptors share, as they are printed.
- * @param first The name of the first receptor.
- * @param second The name of the second receptor.
+ * @param first The reference to the first receptor, such as `com.acme.Task.on(TaskDone)`.
+ * @param second The reference to the second receptor.
+ * @param annotation The simple name of the receptor annotation, such as `React`.
  */
 public fun duplicateReceptors(
     cls: String,
-    params: String,
     first: String,
-    second: String
+    second: String,
+    annotation: String
 ): String =
-    "The `$cls` class defines more than one method with parameters `$params`." +
-            " Methods encountered: `$first`, `$second`."
+    "The class `$cls` declares the methods `$first` and `$second`," +
+            " which are annotated with `@$annotation` and receive the same messages." +
+            " A class can have only one `@$annotation` method for a message."
 
 /**
  * Tells that two receptors of a class filter the same message type by different fields.
+ *
+ * The compile-time check can be suppressed with [HandlerFieldFilterClashError.SUPPRESSION_ID].
  *
  * @param cls The qualified name of the class.
  * @param first The reference to the first receptor, such as `com.acme.Task.on(TaskDone)`.
@@ -195,8 +205,10 @@ public fun filterClash(cls: String, first: String, second: String): String =
  * Tells that a receptor of the given kind declares an argument filter, which
  * the receptors of this kind cannot have.
  *
- * @param kind The kind of the receptor, such as `command accepting`.
- * @param method The receptor, as [java.lang.reflect.Method.toString] prints it.
+ * The compile-time check can be suppressed with [ReceptorRules.SUPPRESSION_ID].
+ *
+ * @param kind The kind of the receptor.
+ * @param method The reference to the receptor, such as `com.acme.Task.handle(StartTask)`.
  */
-public fun filteredReceptor(kind: String, method: String): String =
+public fun filteredReceptor(kind: UnfilteredReceptorKind, method: String): String =
     "A $kind method cannot declare argument filters but `$method` does."

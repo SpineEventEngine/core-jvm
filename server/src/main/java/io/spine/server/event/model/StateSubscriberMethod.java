@@ -28,6 +28,8 @@ import io.spine.type.TypeUrl;
 
 import java.lang.reflect.Method;
 
+import static io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER;
+
 /**
  * A handler method that receives an entity state and produces no output.
  *
@@ -42,7 +44,7 @@ public final class StateSubscriberMethod extends SubscriberMethod {
     private final Class<? extends EntityState<?>> stateType;
 
     StateSubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
-        super(checkNotFiltered(method, "state subscriber"), parameterSpec);
+        super(checkNotFiltered(method, STATE_SUBSCRIBER), parameterSpec);
         this.stateType = firstParamType(rawMethod());
     }
 

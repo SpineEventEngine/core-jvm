@@ -113,9 +113,17 @@ class AbstractReceptor<T,
         return filter.get();
     }
 
-    protected static Method checkNotFiltered(Method method, String label) {
+    /**
+     * Ensures that the given receptor of the given kind declares no argument filter.
+     *
+     * @return the given method
+     * @throws ModelError
+     *         if the first parameter of the method is annotated with {@code @Where}
+     */
+    protected static Method checkNotFiltered(Method method, UnfilteredReceptorKind kind) {
         if (ArgumentFilter.presentOn(method)) {
-            throw new ModelError(SignatureTexts.filteredReceptor(label, method.toString()));
+            throw new ModelError(
+                    SignatureTexts.filteredReceptor(kind, Methods.reference(method)));
         }
         return method;
     }

@@ -188,7 +188,8 @@ public enum class ReceptorRules(
          * The ID of the suppression which turns off the compile-time checks
          * of receptor signatures for a method or a class.
          *
-         * The checks include those of the contract which a receptor overrides.
+         * The checks include those of the contract which a receptor overrides,
+         * and of the argument filter which a receptor cannot have.
          *
          * It is `@Suppress("ReceptorSignature")` in Kotlin and
          * `@SuppressWarnings("ReceptorSignature")` in Java. The runtime ignores it,

@@ -29,12 +29,14 @@ package io.spine.server.model.given.filter;
 import io.spine.core.Where;
 import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Command;
+import io.spine.server.model.ReceptorRules;
 import io.spine.test.model.ModCreateProject;
 import io.spine.test.model.ModStartProject;
 
 /**
  * An invalid commander. Methods receiving commands cannot have {@link Where} filers.
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class CreateProjectCommander extends AbstractCommander {
 
     @Command
