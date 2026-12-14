@@ -16,6 +16,7 @@ package io.spine.server.model.given.receptor.other;
 
 import io.spine.server.event.NoReaction;
 import io.spine.server.event.React;
+import io.spine.server.model.MisplacedReceptorAnnotationError;
 import io.spine.server.procman.ProcessManager;
 import io.spine.test.procman.Project;
 import io.spine.test.procman.ProjectId;
@@ -36,12 +37,13 @@ public final class PackagePrivateReactors {
     }
 
     /**
-     * An abstract process manager which declares a package-private {@code @React} method.
+     * A process manager which declares a package-private {@code @React} method.
      *
-     * <p>A class of another package cannot override the method, so it is never called
+     * <p>The class is not abstract, since an abstract class cannot declare receptors.
+     * A class of another package cannot override the method, so it is never called
      * for such a class.
      */
-    public abstract static class ReactingBase
+    public static class ReactingBase
             extends ProcessManager<ProjectId, Project, Project.Builder> {
 
         protected ReactingBase(ProjectId id) {
@@ -55,13 +57,15 @@ public final class PackagePrivateReactors {
     }
 
     /**
-     * An abstract process manager which overrides the package-private {@code @React}
+     * A process manager which overrides the package-private {@code @React}
      * method of its superclass with a {@code public} one.
      *
      * <p>A class of another package can override the {@code public} method, and so,
      * the package-private one.
      */
-    public abstract static class WideningBase extends ReactingBase {
+    // Rejected at runtime: it does not annotate the override.
+    @SuppressWarnings({MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor"})
+    public static class WideningBase extends ReactingBase {
 
         protected WideningBase(ProjectId id) {
             super(id);

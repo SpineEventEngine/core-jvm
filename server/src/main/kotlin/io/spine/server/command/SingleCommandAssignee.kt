@@ -23,6 +23,8 @@ import io.spine.server.BoundedContext
  * Abstract base for command assignees that handle only one command specified by
  * the generic parameter [C].
  *
+ * A derived class overrides [handle] and annotates the override with [Assign].
+ *
  * @param C the type of the commands a derived class is going to [handle].
  */
 public abstract class SingleCommandAssignee<C : CommandMessage> : AbstractAssignee() {
@@ -41,7 +43,6 @@ public abstract class SingleCommandAssignee<C : CommandMessage> : AbstractAssign
         checkReceivesOneCommand()
     }
 
-    @Assign
     @ContractFor(handler = Assign::class)
     protected abstract fun handle(command: C): Iterable<EventMessage>
 

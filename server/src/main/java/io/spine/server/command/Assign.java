@@ -38,8 +38,8 @@ import java.lang.annotation.Target;
  * <p>Like other message-handling methods, command assignees are designed to be called by
  * the framework only. Therefore, it is recommended to declare them package-private
  * (or {@code internal} in Kotlin). It discourages developers from calling these methods directly
- * from anywhere. It is also acceptable to use {@code protected} if the declaring class inherits
- * the method from a superclass.
+ * from anywhere. It is also acceptable to use {@code protected} if the method overrides
+ * a {@linkplain io.spine.core.ContractFor contract} of a superclass.
  *
  * <p>This level of access declares that a command assignee method is a part
  * of the Bounded Context-level API.
@@ -48,6 +48,13 @@ import java.lang.annotation.Target;
  * {@code typealias OnCommand = Assign}. An alias may hide the annotation from
  * the compile-time checks of receptors, and it makes the receptor harder to recognize
  * in the code.
+ *
+ * <p>Only the receptors declared in a concrete handler class are called. So a method of
+ * an abstract class or an interface cannot be annotated with {@code @Assign}, whether
+ * the handler class overrides it or not. A supertype which fixes the signature of
+ * the receptors of its subclasses marks the method with
+ * {@link io.spine.core.ContractFor @ContractFor(handler = Assign.class)} instead, and
+ * the subclasses annotate its overrides with {@code @Assign}.
  *
  * <h2>Accepted Parameters</h2>
  *

@@ -143,8 +143,10 @@ internal class AssigningCommander : AbstractCommander() {
 }
 
 /**
- * An abstract command assignee which declares an `@Assign` contract.
+ * An abstract command assignee which declares a contract marked with `@Assign` too.
  */
+// Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor")
 internal abstract class AssigneeContract : AbstractAssignee() {
 
     @Assign
@@ -153,20 +155,21 @@ internal abstract class AssigneeContract : AbstractAssignee() {
 }
 
 /**
- * A command assignee which overrides the `@Assign` contract of its superclass
- * without the annotation.
+ * A command assignee which overrides the contract of its superclass, marked with
+ * `@Assign` too, with an `@Assign` method.
  */
 // Rejected at runtime.
 @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID, "MisplacedReceptor")
-internal class UnannotatedAssignee : AssigneeContract() {
+internal class AnnotatedContractAssignee : AssigneeContract() {
 
+    @Assign
     override fun handle(command: PmCreateProject): PmProjectCreated =
         projectCreated(command.projectId)
 }
 
 /**
- * A command assignee which implements the generic `@Assign` contract
- * of [SingleCommandAssignee].
+ * A command assignee which implements the generic contract of [SingleCommandAssignee]
+ * with an `@Assign` method.
  */
 internal class SingleAssignee : SingleCommandAssignee<PmCreateProject>() {
 
@@ -176,11 +179,10 @@ internal class SingleAssignee : SingleCommandAssignee<PmCreateProject>() {
 }
 
 /**
- * An abstract command assignee which declares a generic `@Assign` contract.
+ * An abstract command assignee which declares a generic contract for `@Assign` methods.
  */
 internal abstract class GenericContract<C : CommandMessage> : AbstractAssignee() {
 
-    @Assign
     @ContractFor(handler = Assign::class)
     protected abstract fun handle(command: C): PmProjectCreated
 }
