@@ -16,6 +16,7 @@ package io.spine.server.model;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableSetMultimap;
+import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import io.spine.type.MessageClass;
 
@@ -36,7 +37,7 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
     private final Class<?> declaringClass;
     private final ReceptorSignature<R, ?> signature;
     private final Multimap<DispatchKey, R> receptors;
-    private final Map<DispatchKey, R> seenMethods;
+    private final Multimap<DispatchKey, R> byFullKey;
     private final Map<MessageClass<?>, Receptor<?, ?, ?>> messageToHandler;
 
     /**
@@ -63,7 +64,7 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
         this.declaringClass = declaringClass;
         this.signature = signature;
         this.receptors = HashMultimap.create();
-        this.seenMethods = new HashMap<>();
+        this.byFullKey = LinkedHashMultimap.create();
         this.messageToHandler = new HashMap<>();
     }
 
@@ -76,7 +77,9 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
      * code, but not from the framework. The methods the compilers generate carry no receptor
      * annotations, so the signature skips them.
      *
-     * <p>Multiple calls to this method may cause {@link DuplicateReceptorError}s.
+     * <p>Duplicate receptors are checked after all the methods are scanned, so that
+     * the {@link DuplicateReceptorError} lists all the receptors which receive
+     * the same messages.
      */
     private ImmutableSetMultimap<DispatchKey, R> perform() {
         var declaredMethods = declaringClass.getDeclaredMethods();
@@ -85,6 +88,7 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
                 scanMethod(method);
             }
         }
+        checkNoDuplicates();
         return ImmutableSetMultimap.copyOf(receptors);
     }
 
@@ -94,21 +98,22 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
     }
 
     private void remember(R receptor) {
-        checkNotRemembered(receptor);
         checkForFilterClashes(receptor);
+        byFullKey.put(receptor.key(), receptor);
         receptors.put(receptor.key().withoutFilter(), receptor);
     }
 
-    private void checkNotRemembered(R receptor) {
-        var key = receptor.key();
-        if (seenMethods.containsKey(key)) {
-            var alreadyPresent = seenMethods.get(key)
-                                            .rawMethod();
-            throw new DuplicateReceptorError(
-                    declaringClass, alreadyPresent, receptor.rawMethod(), signature.annotation()
-            );
-        } else {
-            seenMethods.put(key, receptor);
+    /**
+     * Throws {@link DuplicateReceptorError} if more than one receptor has the same
+     * dispatch key.
+     *
+     * <p>The error lists all the receptors with that key.
+     */
+    private void checkNoDuplicates() {
+        for (var sameKey : byFullKey.asMap().values()) {
+            if (sameKey.size() > 1) {
+                throw new DuplicateReceptorError(declaringClass, sameKey, signature.annotation());
+            }
         }
     }
 

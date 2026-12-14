@@ -19,6 +19,7 @@ import com.google.protobuf.Message;
 import io.spine.base.Mistake;
 import io.spine.base.RejectionThrowable;
 import io.spine.core.Signal;
+import io.spine.core.Where;
 import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.dispatch.Success;
 import io.spine.server.log.ReceptorLifecycle;
@@ -31,6 +32,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -114,16 +116,21 @@ class AbstractReceptor<T,
     }
 
     /**
-     * Ensures that the given receptor of the given kind declares no argument filter.
+     * Ensures that the given receptor declares no argument filter.
      *
+     * @param method
+     *         the receptor which cannot have argument filters
+     * @param text
+     *         composes the text of the error from the method and its {@code @Where} annotation
      * @return the given method
      * @throws ModelError
      *         if the first parameter of the method is annotated with {@code @Where}
      */
-    protected static Method checkNotFiltered(Method method, UnfilteredReceptorKind kind) {
-        if (ArgumentFilter.presentOn(method)) {
-            throw new ModelError(
-                    SignatureTexts.filteredReceptor(kind, Methods.reference(method)));
+    protected static Method
+    checkNotFiltered(Method method, BiFunction<Method, Where, String> text) {
+        @Nullable Where where = ArgumentFilter.filterAnnotationOf(method);
+        if (where != null) {
+            throw new ModelError(text.apply(method, where));
         }
         return method;
     }

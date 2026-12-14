@@ -29,8 +29,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static com.google.common.truth.Truth.assertThat;
-import static io.spine.server.model.SignatureTexts.duplicateReceptors;
+import static io.spine.server.model.SignatureTexts.duplicateCommandReceptors;
 import static io.spine.server.projection.model.ProjectionClass.asProjectionClass;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,14 +50,12 @@ class ReceptorMapTest {
             var error = assertThrows(DuplicateReceptorError.class, () -> ReceptorMap.create(
                     DuplicateCommandHandlers.class, new AssigneeSignature()
             ));
-            var cls = DuplicateCommandHandlers.class.getName();
-            // The order of the methods depends on the order in which reflection gives them.
-            assertThat(error.getMessage()).isAnyOf(
-                    duplicateReceptors(cls, cls + ".on(CreateProject)",
-                                       cls + ".handle(CreateProject)", "Assign"),
-                    duplicateReceptors(cls, cls + ".handle(CreateProject)",
-                                       cls + ".on(CreateProject)", "Assign")
-            );
+            assertThat(error.getMessage()).isEqualTo(duplicateCommandReceptors(
+                    DuplicateCommandHandlers.class.getName(),
+                    "Assign",
+                    "CreateProject",
+                    List.of("handle(CreateProject)", "on(CreateProject)")
+            ));
         }
 
         @Test

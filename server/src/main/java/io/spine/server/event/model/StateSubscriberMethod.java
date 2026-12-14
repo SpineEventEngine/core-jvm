@@ -22,13 +22,12 @@ import io.spine.base.FieldPath;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.model.ArgumentFilter;
 import io.spine.server.model.ParameterSpec;
+import io.spine.server.model.ReceptorDiagnostics;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.type.TypeUrl;
 
 import java.lang.reflect.Method;
-
-import static io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER;
 
 /**
  * A handler method that receives an entity state and produces no output.
@@ -44,7 +43,8 @@ public final class StateSubscriberMethod extends SubscriberMethod {
     private final Class<? extends EntityState<?>> stateType;
 
     StateSubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
-        super(checkNotFiltered(method, STATE_SUBSCRIBER), parameterSpec);
+        super(checkNotFiltered(method, ReceptorDiagnostics::filteredStateSubscriber),
+              parameterSpec);
         this.stateType = firstParamType(rawMethod());
     }
 

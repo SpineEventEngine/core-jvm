@@ -27,8 +27,6 @@ import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.InboxStorage
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.entity.AbstractEntity
-import io.spine.server.model.UnfilteredReceptorKind.COMMAND_ACCEPTING
-import io.spine.server.model.UnfilteredReceptorKind.STATE_SUBSCRIBER
 import io.spine.server.model.given.filter.CreateProjectCommander
 import io.spine.server.model.given.filter.CreateProjectEventCommander
 import io.spine.server.model.given.filter.ModSplitAggregate
@@ -79,25 +77,36 @@ internal class FilterSpec {
 
         @Test
         fun `'@Assign'-ed command-handling method`() {
-            assertInvalid(ModSplitAggregate::class.java) shouldBe filteredReceptor(
-                COMMAND_ACCEPTING,
-                "${ModSplitAggregate::class.java.name}.handleFancy(ModCreateProject)"
+            assertInvalid(ModSplitAggregate::class.java) shouldBe filteredCommandReceptor(
+                ModSplitAggregate::class.java.name,
+                "Assign",
+                "ModCreateProject",
+                "handleFancy(ModCreateProject)",
+                field = "id",
+                value = "1"
             )
         }
 
         @Test
         fun `command-accepting '@Command'-er`() {
-            assertInvalid(CreateProjectCommander::class.java) shouldBe filteredReceptor(
-                COMMAND_ACCEPTING,
-                "${CreateProjectCommander::class.java.name}.onCommand(ModCreateProject)"
+            assertInvalid(CreateProjectCommander::class.java) shouldBe filteredCommandReceptor(
+                CreateProjectCommander::class.java.name,
+                "Command",
+                "ModCreateProject",
+                "onCommand(ModCreateProject)",
+                field = "id",
+                value = "007"
             )
         }
 
         @Test
         fun `state '@Subscribe'-r method`() {
-            assertInvalid(ProjectTasksSubscriber::class.java) shouldBe filteredReceptor(
-                STATE_SUBSCRIBER,
-                "${ProjectTasksSubscriber::class.java.name}.onChanged(ModProjectTasks)"
+            assertInvalid(ProjectTasksSubscriber::class.java) shouldBe filteredStateSubscriber(
+                ProjectTasksSubscriber::class.java.name,
+                "ModProjectTasks",
+                "onChanged(ModProjectTasks)",
+                field = "id",
+                value = "0"
             )
         }
     }
