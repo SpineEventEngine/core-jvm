@@ -76,14 +76,8 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
                     val (property, accessor) = accessors.getValue(method)
                     receptorAnnotationOnAccessor(property, annotation, accessor)
                 }
-                method.declaringClass != cls && method.declaringClass.isAbstractType() ->
-                    receptorAnnotationInAbstractType(
-                        method = method.quotedReference(),
-                        annotation = annotation,
-                        supertype = Diags.backtick(method.declaringClass.name),
-                        kind = method.declaringClass.abstractTypeKind(),
-                        noun = noun
-                    )
+                method.declaringClass != cls && isAbstract(method.declaringClass.modifiers) ->
+                    method.inAbstractType(annotation, noun)
                 method.declaringClass != cls && !cls.overrides(method, annotation) ->
                     inheritedReceptorAnnotation(
                         baseClass = baseClass,
@@ -127,15 +121,24 @@ private fun Class<*>.typesBelow(baseClass: Class<*>): Sequence<Class<*>> {
 }
 
 /**
- * Tells if this type is an abstract class or an interface.
+ * Describes this method, declared in an abstract class or an interface, as a misplaced
+ * receptor marked with the given annotation.
  */
-private fun Class<*>.isAbstractType(): Boolean = isAbstract(modifiers)
-
-/**
- * Obtains the kind of this abstract class or interface.
- */
-private fun Class<*>.abstractTypeKind(): AbstractTypeKind =
-    if (isInterface) AbstractTypeKind.INTERFACE else AbstractTypeKind.ABSTRACT_CLASS
+private fun Method.inAbstractType(annotation: Class<out Annotation>, noun: MethodNoun): String {
+    val supertype = declaringClass
+    val kind = if (supertype.isInterface) {
+        AbstractTypeKind.INTERFACE
+    } else {
+        AbstractTypeKind.ABSTRACT_CLASS
+    }
+    return receptorAnnotationInAbstractType(
+        method = quotedReference(),
+        annotation = annotation,
+        supertype = Diags.backtick(supertype.name),
+        kind = kind,
+        noun = noun
+    )
+}
 
 /**
  * Obtains the receptor annotations of this method.
