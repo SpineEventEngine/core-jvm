@@ -22,6 +22,7 @@ import io.spine.base.FieldPath;
 import io.spine.server.entity.model.StateClass;
 import io.spine.server.model.ArgumentFilter;
 import io.spine.server.model.ParameterSpec;
+import io.spine.server.model.ReceptorDiagnostics;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.type.TypeUrl;
@@ -42,7 +43,8 @@ public final class StateSubscriberMethod extends SubscriberMethod {
     private final Class<? extends EntityState<?>> stateType;
 
     StateSubscriberMethod(Method method, ParameterSpec<EventEnvelope> parameterSpec) {
-        super(checkNotFiltered(method, "state subscriber"), parameterSpec);
+        super(checkNotFiltered(method, ReceptorDiagnostics::filteredStateSubscriber),
+              parameterSpec);
         this.stateType = firstParamType(rawMethod());
     }
 

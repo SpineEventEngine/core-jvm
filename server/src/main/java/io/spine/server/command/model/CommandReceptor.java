@@ -22,9 +22,11 @@ import io.spine.server.dispatch.Success;
 import io.spine.server.model.AbstractReceptor;
 import io.spine.server.model.ArgumentFilter;
 import io.spine.server.model.ParameterSpec;
+import io.spine.server.model.ReceptorDiagnostics;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.Optional;
 
@@ -40,8 +42,23 @@ import static io.spine.server.event.RejectionFactory.reject;
 public abstract class CommandReceptor<T extends EventProducer>
         extends AbstractReceptor<T, CommandMessage, CommandClass, CommandEnvelope> {
 
-    CommandReceptor(Method method, ParameterSpec<CommandEnvelope> params) {
-        super(checkNotFiltered(method, "command accepting"), params);
+    /**
+     * Creates a new instance to wrap the given method.
+     *
+     * @param method
+     *         the method which accepts a command
+     * @param params
+     *         the specification of the method parameters
+     * @param annotation
+     *         the annotation of the method, which the error about a filter names
+     */
+    CommandReceptor(Method method,
+                    ParameterSpec<CommandEnvelope> params,
+                    Class<? extends Annotation> annotation) {
+        super(checkNotFiltered(
+                method,
+                (m, where) -> ReceptorDiagnostics.filteredCommandReceptor(m, where, annotation)
+        ), params);
     }
 
     @Override

@@ -34,16 +34,23 @@ import kotlin.reflect.jvm.kotlinFunction
 /**
  * Obtains diagnostic reference to this method.
  *
- * The reference gives the qualified name of the given class, the name of the method
- * without the suffix that the Kotlin compiler adds to the names of `internal` functions,
- * and simple names of the parameter types, if any.
+ * The reference is the [short reference][shortReference] prefixed with the qualified name
+ * of the declaring class.
  */
-public fun Method.reference(): String {
-    val declaringClassName = declaringClass.name
+public fun Method.reference(): String = "${declaringClass.name}.${shortReference()}"
+
+/**
+ * Obtains the reference to this method within its class, such as `on(TaskDone)`.
+ *
+ * The reference gives the name of the method without the suffix that the Kotlin compiler
+ * adds to the names of `internal` functions, and simple names of the parameter types, if any.
+ * It suits a text which already names the class.
+ */
+internal fun Method.shortReference(): String {
     val paramTypes = parameterTypes
         .map { type: Class<*> -> type.simpleName }
     val parameterTypes = Diags.join(paramTypes)
-    return "$declaringClassName.${unmangledName()}($parameterTypes)"
+    return "${unmangledName()}($parameterTypes)"
 }
 
 /**

@@ -14,6 +14,7 @@
 
 package io.spine.server.command.model;
 
+import io.spine.server.command.Assign;
 import io.spine.server.command.CommandReceiver;
 import io.spine.server.dispatch.Success;
 import io.spine.server.model.EventEmitter;
@@ -41,7 +42,7 @@ public final class AssigneeReceptor
      *         method assigned to handle commands
      */
     AssigneeReceptor(Method method, ParameterSpec<CommandEnvelope> params) {
-        super(method, params);
+        super(method, params, Assign.class);
     }
 
     @Override

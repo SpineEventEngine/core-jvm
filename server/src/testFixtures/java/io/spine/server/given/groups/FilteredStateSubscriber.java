@@ -18,12 +18,14 @@ import io.spine.core.Subscribe;
 import io.spine.core.Where;
 import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.given.organizations.Organization;
+import io.spine.server.model.ReceptorRules;
 
 import static io.spine.testing.Testing.halt;
 
 /**
  * This class declares invalid subscriber because filtering of states is not allowed.
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public class FilteredStateSubscriber extends AbstractSubscriber {
 
     @Subscribe

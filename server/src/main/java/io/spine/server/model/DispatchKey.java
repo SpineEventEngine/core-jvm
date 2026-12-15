@@ -68,6 +68,16 @@ public final class DispatchKey {
     }
 
     /**
+     * Obtains the class of the message which caused the dispatched one, such as the command
+     * rejected by a rejection.
+     *
+     * @return the class or {@code null} if the key does not depend on the cause
+     */
+    @Nullable Class<? extends Message> originClass() {
+        return originClass;
+    }
+
+    /**
      * Obtains a filter-less version of this dispatch key.
      *
      * <p>If this key has a filter, a new instance is created, which copies this key data
