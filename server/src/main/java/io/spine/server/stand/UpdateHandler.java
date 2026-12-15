@@ -22,7 +22,7 @@ import io.spine.client.Target;
 import io.spine.logging.WithLogging;
 import io.spine.server.type.EventEnvelope;
 import io.spine.server.type.PackedMessages;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
 import java.util.Optional;
@@ -63,9 +63,9 @@ abstract class UpdateHandler implements WithLogging {
     private final ImmutableSet<Any> acceptedIds;
 
     /**
-     * The type of {@code EntityLifecycle} event handled by this instance.
+     * The name of the type of the events handled by this instance.
      */
-    private final TypeUrl eventType;
+    private final TypeName eventType;
 
     /**
      * An action that accepts the update and notifies the read-side accordingly.
@@ -82,9 +82,9 @@ abstract class UpdateHandler implements WithLogging {
      * @param targetIndex
      *         the index of the served target among the targets of the subscription topic
      * @param eventType
-     *         the type of the handled events
+     *         the name of the type of the handled events
      */
-    UpdateHandler(Subscription subscription, int targetIndex, TypeUrl eventType) {
+    UpdateHandler(Subscription subscription, int targetIndex, TypeName eventType) {
         this.subscription = subscription;
         this.targetIndex = targetIndex;
         this.target = targetOf(subscription, targetIndex);
@@ -194,9 +194,9 @@ abstract class UpdateHandler implements WithLogging {
     }
 
     /**
-     * Returns the type of system events to which this handler reacts.
+     * Returns the name of the type of the events to which this handler reacts.
      */
-    final TypeUrl eventType() {
+    final TypeName eventType() {
         return eventType;
     }
 

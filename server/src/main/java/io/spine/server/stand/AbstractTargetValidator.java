@@ -18,8 +18,6 @@ import com.google.protobuf.Message;
 import io.spine.client.Target;
 import io.spine.server.entity.model.StateClass;
 
-import static io.spine.server.type.TypeNameExts.toTypeUrl;
-
 /**
  * An abstract base for {@code RequestValidator}s, that check
  * whether the {@link Target target} is supported.
@@ -38,7 +36,7 @@ abstract class AbstractTargetValidator<M extends Message> extends RequestValidat
 
     boolean typeRegistryContains(Target target) {
         var result = typeRegistry.allTypes()
-                                 .contains(toTypeUrl(target.type()));
+                                 .contains(target.type());
         return result;
     }
 

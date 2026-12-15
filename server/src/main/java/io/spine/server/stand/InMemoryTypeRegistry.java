@@ -30,7 +30,7 @@ import io.spine.server.aggregate.AggregateRepository;
 import io.spine.server.entity.Entity;
 import io.spine.server.entity.QueryableRepository;
 import io.spine.server.entity.Repository;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -48,13 +48,13 @@ import static java.util.Optional.ofNullable;
 final class InMemoryTypeRegistry implements TypeRegistry {
 
     /**
-     * The mapping between {@code TypeUrl} instances and repositories providing
+     * The mapping between the names of entity state types and repositories providing
      * the entities of this type.
      */
-    private final ConcurrentMap<TypeUrl, QueryableRepository<?, ?>> repositories =
+    private final ConcurrentMap<TypeName, QueryableRepository<?, ?>> repositories =
             new ConcurrentHashMap<>();
 
-    private final Set<TypeUrl> aggregateTypes = synchronizedSet(new HashSet<>());
+    private final Set<TypeName> aggregateTypes = synchronizedSet(new HashSet<>());
 
     /** Prevents instantiation from the outside. */
     private InMemoryTypeRegistry() {
@@ -67,7 +67,8 @@ final class InMemoryTypeRegistry implements TypeRegistry {
     @Override
     @SuppressWarnings("ChainOfInstanceofChecks")
     public <I, E extends Entity<I, ?>> void register(Repository<I, E> repository) {
-        var entityType = repository.entityStateType();
+        var stateClass = repository.entityModelClass().stateClass();
+        var entityType = TypeName.of(stateClass);
 
         if (repository instanceof QueryableRepository) {
             @SuppressWarnings("unchecked")  /* Guaranteed by the `QueryableRepository` contract. */
@@ -75,27 +76,25 @@ final class InMemoryTypeRegistry implements TypeRegistry {
             repositories.put(entityType, recordRepo);
         }
         if (repository instanceof AggregateRepository) {
-            @SuppressWarnings("unchecked")
-            AggregateRepository<I, ?, ?> aggRepository = (AggregateRepository<I, ?, ?>) repository;
-            aggregateTypes.add(aggRepository.entityStateType());
+            aggregateTypes.add(entityType);
         }
     }
 
     @Override
-    public Optional<QueryableRepository<?, ?>> recordRepositoryOf(TypeUrl type) {
+    public Optional<QueryableRepository<?, ?>> recordRepositoryOf(TypeName type) {
         var repo = repositories.get(type);
         Optional<QueryableRepository<?, ?>> result = ofNullable(repo);
         return result;
     }
 
     @Override
-    public ImmutableSet<TypeUrl> aggregateTypes() {
+    public ImmutableSet<TypeName> aggregateTypes() {
         var result = ImmutableSet.copyOf(aggregateTypes);
         return result;
     }
 
     @Override
-    public ImmutableSet<TypeUrl> allTypes() {
+    public ImmutableSet<TypeName> allTypes() {
         return ImmutableSet.copyOf(repositories.keySet());
     }
 

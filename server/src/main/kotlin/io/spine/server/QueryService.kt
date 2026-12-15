@@ -39,6 +39,7 @@ import io.spine.system.server.event.QueryTenantNotExpected
 import io.spine.system.server.event.QueryTenantNotSpecified
 import io.spine.system.server.event.QueryValidationFailed
 import io.spine.system.server.event.UnsupportedQueryReceived
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import io.spine.type.shortDebugString
 
@@ -192,7 +193,9 @@ public class QueryService private constructor(
         public fun of(application: Application): QueryService {
             val dictionary = TypeDictionary.newBuilder()
             application.contexts().forEach { context ->
-                dictionary.putAll(context) { it.stand().exposedTypes() }
+                dictionary.putAll(context) {
+                    it.stand().exposedTypes().map(TypeName::toTypeUrl).toSet()
+                }
             }
             return QueryService(dictionary.build(), application)
         }

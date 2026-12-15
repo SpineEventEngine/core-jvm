@@ -20,14 +20,14 @@ import io.spine.client.Subscription;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityArchived;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * Handles the {@link EntityArchived} events in respect to the {@code Subscription}.
  */
 final class EntityArchivalHandler extends NoLongerMatchingHandler {
 
-    private static final TypeUrl ENTITY_ARCHIVED = TypeUrl.of(EntityArchived.class);
+    private static final TypeName ENTITY_ARCHIVED = TypeName.of(EntityArchived.class);
 
     /**
      * Creates a new instance for the given target of the passed {@code Subscription}.
