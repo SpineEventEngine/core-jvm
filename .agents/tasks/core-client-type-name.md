@@ -70,7 +70,7 @@ parser of type URL strings on purpose. `withStandardPrefix()` stays in `server`,
 Seven places pass a type to a `server` API that still takes a `TypeUrl`:
 `SubscriptionService` (2), `QueryService`, `Stand.processorFor()`, `EventUpdateHandler`,
 `AbstractTargetValidator`, and `ThirdPartyPublisher`. They use one temporary `internal`
-function, `TypeName.toTypeUrl()`, in `server`. The last slice removes it. `TypeName.toUrl()`
+function, `TypeName.toTypeUrl()`, in `server`. Slice 4 removes it. `TypeName.toUrl()`
 of `base` is not used: it is deprecated, and throws for a type unknown to the server.
 
 No conversion is needed in these places:
@@ -144,7 +144,7 @@ the hidden uses of its methods.
 | 4 | Services and `BoundedContext`: the root package without `Identity`, and `query` | 16 | `ServiceDelegate`, `TypeDictionary`, `AppQueryHandlers`, `commandTypes()`, the `Duplicate…Exception` classes |
 | 5 | `entity`, `storage` | 7 | `Repository.entityStateType()`, `StorageConverter`, `EntityLifecycle` |
 | 6 | `delivery`, with `Identity` | 11 | `DeliveryStrategy`, `Inbox`, `CatchUpStorage.readByType()`; 15 test and 7 fixture files |
-| 7 | The rest | 0 | The remaining tests and fixtures, `server-testlib`, removal of `toTypeUrl()`, a migration guide for all the slices |
+| 7 | The rest | 0 | The remaining tests and fixtures, `server-testlib`, a migration guide for all the slices |
 
 Slice 2 is planned in `types-channels-type-name.md`. It adds two calls of `toTypeUrl()` to `stand`,
 in `EventTap` and `SubscriptionRecord`, which slice 3 removes, and removes the one in
@@ -154,8 +154,12 @@ Slice 3 is planned in `stand-type-name.md`. It adds two calls of `toTypeUrl()`, 
 `QueryService.of()` and `SubscriptionService.of()`, where the types exposed by `Stand` go to
 `TypeDictionary`. Slice 4 removes them.
 
+Slice 4 is planned in `services-context-type-name.md`. It removes the last calls of `toTypeUrl()`, and
+the function itself. It also moves `VisibilityGuard`, which names no `TypeUrl`, but obtained a name
+through `Repository.entityStateType()`.
+
 Some uses of `TypeUrl` do not name it, because they call the deprecated `MessageClass.typeUrl()` of
-`base`: `BoundedContext` and `BoundedContextBuilder` (slice 4), and `AppBlackBox` (slice 7).
+`base`: `AppBlackBox` (slice 7).
 
 The remaining fields change with the slice that writes them: `ExternalEventType.type_url` and
 `ChannelId.target_type` in slice 2, `CatchUpId.projection_type` in slice 6. The last one is
