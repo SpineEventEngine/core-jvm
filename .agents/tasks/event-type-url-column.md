@@ -8,7 +8,7 @@ started: 2026-12-14
 
 ## Goal
 
-Move core-jvm to `base` `2.0.0-SNAPSHOT.475`, which identifies a Protobuf type by its
+Move core-jvm to `base` `2.0.0-SNAPSHOT.476`, which identifies a Protobuf type by its
 full name only, and align the event store and catch-up with it.
 
 ## Context
