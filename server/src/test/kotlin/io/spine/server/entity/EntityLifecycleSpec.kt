@@ -27,7 +27,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements the Java suite `EntityLifecycleTest`.
+ * Supplements the Java suite `EntityLifecycleTest` with the spec of reporting an invalid entity.
  */
 @DisplayName("`EntityLifecycle` should")
 internal class EntityLifecycleSpec {
