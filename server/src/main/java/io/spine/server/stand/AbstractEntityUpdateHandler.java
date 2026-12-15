@@ -25,7 +25,6 @@ import io.spine.client.SubscriptionUpdate;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityLifecycleEvent;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 
 /**
  * Abstract base for handlers of {@code Subscriptions} for {@code Entity}-related updates.
@@ -37,7 +36,7 @@ abstract class AbstractEntityUpdateHandler extends UpdateHandler {
      */
     private final TypeName stateType;
 
-    AbstractEntityUpdateHandler(Subscription subscription, int targetIndex, TypeUrl eventType) {
+    AbstractEntityUpdateHandler(Subscription subscription, int targetIndex, TypeName eventType) {
         super(subscription, targetIndex, eventType);
         this.stateType = target().type();
     }
