@@ -150,6 +150,10 @@ Slice 2 is planned in `types-channels-type-name.md`. It adds two calls of `toTyp
 in `EventTap` and `SubscriptionRecord`, which slice 3 removes, and removes the one in
 `ThirdPartyPublisher`.
 
+Slice 3 is planned in `stand-type-name.md`. It adds two calls of `toTypeUrl()`, in
+`QueryService.of()` and `SubscriptionService.of()`, where the types exposed by `Stand` go to
+`TypeDictionary`. Slice 4 removes them.
+
 Some uses of `TypeUrl` do not name it, because they call the deprecated `MessageClass.typeUrl()` of
 `base`: `BoundedContext` and `BoundedContextBuilder` (slice 4), and `AppBlackBox` (slice 7).
 
@@ -160,6 +164,10 @@ a part of a record key, so a catch-up in progress during the upgrade is not foun
 The migration guide of slice 7 must say that servers sharing a transport are upgraded together,
 because `ChannelId.target_type` is compared as a whole. The description of the PR of slice 2 has
 the details.
+
+Error Prone fails the build if Java code passes a `TypeUrl` to `contains()`, `get()`, or `remove()`
+of a collection of `TypeName`s. It does not cover two cases, so check them by hand: `equals()`,
+and the matchers of Kotest, such as `names shouldNotContain typeUrl`, which then always passes.
 
 A message that holds a type may itself be a key in memory, as `ExternalEventType` was in
 `ObserveWantedEvents`. Such a key must become a `TypeName`. Otherwise an old and a new value
