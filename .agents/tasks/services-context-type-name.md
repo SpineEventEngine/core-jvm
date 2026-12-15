@@ -33,15 +33,19 @@ already show the type name, so they stay the same.
 | empty, or `p/` | `INVALID_REQUEST` | the same | the same | `INVALID_REQUEST` |
 | `p/` and an unknown name | `UNSUPPORTED_REQUEST` | the same | the same | `UNSUPPORTED_REQUEST` |
 | an unknown name, no slash | `INVALID_REQUEST` | `INVALID_REQUEST` | `UNSUPPORTED_REQUEST` | `UNSUPPORTED_REQUEST` |
-| a known name, no slash | `INVALID_REQUEST` | the same | `INTERNAL_ERROR` for a command | `INVALID_REQUEST` |
+| a known name, no slash | `INVALID_REQUEST` | `INVALID_REQUEST` | `INTERNAL_ERROR` for a served command | `UNSUPPORTED_REQUEST` |
 
 PR #1812 made the third row `UNSUPPORTED_REQUEST` for the targets of queries and topics. The last
-row differs from a target, where a plain name is valid: `Any` requires a slash, and
-`AnyPacker` does not unpack a message without it. With `typeNameIn()` alone, the command would get
-to its context, and fail there as if the server were at fault.
+row differs from a target, where a plain name is valid: the type URL of a packed message must
+have a slash, and `AnyPacker` does not unpack a message without it. With `typeNameIn()` alone,
+the command would get to its context, and fail there as if the server were at fault.
 
-So neither function fits alone. `Any.requestedTypeName()`, `internal` in `PackedMessages.kt`, reads
-the name with `typeNameIn()`, and then requires the slash if the type is known.
+The last two rows have one answer on purpose. `CommandService` refuses internal and unknown types
+alike. If the answers differed, a client could send plain names to find out which internal types
+the server has.
+
+So neither function fits alone. `Any.requestedTypeName()`, `internal` in `PackedMessages.kt`,
+throws `UnknownTypeException` if there is no slash, and calls `TypeName.ofEnclosed()` otherwise.
 
 `AppQueryExecutor` gets a query whose type is already checked, so it calls `TypeName.ofEnclosed()`.
 

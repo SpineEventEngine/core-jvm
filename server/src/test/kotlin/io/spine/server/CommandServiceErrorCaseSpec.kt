@@ -16,8 +16,10 @@ package io.spine.server
 
 import com.google.protobuf.Any
 import com.google.protobuf.ByteString
+import com.google.protobuf.any
 import io.grpc.Status.Code.INTERNAL
 import io.grpc.StatusRuntimeException
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -134,17 +136,15 @@ internal class CommandServiceErrorCaseSpec {
         }
 
         @Test
-        fun `unknown to the server, and written without a slash`() {
-            post(withType("nonsense")).status.errorCase shouldBe UNSUPPORTED_REQUEST
+        fun `written without a slash, whether the server knows it or not`() {
+            val internal = TypeName.of(CsSuspendProject::class.java).value()
+            val served = TypeName.of(AggCreateProject::class.java).value()
 
-            monitor.events.shouldBeEmpty()
-        }
-
-        @Test
-        fun `known to the server, but written without a slash`() {
-            val plainName = TypeName.of(AggCreateProject::class.java).value()
-
-            post(withType(plainName)).status.errorCase shouldBe INVALID_REQUEST
+            listOf("nonsense", internal, served).forEach { name ->
+                withClue(name) {
+                    post(withType(name)).status.errorCase shouldBe UNSUPPORTED_REQUEST
+                }
+            }
 
             monitor.events.shouldBeEmpty()
         }
@@ -222,7 +222,7 @@ internal class CommandServiceErrorCaseSpec {
      * Creates a command whose packed message has the given type URL, and no content.
      */
     private fun withType(typeUrl: String): @NonValidated Command =
-        withMessage(Any.newBuilder().setTypeUrl(typeUrl).build())
+        withMessage(any { this.typeUrl = typeUrl })
 
     private fun withMessage(message: Any): @NonValidated Command {
         val command = requests.createCommand(CmdServDontHandle.getDefaultInstance())

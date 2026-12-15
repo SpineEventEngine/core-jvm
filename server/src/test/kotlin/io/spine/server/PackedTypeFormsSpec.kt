@@ -49,16 +49,15 @@ internal class PackedTypeFormsSpec {
     @ParameterizedTest(name = "a command with the type URL prefix `{0}`")
     @ValueSource(strings = ["p", "type.spine.io", "type.googleapis.com"])
     fun `a command`(prefix: String) {
-        val application = testApplication {
-            add(BoundedContextBuilder.assumingTests().add(ProjectAggregateRepository()))
-        }
         val requests = TestActorRequestFactory(javaClass)
         val command = requests.createCommand(createProject(ProjectId.generate())).copy {
             message = message.copy { typeUrl = "$prefix/$CREATE_PROJECT" }
         }
         val observer = memoizingObserver<Ack>()
 
-        application.use {
+        testApplication {
+            add(BoundedContextBuilder.assumingTests().add(ProjectAggregateRepository()))
+        }.use {
             CommandService.of(it).post(command, observer)
         }
 

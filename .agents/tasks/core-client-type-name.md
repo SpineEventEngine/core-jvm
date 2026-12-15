@@ -154,9 +154,9 @@ Slice 3 is planned in `stand-type-name.md`. It adds two calls of `toTypeUrl()`, 
 `QueryService.of()` and `SubscriptionService.of()`, where the types exposed by `Stand` go to
 `TypeDictionary`. Slice 4 removes them.
 
-Slice 4 is planned in `services-context-type-name.md`. It removes the last calls of `toTypeUrl()`, and
-the function itself. It also moves `VisibilityGuard`, which names no `TypeUrl`, but obtained a name
-through `Repository.entityStateType()`.
+Slice 4 is planned in `services-context-type-name.md`. It removes the last calls of `toTypeUrl()`,
+and the function itself. It also moves `VisibilityGuard`, which names no `TypeUrl`, but obtained
+a name through `Repository.entityStateType()`.
 
 Slice 5 is planned in `entity-storage-type-name.md`. It leaves two expressions
 `TypeUrl.of(<the class of the entity state>)` at the border with `delivery`: in
