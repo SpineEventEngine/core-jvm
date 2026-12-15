@@ -50,14 +50,21 @@ instead of throwing `UnknownTypeException`, and trims the name as `Queries` does
    `PackedMessages.withStandardPrefix()` converts packed IDs before they are compared
    or used as keys.
 
-Not covered, because the storage or the transport does the comparison:
+8. The columns the storages query by hold no type URLs:
+   - `entity_id` of `EntityEventColumns` and `EntityStateHistoryColumns` is the compact
+     JSON of the ID, not a packed `Any`. The ID type is not needed, because a history
+     storage serves one entity class. `Identifier.toString()` does not suit: for a message
+     ID with one field set it returns only the value, so IDs may collide.
+   - `CatchUp.projection_type` is a type name. `CatchUpId.projection_type` stays a URL.
 
-- `entity_id` of `EntityEventColumns` and `EntityStateHistoryColumns` is a packed `Any`.
-  A query by ID finds no records written before the upgrade (confirmed by a test).
-- `CatchUpStorage.readByType()` queries the `projection_type` column by the URL string,
-  so `CatchUpStarter` does not see a catch-up that is in progress during the upgrade.
+Not covered:
+
+- Records written by earlier 2.0 snapshots keep the old column values. Entity history
+  written before the upgrade is not found, and a catch-up in progress during the upgrade
+  does not prevent starting another one. No release has these columns, so there is
+  no migration.
 - `ChannelId` and `ExternalEventType` hold URL strings, so contexts running different
-  versions do not find each other's channels.
+  versions do not find each other's channels. Left for the `TypeUrl` PR.
 
 ### PR 2: drop `(type_url_prefix)`
 

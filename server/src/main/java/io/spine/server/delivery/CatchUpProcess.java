@@ -383,8 +383,8 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         builder().setWhenLastRead(withWindow)
                  .setRequest(request)
                  .setStatus(STARTED)
-                 .setProjectionType(e.getId()
-                                     .getProjectionType());
+                 .setProjectionType(projectionType().typeName()
+                                                    .value());
         if (domainContext().isMultiTenant()) {
             builder().setTenant(ctx.actorContext()
                                    .getTenantId());

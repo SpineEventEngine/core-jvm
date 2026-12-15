@@ -42,10 +42,12 @@ import io.spine.protobuf.AnyPacker
 import io.spine.server.ContextSpec
 import io.spine.server.entity.EntityRecord
 import io.spine.server.entity.EntityStateKey
+import io.spine.server.entity.copy
 import io.spine.server.entity.entityRecord
 import io.spine.server.entity.entityStateKey
 import io.spine.server.storage.given.EntityRecordStorageTestEnv.TestCounterEntity
 import io.spine.server.storage.memory.InMemoryStorageFactory
+import io.spine.server.type.given.withEarlierPrefix
 import io.spine.test.storage.StgProject
 import io.spine.test.storage.StgProjectId
 import io.spine.test.storage.stgProjectId
@@ -426,6 +428,45 @@ internal class EntityStateHistoryStorageSpec {
             storage.historyBackward(entityId, Int.MAX_VALUE)
                 .records() shouldContainExactly written.reversed()
         }
+    }
+
+    @Nested inner class
+    `with the records stored with another type URL prefix of the entity ID` {
+
+        private val storedEarlier = record(number = 1).withEarlierId()
+
+        @BeforeEach
+        fun storeRecord() {
+            storage.write(storedEarlier)
+        }
+
+        @Test
+        fun `find them in the history`() {
+            val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+
+            read.records() shouldContainExactly listOf(storedEarlier)
+        }
+
+        @Test
+        fun `answer the state at a given time`() {
+            storage.stateAt(entityId, currentTime()) shouldBe storedEarlier
+        }
+
+        @Test
+        fun `trim them`() {
+            val recent = record(number = 2)
+            storage.write(recent)
+
+            storage.trim(entityId, keepMostRecent = 1)
+
+            val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+            read.records() shouldContainExactly listOf(recent)
+            val stillStored = storage.delete(idOf(storedEarlier))
+            stillStored shouldBe false
+        }
+
+        private fun EntityRecord.withEarlierId(): EntityRecord =
+            copy { entityId = entityId.withEarlierPrefix() }
     }
 
     @Nested inner class

@@ -95,10 +95,11 @@ message CatchUp {
     //
     spine.core.TenantId tenant = 9;
 
-    // The type URL of the state of the projections under catch-up.
+    // The full name of the type of the state of the projections under catch-up.
     //
-    // A copy of `id.projection_type`, which the process sets when the catch-up is requested.
-    // As a column, it lets the storage find the jobs of a projection type.
+    // The process takes the name from `id.projection_type`, which is a type URL, when
+    // the catch-up is requested. As a column, it lets the storage find the jobs of
+    // a projection type.
     //
     string projection_type = 10 [(column) = true];
 }

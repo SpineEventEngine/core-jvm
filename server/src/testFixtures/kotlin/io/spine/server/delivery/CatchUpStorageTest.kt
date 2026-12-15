@@ -73,7 +73,7 @@ abstract class CatchUpStorageTest {
         write(job(TALLY_B))
 
         val query = CatchUp.query()
-            .projectionType().`is`(TALLY_A.value())
+            .projectionType().`is`(TALLY_A.typeName().value())
             .build()
         jobsOf(storage.findAll(query)) shouldContainExactlyInAnyOrder ofTallyA
     }

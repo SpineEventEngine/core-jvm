@@ -130,10 +130,10 @@ public class EntityStateHistoryStorage<I : Any>(
      *   does not retain it.
      */
     public fun stateAt(entityId: I, at: Timestamp): EntityRecord? {
-        val packedId = Identifier.pack(entityId)
+        val idValue = Identifier.pack(entityId).toEntityIdValue()
         val query = with(EntityStateHistoryColumns) {
             queryBuilder()
-                .where(entity_id).isEqualTo(packedId)
+                .where(entity_id).isEqualTo(idValue)
                 .where(created).isLessOrEqualTo(at)
                 .sortDescendingBy(created)
                 .sortDescendingBy(version)
@@ -201,9 +201,9 @@ public class EntityStateHistoryStorage<I : Any>(
         require(keepMostRecent >= 0) {
             "The number of the records to keep must not be negative, got $keepMostRecent."
         }
-        val packedId = Identifier.pack(entityId)
+        val idValue = Identifier.pack(entityId).toEntityIdValue()
         val selection = queryBuilder()
-            .where(EntityStateHistoryColumns.entity_id).isEqualTo(packedId)
+            .where(EntityStateHistoryColumns.entity_id).isEqualTo(idValue)
             .build()
         val ids = index(selection)
         val toDelete = ids.asSequence()

@@ -42,7 +42,7 @@ import io.spine.server.storage.StorageFactory
  * by an entity, or the records of its past states — appended as the entity
  * handles its signals. Each stored item exposes the three
  * [columns][HistoryColumns], allowing one to manage the history and query it
- * efficiently: the packed identifier of the entity, the time the item was
+ * efficiently: the identifier of the entity, the time the item was
  * created, and the number of the entity version the item belongs to.
  *
  * On top of them, the storage provides the [window reads][historyBackward]
@@ -103,9 +103,9 @@ public abstract class HistoryStorage<I : Any, K : Any, V : Message> internal con
         require(batchSize > 0) {
             "The batch size must be positive, got $batchSize."
         }
-        val packedId = Identifier.pack(entityId)
+        val idValue = Identifier.pack(entityId).toEntityIdValue()
         val builder = queryBuilder()
-            .where(column.entity_id).isEqualTo(packedId)
+            .where(column.entity_id).isEqualTo(idValue)
         if (startingFrom != null) {
             builder.where(column.version)
                 .isLessThan(startingFrom.number)

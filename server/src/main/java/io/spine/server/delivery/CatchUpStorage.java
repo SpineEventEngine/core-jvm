@@ -75,14 +75,15 @@ public class CatchUpStorage extends EntityRecordStorage<CatchUpId, CatchUp> {
     /**
      * Reads all the catch-up jobs that update the projection of the specified type.
      *
-     * <p>The jobs are queried by their {@code projection_type} column.
+     * <p>The jobs are queried by their {@code projection_type} column, which holds
+     * the name of the type.
      *
      * @param projectionType
      *         the type of the projection state to use for filtering
      */
     public Iterator<CatchUp> readByType(TypeUrl projectionType) {
         var query = CatchUp.query()
-                           .projectionType().is(projectionType.value())
+                           .projectionType().is(projectionType.typeName().value())
                            .build();
         return stream(findAll(query))
                 .map(CatchUpStorage::jobOf)
