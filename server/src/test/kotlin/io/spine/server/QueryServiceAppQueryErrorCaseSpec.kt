@@ -16,6 +16,7 @@ package io.spine.server
 
 import com.google.protobuf.ByteString
 import com.google.protobuf.Message
+import com.google.protobuf.any
 import io.grpc.Status.Code.INVALID_ARGUMENT
 import io.grpc.StatusRuntimeException
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -95,21 +96,20 @@ internal class QueryServiceAppQueryErrorCaseSpec {
         }
 
         @Test
-        fun `is known to the server, but is written without a slash`() {
+        fun `is unknown to the server`() {
             val board = serve()
-            val plainName = TypeName.of(ReadBoardStats.Query::class.java).value()
-            val query = board.appQuery().withType(plainName)
+            val query = board.appQuery().withType("type.spine.io/spine.test.NoSuchQuery")
 
-            board.refusalOf(query) shouldBe INVALID_REQUEST
+            board.refusalOf(query) shouldBe UNSUPPORTED_REQUEST
 
-            board.onlyTextRecord() shouldContain "The type of the request cannot be read"
+            board.onlyTextRecord() shouldContain query.id.value
         }
 
-        @ParameterizedTest(name = "is unknown to the server, as `{0}`")
-        @ValueSource(strings = ["type.spine.io/spine.test.NoSuchQuery", "nonsense"])
-        fun `is unknown to the server`(typeUrl: String) {
+        @ParameterizedTest(name = "is written without a slash, as `{0}`")
+        @ValueSource(strings = ["nonsense", "spine.test.client.app.ReadBoardStats.Query"])
+        fun `is written without a slash`(typeName: String) {
             val board = serve()
-            val query = board.appQuery().withType(typeUrl)
+            val query = board.appQuery().withType(typeName)
 
             board.refusalOf(query) shouldBe UNSUPPORTED_REQUEST
 
@@ -392,7 +392,7 @@ private fun AppQuery.withMessage(message: Message): @NonValidated AppQuery {
  * and no content.
  */
 private fun AppQuery.withType(typeUrl: String): @NonValidated AppQuery =
-    withMessage(AnyProto.newBuilder().setTypeUrl(typeUrl).build())
+    withMessage(any { this.typeUrl = typeUrl })
 
 /**
  * Obtains the message of the only record of the log, which must have no event, and

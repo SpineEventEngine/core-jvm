@@ -19,9 +19,11 @@ import com.google.protobuf.any
 import com.google.protobuf.copy
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.base.Identifier
 import io.spine.type.TypeName
+import io.spine.type.UnknownTypeException
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -63,16 +65,21 @@ internal class PackedMessagesSpec {
         another.requestedTypeName() shouldBe TypeName.of(typeName)
     }
 
-    @ParameterizedTest(name = "obtain the name of an unknown requested type from `{0}`")
-    @ValueSource(strings = ["spine.test.NoSuchType", "p/spine.test.NoSuchType"])
-    fun `obtain the name of an unknown requested type`(url: String) {
-        any { typeUrl = url }.requestedTypeName() shouldBe TypeName.of("spine.test.NoSuchType")
+    @Test
+    fun `obtain the name of an unknown requested type`() {
+        val unknown = "spine.test.NoSuchType"
+
+        any { typeUrl = "p/$unknown" }.requestedTypeName() shouldBe TypeName.of(unknown)
     }
 
     @Test
-    fun `reject a known requested type without a slash`() {
-        shouldThrow<IllegalArgumentException> {
-            any { typeUrl = typeName }.requestedTypeName()
+    fun `report a requested type without a slash as unknown, even if the server knows it`() {
+        listOf("nonsense", typeName).forEach { withoutSlash ->
+            val error = shouldThrow<UnknownTypeException> {
+                any { typeUrl = withoutSlash }.requestedTypeName()
+            }
+
+            error.message shouldContain "`$withoutSlash` has no slash"
         }
     }
 
