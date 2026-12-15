@@ -130,7 +130,7 @@ public class EntityStateHistoryStorage<I : Any>(
      *   does not retain it.
      */
     public fun stateAt(entityId: I, at: Timestamp): EntityRecord? {
-        val idValue = Identifier.pack(entityId).toEntityIdValue()
+        val idValue = entityIdValueOf(entityId)
         val query = with(EntityStateHistoryColumns) {
             queryBuilder()
                 .where(entity_id).isEqualTo(idValue)
@@ -201,7 +201,7 @@ public class EntityStateHistoryStorage<I : Any>(
         require(keepMostRecent >= 0) {
             "The number of the records to keep must not be negative, got $keepMostRecent."
         }
-        val idValue = Identifier.pack(entityId).toEntityIdValue()
+        val idValue = entityIdValueOf(entityId)
         val selection = queryBuilder()
             .where(EntityStateHistoryColumns.entity_id).isEqualTo(idValue)
             .build()

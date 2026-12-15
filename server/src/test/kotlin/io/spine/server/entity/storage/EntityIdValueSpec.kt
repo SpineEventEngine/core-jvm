@@ -17,7 +17,6 @@ package io.spine.server.entity.storage
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.spine.base.Identifier
-import io.spine.core.TenantId
 import io.spine.core.tenantId
 import io.spine.net.internetDomain
 import io.spine.server.type.given.withEarlierPrefix
@@ -38,20 +37,16 @@ internal class EntityIdValueSpec {
     fun `tell apart the IDs that have the same value in different fields`() {
         val byDomain = tenantId { domain = internetDomain { value = NAME } }
         val byValue = tenantId { value = NAME }
-        // This is why the column does not store the result of `Identifier.toString()`.
-        Identifier.toString(byDomain) shouldBe Identifier.toString(byValue)
 
-        valueOf(byDomain) shouldNotBe valueOf(byValue)
+        entityIdValueOf(byDomain) shouldNotBe entityIdValueOf(byValue)
     }
 
     @Test
-    fun `be a JSON of the ID`() {
-        valueOf(tenantId { value = NAME }) shouldBe """{"value":"$NAME"}"""
-        Identifier.pack(NAME).toEntityIdValue() shouldBe """"$NAME""""
-        Identifier.pack(42).toEntityIdValue() shouldBe "42"
+    fun `be the compact JSON of the ID`() {
+        entityIdValueOf(tenantId { value = NAME }) shouldBe """{"value":"$NAME"}"""
+        entityIdValueOf(NAME) shouldBe """"$NAME""""
+        entityIdValueOf(42) shouldBe "42"
     }
-
-    private fun valueOf(id: TenantId): String = Identifier.pack(id).toEntityIdValue()
 
     private companion object {
         const val NAME = "example.org"

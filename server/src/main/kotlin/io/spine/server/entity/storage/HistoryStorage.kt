@@ -28,7 +28,6 @@ package io.spine.server.entity.storage
 
 import com.google.protobuf.Message
 import com.google.protobuf.Timestamp
-import io.spine.base.Identifier
 import io.spine.core.Version
 import io.spine.query.RecordQuery
 import io.spine.server.ContextSpec
@@ -42,8 +41,8 @@ import io.spine.server.storage.StorageFactory
  * by an entity, or the records of its past states — appended as the entity
  * handles its signals. Each stored item exposes the three
  * [columns][HistoryColumns], allowing one to manage the history and query it
- * efficiently: the identifier of the entity, the time the item was
- * created, and the number of the entity version the item belongs to.
+ * efficiently: the identifier of the entity, the time the item was created,
+ * and the number of the entity version the item belongs to.
  *
  * On top of them, the storage provides the [window reads][historyBackward]
  * ordered from newer to older, and the time-based [truncate] maintenance operation.
@@ -103,7 +102,7 @@ public abstract class HistoryStorage<I : Any, K : Any, V : Message> internal con
         require(batchSize > 0) {
             "The batch size must be positive, got $batchSize."
         }
-        val idValue = Identifier.pack(entityId).toEntityIdValue()
+        val idValue = entityIdValueOf(entityId)
         val builder = queryBuilder()
             .where(column.entity_id).isEqualTo(idValue)
         if (startingFrom != null) {

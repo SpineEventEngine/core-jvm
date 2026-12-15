@@ -48,6 +48,9 @@ public interface HistoryColumns<M : Message> {
      *
      * The type of the identifier is not stored, because a history storage serves
      * one entity class, and all the identifiers in it are of the same type.
+     *
+     * The JSON contains the names of the fields of the identifier. So renaming a field
+     * makes the history stored before that impossible to find by the identifier.
      */
     @Suppress(
         "VariableNaming",
