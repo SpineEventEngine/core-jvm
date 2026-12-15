@@ -52,6 +52,7 @@ import io.spine.test.storage.StgProject
 import io.spine.test.storage.StgProjectId
 import io.spine.test.storage.stgProjectId
 import io.spine.testdata.Sample
+import io.spine.type.fromJson
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -126,6 +127,18 @@ internal class EntityStateHistoryStorageSpec {
         }
 
         @Test
+        fun `with a key readable from the JSON form used by the earlier versions`() {
+            val storedEarlier = """
+                {"entityId": {"@type": "type.spine.io/spine.test.storage.StgProjectId"},
+                 "version": 7}
+                """.trimIndent()
+
+            val key = EntityStateKey::class.java.fromJson(storedEarlier)
+
+            key shouldBe entityStateKey { version = 7 }
+        }
+
+        @Test
         fun `under its explicitly given key`() {
             val written = record(number = 1)
 
@@ -184,7 +197,7 @@ internal class EntityStateHistoryStorageSpec {
         fun `rejecting an identifier that does not match the record`() {
             val written = record(number = 1)
             val mismatching = entityStateKey {
-                entityId = written.entityId
+                entity = written.entityId.toEntityIdValue()
                 version = 42
             }
             shouldThrow<IllegalArgumentException> {
@@ -465,6 +478,16 @@ internal class EntityStateHistoryStorageSpec {
             stillStored shouldBe false
         }
 
+        @Test
+        fun `overwrite the record of the same entity and version`() {
+            val rewritten = record(number = 1)
+
+            storage.write(rewritten)
+
+            val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+            read.records() shouldContainExactly listOf(rewritten)
+        }
+
         private fun EntityRecord.withEarlierId(): EntityRecord =
             copy { entityId = entityId.withEarlierPrefix() }
     }
@@ -476,7 +499,7 @@ internal class EntityStateHistoryStorageSpec {
         fun `deleting a record by its identifier`() {
             val written = appendRecords(count = 2)
             val newestId = entityStateKey {
-                entityId = Identifier.pack(this@EntityStateHistoryStorageSpec.entityId)
+                entity = entityIdValueOf(entityId)
                 version = written[1].version.number
             }
 
@@ -490,10 +513,9 @@ internal class EntityStateHistoryStorageSpec {
         @Test
         fun `deleting several records at once`() {
             val written = appendRecords(count = 3)
-            val packedId = Identifier.pack(entityId)
             val ids = written.map {
                 entityStateKey {
-                    entityId = packedId
+                    entity = entityIdValueOf(entityId)
                     version = it.version.number
                 }
             }
@@ -565,7 +587,7 @@ internal class EntityStateHistoryStorageSpec {
      * Composes the history record key of the given record.
      */
     private fun idOf(record: EntityRecord): EntityStateKey = entityStateKey {
-        entityId = record.entityId
+        entity = record.entityId.toEntityIdValue()
         version = record.version.number
     }
 
