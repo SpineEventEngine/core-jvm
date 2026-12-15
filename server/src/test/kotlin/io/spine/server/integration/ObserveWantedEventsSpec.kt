@@ -20,6 +20,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.spine.core.BoundedContextName
 import io.spine.core.BoundedContextNames.newName
 import io.spine.server.Application
+import io.spine.server.BoundedContext
 import io.spine.server.application
 import io.spine.server.event.EventBus
 import io.spine.server.given.context
@@ -41,20 +42,19 @@ import org.junit.jupiter.params.provider.ValueSource
 @DisplayName("`ObserveWantedEvents` should")
 internal class ObserveWantedEventsSpec {
 
-    private lateinit var app: Application
-    private lateinit var bus: EventBus
-    private lateinit var observer: ObserveWantedEvents
+    private val app: Application = application {
+        serverEnvironment = serverEnvironment {}
+        add(singleTenantContext(PUBLISHING) {})
+    }
+    private val context: BoundedContext = app.context(PUBLISHING)
+    private val bus: EventBus = context.eventBus()
+    private val observer = ObserveWantedEvents(
+        context.name(),
+        BusAdapter(context.internalAccess().broker(), bus)
+    )
 
     @BeforeEach
-    fun createObserver() {
-        app = application {
-            serverEnvironment = serverEnvironment {}
-            add(singleTenantContext(PUBLISHING) {})
-        }
-        val context = app.context(PUBLISHING)
-        bus = context.eventBus()
-        val adapter = BusAdapter(context.internalAccess().broker(), bus)
-        observer = ObserveWantedEvents(context.name(), adapter)
+    fun checkNotPublishing() {
         withClue("A new context must not publish the event.") {
             bus.registeredEventClasses() shouldNotContain wantedEvent
         }

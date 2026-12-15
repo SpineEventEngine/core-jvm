@@ -188,7 +188,7 @@ internal class StateUpdatesOfEveryContextSpec {
     }
 
     @Test
-    fun `from every context, if the receptor takes the update events themselves`() {
+    fun `from every context, if it takes the update events, published through the broker once`() {
         val watcher = UpdateWatcher()
         val transport = RecordingTransport()
         app = newApplication(
@@ -338,8 +338,8 @@ internal class StateUpdatesOfEveryContextSpec {
         val updateChannels = setOf(stateType, updateEventType)
 
         /**
-         * Obtains the target types of the channels through which the updates of organizations
-         * were published, one for each published message.
+         * Obtains the target types of the messages published through the channels that may carry
+         * the updates of organizations, one for each message.
          */
         fun RecordingTransport.publishedUpdates(): List<String> =
             publishedTypes.filter { it in updateChannels }

@@ -157,6 +157,10 @@ The remaining fields change with the slice that writes them: `ExternalEventType.
 `ChannelId.target_type` in slice 2, `CatchUpId.projection_type` in slice 6. The last one is
 a part of a record key, so a catch-up in progress during the upgrade is not found by its new key.
 
+The migration guide of slice 7 must say that servers sharing a transport are upgraded together,
+because `ChannelId.target_type` is compared as a whole. The description of the PR of slice 2 has
+the details.
+
 A message that holds a type may itself be a key in memory, as `ExternalEventType` was in
 `ObserveWantedEvents`. Such a key must become a `TypeName`. Otherwise an old and a new value
 of the field are two different keys for one type.
