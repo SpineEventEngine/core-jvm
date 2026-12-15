@@ -25,9 +25,10 @@
  */
 package io.spine.server.transport;
 
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.core.TypeUrlFields.typeNameIn;
 
 /**
  * A channel dedicated to exchanging the messages.
@@ -47,21 +48,21 @@ public interface MessageChannel extends AutoCloseable {
     boolean isStale();
 
     /**
-     * Obtains the type of the messages transferred through this channel.
+     * Obtains the name of the type of the messages transferred through this channel.
      */
-    default TypeUrl targetType() {
+    default TypeName targetType() {
         var channelId = id();
-        return TypeUrl.parse(channelId.getTargetType());
+        return typeNameIn(channelId.getTargetType());
     }
 
     /**
      * Converts the given message type into a {@link ChannelId}.
      *
      * @param messageType
-     *         the type of messages transmitted through the channel
+     *         the name of the type of the messages transmitted through the channel
      * @return channel ID
      */
-    static ChannelId channelIdFor(TypeUrl messageType) {
+    static ChannelId channelIdFor(TypeName messageType) {
         checkNotNull(messageType);
         var channelId = ChannelId.newBuilder()
                 .setTargetType(messageType.value())

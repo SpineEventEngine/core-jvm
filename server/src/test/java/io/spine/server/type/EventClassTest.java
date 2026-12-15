@@ -34,7 +34,7 @@ import io.spine.server.type.given.rejection.PhoneNotFound;
 import io.spine.server.type.given.rejection.TestRejections;
 import io.spine.test.server.envelope.event.ProjectCreated;
 import io.spine.test.server.envelope.ProjectId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -59,10 +59,10 @@ class EventClassTest {
     class BeConstructed {
 
         @Test
-        @DisplayName("from `TypeUrl` instance")
-        void fromTypeUrl() {
-            var typeUrl = TypeUrl.from(ProjectCreated.getDescriptor());
-            var eventClass = EventClass.from(typeUrl);
+        @DisplayName("from `TypeName` instance")
+        void fromTypeName() {
+            var typeName = TypeName.from(ProjectCreated.getDescriptor());
+            var eventClass = EventClass.from(typeName);
             assertThat(eventClass.value()).isEqualTo(ProjectCreated.class);
         }
 
@@ -88,11 +88,11 @@ class EventClassTest {
 
 
     @Test
-    @DisplayName("throw `IAE` when constructing from non-event type URL")
+    @DisplayName("throw `IAE` when constructing from the name of a non-event type")
     @SuppressWarnings({"CheckReturnValue", "ResultOfMethodCallIgnored"})  /* Intentionally. */
     void throwOnNonEventType() {
-        var typeUrl = TypeUrl.from(ProjectId.getDescriptor());
-        assertThrows(IllegalArgumentException.class, () -> EventClass.from(typeUrl));
+        var typeName = TypeName.from(ProjectId.getDescriptor());
+        assertThrows(IllegalArgumentException.class, () -> EventClass.from(typeName));
     }
 
     @Test

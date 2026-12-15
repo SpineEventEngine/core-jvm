@@ -31,10 +31,12 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Multimap;
 import io.spine.core.BoundedContextName;
 import io.spine.server.Closeable;
+import io.spine.type.TypeName;
 
 import java.util.Collection;
 import java.util.Set;
 
+import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static com.google.common.collect.Multimaps.synchronizedSetMultimap;
 import static io.spine.protobuf.AnyPacker.unpack;
 
@@ -51,14 +53,17 @@ final class ObserveWantedEvents extends AbstractChannelObserver implements Close
     private volatile boolean closed = false;
 
     /**
-     * Current set of message type URLs, requested by other parties via sending the
+     * Current set of message types, requested by other parties via sending the
      * {@linkplain ExternalEventsWanted configuration messages}, mapped to IDs of
      * their origin bounded contexts.
+     *
+     * <p>The types are kept by their names, because the contexts may write the same type
+     * in different forms. See {@link ExternalEventTypeMixin#asTypeName()}.
      *
      * <p>This instance is potentially accessed from different threads.
      * Therefore, it is made concurrency-friendly.
      */
-    private final Multimap<ExternalEventType, BoundedContextName> requestedTypes =
+    private final Multimap<TypeName, BoundedContextName> requestedTypes =
             synchronizedSetMultimap(HashMultimap.create());
 
     ObserveWantedEvents(BoundedContextName context, BusAdapter bus) {
@@ -82,12 +87,15 @@ final class ObserveWantedEvents extends AbstractChannelObserver implements Close
                 message.getOriginalMessage(),
                 ExternalEventsWanted.class
         );
-        var externalTypes = request.getTypeList();
+        var externalTypes = request.getTypeList()
+                .stream()
+                .map(ExternalEventType::asTypeName)
+                .collect(toImmutableSet());
         addNewSubscriptions(externalTypes, origin);
         clearStaleSubscriptions(externalTypes, origin);
     }
 
-    private void addNewSubscriptions(Iterable<ExternalEventType> types,
+    private void addNewSubscriptions(Iterable<TypeName> types,
                                      BoundedContextName origin) {
         for (var newType : types) {
             var contextsWithSameRequest = requestedTypes.get(newType);
@@ -100,12 +108,12 @@ final class ObserveWantedEvents extends AbstractChannelObserver implements Close
         }
     }
 
-    private void registerInAdapter(ExternalEventType type) {
-        var messageClass = type.asMessageClass();
+    private void registerInAdapter(TypeName type) {
+        var messageClass = type.toMessageClass();
         bus.register(messageClass);
     }
 
-    private void clearStaleSubscriptions(Collection<ExternalEventType> types,
+    private void clearStaleSubscriptions(Collection<TypeName> types,
                                          BoundedContextName origin) {
         var toRemove = findStale(types, origin);
         for (var itemForRemoval : toRemove) {
@@ -120,14 +128,14 @@ final class ObserveWantedEvents extends AbstractChannelObserver implements Close
         }
     }
 
-    private void unregisterInAdapter(ExternalEventType type) {
-        var messageClass = type.asMessageClass();
+    private void unregisterInAdapter(TypeName type) {
+        var messageClass = type.toMessageClass();
         bus.unregister(messageClass);
     }
 
-    private Set<ExternalEventType> findStale(Collection<ExternalEventType> types,
-                                             BoundedContextName origin) {
-        ImmutableSet.Builder<ExternalEventType> result = ImmutableSet.builder();
+    private Set<TypeName> findStale(Collection<TypeName> types,
+                                    BoundedContextName origin) {
+        ImmutableSet.Builder<TypeName> result = ImmutableSet.builder();
 
         for (var previouslyRequestedType : requestedTypes.keySet()) {
             var contextsThatRequested =

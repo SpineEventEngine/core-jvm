@@ -26,9 +26,10 @@
 
 package io.spine.server.integration;
 
-import com.google.protobuf.Message;
 import io.spine.annotation.GeneratedMixin;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
+
+import static io.spine.core.TypeUrlFields.typeNameIn;
 
 /**
  * A generated mixin interface for the {@code ExternalEventType} type.
@@ -37,11 +38,11 @@ import io.spine.type.TypeUrl;
 interface ExternalEventTypeMixin extends ExternalEventTypeOrBuilder {
 
     /**
-     * Obtains the message type as a Java class.
+     * Obtains the name of the type.
+     *
+     * <p>Earlier versions of the framework wrote a type URL. Its prefix is ignored.
      */
-    default Class<? extends Message> asMessageClass() {
-        var rawValue = getTypeUrl();
-        var typeUrl = TypeUrl.parse(rawValue);
-        return typeUrl.getMessageClass();
+    default TypeName asTypeName() {
+        return typeNameIn(getTypeName());
     }
 }
