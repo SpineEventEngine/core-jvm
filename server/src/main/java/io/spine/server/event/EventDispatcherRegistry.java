@@ -18,7 +18,7 @@ import io.spine.server.bus.DispatcherRegistry;
 import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -112,9 +112,9 @@ public final class EventDispatcherRegistry
             return true;
         }
         var update = (EntityStateChanged) event.message();
-        var stateType = update.getEntity().getTypeUrl();
+        var stateType = update.entityType().typeName();
         return states.stream()
-                     .anyMatch(state -> TypeUrl.of(state.value()).value().equals(stateType));
+                     .anyMatch(state -> TypeName.of(state.value()).equals(stateType));
     }
 
     /**

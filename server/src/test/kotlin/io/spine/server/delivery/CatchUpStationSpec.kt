@@ -37,8 +37,10 @@ import io.spine.server.delivery.event.catchUpStarted
 import io.spine.server.delivery.given.CounterView
 import io.spine.server.delivery.given.TestCatchUpJobs.catchUpJob
 import io.spine.server.delivery.given.TestInboxMessages.catchingUp
+import io.spine.server.delivery.given.TestInboxMessages.copyWithNewId
 import io.spine.server.delivery.given.TestInboxMessages.copyWithStatus
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
+import io.spine.server.type.given.withEarlierPrefix
 import io.spine.testing.server.TestEventFactory
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
@@ -188,6 +190,20 @@ internal class CatchUpStationSpec {
         val delivered = contents.single()
         delivered.status shouldBe DELIVERED
         delivered.hasKeepUntil() shouldBe true
+    }
+
+    @Test
+    fun `deliver once a message stored with another type URL prefix and then replayed`() {
+        val replayed = catchingUp(TARGET, type)
+        val storedEarlier = copyWithNewId(replayed).copy {
+            inboxId = inboxId.withEarlierPrefix()
+        }
+        val conveyor = conveyorWith(storedEarlier, replayed)
+
+        val result = stationFor(listOf(completedJob())).process(conveyor)
+
+        result.deliveredCount() shouldBe 1
+        action.passedMessages().shouldNotBeNull() shouldHaveSize 1
     }
 
     @ParameterizedTest(name = COMPLETED_JOB_READ)

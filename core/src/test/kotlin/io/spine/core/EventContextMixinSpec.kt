@@ -212,7 +212,7 @@ internal class EventContextMixinSpec {
         val originEventId = Events.generateId()
         val rootMsgId = messageId {
             id = AnyPacker.pack(originEventId)
-            typeUrl = MessageIdMixin.EVENT_ID_TYPE_URL
+            typeUrl = id.typeUrl
         }
         val originMsg = origin {
             message = rootMsgId

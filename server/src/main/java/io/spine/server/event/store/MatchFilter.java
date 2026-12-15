@@ -33,6 +33,7 @@ import io.spine.base.FieldFilter;
 import io.spine.core.Event;
 import io.spine.core.EventContext;
 import io.spine.server.event.EventFilter;
+import io.spine.server.type.PackedMessages;
 import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
@@ -41,6 +42,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import static io.spine.protobuf.AnyPacker.unpackFunc;
+import static io.spine.server.type.PackedMessages.withStandardPrefix;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static java.util.stream.Collectors.toList;
 
@@ -57,7 +59,7 @@ final class MatchFilter implements Predicate<Event> {
     private final @Nullable TypeName eventType;
 
     /**
-     * The list of aggregate IDs of which events to accept.
+     * The list of aggregate IDs of which events to accept, with the standard type URL prefix.
      *
      * <p>If null, all IDs are accepted.
      */
@@ -85,7 +87,9 @@ final class MatchFilter implements Predicate<Event> {
         var aggregateIdList = filter.getAggregateIdList();
         var result = aggregateIdList.isEmpty()
                      ? null
-                     : aggregateIdList;
+                     : aggregateIdList.stream()
+                                      .map(PackedMessages::withStandardPrefix)
+                                      .toList();
         return result;
     }
 
@@ -118,7 +122,7 @@ final class MatchFilter implements Predicate<Event> {
         if (aggregateIds == null) {
             return true;
         }
-        var aggregateId = context.getProducerId();
+        var aggregateId = withStandardPrefix(context.getProducerId());
         var result = aggregateIds.contains(aggregateId);
         return result;
     }

@@ -26,9 +26,11 @@
 
 package io.spine.core
 
+import com.google.protobuf.copy
 import io.kotest.matchers.shouldBe
 import io.spine.protobuf.AnyPacker
 import io.spine.testing.core.given.GivenVersion
+import io.spine.type.TypeName
 import io.spine.validation.FieldAwareMessage
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -61,6 +63,15 @@ internal class MessageIdMixinSpec {
         }
 
         @Test
+        fun `whatever the prefix of its type URL`() {
+            val eventId = Events.generateId()
+            val msgId = eventMessageId(eventId).withEarlierPrefix()
+            msgId.isEvent shouldBe true
+            msgId.isCommand shouldBe false
+            msgId.asEventId() shouldBe eventId
+        }
+
+        @Test
         fun `throwing when not an event ID`() {
             val msgId = commandMessageId()
             shouldThrow<IllegalStateException> { msgId.asEventId() }
@@ -86,6 +97,15 @@ internal class MessageIdMixinSpec {
         fun `unpacking the command ID`() {
             val commandId = CommandId.generate()
             val msgId = commandMessageId(commandId)
+            msgId.asCommandId() shouldBe commandId
+        }
+
+        @Test
+        fun `whatever the prefix of its type URL`() {
+            val commandId = CommandId.generate()
+            val msgId = commandMessageId(commandId).withEarlierPrefix()
+            msgId.isCommand shouldBe true
+            msgId.isEvent shouldBe false
             msgId.asCommandId() shouldBe commandId
         }
 
@@ -121,15 +141,30 @@ internal class MessageIdMixinSpec {
         }
     }
 
+    @Test
+    fun `tell that a message with no ID is neither an event nor a command`() {
+        val msgId = MessageId.getDefaultInstance()
+        msgId.isEvent shouldBe false
+        msgId.isCommand shouldBe false
+    }
+
+    /**
+     * Returns this ID as the earlier versions of the framework packed it.
+     */
+    private fun MessageId.withEarlierPrefix(): MessageId {
+        val earlierUrl = "type.spine.io/" + TypeName.ofEnclosed(id).value()
+        return copy { id = id.copy { typeUrl = earlierUrl } }
+    }
+
     private fun eventMessageId(eventId: EventId = Events.generateId()): MessageId =
         messageId {
             id = AnyPacker.pack(eventId)
-            typeUrl = MessageIdMixin.EVENT_ID_TYPE_URL
+            typeUrl = id.typeUrl
         }
 
     private fun commandMessageId(commandId: CommandId = CommandId.generate()): MessageId =
         messageId {
             id = AnyPacker.pack(commandId)
-            typeUrl = MessageIdMixin.COMMAND_ID_TYPE_URL
+            typeUrl = id.typeUrl
         }
 }

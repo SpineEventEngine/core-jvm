@@ -14,19 +14,22 @@
 
 package io.spine.server.stand;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.protobuf.Any;
-import io.spine.client.IdFilter;
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionUpdate;
 import io.spine.client.Target;
 import io.spine.logging.WithLogging;
 import io.spine.server.type.EventEnvelope;
+import io.spine.server.type.PackedMessages;
 import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
 import java.util.Optional;
 
+import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static io.spine.core.Responses.ok;
+import static io.spine.server.type.PackedMessages.withStandardPrefix;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static java.lang.String.format;
 
@@ -51,6 +54,13 @@ abstract class UpdateHandler implements WithLogging {
      * The handled target of the subscription topic.
      */
     private final Target target;
+
+    /**
+     * The packed IDs accepted by the target, with the standard type URL prefix.
+     *
+     * <p>If empty, all IDs are accepted.
+     */
+    private final ImmutableSet<Any> acceptedIds;
 
     /**
      * The type of {@code EntityLifecycle} event handled by this instance.
@@ -78,7 +88,17 @@ abstract class UpdateHandler implements WithLogging {
         this.subscription = subscription;
         this.targetIndex = targetIndex;
         this.target = targetOf(subscription, targetIndex);
+        this.acceptedIds = acceptedIdsOf(target);
         this.eventType = eventType;
+    }
+
+    private static ImmutableSet<Any> acceptedIdsOf(Target target) {
+        return target.getFilters()
+                     .getIdFilter()
+                     .getIdList()
+                     .stream()
+                     .map(PackedMessages::withStandardPrefix)
+                     .collect(toImmutableSet());
     }
 
     /**
@@ -214,17 +234,11 @@ abstract class UpdateHandler implements WithLogging {
      * Checks if the event matches the subscription ID filter.
      */
     boolean idMatches(EventEnvelope event) {
-        var filters = target().getFilters();
-        var idFilter = filters.getIdFilter();
-        var idFilterSet = !IdFilter.getDefaultInstance()
-                                   .equals(idFilter);
-        if (!idFilterSet) {
+        if (acceptedIds.isEmpty()) {
             return true;
         }
-        var id = extractId(event);
-        var result = idFilter.getIdList()
-                             .contains(id);
-        return result;
+        var id = withStandardPrefix(extractId(event));
+        return acceptedIds.contains(id);
     }
 
     /**

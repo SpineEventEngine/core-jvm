@@ -31,16 +31,19 @@ import io.spine.type.TypeUrl;
  */
 abstract class AbstractEntityUpdateHandler extends UpdateHandler {
 
+    /**
+     * The type of the entity states requested by the target.
+     */
+    private final TypeUrl stateType;
+
     AbstractEntityUpdateHandler(Subscription subscription, int targetIndex, TypeUrl eventType) {
         super(subscription, targetIndex, eventType);
+        this.stateType = target().type();
     }
 
     @Override
     protected final boolean typeMatches(EventEnvelope event) {
-        var expectedTypeUrl = target().getType();
-        var actualTypeUrl = asEntityLifecycleEvent(event).getEntity()
-                                                         .getTypeUrl();
-        return expectedTypeUrl.equals(actualTypeUrl);
+        return stateType.equals(asEntityLifecycleEvent(event).entityType());
     }
 
     @Override

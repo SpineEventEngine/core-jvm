@@ -135,7 +135,7 @@ internal class CommandMixinSpec {
         }
         val rootMsgId = messageId {
             id = AnyPacker.pack(originCmdId)
-            typeUrl = MessageIdMixin.COMMAND_ID_TYPE_URL
+            typeUrl = id.typeUrl
         }
         val originMsg = origin {
             message = rootMsgId

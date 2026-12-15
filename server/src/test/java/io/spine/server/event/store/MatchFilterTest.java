@@ -26,7 +26,9 @@
 
 package io.spine.server.event.store;
 
+import com.google.protobuf.Any;
 import com.google.protobuf.Message;
+import io.spine.base.Identifier;
 import io.spine.server.event.EventFilter;
 import io.spine.test.event.ProjectCreated;
 import io.spine.test.event.TaskAdded;
@@ -102,6 +104,22 @@ class MatchFilterTest {
         assertTrue(filter.test(withAnotherPrefix));
     }
 
+    @Test
+    @DisplayName("accept an event of the given aggregate, whatever the prefix of the ID type URL")
+    void ignoreAggregateIdPrefix() {
+        var event = taskAdded(currentTime());
+        var producer = event.getContext().getProducerId();
+        var repacked = producer.toBuilder()
+                .setTypeUrl("type.googleapis.com" + TYPE_URL_SEPARATOR
+                                    + TypeName.ofEnclosed(producer).value())
+                .build();
+        var ofProducer = new MatchFilter(filterFor(repacked));
+        var ofAnother = new MatchFilter(filterFor(Identifier.pack("another-aggregate")));
+
+        assertTrue(ofProducer.test(event));
+        assertFalse(ofAnother.test(event));
+    }
+
     private static String typeNameOf(Class<? extends Message> type) {
         return TypeName.of(type).value();
     }
@@ -109,6 +127,12 @@ class MatchFilterTest {
     private static EventFilter filterFor(String eventType) {
         return EventFilter.newBuilder()
                 .setEventType(eventType)
+                .build();
+    }
+
+    private static EventFilter filterFor(Any aggregateId) {
+        return EventFilter.newBuilder()
+                .addAggregateId(aggregateId)
                 .build();
     }
 }

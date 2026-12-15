@@ -22,7 +22,7 @@ import io.spine.server.event.EventDispatcher
 import io.spine.server.type.EventClass
 import io.spine.server.type.EventEnvelope
 import io.spine.system.server.event.EntityStateChanged
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 
 /**
  * A subscriber to the local `EventBus`, which publishes the updates of the entities
@@ -42,7 +42,7 @@ internal class StateUpdatePublisher(
     private val state: StateClass<*>
 ) : EventDispatcher {
 
-    private val stateType: String = TypeUrl.of(state.value()).value()
+    private val stateType: TypeName = TypeName.of(state.value())
 
     override fun messageClasses(): ImmutableSet<EventClass> = updateEvents
 
@@ -52,7 +52,7 @@ internal class StateUpdatePublisher(
      */
     override fun canDispatch(envelope: EventEnvelope): Boolean {
         val update = envelope.message() as? EntityStateChanged ?: return false
-        return update.entity.typeUrl == stateType
+        return update.entityType().typeName() == stateType
     }
 
     override fun dispatch(envelope: EventEnvelope): DispatchOutcome {

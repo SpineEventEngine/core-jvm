@@ -54,10 +54,7 @@ final class EventUpdateHandler extends UpdateHandler {
 
     @Override
     boolean typeMatches(EventEnvelope event) {
-        var expectedTypeUrl = target().getType();
-        var actualTypeUrl = event.typeUrl()
-                                 .value();
-        return expectedTypeUrl.equals(actualTypeUrl);
+        return eventType().equals(event.typeUrl());
     }
 
     /**

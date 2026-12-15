@@ -31,6 +31,7 @@ import java.util.Set;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.Streams.stream;
+import static io.spine.server.type.PackedMessages.withStandardPrefix;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 
@@ -181,7 +182,7 @@ public final class CatchUpStarter<I> {
                 return true;
             }
             for (var target : targets) {
-                if (packedIds.contains(target)) {
+                if (packedIds.contains(withStandardPrefix(target))) {
                     return true;
                 }
             }

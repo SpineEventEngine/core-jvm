@@ -15,6 +15,8 @@
 package io.spine.server.model
 
 import io.kotest.matchers.shouldBe
+import io.spine.base.Field
+import io.spine.server.model.ArgumentFilter.acceptingType
 import io.spine.server.model.ArgumentFilter.createFilter
 import io.spine.server.model.given.filter.FieldValueFilters
 import io.spine.server.model.given.filter.FieldValuesRecorded
@@ -22,6 +24,7 @@ import io.spine.server.model.given.filter.FieldValuesRecordedKt.nested
 import io.spine.server.model.given.filter.Legume.BEAN
 import io.spine.server.model.given.filter.Legume.PEA
 import io.spine.server.model.given.filter.fieldValuesRecorded
+import io.spine.type.TypeName
 import java.lang.reflect.Method
 import kotlin.reflect.KFunction
 import kotlin.reflect.jvm.javaMethod
@@ -36,6 +39,20 @@ import org.junit.jupiter.api.Test
  */
 @DisplayName("`ArgumentFilter` should")
 internal class ArgumentFilterSpec {
+
+    @Test
+    fun `accept the URL of the given type with any prefix`() {
+        val field = Field.parse("string_value").path()
+        val filter = acceptingType(field, TypeName.of("spine.test.Task"))
+
+        fun accepts(typeUrl: String) = filter.test(fieldValuesRecorded { stringValue = typeUrl })
+
+        accepts("p/spine.test.Task") shouldBe true
+        accepts("type.spine.io/spine.test.Task") shouldBe true
+        accepts("p/spine.test.AnotherTask") shouldBe false
+        accepts("p/another.spine.test.Task") shouldBe false
+        accepts("") shouldBe false
+    }
 
     @Nested inner class
     `parse the expected value of` {

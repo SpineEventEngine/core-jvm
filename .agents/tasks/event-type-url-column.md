@@ -13,7 +13,7 @@ full name only, and align the event store and catch-up with it.
 
 ## Context
 
-- `base` `.475` is base-libraries PR #981 (not merged; in Maven Local only). `TypeSet` and
+- `base` `.475` is base-libraries PR #981 (merged 2026-12-15). `TypeSet` and
   `KnownTypes` throw `IllegalStateException` when two types from different `.proto` paths
   share a name. `AnyPacker` packs as `p/<full.name>` and ignores the prefix when it
   unpacks. `TypeUrl` and `(type_url_prefix)` are deprecated. Notes from the `base`
@@ -21,16 +21,14 @@ full name only, and align the event store and catch-up with it.
 - The earlier plan (store full type URLs in `EventColumn.type`) is dropped. Type names
   are unique by construction now, so a name column is unambiguous; old records already
   hold names, so nothing migrates.
-- CI cannot resolve `.475` until PR #981 is merged and published, so this branch stays
-  local (or draft) until then.
 
 ## Plan
 
-### PR 1 (this branch): switch and event types — implemented, uncommitted
+### PR 1 (this branch): switch and event types — implemented
 
-Build green on `.475` (`build dokkaGenerate`). Two tests compared whole type URL strings
-with `type.spine.io/` (`QueryTest`, `ViolationsWatch`); fixed. `MatchFilter` now matches
-nothing for an unknown type name instead of throwing `UnknownTypeException`.
+Two tests compared whole type URL strings with `type.spine.io/` (`QueryTest`,
+`ViolationsWatch`); fixed. `MatchFilter` now matches nothing for an unknown type name
+instead of throwing `UnknownTypeException`, and trims the name as `Queries` does.
 
 1. `buildSrc/.../local/Base.kt`: `version` and `versionForBuildScript` → `.475`
    (a `config` file; no `./config/pull`). Bump `version.gradle.kts`.
@@ -40,10 +38,26 @@ nothing for an unknown type name instead of throwing `UnknownTypeException`.
    name; drop the `TypeName.toUrl()` round trip through `KnownTypes`.
 4. `CatchUp.Request.event_type`: the proto doc says "type names", matching what
    `CatchUpStarter` sends.
-5. Tests: filtering by name in `DefaultEventStoreTest`/`QueriesTest`.
+5. Tests: filtering by name in `DefaultEventStoreTest` and `MatchFilterTest`.
 6. `./gradlew build`; fix what `.475` breaks: a name clash among core-jvm protos is
    fixed by renaming, never by working around the check; tests that expect
    `type.spine.io/` compare names instead.
+7. Comparisons of type URL strings and of packed IDs ignore the prefix, so that data
+   with the earlier `type.spine.io/` prefix still matches: subscriptions from existing
+   clients (target type and ID filter), `MessageId.isEvent()`/`isCommand()`, updates of
+   entity states from other contexts, matching messages to catch-up jobs, deduplication
+   of inbox messages, and `EventFilter.aggregate_id`.
+   `PackedMessages.withStandardPrefix()` converts packed IDs before they are compared
+   or used as keys.
+
+Not covered, because the storage or the transport does the comparison:
+
+- `entity_id` of `EntityEventColumns` and `EntityStateHistoryColumns` is a packed `Any`.
+  A query by ID finds no records written before the upgrade (confirmed by a test).
+- `CatchUpStorage.readByType()` queries the `projection_type` column by the URL string,
+  so `CatchUpStarter` does not see a catch-up that is in progress during the upgrade.
+- `ChannelId` and `ExternalEventType` hold URL strings, so contexts running different
+  versions do not find each other's channels.
 
 ### PR 2: drop `(type_url_prefix)`
 

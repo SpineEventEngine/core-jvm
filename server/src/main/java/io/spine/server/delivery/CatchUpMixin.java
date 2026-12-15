@@ -19,6 +19,8 @@ import io.spine.annotation.Internal;
 import io.spine.core.TenantId;
 import io.spine.type.TypeUrl;
 
+import static io.spine.server.type.PackedMessages.withStandardPrefix;
+
 /**
  * A mixin for the state of the {@linkplain CatchUpProcess catch-up process job}.
  */
@@ -75,10 +77,9 @@ interface CatchUpMixin extends CatchUpOrBuilder {
      * @return {@code true} if the message matches the job, {@code false} otherwise
      */
     default boolean matches(InboxMessage message) {
-        var expectedProjectionType = getId().getProjectionType();
         var targetInbox = message.getInboxId();
-        var actualTargetType = targetInbox.getTypeUrl();
-        if (!expectedProjectionType.equals(actualTargetType)) {
+        var targetType = TypeUrl.parse(targetInbox.getTypeUrl());
+        if (!projectionType().equals(targetType)) {
             return false;
         }
         if (!isOfTenant(message.tenant())) {
@@ -88,8 +89,8 @@ interface CatchUpMixin extends CatchUpOrBuilder {
         if (targets.isEmpty()) {
             return true;
         }
-        var rawEntityId = targetInbox.getEntityId().getId();
+        var rawEntityId = withStandardPrefix(targetInbox.getEntityId().getId());
         return targets.stream()
-                      .anyMatch((t) -> t.equals(rawEntityId));
+                      .anyMatch((t) -> withStandardPrefix(t).equals(rawEntityId));
     }
 }
