@@ -26,7 +26,7 @@ import io.spine.server.delivery.given.TestInboxMessages.toDeliver
 import io.spine.server.entity.given.concurrency.Gate
 import io.spine.server.entity.given.concurrency.Worker
 import io.spine.test.delivery.Calc
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -49,7 +49,7 @@ internal class InboxStorageSpec {
 
     @Test
     fun `read the messages held for the catch-up in the given shard`() {
-        val type = TypeUrl.of(Calc::class.java)
+        val type = TypeName.of(Calc::class.java)
         val shard = DeliveryStrategy.newIndex(0, 2)
         val anotherShard = DeliveryStrategy.newIndex(1, 2)
         val catchingUp = catchingUp("a-calc", type).inShard(shard)
@@ -140,7 +140,7 @@ internal class InboxStorageSpec {
  * Every call generates a new message ID, even for the same calculator.
  */
 private fun messageTo(calculator: String): InboxMessage =
-    toDeliver(calculator, TypeUrl.of(Calc::class.java))
+    toDeliver(calculator, TypeName.of(Calc::class.java))
 
 /**
  * Returns a copy of this message with a new ID, which places it in the given shard.

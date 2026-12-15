@@ -44,7 +44,7 @@ import io.spine.server.singleTenantContext
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.testing.SlowTest
 import io.spine.testing.server.blackbox.BlackBox
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -132,7 +132,7 @@ internal class CatchUpEventsIgTest : AbstractCatchUpIgTest() {
         val observer = memoizingObserver<Event>()
         store.read(EventStreamQuery.getDefaultInstance(), observer)
         return observer.responses()
-            .map { TypeUrl.parse(it.message.typeUrl).toJavaClass().simpleName }
+            .map { TypeName.ofEnclosed(it.message).simpleName() }
             .filter { it in CATCH_UP_EVENTS }
     }
 

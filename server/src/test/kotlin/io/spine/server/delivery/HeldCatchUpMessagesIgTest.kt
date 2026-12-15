@@ -40,7 +40,7 @@ import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.test.delivery.TallyA1
 import io.spine.test.delivery.numberAdded
 import io.spine.testing.server.TestEventFactory
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -169,7 +169,7 @@ internal class HeldCatchUpMessagesIgTest : AbstractCatchUpIgTest() {
     private fun message(event: Event, label: InboxLabel): InboxMessage = inboxMessage {
         id = InboxMessageMixin.generateIdWith(SHARD)
         signalId = inboxSignalId { value = event.id.value }
-        inboxId = InboxIds.wrap(TALLY, TYPE.typeName())
+        inboxId = InboxIds.wrap(TALLY, TYPE)
         context = CONTEXT
         this.label = label
         status = TO_CATCH_UP
@@ -195,7 +195,7 @@ internal class HeldCatchUpMessagesIgTest : AbstractCatchUpIgTest() {
     private companion object {
         const val TALLY = "tally"
         const val ANOTHER_TALLY = "another-tally"
-        val TYPE: TypeUrl = TypeUrl.of(TallyA1::class.java)
+        val TYPE: TypeName = TypeName.of(TallyA1::class.java)
         val SHARD: ShardIndex = DeliveryStrategy.newIndex(0, 1)
         val CONTEXT: BoundedContextName = BoundedContextNames.newName("Tallies")
     }

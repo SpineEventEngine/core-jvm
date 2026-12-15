@@ -39,7 +39,7 @@ import io.spine.server.event.React
 import io.spine.test.delivery.TallyA1
 import io.spine.test.delivery.TallyA2
 import io.spine.testing.SlowTest
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -88,8 +88,8 @@ internal class CatchUpRoutingIgTest : AbstractCatchUpIgTest() {
             .filter { it.hasEvent() && it.event.enclosedMessage() is ShardProcessingRequested }
         assertSoftly {
             failures.shouldBeEmpty()
-            jobStatuses(TypeUrl.of(TallyA1::class.java)) shouldBe listOf(COMPLETED)
-            jobStatuses(TypeUrl.of(TallyA2::class.java)) shouldBe listOf(COMPLETED)
+            jobStatuses(TypeName.of(TallyA1::class.java)) shouldBe listOf(COMPLETED)
+            jobStatuses(TypeName.of(TallyA2::class.java)) shouldBe listOf(COMPLETED)
             withClue("The jobs that requested the processing of a shard") {
                 requests.map { requestIn(it).process }.distinct() shouldContainAll
                         listOf(firstJob, secondJob)
@@ -126,7 +126,7 @@ internal class CatchUpRoutingIgTest : AbstractCatchUpIgTest() {
 
         assertSoftly {
             failures.shouldBeEmpty()
-            jobStatuses(TypeUrl.of(TallyA1::class.java)) shouldBe listOf(COMPLETED)
+            jobStatuses(TypeName.of(TallyA1::class.java)) shouldBe listOf(COMPLETED)
             withClue("The live events posted before and after the final read") {
                 reactor.postedBefore shouldBe true
                 reactor.postedAfter shouldBe true
@@ -152,7 +152,7 @@ internal class CatchUpRoutingIgTest : AbstractCatchUpIgTest() {
         assertSoftly {
             failures.shouldBeEmpty()
             delivery.catchUpStorage().isOpen shouldBe true
-            jobStatuses(TypeUrl.of(TallyA2::class.java)) shouldBe listOf(COMPLETED)
+            jobStatuses(TypeName.of(TallyA2::class.java)) shouldBe listOf(COMPLETED)
             tallies.shouldBeCaughtUp(SECOND)
         }
     }

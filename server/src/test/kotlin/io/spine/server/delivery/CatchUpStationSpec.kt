@@ -249,7 +249,7 @@ internal class CatchUpStationSpec {
     private fun startSignal(job: CatchUp): InboxMessage {
         val signal = TestEventFactory.newInstance(javaClass)
             .createEvent(catchUpStarted { id = job.id })
-        val target = InboxIds.wrap(TARGET, type.typeName())
+        val target = InboxIds.wrap(TARGET, type)
         return inboxMessage {
             id = InboxMessageMixin.generateIdWith(DeliveryStrategy.newIndex(0, 1))
             signalId = inboxSignalId { value = signal.id.value }

@@ -23,7 +23,7 @@ import io.spine.server.delivery.InboxMessageStatus.TO_DELIVER
 import io.spine.server.delivery.given.CounterView
 import io.spine.test.delivery.numberAdded
 import io.spine.testing.server.blackbox.BlackBox
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -135,7 +135,7 @@ abstract class AbstractCatchUpIgTest : AbstractDeliveryTest() {
      * those of `CounterView` by default.
      */
     protected fun jobStatuses(
-        stateType: TypeUrl = CounterView.projectionType()
+        stateType: TypeName = CounterView.projectionType()
     ): List<CatchUpStatus> =
         delivery()
             .catchUpStorage()

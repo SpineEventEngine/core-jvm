@@ -27,7 +27,6 @@ import io.spine.test.delivery.AddNumber;
 import io.spine.test.delivery.Calc;
 import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -300,7 +299,7 @@ public abstract class InboxStorageTest
      */
     public static InboxMessage generate(int shardIndex, int totalShards, Timestamp whenReceived) {
         checkNotNull(whenReceived);
-        var message = toDeliver("target-entity-id", TypeUrl.of(Calc.class), whenReceived);
+        var message = toDeliver("target-entity-id", TypeName.of(Calc.class), whenReceived);
 
         var modifiedId = message.getId()
                 .toBuilder()

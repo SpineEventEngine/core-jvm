@@ -30,7 +30,6 @@ import io.spine.server.delivery.given.TallyContexts
 import io.spine.server.delivery.given.TallyRepository
 import io.spine.server.delivery.given.TallyWeight
 import io.spine.testing.SlowTest
-import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -231,7 +230,7 @@ internal class SeveralRepositoriesCatchUpIgTest : AbstractCatchUpIgTest() {
      * Returns the statuses of the catch-up jobs of the given repository.
      */
     private fun jobStatusesOf(repository: TallyRepository<*, *>): List<CatchUpStatus> =
-        jobStatuses(TypeUrl.of(repository.entityModelClass().stateClass()))
+        jobStatuses(repository.entityStateType())
 
     private fun TallyRepository<*, *>.shouldBeCaughtUp(context: String) {
         listOf(ALPHA, BETA).forEach { id ->

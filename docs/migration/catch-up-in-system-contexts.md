@@ -58,14 +58,13 @@ Skip this section unless you customize the storage of the `Delivery`.
 - `CatchUpStorage` now extends `EntityRecordStorage<CatchUpId, CatchUp>`. Its constructor and
   `StorageFactory.createCatchUpStorage(boolean)` keep their signatures.
 - `readAll()` of `CatchUp` messages is now `readJobs()`, `read(id)` is `readJob(id)`, and
-  `readByType(TypeUrl)` stays as it was.
+  `readByType()` takes the name of the type, a `TypeName`, instead of a `TypeUrl`.
 - `write(CatchUp)` is removed. The process managers write the jobs through the inherited
   `write(RecordWithColumns)`; to write a record yourself, use `write(id, record)`.
 - `CatchUpColumn` is removed. The jobs keep its three columns, `status`, `when_last_read`, and
   `projection_type`, which `catch_up.proto` now declares as columns of the process state.
   `projection_type` is a new field of `CatchUp`, and `readByType()` queries by it. It holds
-  the full name of the type of the projection state, such as `acme.orders.OrderView`, while
-  `id.projection_type` holds the type URL.
+  the full name of the type of the projection state, such as `acme.orders.OrderView`.
 - To test your storage, extend `CatchUpStorageTest` from the test fixtures of `spine-server`,
   as you may already extend `InboxStorageTest`. It queries the jobs by each of the columns.
 - The storage must be single-tenant, as the `Delivery` creates it by default. The process

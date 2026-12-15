@@ -15,7 +15,7 @@
 package io.spine.server.delivery;
 
 import io.spine.annotation.Internal;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.base.Preconditions.checkArgument;
 
@@ -35,10 +35,10 @@ public abstract class DeliveryStrategy {
      * @param entityId
      *         the identifier of the entity, to which the messages are dispatched
      * @param entityStateType
-     *         the type URL of the entity, to which the messages are dispatched
+     *         the name of the type of the entity state
      * @return the shard index
      */
-    protected abstract ShardIndex indexFor(Object entityId, TypeUrl entityStateType);
+    protected abstract ShardIndex indexFor(Object entityId, TypeName entityStateType);
 
     /**
      * Tells how many shards there are according to this strategy.
@@ -56,11 +56,11 @@ public abstract class DeliveryStrategy {
      * @param entityId
      *         the identifier of the entity, to which the message is dispatched
      * @param entityStateType
-     *         the type URL of the entity, to which the message is dispatched
+     *         the name of the type of the entity state
      * @return the shard index
      */
     @SuppressWarnings("WeakerAccess")   // A part of the public API.
-    public final ShardIndex determineIndex(Object entityId, TypeUrl entityStateType) {
+    public final ShardIndex determineIndex(Object entityId, TypeName entityStateType) {
         if (entityStateType.equals(ShardMaintenanceProcess.TYPE)) {
             return ((ShardMaintenanceId) entityId).getShard();
         }

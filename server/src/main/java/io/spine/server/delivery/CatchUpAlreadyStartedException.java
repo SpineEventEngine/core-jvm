@@ -1,34 +1,22 @@
 /*
- * Copyright 2025, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.delivery;
 
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableSet;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
@@ -43,12 +31,12 @@ import static java.lang.String.format;
 public final class CatchUpAlreadyStartedException extends IllegalStateException {
 
     @Serial
-    private static final long serialVersionUID = 0L;
+    private static final long serialVersionUID = 1L;
 
-    private final TypeUrl projectionStateType;
+    private final TypeName projectionStateType;
     private final @Nullable ImmutableSet<Object> requestedIds;
 
-    CatchUpAlreadyStartedException(TypeUrl type, @Nullable Set<?> ids) {
+    CatchUpAlreadyStartedException(TypeName type, @Nullable Set<?> ids) {
         super();
         projectionStateType = type;
         requestedIds = ids == null ? null : ImmutableSet.copyOf(ids);
@@ -64,9 +52,9 @@ public final class CatchUpAlreadyStartedException extends IllegalStateException 
     }
 
     /**
-     * Returns the type URL of the projection for which the catch-up was requested.
+     * Returns the name of the state type of the projection for which the catch-up was requested.
      */
-    public TypeUrl projectionStateType() {
+    public TypeName projectionStateType() {
         return projectionStateType;
     }
 
