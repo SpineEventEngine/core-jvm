@@ -27,9 +27,6 @@ syntax = "proto3";
 
 package spine.test.server.envelope;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.test.server.envelope";
 option java_multiple_files = true;
 

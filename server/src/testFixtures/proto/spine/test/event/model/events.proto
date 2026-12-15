@@ -29,7 +29,6 @@ package spine.test.event;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.test.event.model";
 option java_outer_classname = "ModelEventsProto";
 option java_multiple_files = true;

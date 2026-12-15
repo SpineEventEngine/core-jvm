@@ -28,10 +28,8 @@ syntax = "proto3";
 
 package spine.test.envelope;
 
-import "spine/options.proto";
 import "spine/test/core/project.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.test.core";
 option java_multiple_files = true;
 

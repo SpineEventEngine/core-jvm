@@ -16,9 +16,6 @@ syntax = "proto3";
 
 package spine.test.commandservice.customer;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package="io.spine.test.commandservice.customer.command";
 option java_outer_classname = "CustomerCommandsProto";
 option java_multiple_files = true;

@@ -16,9 +16,6 @@ syntax = "proto3";
 
 package spine.test.procman.event;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package="io.spine.test.procman.event";
 option java_outer_classname = "ProcmanEventsProto";
 option java_multiple_files = true;

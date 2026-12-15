@@ -27,9 +27,6 @@ syntax = "proto3";
 
 package spine.test.queries;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_multiple_files = true;
 option java_outer_classname = "QueryTestsIdentifiersProto";
 option java_package = "io.spine.test.queries";
