@@ -224,3 +224,18 @@ internal object StaticReactor : AbstractEventReactor() {
     fun on(@Suppress("UNUSED_PARAMETER") event: PmProjectCreated): NoReaction =
         NoReaction.getDefaultInstance()
 }
+
+/**
+ * An event reactor declared as an object, which annotates the getter of a property
+ * with `@React`, and the property with [JvmStatic].
+ *
+ * The getter is compiled to a `static` method.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal object StaticGetterReactor : AbstractEventReactor() {
+
+    @JvmStatic
+    @get:React
+    val reaction: NoReaction
+        get() = NoReaction.getDefaultInstance()
+}
