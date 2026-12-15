@@ -40,7 +40,7 @@ import io.spine.server.delivery.given.TestInboxMessages.catchingUp
 import io.spine.server.delivery.given.TestInboxMessages.copyWithNewId
 import io.spine.server.delivery.given.TestInboxMessages.copyWithStatus
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
-import io.spine.server.type.given.withEarlierPrefix
+import io.spine.server.type.given.inEarlierForm
 import io.spine.testing.server.TestEventFactory
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
@@ -193,11 +193,9 @@ internal class CatchUpStationSpec {
     }
 
     @Test
-    fun `deliver once a message stored with another type URL prefix and then replayed`() {
+    fun `deliver once a message stored by an earlier version and then replayed`() {
         val replayed = catchingUp(TARGET, type)
-        val storedEarlier = copyWithNewId(replayed).copy {
-            inboxId = inboxId.withEarlierPrefix()
-        }
+        val storedEarlier = copyWithNewId(replayed).inEarlierForm()
         val conveyor = conveyorWith(storedEarlier, replayed)
 
         val result = stationFor(listOf(completedJob())).process(conveyor)
@@ -251,7 +249,7 @@ internal class CatchUpStationSpec {
     private fun startSignal(job: CatchUp): InboxMessage {
         val signal = TestEventFactory.newInstance(javaClass)
             .createEvent(catchUpStarted { id = job.id })
-        val target = InboxIds.wrap(TARGET, type)
+        val target = InboxIds.wrap(TARGET, type.typeName())
         return inboxMessage {
             id = InboxMessageMixin.generateIdWith(DeliveryStrategy.newIndex(0, 1))
             signalId = inboxSignalId { value = signal.id.value }

@@ -33,8 +33,8 @@ import java.util.function.Predicate;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.primitives.Primitives.wrap;
-import static io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR;
 import static io.spine.server.model.AbstractReceptor.firstParamType;
+import static io.spine.server.type.TypeUrlFields.withoutUrlPrefix;
 import static io.spine.string.Stringifiers.fromString;
 
 /**
@@ -190,17 +190,10 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
         }
         var eventField = field.valueIn(msg);
         if (expectedValue instanceof TypeName type) {
-            return type.value().equals(typeNameIn((String) eventField));
+            return type.value().equals(withoutUrlPrefix((String) eventField));
         }
         var result = eventField.equals(expectedValue);
         return result;
-    }
-
-    /**
-     * Obtains the part of the given type URL after the last slash.
-     */
-    private static String typeNameIn(String typeUrl) {
-        return typeUrl.substring(typeUrl.lastIndexOf(TYPE_URL_SEPARATOR) + 1);
     }
 
     @Override

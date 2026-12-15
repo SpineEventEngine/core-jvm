@@ -29,7 +29,7 @@ package io.spine.server.delivery;
 import com.google.common.testing.NullPointerTester;
 import io.spine.test.delivery.Calc;
 import io.spine.testing.UtilityClassTest;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 
 /**
@@ -46,6 +46,6 @@ class InboxIdsTest extends UtilityClassTest<InboxIds> {
     protected void configure(NullPointerTester tester) {
         super.configure(tester);
         tester.setDefault(InboxId.class, InboxId.getDefaultInstance())
-              .setDefault(TypeUrl.class, TypeUrl.of(Calc.class));
+              .setDefault(TypeName.class, TypeName.of(Calc.class));
     }
 }

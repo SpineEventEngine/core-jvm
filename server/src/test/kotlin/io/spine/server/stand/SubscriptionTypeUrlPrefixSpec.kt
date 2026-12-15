@@ -29,6 +29,7 @@ import io.spine.server.type.EventEnvelope
 import io.spine.server.type.given.GivenEvent
 import io.spine.server.type.given.earlierUrl
 import io.spine.server.type.given.withEarlierPrefix
+import io.spine.server.type.typeNameIn
 import io.spine.test.aggregate.AggProject
 import io.spine.test.event.ProjectCreated
 import org.junit.jupiter.api.DisplayName
@@ -106,7 +107,7 @@ private fun updatesOf(target: Target, event: EventEnvelope): List<SubscriptionUp
  * the target and of the packed IDs have another prefix.
  */
 private fun Target.fromEarlierClient(): Target {
-    val builder = toBuilder().setType(type().typeName().earlierUrl())
+    val builder = toBuilder().setType(typeNameIn(type).earlierUrl())
     if (hasFilters()) {
         val ids = builder.filtersBuilder.idFilterBuilder
         ids.idList

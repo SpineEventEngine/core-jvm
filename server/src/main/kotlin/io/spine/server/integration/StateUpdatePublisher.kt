@@ -21,6 +21,7 @@ import io.spine.server.entity.model.StateClass
 import io.spine.server.event.EventDispatcher
 import io.spine.server.type.EventClass
 import io.spine.server.type.EventEnvelope
+import io.spine.server.type.typeNameIn
 import io.spine.system.server.event.EntityStateChanged
 import io.spine.type.TypeName
 
@@ -52,7 +53,7 @@ internal class StateUpdatePublisher(
      */
     override fun canDispatch(envelope: EventEnvelope): Boolean {
         val update = envelope.message() as? EntityStateChanged ?: return false
-        return update.entityType().typeName() == stateType
+        return typeNameIn(update.entity.typeUrl) == stateType
     }
 
     override fun dispatch(envelope: EventEnvelope): DispatchOutcome {

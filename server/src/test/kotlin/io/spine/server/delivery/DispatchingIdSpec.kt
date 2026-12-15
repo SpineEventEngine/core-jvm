@@ -17,16 +17,17 @@ package io.spine.server.delivery
 import com.google.common.testing.EqualsTester
 import io.spine.core.BoundedContextNames
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
-import io.spine.server.type.given.withEarlierPrefix
+import io.spine.server.type.given.inEarlierForm
 import io.spine.test.delivery.Calc
 import io.spine.test.delivery.DTask
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
  * Supplements [DispatchingIdTest] with the cases of the context of a message,
- * and of the prefixes of type URLs.
+ * and of the messages stored by the earlier versions of the framework.
  */
 @DisplayName("`DispatchingId` should")
 internal class DispatchingIdSpec {
@@ -46,11 +47,12 @@ internal class DispatchingIdSpec {
 
     @Test
     fun `tell apart the messages of one signal sent to different targets`() {
-        val type = TypeUrl.of(DTask::class.java)
-        val message = toDeliver("some-task", type)
-        val toAnotherId = message.copy { inboxId = InboxIds.wrap("another-task", type) }
+        val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
+        val toAnotherId = message.copy {
+            inboxId = InboxIds.wrap("another-task", TypeName.of(DTask::class.java))
+        }
         val toAnotherType = message.copy {
-            inboxId = InboxIds.wrap("some-task", TypeUrl.of(Calc::class.java))
+            inboxId = InboxIds.wrap("some-task", TypeName.of(Calc::class.java))
         }
 
         EqualsTester()
@@ -61,9 +63,9 @@ internal class DispatchingIdSpec {
     }
 
     @Test
-    fun `ignore the prefixes of the type URLs in the address of a message`() {
+    fun `equal the ID of the same message stored by an earlier version of the framework`() {
         val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
-        val storedEarlier = message.copy { inboxId = inboxId.withEarlierPrefix() }
+        val storedEarlier = message.inEarlierForm()
 
         EqualsTester()
             .addEqualityGroup(DispatchingId(message), DispatchingId(storedEarlier))

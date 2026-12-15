@@ -169,7 +169,7 @@ internal class HeldCatchUpMessagesIgTest : AbstractCatchUpIgTest() {
     private fun message(event: Event, label: InboxLabel): InboxMessage = inboxMessage {
         id = InboxMessageMixin.generateIdWith(SHARD)
         signalId = inboxSignalId { value = event.id.value }
-        inboxId = InboxIds.wrap(TALLY, TYPE)
+        inboxId = InboxIds.wrap(TALLY, TYPE.typeName())
         context = CONTEXT
         this.label = label
         status = TO_CATCH_UP

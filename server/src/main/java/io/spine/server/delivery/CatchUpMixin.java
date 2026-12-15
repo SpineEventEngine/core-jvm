@@ -17,9 +17,10 @@ package io.spine.server.delivery;
 import io.spine.annotation.GeneratedMixin;
 import io.spine.annotation.Internal;
 import io.spine.core.TenantId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static io.spine.server.type.PackedMessages.withStandardPrefix;
+import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * A mixin for the state of the {@linkplain CatchUpProcess catch-up process job}.
@@ -29,10 +30,10 @@ import static io.spine.server.type.PackedMessages.withStandardPrefix;
 interface CatchUpMixin extends CatchUpOrBuilder {
 
     /**
-     * Returns the type of the projections that this catch-up job catches up.
+     * Returns the name of the state type of the projections that this catch-up job catches up.
      */
-    default TypeUrl projectionType() {
-        return TypeUrl.parse(getId().getProjectionType());
+    default TypeName projectionType() {
+        return typeNameIn(getId().getProjectionType());
     }
 
     /**
@@ -78,7 +79,7 @@ interface CatchUpMixin extends CatchUpOrBuilder {
      */
     default boolean matches(InboxMessage message) {
         var targetInbox = message.getInboxId();
-        var targetType = TypeUrl.parse(targetInbox.getTypeUrl());
+        var targetType = typeNameIn(targetInbox.getTypeName());
         if (!projectionType().equals(targetType)) {
             return false;
         }

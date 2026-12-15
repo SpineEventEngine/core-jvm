@@ -60,6 +60,10 @@ instead of throwing `UnknownTypeException`, and trims the name as `Queries` does
      the storages parses keys from JSON, and a string field with the old name would fail
      on a key stored earlier.
    - `CatchUp.projection_type` is a type name. `CatchUpId.projection_type` stays a URL.
+9. `InboxId.type_url` is renamed to `type_name` and holds a type name. The field number
+   stays, so messages stored earlier can be read: `typeNameIn()` takes the name from
+   both forms. An earlier version cannot read a plain name, so the servers that share
+   an inbox storage are to be upgraded together.
 
 Not covered:
 
@@ -68,7 +72,13 @@ Not covered:
   does not prevent starting another one. `truncate()` of a JDBC or Datastore storage does
   not delete the states stored earlier, so their table or kind is to be dropped by hand.
   No release has these columns, so there is no migration.
-- `InboxColumn.inbox_id` holds type URLs, but nothing queries by it.
+- `InboxColumn.inbox_id` holds the type URL of the packed entity ID, but nothing queries
+  by it.
+- `spine-ts` has its own copy of `InboxId` with `type_url`, and compares its value as
+  a whole string in the server and in the delivery client. It is to be adapted before it
+  shares an inbox storage with the JVM.
+- `jdbc-storage` and `delivery` call `InboxId.Builder.setTypeUrl()` in their tests and
+  fixtures, so they need an update when they move to this version.
 - `ChannelId` and `ExternalEventType` hold URL strings, so contexts running different
   versions do not find each other's channels. Left for the `TypeUrl` PR.
 
@@ -95,7 +105,7 @@ reviewable: the change is mechanical, but it touches every proto file.
 ### Owner's decision: the `string type_url` proto fields
 
 These hold URL strings, and `base` no longer parses them:
-- persisted: `InboxId.type_url` (inbox storage IDs);
+- persisted: `CatchUpId.projection_type`, a part of the record key of a catch-up job;
 - client-facing: `Target.type` in `client/filters.proto` (written by `spine-ts`);
 - System events and records: `command_log`, `command_log_events`, `query_events`,
   `subscription_events`, `diagnostic_events`, `core/diagnostics.proto`;
@@ -103,3 +113,4 @@ These hold URL strings, and `base` no longer parses them:
 
 Turning them into type names changes stored data and the client protocol, so each
 needs the owner's call (rename to `type_name`, or keep the field and accept both forms).
+`InboxId.type_url` was on this list, and is now renamed in PR 1.

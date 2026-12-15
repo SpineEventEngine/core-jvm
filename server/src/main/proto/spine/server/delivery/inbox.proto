@@ -39,8 +39,12 @@ message InboxId {
     // The ID of the entity.
     spine.client.EntityId entity_id = 1;
 
-    // The type URL of the entity state.
-    string type_url = 2;
+    // The fully qualified Protobuf type name of the entity state.
+    //
+    // Earlier versions of the framework wrote a type URL here. In such a value, the type name
+    // is the part after the last slash.
+    //
+    string type_name = 2;
 }
 
 // A label telling how to dispatch a message, residing in the `Inbox`.
