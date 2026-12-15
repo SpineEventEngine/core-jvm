@@ -50,7 +50,7 @@ public final class CoreMixinsTestEnv {
         var event = event();
         return MessageId.newBuilder()
                 .setId(pack(event.getId()))
-                .setTypeUrl(event.typeUrl().value())
+                .setTypeName(event.typeName().value())
                 .setVersion(event.getContext()
                                  .getVersion())
                 .build();

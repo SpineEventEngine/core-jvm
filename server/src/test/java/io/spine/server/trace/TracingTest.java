@@ -33,7 +33,7 @@ import io.spine.test.trace.FlightScheduled;
 import io.spine.test.trace.RescheduleFlight;
 import io.spine.test.trace.ScheduleFlight;
 import io.spine.testing.client.TestActorRequestFactory;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -129,7 +129,7 @@ class TracingTest {
      */
     private void assertReceiver(Class<? extends Message> messageType,
                                 Message entityId,
-                                TypeUrl entityStateType) {
+                                TypeName entityStateType) {
         assertTrue(
                 tracing.tracer(spec, messageType)
                        .isReceiver(entityId, entityStateType)

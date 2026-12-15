@@ -189,10 +189,9 @@ public abstract class Transaction<I : Any,
      */
     @JvmName("entityId")
     internal fun entityId(): MessageId {
-        val typeUrl = entity.state().typeUrl()
         return MessageId.newBuilder()
             .setId(Identifier.pack(entity.id()))
-            .setTypeUrl(typeUrl.value())
+            .setTypeName(entity.state().typeName().value())
             .setVersion(entity.version())
             .build()
     }

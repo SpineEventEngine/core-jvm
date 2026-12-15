@@ -44,7 +44,7 @@ import io.spine.test.client.TestEntityId
 import io.spine.testing.DisplayNames
 import io.spine.testing.core.given.GivenUserId
 import io.spine.time.ZoneIds
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.util.*
 import java.util.stream.Collectors.toList
 import kotlin.Any
@@ -67,7 +67,7 @@ internal class QueryBuilderSpec {
         private val ZONE_ID = ZoneIds.systemDefault()
 
         val TEST_ENTITY_TYPE: Class<out EntityState<*>> = TestEntity::class.java
-        val TEST_ENTITY_TYPE_URL: TypeUrl = TypeUrl.of(TEST_ENTITY_TYPE)
+        val TEST_ENTITY_TYPE_NAME: TypeName = TypeName.of(TEST_ENTITY_TYPE)
 
         const val SECOND_FIELD = "second_field"
         const val FIRST_FIELD = "first_field"
@@ -150,7 +150,7 @@ internal class QueryBuilderSpec {
 
             with(query.target) {
                 includeAll shouldBe true
-                type shouldBe TEST_ENTITY_TYPE_URL.value()
+                type shouldBe TEST_ENTITY_TYPE_NAME.value()
             }
         }
 
@@ -170,7 +170,7 @@ internal class QueryBuilderSpec {
 
             with(query.target) {
                 includeAll shouldBe true
-                type shouldBe TEST_ENTITY_TYPE_URL.value()
+                type shouldBe TEST_ENTITY_TYPE_NAME.value()
             }
         }
 
@@ -192,7 +192,7 @@ internal class QueryBuilderSpec {
 
             with(query.target) {
                 includeAll shouldBe true
-                type shouldBe TEST_ENTITY_TYPE_URL.value()
+                type shouldBe TEST_ENTITY_TYPE_NAME.value()
             }
         }
 

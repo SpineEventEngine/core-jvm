@@ -129,7 +129,7 @@ internal class MessageIdMixinSpec {
         val version = GivenVersion.withNumber(5)
         val withVersion = msgId.withVersion(version)
         withVersion.id shouldBe msgId.id
-        withVersion.typeUrl shouldBe msgId.typeUrl
+        withVersion.typeName shouldBe msgId.typeName
     }
 
     @Test
@@ -159,12 +159,12 @@ internal class MessageIdMixinSpec {
     private fun eventMessageId(eventId: EventId = Events.generateId()): MessageId =
         messageId {
             id = AnyPacker.pack(eventId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
 
     private fun commandMessageId(commandId: CommandId = CommandId.generate()): MessageId =
         messageId {
             id = AnyPacker.pack(commandId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
 }

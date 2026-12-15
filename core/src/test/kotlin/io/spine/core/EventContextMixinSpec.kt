@@ -23,6 +23,7 @@ import io.spine.base.Time.currentTime
 import io.spine.protobuf.AnyPacker
 import io.spine.testing.core.given.GivenTenantId
 import io.spine.testing.core.given.GivenUserId
+import io.spine.type.TypeName
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -212,7 +213,7 @@ internal class EventContextMixinSpec {
         val originEventId = Events.generateId()
         val rootMsgId = messageId {
             id = AnyPacker.pack(originEventId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
         val originMsg = origin {
             message = rootMsgId

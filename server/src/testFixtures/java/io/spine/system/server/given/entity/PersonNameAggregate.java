@@ -35,7 +35,7 @@ import io.spine.system.server.PersonFirstName;
 import io.spine.system.server.PersonId;
 import io.spine.system.server.PersonNameCreated;
 import io.spine.system.server.PersonRenamed;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * An aggregate that handles a person first name.
@@ -43,7 +43,7 @@ import io.spine.type.TypeUrl;
 public class PersonNameAggregate
         extends Aggregate<PersonId, PersonFirstName, PersonFirstName.Builder> {
 
-    public static final TypeUrl TYPE = TypeUrl.of(PersonFirstName.class);
+    public static final TypeName TYPE = TypeName.of(PersonFirstName.class);
 
     protected PersonNameAggregate(PersonId id) {
         super(id);

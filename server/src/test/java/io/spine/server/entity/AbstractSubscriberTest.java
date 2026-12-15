@@ -36,7 +36,7 @@ import io.spine.server.type.given.GivenEvent;
 import io.spine.system.server.SystemBoundedContexts;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.testing.server.TestApplications;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -152,7 +152,7 @@ class AbstractSubscriberTest {
     private static MessageId messageIdWithType(Class<? extends Message> type) {
         var historyId = MessageId.newBuilder()
                 .setId(pack(Empty.getDefaultInstance()))
-                .setTypeUrl(TypeUrl.of(type).value())
+                .setTypeName(TypeName.of(type).value())
                 .build();
         return historyId;
     }
@@ -160,7 +160,7 @@ class AbstractSubscriberTest {
     private static MessageId emptyEventId() {
         return MessageId.newBuilder()
                 .setId(pack(EventId.getDefaultInstance()))
-                .setTypeUrl("example.org/test.Event")
+                .setTypeName("test.Event")
                 .build();
     }
 }

@@ -37,7 +37,7 @@ internal class UnsupportedCommandGuardSpec {
     fun `fail the test and remember the type of the unsupported command`() {
         val event = unsupportedCommandReceived {
             id = CommandId.generate()
-            typeUrl = "type.spine.io/spine.test.SomeCommand"
+            typeName = "spine.test.SomeCommand"
         }
 
         val failure = shouldThrow<AssertionError> {

@@ -67,7 +67,7 @@ class QueryTest {
                 .buildPartial();
         var type = query.targetType();
         assertNotNull(type);
-        assertEquals(TARGET_ENTITY_TYPE_NAME, type.typeName().value());
+        assertEquals(TARGET_ENTITY_TYPE_NAME, type.value());
     }
 
     @Test

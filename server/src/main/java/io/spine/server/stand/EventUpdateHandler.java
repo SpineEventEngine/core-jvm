@@ -26,7 +26,7 @@ import io.spine.type.TypeName;
 
 import java.util.Optional;
 
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
+import static io.spine.server.type.TypeNameExts.toTypeUrl;
 
 /**
  * The update handler of {@code Subscription}s for {@code Event}s.
@@ -39,8 +39,8 @@ final class EventUpdateHandler extends UpdateHandler {
     private final TypeName expectedType;
 
     EventUpdateHandler(Subscription subscription, int targetIndex) {
-        super(subscription, targetIndex, targetOf(subscription, targetIndex).type());
-        this.expectedType = typeNameIn(target().getType());
+        super(subscription, targetIndex, toTypeUrl(targetOf(subscription, targetIndex).type()));
+        this.expectedType = target().type();
     }
 
     @Override

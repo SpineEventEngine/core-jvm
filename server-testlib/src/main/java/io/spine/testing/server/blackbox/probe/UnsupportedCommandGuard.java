@@ -22,9 +22,9 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.UnsupportedCommandReceived;
 import io.spine.testing.server.blackbox.BlackBox;
-import io.spine.type.TypeUrl;
 import org.jspecify.annotations.Nullable;
 
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.server.dispatch.DispatchOutcomes.successfulOutcome;
 import static java.lang.String.format;
 import static java.util.Objects.requireNonNull;
@@ -89,9 +89,7 @@ final class UnsupportedCommandGuard extends AbstractSubscriber {
      */
     @VisibleForTesting
     void on(UnsupportedCommandReceived event) {
-        commandType = TypeUrl.parse(event.getTypeUrl())
-                             .typeName()
-                             .value();
+        commandType = typeNameIn(event.getTypeName()).value();
         failTest();
     }
 

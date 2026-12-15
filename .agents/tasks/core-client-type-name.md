@@ -1,0 +1,151 @@
+---
+slug: core-client-type-name
+branch: claude/core-client-type-name-45f563
+owner: claude
+status: in-progress
+started: 2026-12-15
+---
+
+## Goal
+
+`core` and `client` identify Protobuf types with `TypeName`, not with the deprecated
+`TypeUrl`, and the fields they define hold type names, not type URLs. This is the first
+slice of "PR 3+" in `event-type-url-column.md`.
+
+At the end of all the slices, the only type URL in core-jvm is the field
+`google.protobuf.Any.type_url`, which belongs to Protobuf.
+
+## Context
+
+- PR #1808 renamed `InboxId.type_url` to `type_name`. `MessageId.type_url` is another field,
+  and this slice renames it.
+- Writing `p/<type name>` into our fields keeps no compatibility. Earlier versions wrote
+  `type.spine.io/<type name>`, so a reader that compares whole strings, as `spine-ts` does,
+  already fails on the new value.
+- What has to stay is reading: clients and stored records have type URLs with
+  earlier prefixes. `typeNameIn()` reads both a URL and a name.
+- The task first kept the values of the `string` fields out of scope, as a decision of
+  the owner. The owner asked on 2026-12-15 why the notion of a type URL cannot go entirely,
+  so this version of the plan includes them.
+
+## Plan
+
+### 1. API changes
+
+Each method is replaced. No deprecated twin stays.
+
+| Before | After |
+|--------|-------|
+| `Signal.enclosedTypeUrl(): TypeUrl` | `Signal.enclosedTypeName(): TypeName` |
+| `Target.type(): TypeUrl` | `Target.type(): TypeName` |
+| `Query.targetType(): TypeUrl` | `Query.targetType(): TypeName` |
+| `Subscription.targetTypes(): ImmutableSet<TypeUrl>` | `Subscription.targetTypes(): ImmutableSet<TypeName>` |
+
+The last three keep their names, because the names do not mention a URL. `Set.contains()`
+and `equals()` with a `TypeUrl` argument still compile, and are always false. The PR
+description says so, and the callers in this repository are checked by hand.
+
+### 2. Fields
+
+| Field | Change |
+|-------|--------|
+| `MessageId.type_url` | renamed to `type_name`, holds a type name |
+| `Target.type` | keeps its name, holds a type name |
+| `type_url` in the System `command_log`, `command_log_events`, `diagnostic_events`, `query_events`, and `subscription_events` | renamed to `type_name`, holds a type name |
+
+The field numbers stay, so the binary records stored earlier can be read. The readers use
+`typeNameIn()`. The System messages are included because their values come from the methods
+in the table above. Without them, this PR would need a new helper that builds type URLs.
+
+Paths in text change too: `entity.type_url` in `StateSubscriberMethod`, and any `@Where`
+in the user code that names `type_url` of a `MessageId`.
+
+### 3. Shared helper and callers
+
+`TypeUrlFields.kt` moves with `git mv` from `server` to `core` (`io.spine.core`), with its
+spec. Its functions become `public` and `@Internal`, because Kotlin `internal` does not
+cross modules. `client` and `server` then use one copy. `base` is not the place: it has no
+parser of type URL strings on purpose. `withStandardPrefix()` stays in `server`, its only user.
+
+Seven places pass a type to a `server` API that still takes a `TypeUrl`:
+`SubscriptionService` (2), `QueryService`, `Stand.processorFor()`, `EventUpdateHandler`,
+`AbstractTargetValidator`, and `ThirdPartyPublisher`. They use one temporary `internal`
+function, `TypeName.toTypeUrl()`, in `server`. The last slice removes it. `TypeName.toUrl()`
+of `base` is not used: it is deprecated, and throws for a type unknown to the server.
+
+No conversion is needed in these places:
+
+- `EventClass.from(Event)` calls `from(event.type())`.
+- The `internal` constructor of `RefusedReadException` takes a `TypeName`.
+- `AbstractTargetValidator.getTypeOf()` repeats `Target.type()`, and goes away. Otherwise
+  a plain name would pass `QueryService` and fail in the `Stand` with `INTERNAL_ERROR`.
+- `EventUpdateHandler` and `AbstractEntityUpdateHandler` use `target().type()`.
+
+The attributes `spine.signal.type` and `spine.entity.type` of `server-otel` become type names.
+
+### 4. Behavior changes
+
+- A query or a subscription whose target has a plain type name is served.
+- A target with a string that has no slash and is not a known type, such as `nonsense`, is
+  refused with `UNSUPPORTED_REQUEST` instead of `INVALID_REQUEST`: it is now read as
+  the name of an unknown type. An empty string is still `INVALID_REQUEST`.
+- **Upgrade order:** servers before clients. An earlier server rejects a target with a plain
+  type name. Servers that share a storage or a transport are upgraded together, as
+  PR #1808 already requires for the inbox.
+
+### 5. Tests, written first
+
+- `TargetMixin`: `type()`, `messageClass()`, and `messageDescriptor()` for the prefixes
+  `p`, `type.spine.io`, and for a plain name; a value without a type name is rejected.
+- `Query.targetType()` and `Subscription.targetTypes()`: the same type written in
+  different forms is one type.
+- `Targets`: the written value is the literal `spine.test.queries.TestEntity`.
+- `Signal.messageId()`: the literal value of `type_name`.
+- `server`: a stored or received `MessageId` with a type URL of an earlier prefix is
+  still matched by state subscribers and the publisher to other contexts. The specs of
+  PR #1808 that use `earlierUpdateOf()` already check this.
+- `server`: a query and a subscription with a plain type name are served; a string that
+  names no known type is refused with `UNSUPPORTED_REQUEST`.
+- The other tests of `core` and `client` move from `TypeUrl` to `TypeName`. The tests of
+  `server` and `server-otel` change only where they call the changed methods.
+
+One more trap for the later slices: a test that looks for a type in recorded strings and
+expects to find none passes with either form. `StateUpdatesOfEveryContextSpec.updateChannels`
+keeps type URLs until `ChannelId.target_type` changes in slice 2.
+
+### 6. Version, build, PR
+
+- `2.0.0-SNAPSHOT.1010`: breaking, and free. The base branch has `.1000`, PR #1810 `.1001`.
+- `./gradlew clean build dokkaGenerate` with Corretto 17 and an empty local Maven
+  repository, then `pre-pr`. The reviewer is asked to check each added Java line for
+  deprecated API.
+- A search by method name for hidden uses of `TypeUrl` in the diff.
+- The PR is stacked on PR #1810, not on PR #1808, because it now changes `.proto` files,
+  and PR #1810 edits all of them. No auto-merge.
+
+## Sibling repositories
+
+`gcloud-jvm`, `jdbc-storage`, `delivery`, `core-jvm-compiler`, `validation`, and `testlib`
+do not call the four methods or use the renamed fields on `origin/master`.
+
+`spine-ts` has its own copies of the `.proto` files, and compares type URLs as whole strings.
+A JVM server reads what it sends. `spine-ts` must learn to read type names before it reads
+targets or message IDs written by the JVM.
+
+## Later slices of `server`
+
+Files that name `TypeUrl` now: 60 main, 44 test, 19 test fixtures. Each slice also covers
+the hidden uses of its methods.
+
+| # | Slice | Main files | What changes |
+|---|-------|-----------|--------------|
+| 2 | Types and channels: `type`, `transport`, `integration` | 8 | `EventEnvelope.typeUrl()`, `EventClass.from(TypeUrl)`, `CommandClass`, `channelIdFor()`, `MessageChannel.targetType()` |
+| 3 | `stand` | 17 | `Stand.exposedTypes()`, `exposedAggregateTypes()`, the type and subscription registries, the update handlers |
+| 4 | Services and `BoundedContext`: the root package without `Identity`, and `query` | 16 | `ServiceDelegate`, `TypeDictionary`, `AppQueryHandlers`, `commandTypes()`, the `Duplicate…Exception` classes |
+| 5 | `entity`, `storage`, System `EntityLifecycleEvent` | 8 | `Repository.entityStateType()`, `StorageConverter`, `EntityLifecycle`, `EntityLifecycleEvent.entityType()` |
+| 6 | `delivery`, with `Identity` | 11 | `DeliveryStrategy`, `Inbox`, `CatchUpStorage.readByType()`; 15 test and 7 fixture files |
+| 7 | The rest | 0 | The remaining tests and fixtures, `server-testlib`, removal of `toTypeUrl()`, a migration guide for all the slices |
+
+The remaining fields change with the slice that writes them: `ExternalEventType.type_url` and
+`ChannelId.target_type` in slice 2, `CatchUpId.projection_type` in slice 6. The last one is
+a part of a record key, so a catch-up in progress during the upgrade is not found by its new key.

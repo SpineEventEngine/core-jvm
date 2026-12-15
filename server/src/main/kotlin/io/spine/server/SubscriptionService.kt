@@ -48,6 +48,7 @@ import io.spine.server.stand.SubscriptionCallback
 import io.spine.server.stand.SubscriptionCallback.forwardingTo
 import io.spine.server.stand.UnsupportedRequestException
 import io.spine.server.transport.Statuses
+import io.spine.server.type.toTypeUrl
 import io.spine.system.server.event.SubscriptionServiceFailed
 import io.spine.system.server.event.SubscriptionTenantNotExpected
 import io.spine.system.server.event.SubscriptionTenantNotSpecified
@@ -214,7 +215,7 @@ public class SubscriptionService private constructor(
      */
     @VisibleForTesting
     internal fun findContextOf(target: Target): Optional<BoundedContext> =
-        types.find(target.type())
+        types.find(target.type().toTypeUrl())
 
     @Suppress("TooManyFunctions") // Implements the abstract methods of `ServiceDelegate`.
     private class SubscriptionImpl(
@@ -389,7 +390,7 @@ public class SubscriptionService private constructor(
                 if (unsupported != null) {
                     val event = UnsupportedTopicReceived.newBuilder()
                         .setId(topic.id)
-                        .setTypeUrl(unsupported.type)
+                        .setTypeName(unsupported.type().value())
                         .setActorContext(topic.context)
                         .build()
                     reject(context, topic, event, UNSUPPORTED_REQUEST, observer)
@@ -959,7 +960,7 @@ private fun actorOf(subscription: Subscription): ActorContext = subscription.top
  * Obtains the types of the targets of the topic, in the order of the targets.
  */
 private fun typesOf(topic: Topic): ImmutableList<TypeUrl> =
-    ImmutableList.copyOf(topic.targetList.map(Target::type))
+    ImmutableList.copyOf(topic.targetList.map { it.type().toTypeUrl() })
 
 /**
  * Obtains the indexes of all the targets of the topic.

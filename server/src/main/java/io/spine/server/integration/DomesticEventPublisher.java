@@ -94,7 +94,7 @@ final class DomesticEventPublisher implements EventDispatcher {
     private static boolean isOfInternalEntity(EntityLifecycleEvent event) {
         // The event is posted in this context, for an entity it serves, so the type is known.
         var stateClass = event.entityType()
-                              .getMessageClass();
+                              .toMessageClass();
         return isInternalState(stateClass);
     }
 

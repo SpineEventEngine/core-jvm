@@ -38,7 +38,7 @@ import io.spine.server.dispatch.given.event.DispatchCreated;
 import io.spine.server.type.given.GivenEvent;
 import io.spine.testing.TestValues;
 import io.spine.testing.core.given.GivenVersion;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -178,7 +178,7 @@ public final class DispatchOutcomeHandlerTest {
         void interruption() {
             var messageId = MessageId.newBuilder()
                     .setId(Identifier.pack(TestValues.randomString()))
-                    .setTypeUrl(TypeUrl.of(DispatchCreated.class).value())
+                    .setTypeName(TypeName.of(DispatchCreated.class).value())
                     .setVersion(GivenVersion.withNumber(21))
                     .build();
             var interruption = Interruption.newBuilder()

@@ -29,7 +29,7 @@ package io.spine.client;
 import com.google.errorprone.annotations.Immutable;
 import io.spine.annotation.GeneratedMixin;
 import io.spine.type.KnownTypes;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.base.Preconditions.checkState;
 
@@ -41,17 +41,17 @@ import static com.google.common.base.Preconditions.checkState;
 public interface QueryMixin extends QueryOrBuilder {
 
     /**
-     * Obtains the URL of the query target type.
+     * Obtains the name of the Protobuf type of the query target.
      *
      * @throws IllegalStateException
      *         if the {@code Target} type is unknown to the application.
      */
-    default TypeUrl targetType() {
-        var typeUrl = getTarget().type();
+    default TypeName targetType() {
+        var type = getTarget().type();
         checkState(KnownTypes.instance()
-                             .contains(typeUrl),
-                   "Unknown type URL: `%s`.", typeUrl.value());
-        return typeUrl;
+                             .contains(type),
+                   "Unknown type: `%s`.", type);
+        return type;
     }
 
     /**

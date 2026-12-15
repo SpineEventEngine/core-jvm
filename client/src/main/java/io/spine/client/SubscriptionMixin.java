@@ -16,7 +16,7 @@ package io.spine.client;
 
 import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.Immutable;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static java.lang.String.format;
@@ -29,11 +29,11 @@ import static java.util.stream.Collectors.joining;
 public interface SubscriptionMixin extends SubscriptionOrBuilder {
 
     /**
-     * Obtains the URLs of the types of the topic targets, in the order of the targets.
+     * Obtains the names of the types of the topic targets, in the order of the targets.
      *
      * <p>A type that several targets name appears once.
      */
-    default ImmutableSet<TypeUrl> targetTypes() {
+    default ImmutableSet<TypeName> targetTypes() {
         var result = getTopic().getTargetList()
                 .stream()
                 .map(Target::type)

@@ -30,7 +30,7 @@ import io.spine.core.ActorContext;
 import io.spine.test.client.TestEntity;
 import io.spine.test.client.TestEntityId;
 import io.spine.time.TimestampTemporal;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.extensions.proto.ProtoTruth.assertThat;
@@ -39,7 +39,7 @@ public class TopicFactoryTestEnv {
 
     // See {@code client_requests.proto} for declaration.
     public static final Class<TestEntity> TEST_ENTITY_TYPE = TestEntity.class;
-    public static final TypeUrl TARGET_ENTITY_TYPE_URL = TypeUrl.of(TEST_ENTITY_TYPE);
+    public static final TypeName TARGET_ENTITY_TYPE_NAME = TypeName.of(TEST_ENTITY_TYPE);
 
     /** Prevents instantiation of this test environment class. */
     private TopicFactoryTestEnv() {

@@ -38,7 +38,7 @@ import io.spine.system.server.RoutingFailed;
 import io.spine.testing.server.blackbox.command.BbCreateProject;
 import io.spine.testing.server.blackbox.event.BbProjectCreated;
 import io.spine.testing.server.blackbox.given.BbInitProcess;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -68,14 +68,14 @@ class DiagnosticLogTest extends DiagnosticLoggingTest {
     void acceptCannotDispatchDuplicateCommand() {
         var command = MessageId.newBuilder()
                 .setId(pack(CommandId.generate()))
-                .setTypeUrl(TypeUrl.of(BbCreateProject.class).value())
+                .setTypeName(TypeName.of(BbCreateProject.class).value())
                 .build();
         DiagnosticLog.instance()
                      .on(CannotDispatchDuplicateCommand.newBuilder()
                                  .setEntity(entity())
                                  .setDuplicateCommand(command)
                                  .build());
-        assertLogged(command.getTypeUrl());
+        assertLogged(command.getTypeName());
         assertLogged(command.asCommandId().getUuid());
     }
 
@@ -86,14 +86,14 @@ class DiagnosticLogTest extends DiagnosticLoggingTest {
                 .setId(pack(EventId.newBuilder()
                                    .setValue(newUuid())
                                    .build()))
-                .setTypeUrl(TypeUrl.of(BbProjectCreated.class).value())
+                .setTypeName(TypeName.of(BbProjectCreated.class).value())
                 .build();
         DiagnosticLog.instance()
                      .on(CannotDispatchDuplicateEvent.newBuilder()
                                  .setEntity(entity())
                                  .setDuplicateEvent(event)
                                  .build());
-        assertLogged(event.getTypeUrl());
+        assertLogged(event.getTypeName());
         assertLogged(event.asEventId().getValue());
     }
 

@@ -50,6 +50,7 @@ import io.spine.testdata.Sample;
 import io.spine.testing.logging.mute.MuteLogging;
 import io.spine.testing.server.TestEventFactory;
 import io.spine.testing.server.blackbox.BlackBox;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -550,9 +551,10 @@ class AggregateRepositoryTest {
         var event = handlerFailureEvents.get(0);
         assertThat(event.getHandledSignal()).isEqualTo(envelope.messageId());
         assertThat(event.getEntity()
-                        .getTypeUrl())
-                .isEqualTo(repository.entityStateType()
-                                     .value());
+                        .getTypeName())
+                .isEqualTo(TypeName.of(repository.entityModelClass()
+                                                 .stateClass())
+                                   .value());
         assertThat(event.getError()
                         .getType())
                 .isEqualTo(IllegalArgumentException.class.getCanonicalName());

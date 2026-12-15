@@ -25,6 +25,7 @@ import io.kotest.matchers.shouldNotBe
 import io.spine.base.Time.currentTime
 import io.spine.core.TenantId
 import io.spine.core.copy
+import io.spine.core.typeNameIn
 import io.spine.server.delivery.CatchUpStatus.COMPLETED
 import io.spine.server.delivery.CatchUpStatus.FINALIZING
 import io.spine.server.delivery.CatchUpStatus.IN_PROGRESS
@@ -37,7 +38,6 @@ import io.spine.server.delivery.given.TestTenants
 import io.spine.server.type.given.earlierUrl
 import io.spine.server.type.given.inEarlierForm
 import io.spine.server.type.given.withEarlierPrefix
-import io.spine.server.type.typeNameIn
 import io.spine.test.delivery.Calc
 import io.spine.test.delivery.DTask
 import io.spine.test.delivery.TallyA1

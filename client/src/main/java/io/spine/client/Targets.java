@@ -31,7 +31,7 @@ import com.google.protobuf.Any;
 import com.google.protobuf.Message;
 import io.spine.annotation.Internal;
 import io.spine.base.Identifier;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -109,9 +109,9 @@ public final class Targets {
 
         var includeAll = (ids == null && filters == null);
 
-        var typeUrl = TypeUrl.of(targetClass);
+        var type = TypeName.of(targetClass);
         var builder = Target.newBuilder()
-                .setType(typeUrl.value());
+                .setType(type.value());
         if (includeAll) {
             builder.setIncludeAll(true);
         } else {

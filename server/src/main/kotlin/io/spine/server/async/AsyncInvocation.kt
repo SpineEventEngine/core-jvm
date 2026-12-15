@@ -102,7 +102,7 @@ public class AsyncInvocation internal constructor(
      */
     override fun toString(): String {
         val signal = envelope.messageId()
-        return "${handlerClass.name}(${signal.typeUrl} ${envelope.id().value()})"
+        return "${handlerClass.name}(${signal.typeName} ${envelope.id().value()})"
     }
 
     private companion object {

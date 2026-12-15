@@ -21,6 +21,7 @@ import io.spine.server.Closeable
 import io.spine.server.transport.MessageChannel.channelIdFor
 import io.spine.server.transport.PublisherHub
 import io.spine.server.transport.TransportFactory
+import io.spine.server.type.toTypeUrl
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
@@ -68,7 +69,7 @@ internal class ThirdPartyPublisher(
     fun publish(event: Event) {
         lock.read {
             check(open) { "The third-party context `${origin.value}` is closed." }
-            val channel = channelIdFor(event.enclosedTypeUrl())
+            val channel = channelIdFor(event.enclosedTypeName().toTypeUrl())
             val message = ExternalMessages.of(event, origin)
             publishers.get(channel).publish(pack(event.id), message)
         }

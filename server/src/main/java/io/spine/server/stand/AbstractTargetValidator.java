@@ -17,7 +17,8 @@ package io.spine.server.stand;
 import com.google.protobuf.Message;
 import io.spine.client.Target;
 import io.spine.server.entity.model.StateClass;
-import io.spine.type.TypeUrl;
+
+import static io.spine.server.type.TypeNameExts.toTypeUrl;
 
 /**
  * An abstract base for {@code RequestValidator}s, that check
@@ -36,9 +37,8 @@ abstract class AbstractTargetValidator<M extends Message> extends RequestValidat
     }
 
     boolean typeRegistryContains(Target target) {
-        var typeUrl = getTypeOf(target);
         var result = typeRegistry.allTypes()
-                                 .contains(typeUrl);
+                                 .contains(toTypeUrl(target.type()));
         return result;
     }
 
@@ -46,12 +46,7 @@ abstract class AbstractTargetValidator<M extends Message> extends RequestValidat
      * Tells if the target is an entity state that is not internal to its Bounded Context.
      */
     boolean isExposedState(Target target) {
-        var messageClass = getTypeOf(target).getMessageClass();
+        var messageClass = target.messageClass();
         return StateClass.isExposedState(messageClass);
-    }
-
-    static TypeUrl getTypeOf(Target target) {
-        var typeAsString = target.getType();
-        return TypeUrl.parse(typeAsString);
     }
 }

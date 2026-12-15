@@ -56,8 +56,9 @@ message UnsupportedTopicReceived {
     // The ID of the topic.
     client.TopicId id = 1 [(required) = true];
 
-    // The type URL of the topic target that the Bounded Context does not expose.
-    string type_url = 2 [(required) = true];
+    // The fully qualified Protobuf type name of the topic target that the Bounded Context
+    // does not expose.
+    string type_name = 2 [(required) = true];
 
     // The actor context of the topic.
     core.ActorContext actor_context = 3 [(required) = true];

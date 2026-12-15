@@ -52,8 +52,12 @@ message MessageId {
     //
     google.protobuf.Any id = 1 [(required) = true, (validate) = true];
 
-    // The type of the message.
-    string type_url = 2 [(required) = true];
+    // The fully qualified Protobuf type name of the message.
+    //
+    // Earlier versions of the framework wrote a type URL here. In such a value, the type name
+    // is the part after the last slash.
+    //
+    string type_name = 2 [(required) = true];
 
     // The version associated with this message.
     //

@@ -91,7 +91,8 @@ message Query {
     // The ID of the query.
     QueryId id = 1 [(required) = true];
 
-    // Defines the entity of interest, e.g. entity type URL and a set of fetch criteria.
+    // Defines the entity of interest, e.g. the type name of the entity state and a set
+    // of fetch criteria.
     Target target = 2 [(required) = true, (validate) = true];
 
     // Service information about the environment in which the query was created.

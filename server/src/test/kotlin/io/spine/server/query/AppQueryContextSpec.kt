@@ -49,7 +49,7 @@ import io.spine.test.client.board.Card
 import io.spine.test.client.board.CardStatus.DONE
 import io.spine.test.client.tasks.CTask
 import io.spine.testing.logging.mute.MuteLogging
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -151,7 +151,7 @@ internal class AppQueryContextSpec {
 
             val exception = refused.exception()
             exception.errorCase shouldBe UNSUPPORTED_REQUEST
-            exception.message shouldContain TypeUrl.of(CTask::class.java).value()
+            exception.message shouldContain TypeName.of(CTask::class.java).value()
         }
 
         @Test
@@ -206,7 +206,7 @@ internal class AppQueryContextSpec {
 
         val (_, rejected) = board.log.single<UnsupportedRequestRejected>()
         val read = rejected.request.query
-        read.targetType() shouldBe TypeUrl.of(CTask::class.java)
+        read.targetType() shouldBe TypeName.of(CTask::class.java)
     }
 
     @Test
@@ -237,7 +237,7 @@ internal class AppQueryContextSpec {
         board.failToExecute(request).errorCase() shouldBe UNSUPPORTED_REQUEST
 
         val reason = board.log.records.last().message.shouldNotBeNull()
-        reason shouldContain TypeUrl.of(CTask::class.java).value()
+        reason shouldContain TypeName.of(CTask::class.java).value()
         reason shouldContain request.id.value
     }
 

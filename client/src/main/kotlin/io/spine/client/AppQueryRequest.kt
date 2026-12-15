@@ -22,7 +22,7 @@ import io.spine.base.AppQueryMessage
 import io.spine.core.Response
 import io.spine.core.Status
 import io.spine.protobuf.AnyPacker
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import com.google.rpc.Status as RpcStatus
 
 /**
@@ -43,7 +43,7 @@ internal class AppQueryRequest<R : Message>(
     /**
      * The type of the `Response` message declared beside the [message].
      */
-    private val responseType: TypeUrl = responseTypeOf(message)
+    private val responseType: TypeName = responseTypeOf(message)
 
     /**
      * Sends the query to the server, and waits for the answer.
@@ -67,7 +67,7 @@ internal class AppQueryRequest<R : Message>(
                     " one message. Got: ${answers.size}."
         }
         val packed = answers.firstOrNull() ?: return null
-        val type = TypeUrl.ofEnclosed(packed)
+        val type = TypeName.ofEnclosed(packed)
         check(type == responseType) {
             "The answer to the Application Query `${message.typeName()}` must have" +
                     " a message of the type `$responseType`. Got: `$type`."
@@ -131,7 +131,7 @@ private fun Message.typeName(): String = descriptorForType.fullName
  * @throws IllegalArgumentException If the given message is not nested in another one,
  *   or the enclosing message has no nested message named `Response`.
  */
-private fun responseTypeOf(query: AppQueryMessage<*>): TypeUrl {
+private fun responseTypeOf(query: AppQueryMessage<*>): TypeName {
     val response = query.descriptorForType
         .containingType
         ?.findNestedTypeByName("Response")
@@ -139,5 +139,5 @@ private fun responseTypeOf(query: AppQueryMessage<*>): TypeUrl {
         "The message `${query.typeName()}` is not the `Query` message of an Application" +
                 " Query: there is no `Response` message declared beside it."
     }
-    return TypeUrl.from(response)
+    return TypeName.from(response)
 }

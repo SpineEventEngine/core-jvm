@@ -36,7 +36,7 @@ import io.spine.server.given.context.switchman.LogState;
 import io.spine.server.type.given.GivenEvent;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.testing.core.given.GivenVersion;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -103,8 +103,7 @@ class StateUpdateRoutingTest {
     private static MessageId entityId() {
         return MessageId.newBuilder()
                 .setId(TypeConverter.toAny(112))
-                .setTypeUrl(TypeUrl.of(LogState.class)
-                                   .value())
+                .setTypeName(TypeName.of(LogState.class).value())
                 .setVersion(GivenVersion.withNumber(1))
                 .build();
     }

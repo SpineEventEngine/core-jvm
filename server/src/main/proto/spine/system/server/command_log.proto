@@ -58,8 +58,9 @@ message CommandTarget {
     // The ID of the entity that the command is dispatched to.
     spine.client.EntityId entity_id = 1 [(validate) = true];
 
-    // The state type URL of the entity that receives the command.
-    string type_url = 2 [(required) = true];
+    // The fully qualified Protobuf type name of the state of the entity that receives
+    // the command.
+    string type_name = 2 [(required) = true];
 }
 
 // The log of changes of a command status.

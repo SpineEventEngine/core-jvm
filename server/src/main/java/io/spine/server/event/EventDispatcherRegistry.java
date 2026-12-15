@@ -25,7 +25,7 @@ import java.util.function.BiPredicate;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
+import static io.spine.core.TypeUrlFields.typeNameIn;
 
 /**
  * The registry of objects that dispatch event to handlers.
@@ -113,7 +113,7 @@ public final class EventDispatcherRegistry
             return true;
         }
         var update = (EntityStateChanged) event.message();
-        var stateType = typeNameIn(update.getEntity().getTypeUrl());
+        var stateType = typeNameIn(update.getEntity().getTypeName());
         return states.stream()
                      .anyMatch(state -> TypeName.of(state.value()).equals(stateType));
     }

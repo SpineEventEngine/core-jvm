@@ -95,7 +95,7 @@ internal class TopicRequestSpec : AbstractClientTest() {
         tasks.map { it.id } shouldContainExactly listOf(createTask.id)
         loggedIn.map { it.user } shouldContainExactly listOf(user)
         subscription.typesOfTargets() shouldContainExactly
-                typeUrls(CTaskCreated::class.java, CTask::class.java, UserLoggedIn::class.java)
+                typeNames(CTaskCreated::class.java, CTask::class.java, UserLoggedIn::class.java)
         client().subscriptions().contains(subscription) shouldBe true
     }
 
@@ -110,7 +110,7 @@ internal class TopicRequestSpec : AbstractClientTest() {
         }
 
         subscription.typesOfTargets() shouldContainExactly
-                typeUrls(CTaskCreated::class.java, CTask::class.java, UserLoggedIn::class.java)
+                typeNames(CTaskCreated::class.java, CTask::class.java, UserLoggedIn::class.java)
     }
 
     @Test

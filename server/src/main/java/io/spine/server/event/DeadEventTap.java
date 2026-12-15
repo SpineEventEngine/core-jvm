@@ -49,7 +49,7 @@ final class DeadEventTap implements DeadMessageHandler<EventEnvelope> {
         if (event.isExternal()) {
             var unsupported = UnsupportedEventReceived.newBuilder()
                     .setId(event.id())
-                    .setTypeUrl(event.typeUrl().value())
+                    .setTypeName(event.messageTypeName().value())
                     .build();
             system.apply(event.tenantId())
                   .postEvent(unsupported, event.asMessageOrigin());

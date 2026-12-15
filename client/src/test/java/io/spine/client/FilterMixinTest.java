@@ -33,7 +33,7 @@ import io.spine.test.client.ClProjectCreated;
 import io.spine.test.client.TestEntity;
 import io.spine.test.client.TestEntityName;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -44,8 +44,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @DisplayName("`FilterMixin` should")
 class FilterMixinTest {
 
-    private static final TypeUrl TEST_ENTITY_TYPE = TypeUrl.of(TestEntity.class);
-    private static final TypeUrl PROJECT_CREATED_TYPE = TypeUrl.of(ClProjectCreated.class);
+    private static final TypeName TEST_ENTITY_TYPE = TypeName.of(TestEntity.class);
+    private static final TypeName PROJECT_CREATED_TYPE = TypeName.of(ClProjectCreated.class);
 
     @Test
     @DisplayName(NOT_ACCEPT_NULLS)

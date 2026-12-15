@@ -31,7 +31,7 @@ import io.spine.test.event.ProjectCreated
 import io.spine.test.event.projectCreated
 import io.spine.test.event.projectId
 import io.spine.testing.server.TestEventFactory
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -123,7 +123,7 @@ internal class EventBusSpec {
         received shouldHaveSize 1
         val unsupported = received.single()
         unsupported.id shouldBe external.id
-        unsupported.typeUrl shouldBe TypeUrl.of(ProjectCreated::class.java).value()
+        unsupported.typeName shouldBe TypeName.of(ProjectCreated::class.java).value()
     }
 
     @Test

@@ -37,7 +37,7 @@ import io.spine.test.commandservice.customer.Customer;
 import io.spine.test.event.ProjectCreated;
 import io.spine.testing.core.given.GivenUserId;
 import io.spine.time.ZoneIds;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,8 +46,8 @@ import static io.spine.base.Identifier.newUuid;
 
 public final class SubscriptionRecordTestEnv {
 
-    public static final TypeUrl TYPE = TypeUrl.of(AggProject.class);
-    public static final TypeUrl OTHER_TYPE = TypeUrl.of(Customer.class);
+    public static final TypeName TYPE = TypeName.of(AggProject.class);
+    public static final TypeName OTHER_TYPE = TypeName.of(Customer.class);
 
     /** Prevents instantiation of this utility class. */
     private SubscriptionRecordTestEnv() {
@@ -59,7 +59,7 @@ public final class SubscriptionRecordTestEnv {
     }
 
     public static EventEnvelope
-    stateChangedEnvelope(ProjectId id, AggProject oldState, AggProject newState, TypeUrl type) {
+    stateChangedEnvelope(ProjectId id, AggProject oldState, AggProject newState, TypeName type) {
         var eventMessage = entityStateChanged(id, oldState, newState, type);
         var packedMessage = TypeConverter.toAny(eventMessage);
         var event = Event.newBuilder()
@@ -72,10 +72,10 @@ public final class SubscriptionRecordTestEnv {
     }
 
     private static EntityStateChanged
-    entityStateChanged(ProjectId id, AggProject oldState, AggProject newState, TypeUrl type) {
+    entityStateChanged(ProjectId id, AggProject oldState, AggProject newState, TypeName type) {
         var packedId = Identifier.pack(id);
         var entityId = MessageId.newBuilder()
-                .setTypeUrl(type.value())
+                .setTypeName(type.value())
                 .setId(packedId)
                 .build();
         var packedOldState = TypeConverter.toAny(oldState);

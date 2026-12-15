@@ -37,7 +37,7 @@ import io.spine.system.server.PersonCreationStarted;
 import io.spine.system.server.PersonId;
 import io.spine.system.server.PersonNameCreated;
 import io.spine.system.server.StartPersonCreation;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * A process manager that handles person creation.
@@ -45,7 +45,7 @@ import io.spine.type.TypeUrl;
 public final class PersonProcman
         extends ProcessManager<PersonId, PersonCreation, PersonCreation.Builder> {
 
-    public static final TypeUrl TYPE = TypeUrl.of(PersonCreation.class);
+    public static final TypeName TYPE = TypeName.of(PersonCreation.class);
 
     PersonProcman(PersonId id) {
         super(id);

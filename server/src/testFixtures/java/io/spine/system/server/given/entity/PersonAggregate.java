@@ -38,14 +38,14 @@ import io.spine.system.server.PersonHidden;
 import io.spine.system.server.PersonId;
 import io.spine.system.server.PersonRenamed;
 import io.spine.system.server.RenamePerson;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * Test aggregate on which to track history.
  */
 public class PersonAggregate extends Aggregate<PersonId, Person, Person.Builder> {
 
-    public static final TypeUrl TYPE = TypeUrl.of(Person.class);
+    public static final TypeName TYPE = TypeName.of(Person.class);
 
     protected PersonAggregate(PersonId id) {
         super(id);

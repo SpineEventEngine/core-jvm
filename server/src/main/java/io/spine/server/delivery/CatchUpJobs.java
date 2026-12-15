@@ -27,10 +27,10 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Objects;
 
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.server.delivery.CatchUpStatus.COMPLETED;
 import static io.spine.server.delivery.InboxMessageStatus.TO_CATCH_UP;
 import static io.spine.server.type.PackedMessages.withStandardPrefix;
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * The {@code CatchUp} jobs read from the {@link CatchUpStorage}, indexed by the inboxes

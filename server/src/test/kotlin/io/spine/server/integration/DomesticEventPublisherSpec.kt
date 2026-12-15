@@ -35,7 +35,7 @@ import io.spine.system.server.event.eventDispatchedToSubscriber
 import io.spine.test.bc.SecretProject
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -57,7 +57,7 @@ internal class DomesticEventPublisherSpec {
 
     @Test
     fun `not publish the report of dispatching a report that carries an internal update`() {
-        val update = events.createEvent(updateOf(TypeUrl.of(SecretProject::class.java)))
+        val update = events.createEvent(updateOf(TypeName.of(SecretProject::class.java)))
         val report = events.createEvent(reportOf(update))
         val reportOfReport = events.createEvent(reportOf(report))
 
@@ -66,7 +66,7 @@ internal class DomesticEventPublisherSpec {
 
     @Test
     fun `publish the report of dispatching a report that carries a non-internal update`() {
-        val update = events.createEvent(updateOf(TypeUrl.of(Organization::class.java)))
+        val update = events.createEvent(updateOf(TypeName.of(Organization::class.java)))
         val report = events.createEvent(reportOf(update))
         val reportOfReport = events.createEvent(reportOf(report))
 
@@ -87,10 +87,10 @@ internal class DomesticEventPublisherSpec {
     @Test
     fun `publish the report of dispatching a received report of an event unknown here`() {
         // The other context reports dispatching an event of its own, whose type is unknown here.
-        val event = events.createEvent(updateOf(TypeUrl.of(Organization::class.java)))
+        val event = events.createEvent(updateOf(TypeName.of(Organization::class.java)))
         // Building an event validates its message, which needs the type to be known.
         val foreign = event.toBuilder()
-            .setMessage(event.message.toBuilder().setTypeUrl(UNKNOWN_EVENT_TYPE.value()))
+            .setMessage(event.message.toBuilder().setTypeUrl(UNKNOWN_EVENT_URL))
             .buildPartial()
         val received = events.createEvent(reportOf(foreign)).fromAnotherContext()
         val reportOfReceived = events.createEvent(reportOf(received))
@@ -101,33 +101,35 @@ internal class DomesticEventPublisherSpec {
     private companion object {
 
         /**
-         * The URL of a state type unknown to this context.
+         * The name of a state type unknown to this context.
          */
-        val UNKNOWN_STATE_TYPE: TypeUrl = TypeUrl.parse("example.org/example.Unknown")
+        val UNKNOWN_STATE_TYPE: TypeName = TypeName.of("example.Unknown")
 
         /**
-         * The URL of an event type unknown to this context.
+         * The type URL of a packed event of a type unknown to this context.
          */
-        val UNKNOWN_EVENT_TYPE: TypeUrl = TypeUrl.parse("example.org/example.UnknownEvent")
+        const val UNKNOWN_EVENT_URL = "example.org/example.UnknownEvent"
 
         /**
          * The ID of a message whose type does not matter for the checks.
          */
         val SOME_MESSAGE: MessageId = messageId {
             id = pack(EventId.getDefaultInstance())
-            typeUrl = "example.org/example.Message"
+            typeName = "example.Message"
         }
 
         /**
          * Creates an update of an entity whose state is of the given type.
          */
-        fun updateOf(stateType: TypeUrl): EntityStateChanged = entityStateChanged {
+        fun updateOf(stateType: TypeName): EntityStateChanged = entityStateChanged {
             entity = messageId {
                 id = pack(Empty.getDefaultInstance())
-                typeUrl = stateType.value()
+                typeName = stateType.value()
             }
             // The default state of the given type.
-            newState = pack(Empty.getDefaultInstance()).copy { typeUrl = stateType.value() }
+            newState = pack(Empty.getDefaultInstance()).copy {
+                typeUrl = "example.org/${stateType.value()}"
+            }
             signalId += SOME_MESSAGE
         }
 

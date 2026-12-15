@@ -38,7 +38,7 @@ import io.spine.system.server.EstablishCompany;
 import io.spine.system.server.FinalizeCompanyName;
 import io.spine.system.server.ProposeCompanyName;
 import io.spine.system.server.StartCompanyEstablishing;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.base.Preconditions.checkArgument;
 
@@ -52,7 +52,7 @@ public class CompanyNameProcman
         super(id);
     }
 
-    public static final TypeUrl TYPE = TypeUrl.of(CompanyEstablishing.class);
+    public static final TypeName TYPE = TypeName.of(CompanyEstablishing.class);
     public static final String FAULTY_NAME = "This name is exceptionally faulty";
 
     @Assign

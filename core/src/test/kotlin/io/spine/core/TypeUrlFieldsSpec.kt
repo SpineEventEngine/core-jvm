@@ -12,7 +12,7 @@
  * and limitations under the License.
  */
 
-package io.spine.server.type
+package io.spine.core
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe

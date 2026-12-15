@@ -30,7 +30,7 @@ import io.spine.time.Month;
 import io.spine.time.ZoneId;
 import io.spine.time.ZoneIds;
 import io.spine.time.ZonedDateTimes;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * The data factory for tests of the Spine Trace API.
@@ -63,9 +63,9 @@ public final class TracingTestEnv {
 
     private static final ZoneId ZONE = ZoneIds.of(java.time.ZoneId.systemDefault());
     public static final FlightId FLIGHT = FlightId.generate();
-    public static final TypeUrl FLIGHT_TYPE = TypeUrl.of(Flight.class);
-    public static final TypeUrl BOARDING_TYPE = TypeUrl.of(Boarding.class);
-    public static final TypeUrl TIMETABLE_TYPE = TypeUrl.of(Timetable.class);
+    public static final TypeName FLIGHT_TYPE = TypeName.of(Flight.class);
+    public static final TypeName BOARDING_TYPE = TypeName.of(Boarding.class);
+    public static final TypeName TIMETABLE_TYPE = TypeName.of(Timetable.class);
 
     /**
      * Prevents the utility class instantiation.

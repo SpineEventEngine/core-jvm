@@ -34,7 +34,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.primitives.Primitives.wrap;
 import static io.spine.server.model.AbstractReceptor.firstParamType;
-import static io.spine.server.type.TypeUrlFields.withoutUrlPrefix;
+import static io.spine.core.TypeUrlFields.withoutUrlPrefix;
 import static io.spine.string.Stringifiers.fromString;
 
 /**

@@ -29,7 +29,7 @@ package io.spine.testing.server.blackbox.probe;
 import com.google.protobuf.Empty;
 import io.spine.core.MessageId;
 import io.spine.testing.server.blackbox.probe.DiagnosticLogging;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -90,7 +90,7 @@ abstract class DiagnosticLoggingTest {
     protected static MessageId entity() {
         return MessageId.newBuilder()
                 .setId(pack(newUuid()))
-                .setTypeUrl(TypeUrl.of(Empty.class).value())
+                .setTypeName(TypeName.of(Empty.class).value())
                 .build();
     }
 }

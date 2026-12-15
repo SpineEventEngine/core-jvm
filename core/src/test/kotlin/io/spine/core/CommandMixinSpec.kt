@@ -25,6 +25,7 @@ import io.spine.test.core.projectId
 import io.spine.testing.core.given.GivenCommandContext
 import io.spine.testing.core.given.GivenTenantId
 import io.spine.testing.core.given.GivenUserId
+import io.spine.type.TypeName
 import io.spine.validation.FieldAwareMessage
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -135,7 +136,7 @@ internal class CommandMixinSpec {
         }
         val rootMsgId = messageId {
             id = AnyPacker.pack(originCmdId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
         val originMsg = origin {
             message = rootMsgId

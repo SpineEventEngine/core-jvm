@@ -69,8 +69,8 @@ public final class FailedHandlerGuard
     void on(HandlerFailedUnexpectedly event) {
         var msg = format(
                 "The entity (state type `%s`) could not handle the signal `%s`:%n%s%n",
-                event.getEntity().getTypeUrl(),
-                event.getHandledSignal().getTypeUrl(),
+                event.getEntity().getTypeName(),
+                event.getHandledSignal().getTypeName(),
                 event.getError().getMessage()
         );
         switch (tolerance) {

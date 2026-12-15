@@ -146,7 +146,7 @@ public class EntityLifecycle {
                 .buildPartial();
         var target = CommandTarget.newBuilder()
                 .setEntityId(entityId)
-                .setTypeUrl(this.entityId.getTypeUrl())
+                .setTypeName(this.entityId.getTypeName())
                 .build();
         var event = TargetAssignedToCommand.newBuilder()
                 .setId(commandId)

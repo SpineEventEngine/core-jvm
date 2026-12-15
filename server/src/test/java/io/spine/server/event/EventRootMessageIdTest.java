@@ -39,7 +39,6 @@ import io.spine.test.event.EvTeamProjectAdded;
 import io.spine.test.event.ProjectCreated;
 import io.spine.testing.logging.mute.MuteLogging;
 import io.spine.time.ZoneIds;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -262,10 +261,8 @@ public class EventRootMessageIdTest {
             var rootMessage = event.rootMessage();
             assertThat(unpack(rootMessage.getId()))
                     .isEqualTo(commandId);
-            var typeUrl = rootMessage.getTypeUrl();
-            assertThat(typeUrl)
-                    .isNotEmpty();
-            assertThrows(IllegalArgumentException.class, () -> TypeUrl.parse(typeUrl));
+            assertThat(rootMessage.getTypeName())
+                    .isEqualTo("Unknown");
         }
     }
 

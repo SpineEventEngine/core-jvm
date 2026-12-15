@@ -42,7 +42,7 @@ import io.spine.system.server.given.command.CompanyNameProcmanRepo;
 import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.testing.core.given.GivenUserId;
 import io.spine.testing.logging.mute.MuteLogging;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -216,14 +216,14 @@ class CommandLogTest {
             assertEquals(commandId, dispatched.getId());
         }
 
-        private void checkTargetAssigned(CommandId commandId, TypeUrl entityType) {
+        private void checkTargetAssigned(CommandId commandId, TypeName entityType) {
             var assigned =
                     eventAccumulator.assertReceivedEvent(TargetAssignedToCommand.class);
             var target = assigned.getTarget();
             var actualId = target.getEntityId().getId();
             assertEquals(commandId, assigned.getId());
             assertEquals(id, Identifier.unpack(actualId));
-            assertEquals(entityType.value(), target.getTypeUrl());
+            assertEquals(entityType.value(), target.getTypeName());
         }
 
         private void checkHandled(CommandId commandId) {
@@ -253,8 +253,8 @@ class CommandLogTest {
             var rejected = eventAccumulator.assertReceivedEvent(CommandRejected.class);
             assertEquals(commandId, rejected.getId());
             var rejectionEvent = rejected.getRejectionEvent();
-            var rejectionType = rejectionEvent.enclosedTypeUrl();
-            var expectedType = TypeUrl.of(expectedRejectionClass);
+            var rejectionType = rejectionEvent.enclosedTypeName();
+            var expectedType = TypeName.of(expectedRejectionClass);
             assertEquals(expectedType, rejectionType);
         }
 

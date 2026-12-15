@@ -46,7 +46,7 @@ import io.spine.test.commandbus.projectId
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.testing.server.testApplication
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.util.Optional
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -99,8 +99,8 @@ internal class CommandLogProjectionSpec {
 
         val status = howProcessed(command)
 
-        status.rejection.enclosedTypeUrl() shouldBe
-                TypeUrl.of(Rejections.CompanyNameAlreadyTaken::class.java)
+        status.rejection.enclosedTypeName() shouldBe
+                TypeName.of(Rejections.CompanyNameAlreadyTaken::class.java)
     }
 
     @Test

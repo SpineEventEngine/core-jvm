@@ -62,17 +62,17 @@ final class DiagnosticLog
     @Subscribe
     void on(ConstraintViolated event) {
         var entity = event.getEntity();
-        var typeUrl = entity.getTypeUrl();
+        var typeName = entity.getTypeName();
         var idAsString = Identifier.toString(entity.getId());
         log(event, "The state (type: `%s`) of the entity (ID: `%s`) is invalid.",
-            typeUrl, idAsString);
+            typeName, idAsString);
     }
 
     @Subscribe
     void on(CannotDispatchDuplicateCommand event) {
         var command = event.getDuplicateCommand();
         log(event, "The command `%s` (ID: `%s`) should not be dispatched twice.",
-            command.getTypeUrl(),
+            command.getTypeName(),
             command.asCommandId()
                    .getUuid());
     }
@@ -81,7 +81,7 @@ final class DiagnosticLog
     void on(CannotDispatchDuplicateEvent event) {
         var duplicateEvent = event.getDuplicateEvent();
         log(event, "Event `%s` (ID: `%s`) should not be dispatched twice.",
-            duplicateEvent.getTypeUrl(),
+            duplicateEvent.getTypeName(),
             duplicateEvent.asEventId()
                           .getValue());
     }
@@ -90,7 +90,7 @@ final class DiagnosticLog
     void on(RoutingFailed event) {
         log(event, "The signal `%s` could not be routed to `%s`:%n%s%n",
             event.getHandledSignal()
-                 .getTypeUrl(),
+                 .getTypeName(),
             event.getEntityType()
                  .getJavaClassName(),
             event.getError()

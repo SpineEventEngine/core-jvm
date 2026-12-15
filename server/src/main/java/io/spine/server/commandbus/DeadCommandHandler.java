@@ -36,7 +36,7 @@ final class DeadCommandHandler implements DeadMessageHandler<CommandEnvelope> {
     public void handle(CommandEnvelope command) {
         var unsupported = UnsupportedCommandReceived.newBuilder()
                 .setId(command.id())
-                .setTypeUrl(command.command().enclosedTypeUrl().value())
+                .setTypeName(command.command().enclosedTypeName().value())
                 .build();
         writeSideFunction.get(command.tenantId())
                          .postEvent(unsupported, command.asMessageOrigin());

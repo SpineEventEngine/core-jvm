@@ -23,13 +23,13 @@ import io.spine.client.copy
 import io.spine.core.EventId
 import io.spine.core.copy
 import io.spine.core.messageId
+import io.spine.core.typeNameIn
 import io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR
 import io.spine.protobuf.AnyPacker.pack
 import io.spine.server.delivery.InboxId
 import io.spine.server.delivery.InboxMessage
 import io.spine.server.delivery.copy
 import io.spine.server.type.EventEnvelope
-import io.spine.server.type.typeNameIn
 import io.spine.system.server.event.entityStateChanged
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
@@ -87,13 +87,13 @@ internal fun earlierUpdateOf(state: KClass<out EntityState<*>>): EventEnvelope {
     val update = entityStateChanged {
         entity = messageId {
             id = pack(Empty.getDefaultInstance()).withEarlierPrefix()
-            typeUrl = stateUrl
+            typeName = stateUrl
         }
         // The default state of the given type.
         newState = any { typeUrl = stateUrl }
         signalId += messageId {
             id = pack(EventId.getDefaultInstance()).withEarlierPrefix()
-            typeUrl = "example.org/example.Message"
+            typeName = "example.org/example.Message"
         }
     }
     val events = TestEventFactory.newInstance(TestActorRequestFactory(EventEnvelope::class.java))

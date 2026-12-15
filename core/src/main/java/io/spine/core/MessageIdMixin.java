@@ -84,7 +84,7 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
     }
 
     /**
-     * Creates a new instance copying ID and type URL from this instance, and applying
+     * Creates a new instance copying ID and type name from this instance, and applying
      * the passed version.
      */
     @SuppressWarnings("ClassReferencesSubclass") // we want to encapsulate copy construction.
@@ -92,7 +92,7 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
         checkNotNull(version);
         return MessageId.newBuilder()
                         .setId(getId())
-                        .setTypeUrl(getTypeUrl())
+                        .setTypeName(getTypeName())
                         .build();
     }
 
@@ -101,7 +101,7 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
     default Object readValue(Descriptors.FieldDescriptor field) {
         return switch (field.getIndex()) {
             case 0 -> getId();
-            case 1 -> getTypeUrl();
+            case 1 -> getTypeName();
             case 2 -> getVersion();
             default -> getField(field);
         };
