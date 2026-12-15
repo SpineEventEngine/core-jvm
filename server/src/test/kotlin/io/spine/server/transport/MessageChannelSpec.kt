@@ -30,13 +30,11 @@ internal class MessageChannelSpec {
     fun `have an ID with the plain name of the message type`() {
         val id = channelIdFor(TypeName.of(Event::class.java))
 
-        id shouldBe channelId { targetType = "spine.core.Event" }
+        id shouldBe channelId { targetType = NAME }
     }
 
     @ParameterizedTest(name = "tell the message type by `{0}` in its ID")
-    @ValueSource(
-        strings = ["spine.core.Event", "p/spine.core.Event", "type.spine.io/spine.core.Event"]
-    )
+    @ValueSource(strings = [NAME, "p/$NAME", "type.spine.io/$NAME"])
     fun `tell the message type, whatever its form in the ID is`(value: String) {
         val channel = StubChannel(channelId { targetType = value })
 
@@ -49,5 +47,13 @@ internal class MessageChannelSpec {
     private class StubChannel(id: ChannelId) : AbstractChannel(id) {
         override fun isStale(): Boolean = false
         override fun close() = Unit
+    }
+
+    private companion object {
+
+        /**
+         * The name of the type of the messages in the channels.
+         */
+        const val NAME = "spine.core.Event"
     }
 }

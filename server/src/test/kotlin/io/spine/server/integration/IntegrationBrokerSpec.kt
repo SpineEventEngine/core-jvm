@@ -14,8 +14,10 @@
 
 package io.spine.server.integration
 
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.spine.core.Subscribe
 import io.spine.environment.Tests
 import io.spine.protobuf.AnyPacker.unpack
@@ -59,16 +61,16 @@ internal class IntegrationBrokerSpec {
             .filter { it.channelType == REQUESTS }
             .map { unpack(it.message.originalMessage, ExternalEventsWanted::class.java) }
             .flatMap { it.typeList }
+            .map { it.typeName }
 
-        requested shouldContain externalEventType {
-            typeName = "spine.test.integration.event.ItgProjectCreated"
-        }
+        requested shouldContain "spine.test.integration.event.ItgProjectCreated"
+        requested.forAll { it shouldNotContain "/" }
     }
 
     @Test
     fun `name its service channels after the plain names of the message types`() {
-        transport.publishedTypes shouldContainAll
-                listOf(REQUESTS, "spine.server.integration.BoundedContextOnline")
+        transport.publishedTypes.toSet() shouldBe
+                setOf(REQUESTS, "spine.server.integration.BoundedContextOnline")
     }
 
     /**
