@@ -33,7 +33,7 @@ import io.spine.base.CommandMessage;
 import io.spine.core.Command;
 import io.spine.core.Commands;
 import io.spine.type.MessageClass;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.io.Serial;
 import java.util.Arrays;
@@ -52,8 +52,8 @@ public final class CommandClass extends MessageClass<CommandMessage> {
         super(value);
     }
 
-    private CommandClass(Class<? extends CommandMessage> value, TypeUrl typeUrl) {
-        super(value, typeUrl);
+    private CommandClass(Class<? extends CommandMessage> value, TypeName typeName) {
+        super(value, typeName);
     }
 
     /**
@@ -80,8 +80,7 @@ public final class CommandClass extends MessageClass<CommandMessage> {
      */
     public static CommandClass of(Message commandOrMessage) {
         var commandMessage = Commands.ensureMessage(commandOrMessage);
-        var typeUrl = TypeUrl.of(commandMessage.getDefaultInstanceForType());
-        return new CommandClass(commandMessage.getClass(), typeUrl);
+        return new CommandClass(commandMessage.getClass(), TypeName.of(commandMessage));
     }
 
     /**

@@ -48,7 +48,6 @@ import io.spine.system.server.event.entityStateChanged
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -91,13 +90,15 @@ internal class StateUpdatesOfEveryContextSpec {
         postUpdate(organization, app.context(SUBSCRIBING))
 
         subscriber.organizations shouldContainExactly listOf(organization)
-        transport.publishedTypes.filter { it in updateChannels }.shouldBeEmpty()
+        transport.publishedUpdates().shouldBeEmpty()
     }
 
     @Test
-    fun `from another context`() {
+    fun `from another context, published through the broker once`() {
         val subscriber = OrganizationSubscriber()
+        val transport = RecordingTransport()
         app = newApplication(
+            transport,
             singleTenantContext(SUBSCRIBING) { addEventDispatcher(subscriber) },
             singleTenantContext(SERVING) {}
         )
@@ -106,6 +107,7 @@ internal class StateUpdatesOfEveryContextSpec {
         postUpdate(organization, app.context(SERVING))
 
         subscriber.organizations shouldContainExactly listOf(organization)
+        transport.publishedUpdates() shouldContainExactly listOf(stateType)
     }
 
     @Test
@@ -141,7 +143,7 @@ internal class StateUpdatesOfEveryContextSpec {
         postUpdate(newGroup(), app.context(SERVING))
         postUpdate(organization, app.context(SERVING))
 
-        arrived shouldContainExactly listOf(TypeName.of(Organization::class.java).value())
+        arrived shouldContainExactly listOf(stateType)
         subscriber.organizations shouldContainExactly listOf(organization)
     }
 
@@ -188,7 +190,9 @@ internal class StateUpdatesOfEveryContextSpec {
     @Test
     fun `from every context, if the receptor takes the update events themselves`() {
         val watcher = UpdateWatcher()
+        val transport = RecordingTransport()
         app = newApplication(
+            transport,
             singleTenantContext(SUBSCRIBING) { addEventDispatcher(watcher) },
             singleTenantContext(SERVING) {}
         )
@@ -199,6 +203,7 @@ internal class StateUpdatesOfEveryContextSpec {
         postUpdate(organization, app.context(SERVING))
 
         watcher.states shouldContainExactlyInAnyOrder listOf(group, organization)
+        transport.publishedUpdates() shouldContainExactly listOf(updateEventType)
     }
 
     @Test
@@ -318,12 +323,26 @@ internal class StateUpdatesOfEveryContextSpec {
         const val SERVING = "StateUpdatesOfEveryContextServing"
 
         /**
+         * The name of the type of the state whose updates the tests post.
+         */
+        val stateType: String = TypeName.of(Organization::class.java).value()
+
+        /**
+         * The name of the type of the events that report the updates.
+         */
+        val updateEventType: String = TypeName.of(EntityStateChanged::class.java).value()
+
+        /**
          * The target types of the channels that may carry the updates of organizations.
          */
-        val updateChannels = setOf(
-            TypeUrl.of(Organization::class.java).value(),
-            TypeUrl.of(EntityStateChanged::class.java).value()
-        )
+        val updateChannels = setOf(stateType, updateEventType)
+
+        /**
+         * Obtains the target types of the channels through which the updates of organizations
+         * were published, one for each published message.
+         */
+        fun RecordingTransport.publishedUpdates(): List<String> =
+            publishedTypes.filter { it in updateChannels }
 
         fun newOrganization(): Organization =
             organization {

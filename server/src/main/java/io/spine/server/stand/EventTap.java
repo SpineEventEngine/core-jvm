@@ -18,6 +18,7 @@ import io.spine.server.bus.Listener;
 import io.spine.server.type.EventEnvelope;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.type.TypeNameExts.toTypeUrl;
 
 /**
  * An Event {@link Listener} that propagates events to subscribers of
@@ -46,7 +47,7 @@ final class EventTap implements Listener<EventEnvelope> {
 
     @Override
     public void accept(EventEnvelope event) {
-        var typeUrl = event.typeUrl();
+        var typeUrl = toTypeUrl(event.messageTypeName());
         if (!event.isExternal() && subscriptionRegistry.hasType(typeUrl)) {
             subscriptionRegistry.byType(typeUrl)
                                 .stream()

@@ -24,7 +24,7 @@ import io.spine.base.RejectionThrowable;
 import io.spine.core.Event;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.type.MessageClass;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.io.Serial;
 import java.lang.reflect.Method;
@@ -54,8 +54,8 @@ public final class EventClass extends MessageClass<EventMessage> {
         super(value);
     }
 
-    private EventClass(Class<? extends EventMessage> value, TypeUrl typeUrl) {
-        super(value, typeUrl);
+    private EventClass(Class<? extends EventMessage> value, TypeName typeName) {
+        super(value, typeName);
     }
 
     /**
@@ -86,18 +86,18 @@ public final class EventClass extends MessageClass<EventMessage> {
     }
 
     /**
-     * Creates a new {@code EventClass} instance from the passed type URL.
+     * Creates a new {@code EventClass} instance from the passed type name.
      *
      * @throws IllegalArgumentException
-     *         if the passed {@code TypeUrl} does not represent an event type
+     *         if the passed {@code TypeName} does not represent an event type
      */
     @SuppressWarnings("unchecked") // Logically checked.
-    public static EventClass from(TypeUrl typeUrl) {
-        Class<? extends Message> messageClass = typeUrl.getMessageClass();
+    public static EventClass from(TypeName typeName) {
+        var messageClass = typeName.toJavaClass();
         checkArgument(EventMessage.class.isAssignableFrom(messageClass),
-                      "Event class cannot be constructed from non-EventMessage type URL: `%s`.",
-                      typeUrl.value());
-        return new EventClass((Class<? extends EventMessage>) messageClass, typeUrl);
+                      "Event class cannot be constructed from non-EventMessage type: `%s`.",
+                      typeName.value());
+        return new EventClass((Class<? extends EventMessage>) messageClass, typeName);
     }
 
     /**
@@ -123,8 +123,7 @@ public final class EventClass extends MessageClass<EventMessage> {
      */
     public static EventClass of(Message eventOrMessage) {
         var eventMessage = ensureMessage(eventOrMessage);
-        var typeUrl = eventMessage.typeUrl();
-        return new EventClass(eventMessage.getClass(), typeUrl);
+        return new EventClass(eventMessage.getClass(), TypeName.of(eventMessage));
     }
 
     /**

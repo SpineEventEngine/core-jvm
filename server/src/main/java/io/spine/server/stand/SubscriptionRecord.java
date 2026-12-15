@@ -37,6 +37,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static io.spine.server.stand.TopicTargets.checkHasTarget;
+import static io.spine.server.type.TypeNameExts.toTypeUrl;
 import static java.lang.String.format;
 
 /**
@@ -265,8 +266,8 @@ final class SubscriptionRecord implements WithLogging {
     }
 
     private ImmutableList<UpdateHandler> handlersFor(EventEnvelope event) {
-        var eventType = event.typeUrl();
-        var result = handlers.get(eventType);
+        var eventType = event.messageTypeName();
+        var result = handlers.get(toTypeUrl(eventType));
         checkArgument(!result.isEmpty(),
                       "Cannot find `UpdateHandler` for the event of type `%s`.", eventType);
         return result;

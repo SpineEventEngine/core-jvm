@@ -21,7 +21,6 @@ import io.spine.core.EventId;
 import io.spine.core.TenantId;
 import io.spine.type.MessageClass;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
@@ -74,13 +73,6 @@ public final class EventEnvelope
     @Override
     public EventMessage message() {
         return outerObject().enclosedMessage();
-    }
-
-    /**
-     * Obtains the type URL of the event message.
-     */
-    public TypeUrl typeUrl() {
-        return message().typeUrl();
     }
 
     /**
