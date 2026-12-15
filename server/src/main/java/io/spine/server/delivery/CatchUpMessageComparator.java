@@ -26,7 +26,6 @@
 
 package io.spine.server.delivery;
 
-import io.spine.core.Event;
 import io.spine.server.delivery.event.CatchUpStarted;
 import io.spine.server.event.EventComparator;
 
@@ -37,6 +36,8 @@ import java.util.Comparator;
 /**
  * The comparator that sorts the messages chronologically, but ensures that if there is
  * a {@link CatchUpStarted} event in the sorted batch, it goes on top.
+ *
+ * <p>If there are several such events, they go on top in the chronological order.
  */
 final class CatchUpMessageComparator
         implements Comparator<InboxMessage>, Serializable {
@@ -46,23 +47,22 @@ final class CatchUpMessageComparator
 
     @Override
     public int compare(InboxMessage m1, InboxMessage m2) {
-        if (m1.hasEvent() && m2.hasEvent()) {
-            var e1 = m1.getEvent();
-            if (isCatchUpStarted(e1)) {
-                return -1;
-            }
-            var e2 = m2.getEvent();
-            if (isCatchUpStarted(e2)) {
-                return 1;
-            }
-            return EventComparator.chronological().compare(e1, e2);
-        } else {
-            return InboxMessageComparator.chronologically.compare(m1, m2);
+        var firstIsStart = isCatchUpStarted(m1);
+        var secondIsStart = isCatchUpStarted(m2);
+        if (firstIsStart != secondIsStart) {
+            return firstIsStart ? -1 : 1;
         }
+        if (m1.hasEvent() && m2.hasEvent()) {
+            return EventComparator.chronological()
+                                  .compare(m1.getEvent(), m2.getEvent());
+        }
+        return InboxMessageComparator.chronologically.compare(m1, m2);
     }
 
-    private static boolean isCatchUpStarted(Event event) {
-        return event.getMessage()
-                    .isSameTypeAs(CatchUpStarted.getDefaultInstance());
+    private static boolean isCatchUpStarted(InboxMessage message) {
+        return message.hasEvent()
+                && message.getEvent()
+                          .getMessage()
+                          .isSameTypeAs(CatchUpStarted.getDefaultInstance());
     }
 }
