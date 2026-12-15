@@ -45,7 +45,7 @@ import io.spine.server.tenant.TenantAwareRunner
 import io.spine.test.delivery.numberAdded
 import io.spine.testing.SlowTest
 import io.spine.testing.server.blackbox.BlackBox
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.util.closeAll
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.stream.Stream
@@ -215,7 +215,7 @@ internal class ParallelCatchUpsIgTest : AbstractCatchUpIgTest() {
 
         private val uniform = UniformAcrossAllShards.forNumber(shards)
 
-        override fun indexFor(entityId: Any, entityStateType: TypeUrl): ShardIndex =
+        override fun indexFor(entityId: Any, entityStateType: TypeName): ShardIndex =
             if (entityStateType == CatchUpProcess.TYPE) {
                 newIndex(0, shards)
             } else {

@@ -23,7 +23,7 @@ import io.spine.server.delivery.CatchUpId;
 import io.spine.server.delivery.CatchUpStatus;
 import io.spine.server.delivery.CatchUpStorage;
 import io.spine.server.entity.EntityRecord;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -43,7 +43,7 @@ public final class TestCatchUpJobs {
      * Creates a new {@code CatchUp} job according to the passed parameters.
      *
      * @param projectionType
-     *         the type URL of the state of the catching-up projection
+     *         the name of the type of the state of the catching-up projection
      * @param status
      *         the status of the catch-up
      * @param sinceWhen
@@ -53,7 +53,7 @@ public final class TestCatchUpJobs {
      *         or {@code null} if all instances of the projection type are catching-up
      * @return the state of the catch-up job
      */
-    public static CatchUp catchUpJob(TypeUrl projectionType,
+    public static CatchUp catchUpJob(TypeName projectionType,
                                      CatchUpStatus status,
                                      Timestamp sinceWhen,
                                      @Nullable Collection<Object> ids) {
@@ -73,7 +73,7 @@ public final class TestCatchUpJobs {
                 .setId(catchUpId)
                 .setStatus(status)
                 .setRequest(request)
-                .setProjectionType(projectionType.typeName().value())
+                .setProjectionType(projectionType.value())
                 .build();
         return result;
     }

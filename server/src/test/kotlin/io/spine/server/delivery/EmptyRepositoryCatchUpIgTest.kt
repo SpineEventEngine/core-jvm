@@ -32,7 +32,7 @@ import io.spine.test.delivery.numberAdded
 import io.spine.testing.SlowTest
 import io.spine.testing.server.TestEventFactory
 import io.spine.testing.server.blackbox.BlackBox
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -142,7 +142,7 @@ internal class EmptyRepositoryCatchUpIgTest : AbstractCatchUpIgTest() {
      */
     private class ThirdApart : DeliveryStrategy() {
 
-        override fun indexFor(entityId: Any, entityStateType: TypeUrl): ShardIndex =
+        override fun indexFor(entityId: Any, entityStateType: TypeName): ShardIndex =
             newIndex(if (entityId == THIRD) 0 else 1, shardCount())
 
         override fun shardCount(): Int = 3

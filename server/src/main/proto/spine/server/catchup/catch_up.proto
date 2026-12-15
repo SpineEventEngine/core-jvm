@@ -96,9 +96,8 @@ message CatchUp {
 
     // The full name of the type of the state of the projections under catch-up.
     //
-    // The process takes the name from `id.projection_type`, which is a type URL, when
-    // the catch-up is requested. As a column, it lets the storage find the jobs of
-    // a projection type.
+    // The process takes the name from `id.projection_type` when the catch-up is requested.
+    // As a column, it lets the storage find the jobs of a projection type.
     //
     string projection_type = 10 [(column) = true];
 }
@@ -108,7 +107,11 @@ message CatchUpId {
 
     string uuid = 1;
 
-    // A type URL of the projection under catch-up.
+    // The full name of the type of the state of the projections under catch-up.
+    //
+    // Earlier versions of the framework wrote a type URL here. In such a value, the type name
+    // is the part after the last slash.
+    //
     string projection_type = 2 [(required) = true];
 }
 

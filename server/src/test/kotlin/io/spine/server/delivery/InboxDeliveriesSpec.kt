@@ -25,7 +25,7 @@ import io.spine.core.BoundedContextNames.newName
 import io.spine.server.delivery.given.NoOpEndpoint
 import io.spine.server.type.given.inEarlierForm
 import io.spine.test.delivery.TallyA1
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -75,7 +75,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             val error = shouldThrow<IllegalStateException> {
                 deliveries.get(messageTo(TALLY_TYPE, "some-tally", context = TASKS))
             }
-            error.message shouldContain TALLY_TYPE.typeName().value()
+            error.message shouldContain TALLY_TYPE.value()
         }
 
         @Test
@@ -209,7 +209,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             val error = shouldThrow<IllegalStateException> {
                 deliveries.get(messageTo(CatchUpProcess.TYPE, job(), context = TASKS.toSystem()))
             }
-            error.message shouldContain TALLY_TYPE.typeName().value()
+            error.message shouldContain TALLY_TYPE.value()
         }
 
         @Test
@@ -252,7 +252,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
      * The inbox is also registered in the `Delivery` of this test, which the test uses
      * for nothing else.
      */
-    private fun inbox(type: TypeUrl, context: BoundedContextName): Inbox<String> =
+    private fun inbox(type: TypeName, context: BoundedContextName): Inbox<String> =
         delivery()
             .newInbox<String>(type, context)
             .addCommandEndpoint(InboxLabel.HANDLE_COMMAND) { NoOpEndpoint() }
@@ -262,7 +262,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
 
         val TASKS: BoundedContextName = newName("Tasks")
         val BILLING: BoundedContextName = newName("Billing")
-        val TALLY_TYPE: TypeUrl = TypeUrl.of(TallyA1::class.java)
+        val TALLY_TYPE: TypeName = TypeName.of(TallyA1::class.java)
 
         fun job(): CatchUpId = catchUpId {
             uuid = Identifier.newUuid()
@@ -282,12 +282,12 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
          * as the tested code reads nothing else.
          */
         fun messageTo(
-            type: TypeUrl,
+            type: TypeName,
             target: Any,
             context: BoundedContextName
         ): @NonValidated InboxMessage =
             InboxMessage.newBuilder()
-                .setInboxId(InboxIds.wrap(target, type.typeName()))
+                .setInboxId(InboxIds.wrap(target, type))
                 .setContext(context)
                 .buildPartial()
 

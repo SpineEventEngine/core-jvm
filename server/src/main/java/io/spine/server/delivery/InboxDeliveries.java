@@ -51,17 +51,6 @@ import static java.util.stream.Collectors.joining;
 final class InboxDeliveries {
 
     /**
-     * The name of the state type of {@link CatchUpProcess}.
-     */
-    private static final TypeName CATCH_UP = TypeName.from(CatchUp.getDescriptor());
-
-    /**
-     * The name of the state type of {@link ShardMaintenanceProcess}.
-     */
-    private static final TypeName SHARD_MAINTENANCE =
-            TypeName.from(ShardMaintenance.getDescriptor());
-
-    /**
      * The registered inboxes, by the state type of their entities and their context.
      */
     private final Map<InboxKey, Registered> inboxes = newConcurrentMap();
@@ -110,12 +99,12 @@ final class InboxDeliveries {
     }
 
     private static InboxKey keyOf(Inbox<?> inbox) {
-        return new InboxKey(inbox.entityStateType().typeName(), inbox.contextName());
+        return new InboxKey(inbox.entityStateType(), inbox.contextName());
     }
 
     private static boolean isCatchUpType(TypeName type) {
-        return CATCH_UP.equals(type)
-                || SHARD_MAINTENANCE.equals(type);
+        return type.equals(CatchUpProcess.TYPE)
+                || type.equals(ShardMaintenanceProcess.TYPE);
     }
 
     /**

@@ -33,7 +33,6 @@ import io.spine.server.storage.StorageFactory;
 import io.spine.server.type.SignalEnvelope;
 import io.spine.system.server.RoutingFailed;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -545,8 +544,7 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     private void initInbox() {
         var delivery = context().internalAccess()
                                 .delivery();
-        var stateType = TypeUrl.of(entityModelClass().stateClass());
-        var builder = delivery.<I>newInbox(stateType, context().name());
+        var builder = delivery.<I>newInbox(entityStateType(), context().name());
         setupInbox(builder);
         if (!builder.hasEndpoints()) {
             return;

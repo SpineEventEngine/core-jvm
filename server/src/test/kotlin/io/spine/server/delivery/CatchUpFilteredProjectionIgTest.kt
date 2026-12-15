@@ -37,7 +37,7 @@ import io.spine.test.delivery.NumberAdded
 import io.spine.test.delivery.numberAdded
 import io.spine.testing.SlowTest
 import io.spine.testing.server.blackbox.BlackBox
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -223,6 +223,6 @@ internal class CatchUpFilteredProjectionIgTest : AbstractCatchUpIgTest() {
 
         const val CAUGHT_UP_WEIGHT = 100
 
-        val TALLY_TYPE: TypeUrl = TypeUrl.of(FilteredTally::class.java)
+        val TALLY_TYPE: TypeName = TypeName.of(FilteredTally::class.java)
     }
 }

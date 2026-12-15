@@ -19,7 +19,7 @@ import io.spine.server.delivery.event.ShardProcessed;
 import io.spine.server.delivery.event.ShardProcessingRequested;
 import io.spine.server.event.React;
 import io.spine.server.procman.ProcessManager;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * The framework-internal process performing the maintenance of delivery shards.
@@ -34,7 +34,10 @@ import io.spine.type.TypeUrl;
 public final class ShardMaintenanceProcess
         extends ProcessManager<ShardMaintenanceId, ShardMaintenance, ShardMaintenance.Builder> {
 
-    static final TypeUrl TYPE = TypeUrl.of(ShardMaintenance.getDefaultInstance());
+    /**
+     * The name of the type of the process state.
+     */
+    static final TypeName TYPE = TypeName.from(ShardMaintenance.getDescriptor());
 
     /**
      * Creates a new instance of the process with the given ID.

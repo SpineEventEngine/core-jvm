@@ -21,7 +21,7 @@ import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.event.NoReaction;
 import io.spine.server.tenant.TenantAwareRunner;
 import io.spine.server.type.SignalEnvelope;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * An abstract base of {@link Inbox inbox} part.
@@ -43,7 +43,7 @@ abstract class InboxPart<I, M extends SignalEnvelope<?, ?, ?>> {
     private final Endpoints<I, M> endpoints;
     private final InboxWriter writer;
     private final Delivery delivery;
-    private final TypeUrl entityStateType;
+    private final TypeName entityStateType;
     private final BoundedContextName contextName;
 
     InboxPart(Inbox.Builder<I> builder, Endpoints<I, M> endpoints) {
@@ -79,7 +79,7 @@ abstract class InboxPart<I, M extends SignalEnvelope<?, ?, ?>> {
     }
 
     void store(M envelope, I entityId, InboxLabel label) {
-        var inboxId = InboxIds.wrap(entityId, entityStateType.typeName());
+        var inboxId = InboxIds.wrap(entityId, entityStateType);
         var shardIndex = delivery.whichShardFor(entityId, entityStateType);
         var id = InboxMessageMixin.generateIdWith(shardIndex);
         var builder = InboxMessage.newBuilder()

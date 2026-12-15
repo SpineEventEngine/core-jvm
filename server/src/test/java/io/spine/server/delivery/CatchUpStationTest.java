@@ -16,7 +16,7 @@ package io.spine.server.delivery;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -271,7 +271,7 @@ class CatchUpStationTest extends AbstractStationTest {
         }
     }
 
-    private static ImmutableSet<InboxMessage> messagesToTargetOneOf(TypeUrl targetType) {
+    private static ImmutableSet<InboxMessage> messagesToTargetOneOf(TypeName targetType) {
         return ImmutableSet.of(toDeliver(targetOne, targetType),
                                delivered(targetOne, targetType),
                                catchingUp(targetOne, targetType));

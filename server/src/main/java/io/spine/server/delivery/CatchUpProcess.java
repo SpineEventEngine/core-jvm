@@ -49,7 +49,7 @@ import io.spine.server.procman.ProcessManager;
 import io.spine.server.projection.ProjectionRepository;
 import io.spine.server.tuple.EitherOf2;
 import io.spine.server.tuple.EitherOf3;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -284,11 +284,11 @@ import static java.util.stream.Collectors.toSet;
 public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, CatchUp.Builder> {
 
     /**
-     * The type URL of the process state.
+     * The name of the type of the process state.
      *
      * <p>Used for the message routing.
      */
-    static final TypeUrl TYPE = TypeUrl.from(CatchUp.getDescriptor());
+    static final TypeName TYPE = TypeName.from(CatchUp.getDescriptor());
 
     /**
      * The duration of the turbulence period, counting back from the current time.
@@ -384,7 +384,7 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         builder().setWhenLastRead(withWindow)
                  .setRequest(request)
                  .setStatus(STARTED)
-                 .setProjectionType(typeNameIn(e.getId().getProjectionType()).value());
+                 .setProjectionType(projectionType().value());
         if (domainContext().isMultiTenant()) {
             builder().setTenant(ctx.actorContext()
                                    .getTenantId());
@@ -880,8 +880,14 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         return limitOf(pageSize);
     }
 
-    private TypeUrl projectionType() {
-        return TypeUrl.parse(id().getProjectionType());
+    /**
+     * Returns the name of the state type of the projections to catch up.
+     *
+     * <p>If an earlier version of the framework created this process, its ID has
+     * a type URL instead of the name.
+     */
+    private TypeName projectionType() {
+        return typeNameIn(id().getProjectionType());
     }
 
     /**

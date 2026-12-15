@@ -31,7 +31,6 @@ import io.spine.server.entity.EntityRecord
 import io.spine.test.delivery.TallyA1
 import io.spine.test.delivery.TallyB1
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -142,13 +141,13 @@ abstract class CatchUpStorageTest {
 
     private companion object {
 
-        val TALLY_A: TypeUrl = TypeUrl.of(TallyA1::class.java)
-        val TALLY_B: TypeUrl = TypeUrl.of(TallyB1::class.java)
+        val TALLY_A: TypeName = TypeName.of(TallyA1::class.java)
+        val TALLY_B: TypeName = TypeName.of(TallyB1::class.java)
 
         /**
          * Creates a job of all the instances of the given projection type.
          */
-        fun job(type: TypeUrl, status: CatchUpStatus = IN_PROGRESS): CatchUp =
+        fun job(type: TypeName, status: CatchUpStatus = IN_PROGRESS): CatchUp =
             catchUpJob(type, status, minutesAgo(3), null)
 
         fun CatchUp.lastRead(time: Timestamp): CatchUp = copy { whenLastRead = time }
