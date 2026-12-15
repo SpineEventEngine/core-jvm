@@ -16,9 +16,6 @@ syntax = "proto3";
 
 package spine.test.aggregate;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.aggregate.given";
 option java_multiple_files = true;
 

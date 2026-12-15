@@ -28,9 +28,6 @@ syntax = "proto3";
 
 package spine.server.command;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.command";
 option java_outer_classname = "DoNothingProto";
 option java_multiple_files = true;

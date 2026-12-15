@@ -27,9 +27,6 @@ syntax = "proto3";
 
 package spine.test.procman.rejection;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package="io.spine.test.procman.rejection";
 
 import "spine/test/procman/project.proto";

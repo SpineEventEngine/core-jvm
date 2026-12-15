@@ -29,7 +29,6 @@ package spine.system.server.test;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.system.server.test";
 option java_outer_classname = "ValidatedProto";
 option java_multiple_files = true;

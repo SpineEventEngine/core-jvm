@@ -27,9 +27,6 @@ syntax = "proto3";
 
 package spine.test.dispatch;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.dispatch.given.rejection";
 
 import "spine/test/dispatch/dispatch_entities.proto";
