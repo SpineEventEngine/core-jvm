@@ -31,7 +31,6 @@ import io.spine.server.entity.storage.EntityRecordStorage;
 import io.spine.server.entity.storage.ToEntityRecordQuery;
 import io.spine.server.storage.QueryConverter;
 import io.spine.server.storage.RecordWithColumns;
-import io.spine.type.TypeUrl;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;

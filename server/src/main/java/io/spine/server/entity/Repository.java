@@ -186,7 +186,7 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     }
 
     /**
-     * Obtains the name of the type of the state of entities managed by this repository.
+     * Obtains the name of the state type of the entities managed by this repository.
      */
     public final TypeName entityStateType() {
         return entityModelClass().stateType()

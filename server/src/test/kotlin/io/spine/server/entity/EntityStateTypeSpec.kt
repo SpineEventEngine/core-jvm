@@ -27,6 +27,12 @@ import org.junit.jupiter.api.Test
 @DisplayName("The type of an entity state should be identified by its name in")
 internal class EntityStateTypeSpec {
 
+    /**
+     * The repository under the test.
+     *
+     * It is declared with the Java supertype, because `storageConverter()` is accessible
+     * from this package only through it.
+     */
     private val repository: RecordBasedRepository<OrganizationId, TestEntity, Organization> =
         TestRepository()
 
