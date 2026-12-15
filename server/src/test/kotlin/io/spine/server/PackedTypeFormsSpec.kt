@@ -17,6 +17,7 @@ package io.spine.server
 import com.google.protobuf.copy
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.optional.shouldBePresent
 import io.kotest.matchers.shouldBe
 import io.spine.client.copy
 import io.spine.core.Ack
@@ -50,15 +51,20 @@ internal class PackedTypeFormsSpec {
     @ValueSource(strings = ["p", "type.spine.io", "type.googleapis.com"])
     fun `a command`(prefix: String) {
         val requests = TestActorRequestFactory(javaClass)
-        val command = requests.createCommand(createProject(ProjectId.generate())).copy {
+        val project = ProjectId.generate()
+        val command = requests.createCommand(createProject(project)).copy {
             message = message.copy { typeUrl = "$prefix/$CREATE_PROJECT" }
         }
         val observer = memoizingObserver<Ack>()
+        val projects = ProjectAggregateRepository()
 
         testApplication {
-            add(BoundedContextBuilder.assumingTests().add(ProjectAggregateRepository()))
+            add(BoundedContextBuilder.assumingTests().add(projects))
         }.use {
             CommandService.of(it).post(command, observer)
+
+            // The command is acknowledged before it is dispatched, so check the result too.
+            projects.find(project).shouldBePresent()
         }
 
         observer.error.shouldBeNull()
