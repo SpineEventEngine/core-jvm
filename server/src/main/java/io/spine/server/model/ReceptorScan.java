@@ -16,14 +16,20 @@ package io.spine.server.model;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableSetMultimap;
+import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import io.spine.type.MessageClass;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static java.util.Comparator.naturalOrder;
+import static java.util.stream.Collectors.joining;
 
 /**
  * Scans a class for receptors by the given {@link ReceptorSignature}.
@@ -33,10 +39,19 @@ import static com.google.common.base.Preconditions.checkNotNull;
  */
 final class ReceptorScan<R extends Receptor<?, ?, ?>> {
 
+    /**
+     * Orders the groups of receptors by the methods which come first in them.
+     */
+    private static final Comparator<Collection<? extends Receptor<?, ?, ?>>>
+            FIRST_METHODS_FIRST =
+            Comparator.<Collection<? extends Receptor<?, ?, ?>>, String>comparing(
+                    ReceptorScan::firstMethod
+            ).thenComparing(ReceptorScan::firstQualifiedMethod);
+
     private final Class<?> declaringClass;
     private final ReceptorSignature<R, ?> signature;
     private final Multimap<DispatchKey, R> receptors;
-    private final Map<DispatchKey, R> seenMethods;
+    private final Multimap<DispatchKey, R> byFullKey;
     private final Map<MessageClass<?>, Receptor<?, ?, ?>> messageToHandler;
 
     /**
@@ -63,7 +78,7 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
         this.declaringClass = declaringClass;
         this.signature = signature;
         this.receptors = HashMultimap.create();
-        this.seenMethods = new HashMap<>();
+        this.byFullKey = LinkedHashMultimap.create();
         this.messageToHandler = new HashMap<>();
     }
 
@@ -76,7 +91,9 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
      * code, but not from the framework. The methods the compilers generate carry no receptor
      * annotations, so the signature skips them.
      *
-     * <p>Multiple calls to this method may cause {@link DuplicateReceptorError}s.
+     * <p>Duplicate receptors are checked after all the methods are scanned, so that
+     * the {@link DuplicateReceptorError} lists all the receptors which receive
+     * the same messages.
      */
     private ImmutableSetMultimap<DispatchKey, R> perform() {
         var declaredMethods = declaringClass.getDeclaredMethods();
@@ -85,6 +102,7 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
                 scanMethod(method);
             }
         }
+        checkNoDuplicates();
         return ImmutableSetMultimap.copyOf(receptors);
     }
 
@@ -94,24 +112,69 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
     }
 
     private void remember(R receptor) {
-        checkNotRemembered(receptor);
         checkForFilterClashes(receptor);
+        byFullKey.put(receptor.key(), receptor);
         receptors.put(receptor.key().withoutFilter(), receptor);
     }
 
-    private void checkNotRemembered(R receptor) {
-        var key = receptor.key();
-        if (seenMethods.containsKey(key)) {
-            var alreadyPresent = seenMethods.get(key)
-                                            .rawMethod();
-            var methodName = alreadyPresent.getName();
-            var duplicateMethodName = receptor.rawMethod().getName();
-            throw new DuplicateReceptorError(
-                    declaringClass, key, methodName, duplicateMethodName
-            );
-        } else {
-            seenMethods.put(key, receptor);
-        }
+    /**
+     * Throws {@link DuplicateReceptorError} if more than one receptor has the same
+     * dispatch key.
+     *
+     * <p>The error lists all the receptors with that key. If several keys have more than
+     * one receptor, the error tells about the key whose receptors come first when sorted
+     * by their methods, so that it does not depend on the order in which reflection
+     * returns the methods.
+     *
+     * <p>The methods are sorted as the error lists them, by their names and the simple
+     * names of their parameter types. Two keys can tie in this order when their messages
+     * have the same simple name, so the fully qualified names of the parameter types
+     * break the tie.
+     */
+    private void checkNoDuplicates() {
+        byFullKey.asMap()
+                 .values()
+                 .stream()
+                 .filter(sameKey -> sameKey.size() > 1)
+                 .min(FIRST_METHODS_FIRST)
+                 .ifPresent(sameKey -> {
+                     throw new DuplicateReceptorError(
+                             declaringClass, sameKey, signature.annotation()
+                     );
+                 });
+    }
+
+    /**
+     * Obtains the short reference to the method which comes first among the given
+     * receptors, as the text of {@link DuplicateReceptorError} lists them.
+     */
+    private static String firstMethod(Collection<? extends Receptor<?, ?, ?>> receptors) {
+        return receptors.stream()
+                        .map(receptor -> Methods.shortReference(receptor.rawMethod()))
+                        .min(naturalOrder())
+                        .orElseThrow();
+    }
+
+    /**
+     * Obtains the method which comes first among the given receptors, written with
+     * the fully qualified names of its parameter types.
+     *
+     * <p>No two methods of a class have the same name and the same parameter types,
+     * so different groups of receptors never tie in this order.
+     */
+    private static String firstQualifiedMethod(
+            Collection<? extends Receptor<?, ?, ?>> receptors) {
+        return receptors.stream()
+                        .map(receptor -> qualified(receptor.rawMethod()))
+                        .min(naturalOrder())
+                        .orElseThrow();
+    }
+
+    private static String qualified(Method method) {
+        var parameters = Arrays.stream(method.getParameterTypes())
+                               .map(Class::getName)
+                               .collect(joining(", "));
+        return method.getName() + '(' + parameters + ')';
     }
 
     private void checkForFilterClashes(Receptor<?, ?, ?> receptor) {

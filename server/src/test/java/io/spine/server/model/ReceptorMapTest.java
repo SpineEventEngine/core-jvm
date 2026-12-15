@@ -29,6 +29,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
+import static com.google.common.truth.Truth.assertThat;
+import static io.spine.server.model.SignatureTexts.duplicateCommandReceptors;
 import static io.spine.server.projection.model.ProjectionClass.asProjectionClass;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -43,8 +47,14 @@ class ReceptorMapTest {
         @Test
         @DisplayName("duplicate message classes in handlers")
         void rejectDuplicateHandlers() {
-            assertDuplicate(() -> ReceptorMap.create(
+            var error = assertThrows(DuplicateReceptorError.class, () -> ReceptorMap.create(
                     DuplicateCommandHandlers.class, new AssigneeSignature()
+            ));
+            assertThat(error.getMessage()).isEqualTo(duplicateCommandReceptors(
+                    DuplicateCommandHandlers.class.getName(),
+                    "Assign",
+                    "CreateProject",
+                    List.of("handle(CreateProject)", "on(CreateProject)")
             ));
         }
 

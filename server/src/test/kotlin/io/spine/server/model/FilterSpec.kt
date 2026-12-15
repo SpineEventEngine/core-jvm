@@ -77,17 +77,37 @@ internal class FilterSpec {
 
         @Test
         fun `'@Assign'-ed command-handling method`() {
-            assertInvalid(ModSplitAggregate::class.java)
+            assertInvalid(ModSplitAggregate::class.java) shouldBe filteredCommandReceptor(
+                ModSplitAggregate::class.java.name,
+                "Assign",
+                "ModCreateProject",
+                "handleFancy(ModCreateProject)",
+                field = "id",
+                value = "1"
+            )
         }
 
         @Test
         fun `command-accepting '@Command'-er`() {
-            assertInvalid(CreateProjectCommander::class.java)
+            assertInvalid(CreateProjectCommander::class.java) shouldBe filteredCommandReceptor(
+                CreateProjectCommander::class.java.name,
+                "Command",
+                "ModCreateProject",
+                "onCommand(ModCreateProject)",
+                field = "id",
+                value = "007"
+            )
         }
 
         @Test
         fun `state '@Subscribe'-r method`() {
-            assertInvalid(ProjectTasksSubscriber::class.java)
+            assertInvalid(ProjectTasksSubscriber::class.java) shouldBe filteredStateSubscriber(
+                ProjectTasksSubscriber::class.java.name,
+                "ModProjectTasks",
+                "onChanged(ModProjectTasks)",
+                field = "id",
+                value = "0"
+            )
         }
     }
 
@@ -179,11 +199,15 @@ internal class FilterSpec {
         }
     }
 
-    private fun assertInvalid(classWithHandler: Class<*>) {
+    /**
+     * Asserts that the model of the given class cannot be built.
+     *
+     * @return the message of the error.
+     */
+    private fun assertInvalid(classWithHandler: Class<*>): String? =
         shouldThrow<ModelError> {
             triggerModelConstruction(classWithHandler)
-        }
-    }
+        }.message
 
     private fun triggerModelConstruction(modelClass: Class<*>) {
         val instance = try {

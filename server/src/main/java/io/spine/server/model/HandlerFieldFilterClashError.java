@@ -53,6 +53,17 @@ import java.lang.reflect.Method;
  */
 public final class HandlerFieldFilterClashError extends ModelError {
 
+    /**
+     * The ID of the suppression which turns off the compile-time check
+     * of clashing filters for a method or a class.
+     *
+     * <p>It is {@code @Suppress("ReceptorFilterClash")} in Kotlin and
+     * {@code @SuppressWarnings("ReceptorFilterClash")} in Java. The runtime ignores it,
+     * so a class with clashing filters is rejected anyway. The suppression allows
+     * compiling such classes for tests.
+     */
+    public static final String SUPPRESSION_ID = "ReceptorFilterClash";
+
     @Serial
     private static final long serialVersionUID = 0L;
 

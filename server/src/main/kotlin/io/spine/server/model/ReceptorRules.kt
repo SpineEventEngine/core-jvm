@@ -133,7 +133,7 @@ public enum class ReceptorRules(
      */
     REACT(
         annotation = React::class,
-        params = events,
+        params = eventsAndRejections,
         results = anyOf(
             single<EventMessage>(),
             iterable<EventMessage>(),
@@ -153,7 +153,7 @@ public enum class ReceptorRules(
      */
     SUBSCRIBE(
         annotation = Subscribe::class,
-        params = events.plusAnyOf(
+        params = eventsAndRejections.plusAnyOf(
             STATE,
             STATE_AND_EVENT_CONTEXT
         ),
@@ -188,7 +188,8 @@ public enum class ReceptorRules(
          * The ID of the suppression which turns off the compile-time checks
          * of receptor signatures for a method or a class.
          *
-         * The checks include those of the contract which a receptor overrides.
+         * The checks include those of the contract which a receptor overrides,
+         * and of the argument filters on receptors that cannot have them.
          *
          * It is `@Suppress("ReceptorSignature")` in Kotlin and
          * `@SuppressWarnings("ReceptorSignature")` in Java. The runtime ignores it,
@@ -236,12 +237,12 @@ public enum class ReceptorRules(
 }
 
 /**
- * The lists of parameters of the receptors which accept events, rejections included.
+ * The lists of parameters of the receptors which accept events or rejections.
  *
  * The list is top-level, as the entries of [ReceptorRules] are created before
  * its companion object.
  */
-private val events: List<ParamsRule> = anyOf(
+private val eventsAndRejections: List<ParamsRule> = anyOf(
     EVENT,
     EVENT_AND_CONTEXT,
     REJECTION_AND_COMMAND_CONTEXT,

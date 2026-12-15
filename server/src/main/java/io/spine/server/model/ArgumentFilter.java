@@ -117,7 +117,14 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
         return acceptingOnly(field.path(), expectedValue);
     }
 
-    private static @Nullable Where filterAnnotationOf(Method method) {
+    /**
+     * Obtains the {@code @Where} annotation of the first parameter of the given method.
+     *
+     * @return the annotation or {@code null} if the first parameter is not annotated
+     * @throws IllegalArgumentException
+     *         if the method has no parameters
+     */
+    static @Nullable Where filterAnnotationOf(Method method) {
         var firstParam = firstParameterOf(method);
         return firstParam.getAnnotation(Where.class);
     }

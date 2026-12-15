@@ -14,6 +14,7 @@
 
 package io.spine.server.command.model;
 
+import io.spine.server.command.Command;
 import io.spine.server.command.CommandReceiver;
 import io.spine.server.dispatch.Success;
 import io.spine.server.model.IllegalOutcomeException;
@@ -33,7 +34,7 @@ public final class CommandSubstituter
         implements CommandingMethod<CommandReceiver, CommandClass, CommandEnvelope> {
 
     CommandSubstituter(Method method, ParameterSpec<CommandEnvelope> paramSpec) {
-        super(method, paramSpec);
+        super(method, paramSpec, Command.class);
     }
 
     /**

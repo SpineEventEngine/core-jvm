@@ -17,11 +17,13 @@ package io.spine.server.model.given.filter;
 import io.spine.core.Subscribe;
 import io.spine.core.Where;
 import io.spine.server.event.AbstractSubscriber;
+import io.spine.server.model.ReceptorRules;
 import io.spine.test.model.filter.ModProjectTasks;
 
 /**
  * An invalid subscriber. State subscriber methods cannot have {@link Where} filers.
  */
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
 public final class ProjectTasksSubscriber extends AbstractSubscriber {
 
     @Subscribe
