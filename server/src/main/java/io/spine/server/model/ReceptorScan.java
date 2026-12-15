@@ -21,10 +21,13 @@ import com.google.common.collect.Multimap;
 import io.spine.type.MessageClass;
 
 import java.lang.reflect.Method;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static java.util.Comparator.comparing;
+import static java.util.Comparator.naturalOrder;
 
 /**
  * Scans a class for receptors by the given {@link ReceptorSignature}.
@@ -107,14 +110,33 @@ final class ReceptorScan<R extends Receptor<?, ?, ?>> {
      * Throws {@link DuplicateReceptorError} if more than one receptor has the same
      * dispatch key.
      *
-     * <p>The error lists all the receptors with that key.
+     * <p>The error lists all the receptors with that key. If several keys have more than
+     * one receptor, the error tells about the key whose receptors come first when sorted
+     * by their methods, so that it does not depend on the order in which reflection
+     * returns the methods.
      */
     private void checkNoDuplicates() {
-        for (var sameKey : byFullKey.asMap().values()) {
-            if (sameKey.size() > 1) {
-                throw new DuplicateReceptorError(declaringClass, sameKey, signature.annotation());
-            }
-        }
+        byFullKey.asMap()
+                 .values()
+                 .stream()
+                 .filter(sameKey -> sameKey.size() > 1)
+                 .min(comparing(ReceptorScan::firstMethod))
+                 .ifPresent(sameKey -> {
+                     throw new DuplicateReceptorError(
+                             declaringClass, sameKey, signature.annotation()
+                     );
+                 });
+    }
+
+    /**
+     * Obtains the short reference to the method which comes first among the given
+     * receptors, as the text of {@link DuplicateReceptorError} lists them.
+     */
+    private static String firstMethod(Collection<? extends Receptor<?, ?, ?>> receptors) {
+        return receptors.stream()
+                        .map(receptor -> Methods.shortReference(receptor.rawMethod()))
+                        .min(naturalOrder())
+                        .orElseThrow();
     }
 
     private void checkForFilterClashes(Receptor<?, ?, ?> receptor) {

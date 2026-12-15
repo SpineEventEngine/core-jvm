@@ -17,7 +17,8 @@
  *
  * The functions take plain strings, so that the runtime and the checks at compile time
  * report the same problems with the same texts. They compose the text around their
- * arguments, which they do not format.
+ * arguments, which they do not format, except that they escape the field and the value
+ * of a `@Where` filter as string literals.
  */
 @file:JvmName("SignatureTexts")
 @file:Suppress("TooManyFunctions") // One function per text, which the compile-time check shares.
@@ -245,9 +246,9 @@ public fun duplicateEventReceptors(
  * @param cls The qualified name of the class.
  * @param annotation The simple name of the receptor annotation, such as `React`.
  * @param event The simple name of the event type.
- * @param field The path of the filtered field, as it is written in `@Where`.
+ * @param field The path of the filtered field, as `@Where` holds it.
  * @param methods The short references to the receptors, such as `on1(Int32Imported)`,
- *   each mapped to the value of its filter, as it is written in `@Where`.
+ *   each mapped to the value of its filter, as `@Where` holds it.
  *   The text lists them in the iteration order of the map.
  * @throws IllegalArgumentException If there are fewer than two methods.
  */
@@ -383,8 +384,26 @@ private fun listing(opening: String, lines: List<String>, closing: String): Stri
     (listOf(opening) + lines.map { " - $it" } + closing)
         .joinToString(System.lineSeparator())
 
+/**
+ * Renders the `@Where` annotation as it is written in the code.
+ *
+ * The field and the value are escaped as string literals, so that a quotation mark,
+ * a backslash, or a line break in them neither ends the literal nor breaks the line.
+ */
 private fun where(field: String, value: String): String =
-    "`@Where(field = \"$field\", equals = \"$value\")`"
+    "`@Where(field = ${field.quoted()}, equals = ${value.quoted()})`"
+
+private fun String.quoted(): String =
+    map { escapes[it] ?: it.toString() }
+        .joinToString(separator = "", prefix = "\"", postfix = "\"")
+
+private val escapes = mapOf(
+    '\\' to "\\\\",
+    '"' to "\\\"",
+    '\n' to "\\n",
+    '\r' to "\\r",
+    '\t' to "\\t"
+)
 
 /**
  * Tells that two receptors of a class filter the same message type by different fields.
@@ -416,8 +435,8 @@ public fun filterClash(cls: String, first: String, second: String): String =
  * @param annotation The simple name of the receptor annotation, such as `Assign`.
  * @param command The simple name of the command type.
  * @param method The short reference to the receptor, such as `handle(StartTask)`.
- * @param field The path of the filtered field, as it is written in `@Where`.
- * @param value The value of the filter, as it is written in `@Where`.
+ * @param field The path of the filtered field, as `@Where` holds it.
+ * @param value The value of the filter, as `@Where` holds it.
  */
 @Suppress("LongParameterList") // Each argument is a part of the text.
 public fun filteredCommandReceptor(
@@ -450,8 +469,8 @@ public fun filteredCommandReceptor(
  * @param cls The qualified name of the class.
  * @param state The simple name of the entity state type.
  * @param method The short reference to the subscriber, such as `on(Task)`.
- * @param field The path of the filtered field, as it is written in `@Where`.
- * @param value The value of the filter, as it is written in `@Where`.
+ * @param field The path of the filtered field, as `@Where` holds it.
+ * @param value The value of the filter, as `@Where` holds it.
  */
 public fun filteredStateSubscriber(
     cls: String,

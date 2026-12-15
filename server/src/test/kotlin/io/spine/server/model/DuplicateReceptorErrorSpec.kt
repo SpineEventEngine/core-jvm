@@ -24,6 +24,7 @@ import io.spine.server.model.given.map.DuplicateFilteredRejectionSubscribers
 import io.spine.server.model.given.map.DuplicateRejectionCommandSubscribers
 import io.spine.server.model.given.map.DuplicateRejectionSubscribers
 import io.spine.server.model.given.map.DuplicateStateSubscribers
+import io.spine.server.model.given.map.TwoEventsWithDuplicateSubscribers
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -43,6 +44,17 @@ internal class DuplicateReceptorErrorSpec {
                 "record(ProjectCreated)",
                 "update(ProjectCreated, EventContext)"
             )
+        )
+    }
+
+    @Test
+    fun `tell about the duplicates whose methods come first, whatever the order of reflection`() {
+        val cls = TwoEventsWithDuplicateSubscribers::class.java
+        errorOf(cls) shouldBe duplicateEventReceptors(
+            cls.name,
+            "Subscribe",
+            "ProjectStarted",
+            listOf("archive(ProjectStarted)", "notify(ProjectStarted)")
         )
     }
 

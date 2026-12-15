@@ -335,4 +335,16 @@ internal class SignatureTextsSpec {
                 "A subscriber to an entity state receives every change of the state," +
                 " so it cannot filter it. Remove `@Where` from this method."
     }
+
+    @Test
+    fun `escape the field and the value of the filter`() {
+        filteredStateSubscriber(
+            cls = "com.acme.Dashboard",
+            state = "Task",
+            method = "on(Task)",
+            field = "title",
+            value = "a\"b\\c\nd\te"
+        ).lines()[1] shouldBe
+                " - `on(Task)` with `@Where(field = \"title\", equals = \"a\\\"b\\\\c\\nd\\te\")`"
+    }
 }
