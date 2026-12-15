@@ -15,11 +15,13 @@
 package io.spine.server.model
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.spine.server.model.given.method.DollarSignFunctions
 import io.spine.server.model.given.method.DollarSignMethods
+import java.lang.reflect.Method
 import kotlin.reflect.jvm.javaMethod
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -61,5 +63,12 @@ internal class MethodsSpec {
         }
 
         method.reference() shouldBe "$functions.on\$other(String)"
+    }
+
+    @Test
+    fun `find no property accessors in the class of a Kotlin file`() {
+        val fileClass = Method::reference.javaMethod.shouldNotBeNull().declaringClass
+
+        fileClass.propertyAccessors().shouldBeEmpty()
     }
 }
