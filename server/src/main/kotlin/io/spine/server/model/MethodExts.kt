@@ -161,7 +161,9 @@ internal fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
 }
 
 /**
- * Obtains the receptor annotations of this method.
+ * Obtains those of the [receptor annotations][Receptors.all] which this method has.
+ *
+ * Other annotations of the method are not included.
  */
 internal fun Method.receptorAnnotations(): List<Class<out Annotation>> =
     Receptors.all.filter { isAnnotationPresent(it) }
