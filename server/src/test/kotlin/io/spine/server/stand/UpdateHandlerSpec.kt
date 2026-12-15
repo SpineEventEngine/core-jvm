@@ -14,12 +14,15 @@
 
 package io.spine.server.stand
 
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.string.shouldContain
 import io.spine.client.Targets.allOf
 import io.spine.core.EventId
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectCreatedEnvelope
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscription
 import io.spine.test.event.ProjectCreated
 import io.spine.testing.logging.LoggingTest
+import io.spine.type.TypeName
 import java.util.logging.Level
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -31,6 +34,7 @@ internal class UpdateHandlerSpec : LoggingTest(EventUpdateHandler::class.java, L
 
     private val subscription = subscription(allOf(ProjectCreated::class.java))
     private val handler = EventUpdateHandler(subscription, 0)
+    private val eventId = EventId.newBuilder().setValue("update-handler-event").build()
 
     @BeforeEach
     fun interceptLog() {
@@ -45,12 +49,21 @@ internal class UpdateHandlerSpec : LoggingTest(EventUpdateHandler::class.java, L
     @Test
     fun `log the failure of the callback, naming the subscription`() {
         handler.setCallback { error("The callback fails on purpose.") }
-        val eventId = EventId.newBuilder().setValue("update-handler-event").build()
 
         handler.handle(projectCreatedEnvelope(eventId))
 
         val record = assertLog().record()
         record.hasLevelThat().isEqualTo(Level.SEVERE)
         record.hasMessageThat().contains(subscription.id.value)
+    }
+
+    @Test
+    fun `refuse an event if the subscription is not active, naming the event type and the ID`() {
+        val error = shouldThrow<IllegalStateException> {
+            handler.handle(projectCreatedEnvelope(eventId))
+        }
+
+        error.message shouldContain "`${TypeName.of(ProjectCreated::class.java)}`"
+        error.message shouldContain "`${subscription.id.value}`"
     }
 }
