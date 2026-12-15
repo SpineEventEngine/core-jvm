@@ -34,6 +34,6 @@ option java_multiple_files = true;
 // Identifier of a transport channel.
 message ChannelId {
 
-    // The type URL of the messages transmitted through the channel.
+    // The name of the type of the messages transmitted through the channel.
     string target_type = 1;
 }

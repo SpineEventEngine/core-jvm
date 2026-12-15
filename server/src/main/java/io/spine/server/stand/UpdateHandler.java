@@ -139,7 +139,7 @@ abstract class UpdateHandler implements WithLogging {
             logger().atError().withCause(e).log(() -> format(
                     "Unable to match the event of type `%s` against the target `%d`" +
                             " of the subscription with the ID `%s`.",
-                    event.typeUrl(), targetIndex, subscriptionId));
+                    event.messageTypeName(), targetIndex, subscriptionId));
             return Optional.empty();
         }
     }
@@ -152,7 +152,7 @@ abstract class UpdateHandler implements WithLogging {
         if (!isActive()) {
             throw newIllegalStateException(
                     "Dispatched an event of type `%s` to the non-active subscription with the ID `%s`.",
-                    event.typeUrl(),
+                    event.messageTypeName(),
                     subscription.getId()
                                 .getValue()
             );

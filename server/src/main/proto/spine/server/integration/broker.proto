@@ -66,13 +66,13 @@ message ExternalEventsWanted {
 message ExternalEventType {
     option (is).java_type = "ExternalEventTypeMixin";
 
-    // Type URL of the domain event (e.g. `io.spine.examples.TaskCreated`), or of the entity
+    // The type name of the domain event (e.g. `io.spine.examples.TaskCreated`), or of the entity
     // state whose updates are wanted (e.g. `io.spine.examples.Task`).
     //
     // The updates of an entity state are `EntityStateChanged` events. They travel on a channel
     // named after the state type, so that a context gets only the updates it asked for.
     //
-    string type_url = 1 [(required) = true];
+    string type_name = 1 [(required) = true];
 }
 
 // Tells that some Bounded Context is connected to the shared transport.
