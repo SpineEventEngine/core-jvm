@@ -142,8 +142,8 @@ the hidden uses of its methods.
 | 2 | Types and channels: `type`, `transport`, `integration` | 8 | `EventEnvelope.typeUrl()`, `EventClass.from(TypeUrl)`, `CommandClass`, `channelIdFor()`, `MessageChannel.targetType()` |
 | 3 | `stand` | 17 | `Stand.exposedTypes()`, `exposedAggregateTypes()`, the type and subscription registries, the update handlers |
 | 4 | Services and `BoundedContext`: the root package without `Identity`, and `query` | 16 | `ServiceDelegate`, `TypeDictionary`, `AppQueryHandlers`, `commandTypes()`, the `Duplicate…Exception` classes |
-| 5 | `entity`, `storage` | 7 | `Repository.entityStateType()`, `StorageConverter`, `EntityLifecycle` |
-| 6 | `delivery`, with `Identity` | 11 | `DeliveryStrategy`, `Inbox`, `CatchUpStorage.readByType()`; 15 test and 7 fixture files |
+| 5 | `entity`, `storage`, with `Identity` | 8 | `Repository.entityStateType()`, `StorageConverter`, `EntityLifecycle`, `Identity.ofEntity()` |
+| 6 | `delivery` | 10 | `DeliveryStrategy`, `Inbox`, `CatchUpStorage.readByType()`; 15 test and 7 fixture files |
 | 7 | The rest | 0 | The remaining tests and fixtures, `server-testlib`, a migration guide for all the slices |
 
 Slice 2 is planned in `types-channels-type-name.md`. It adds two calls of `toTypeUrl()` to `stand`,
@@ -157,6 +157,12 @@ Slice 3 is planned in `stand-type-name.md`. It adds two calls of `toTypeUrl()`, 
 Slice 4 is planned in `services-context-type-name.md`. It removes the last calls of `toTypeUrl()`, and
 the function itself. It also moves `VisibilityGuard`, which names no `TypeUrl`, but obtained a name
 through `Repository.entityStateType()`.
+
+Slice 5 is planned in `entity-storage-type-name.md`. It leaves two expressions
+`TypeUrl.of(<the class of the entity state>)` at the border with `delivery`: in
+`Repository.initInbox()`, and in the constructor of `CatchUpStarter`. Slice 6 replaces both with
+`Repository.entityStateType()`. The function `jobStatusesOf()` of `SeveralRepositoriesCatchUpIgTest`
+has a third one, for the fixture `jobStatuses()`.
 
 Some uses of `TypeUrl` do not name it, because they call the deprecated `MessageClass.typeUrl()` of
 `base`: `AppBlackBox` (slice 7).
