@@ -23,7 +23,7 @@ import io.spine.type.TypeName
  * @param I The type of entity IDs.
  * @param E The type of entities.
  * @param S The type of entity states.
- * @param stateType The name of the type of the state of entities that this converter builds.
+ * @param stateType The name of the state type of the entities that this converter builds.
  * @param factory The factory that creates the entities.
  */
 internal class DefaultConverter<I : Any, E : AbstractEntity<I, S>, S : EntityState<I>>(

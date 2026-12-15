@@ -48,7 +48,7 @@ public abstract class StorageConverter<I, E extends Entity<I, S>, S extends Enti
      * Creates a new converter.
      *
      * @param entityStateType
-     *         the name of the type of the state of entities that this converter builds
+     *         the name of the state type of the entities that this converter builds
      * @param factory
      *         the factory that creates the entities
      */
@@ -59,7 +59,7 @@ public abstract class StorageConverter<I, E extends Entity<I, S>, S extends Enti
     }
 
     /**
-     * Obtains the name of the type of the state of entities that this converter builds.
+     * Obtains the name of the state type of the entities that this converter builds.
      */
     protected TypeName entityStateType() {
         return entityStateType;
