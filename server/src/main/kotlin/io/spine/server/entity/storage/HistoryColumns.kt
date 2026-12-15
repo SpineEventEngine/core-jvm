@@ -49,6 +49,10 @@ public interface HistoryColumns<M : Message> {
      * The type of the identifier is not stored, because a history storage serves
      * one entity class, and all the identifiers in it are of the same type.
      *
+     * A message identifier is converted to JSON directly. An identifier of another type is
+     * converted as the Protobuf message wrapping it, such as `StringValue` or `Int64Value`.
+     * So the value of a `String` identifier includes the quotes.
+     *
      * The JSON contains the names of the fields of the identifier. So renaming a field
      * makes the history stored before that impossible to find by the identifier.
      */

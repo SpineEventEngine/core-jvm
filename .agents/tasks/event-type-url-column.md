@@ -49,14 +49,16 @@ instead of throwing `UnknownTypeException`, and trims the name as `Queries` does
    of inbox messages, and `EventFilter.aggregate_id`.
    `PackedMessages.withStandardPrefix()` converts packed IDs before they are compared
    or used as keys.
-8. The columns the storages query by, and the record keys, hold no type URLs:
+8. The columns the storages query by, and the record key of the state history, hold
+   no type URLs:
    - `entity_id` of `EntityEventColumns` and `EntityStateHistoryColumns` is the compact
      JSON of the ID, not a packed `Any`. The ID type is not needed, because a history
      storage serves one entity class. `Identifier.toString()` is unsuitable: for
      a message ID with one field set it returns only the value, so IDs may collide.
    - `EntityStateKey`, the record key of the state history, has the same JSON in the new
-     field `entity`. The old `entity_id` is reserved by name and number: the storages parse
-     keys from JSON, and a string field with the old name would fail on a stored key.
+     field `entity`. The old `entity_id` is reserved by name and number: `index()` of
+     the storages parses keys from JSON, and a string field with the old name would fail
+     on a key stored earlier.
    - `CatchUp.projection_type` is a type name. `CatchUpId.projection_type` stays a URL.
 
 Not covered:
@@ -64,8 +66,8 @@ Not covered:
 - Records written by earlier 2.0 snapshots keep the old column values. Entity history
   written before the upgrade is not found, and a catch-up in progress during the upgrade
   does not prevent starting another one. `truncate()` of a JDBC or Datastore storage does
-  not delete the states stored earlier. No release has these columns, so there is
-  no migration.
+  not delete the states stored earlier, so their table or kind is to be dropped by hand.
+  No release has these columns, so there is no migration.
 - `InboxColumn.inbox_id` holds type URLs, but nothing queries by it.
 - `ChannelId` and `ExternalEventType` hold URL strings, so contexts running different
   versions do not find each other's channels. Left for the `TypeUrl` PR.

@@ -100,6 +100,18 @@ internal class EntityStateHistoryStorageSpec {
         }
     }
 
+    @Test
+    fun `read a key from the JSON form used by the earlier versions`() {
+        val storedEarlier = """
+            {"entityId": {"@type": "type.spine.io/spine.test.storage.StgProjectId"},
+             "version": 7}
+            """.trimIndent()
+
+        val key = EntityStateKey::class.java.fromJson(storedEarlier)
+
+        key shouldBe entityStateKey { version = 7 }
+    }
+
     @Nested inner class
     `store a written record` {
 
@@ -124,18 +136,6 @@ internal class EntityStateHistoryStorageSpec {
 
             val read = storage.historyBackward(entityId, Int.MAX_VALUE)
             read.records() shouldContainExactly listOf(second)
-        }
-
-        @Test
-        fun `with a key readable from the JSON form used by the earlier versions`() {
-            val storedEarlier = """
-                {"entityId": {"@type": "type.spine.io/spine.test.storage.StgProjectId"},
-                 "version": 7}
-                """.trimIndent()
-
-            val key = EntityStateKey::class.java.fromJson(storedEarlier)
-
-            key shouldBe entityStateKey { version = 7 }
         }
 
         @Test

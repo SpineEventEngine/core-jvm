@@ -38,5 +38,5 @@ internal fun Any.toEntityIdValue(): String = AnyPacker.unpack(this).toCompactJso
  *
  * @throws IllegalArgumentException If the type of [id] is not supported by the framework.
  */
-internal fun <I : kotlin.Any> entityIdValueOf(id: I): String =
+internal fun entityIdValueOf(id: kotlin.Any): String =
     Identifier.pack(id).toEntityIdValue()
