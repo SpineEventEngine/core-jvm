@@ -146,6 +146,17 @@ the hidden uses of its methods.
 | 6 | `delivery`, with `Identity` | 11 | `DeliveryStrategy`, `Inbox`, `CatchUpStorage.readByType()`; 15 test and 7 fixture files |
 | 7 | The rest | 0 | The remaining tests and fixtures, `server-testlib`, removal of `toTypeUrl()`, a migration guide for all the slices |
 
+Slice 2 is planned in `types-channels-type-name.md`. It adds two calls of `toTypeUrl()` to `stand`,
+in `EventTap` and `SubscriptionRecord`, which slice 3 removes, and removes the one in
+`ThirdPartyPublisher`.
+
+Some uses of `TypeUrl` do not name it, because they call the deprecated `MessageClass.typeUrl()` of
+`base`: `BoundedContext` and `BoundedContextBuilder` (slice 4), and `AppBlackBox` (slice 7).
+
 The remaining fields change with the slice that writes them: `ExternalEventType.type_url` and
 `ChannelId.target_type` in slice 2, `CatchUpId.projection_type` in slice 6. The last one is
 a part of a record key, so a catch-up in progress during the upgrade is not found by its new key.
+
+A message that holds a type may itself be a key in memory, as `ExternalEventType` was in
+`ObserveWantedEvents`. Such a key must become a `TypeName`. Otherwise an old and a new value
+of the field are two different keys for one type.
