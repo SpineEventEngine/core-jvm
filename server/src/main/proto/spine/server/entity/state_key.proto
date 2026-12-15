@@ -30,7 +30,6 @@ package spine.server.entity;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option (SPI_all) = true;
 option java_package = "io.spine.server.entity";
 option java_outer_classname = "StateKeyProto";

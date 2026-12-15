@@ -27,9 +27,6 @@ syntax = "proto3";
 
 package spine.server.integration;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.integration";
 option java_outer_classname = "PhotosCmdsProto";
 option java_multiple_files = true;

@@ -29,7 +29,6 @@ package spine.test.server.groups;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.given.groups";
 option java_outer_classname = "HiddenProto";
 option java_multiple_files = true;

@@ -29,7 +29,6 @@ package spine.test.route.sur;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package="io.spine.server.route.given.sur";
 option java_outer_classname = "EntitiesProto";
 option java_multiple_files = true;

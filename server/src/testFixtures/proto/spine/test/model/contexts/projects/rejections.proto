@@ -16,9 +16,6 @@ syntax = "proto3";
 
 package spine.test.model;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.model.contexts.projects.rejection";
 option java_outer_classname = "ProjectRejections";
 
