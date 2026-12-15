@@ -31,7 +31,7 @@ import io.spine.server.integration.given.DocumentRepository
 import io.spine.server.serverEnvironment
 import io.spine.server.singleTenantContext
 import io.spine.testing.core.given.GivenUserId
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -87,7 +87,7 @@ internal class ThirdPartyContextPublishingSpec {
         imports.emittedEvent(event, GivenUserId.newUuid())
 
         val published = transport.published.filter { it.origin == importsName }
-        published.map { it.channelType } shouldContainExactly listOf(TypeUrl.of(event).value())
+        published.map { it.channelType } shouldContainExactly listOf(TypeName.of(event).value())
         val emitted = unpack(published.single().message.originalMessage, Event::class.java)
         emitted.enclosedMessage() shouldBe event
         emitted.context().producer() shouldBe importsName

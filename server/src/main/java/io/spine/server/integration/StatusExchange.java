@@ -28,7 +28,7 @@ package io.spine.server.integration;
 
 import io.spine.core.BoundedContextName;
 import io.spine.server.transport.ChannelId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.function.Consumer;
 
@@ -45,7 +45,7 @@ final class StatusExchange extends SingleChannelExchange {
     /**
      * The ID of the channel used to exchange {@code BoundedContextOnline} messages.
      */
-    private static final ChannelId CHANNEL = channelIdFor(TypeUrl.of(TYPE));
+    private static final ChannelId CHANNEL = channelIdFor(TypeName.of(TYPE));
 
     /**
      * Creates a new exchange over the passed transport link.

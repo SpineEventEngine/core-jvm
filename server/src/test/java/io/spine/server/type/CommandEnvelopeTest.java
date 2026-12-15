@@ -26,18 +26,15 @@
 
 package io.spine.server.type;
 
-import io.spine.base.Identifier;
 import io.spine.client.ActorRequestFactory;
 import io.spine.core.Command;
 import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.testing.client.command.TestCommandMessage;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @DisplayName("`CommandEnvelope` should")
 class CommandEnvelopeTest extends MessageEnvelopeTest<Command, CommandEnvelope, CommandClass> {
@@ -90,21 +87,5 @@ class CommandEnvelopeTest extends MessageEnvelopeTest<Command, CommandEnvelope, 
                                       .messageTypeName();
         assertThat(typeName)
                 .isEqualTo(TypeName.of(TestCommandMessage.class));
-    }
-
-    @Test
-    @DisplayName("obtain type url of given command")
-    void getCommandTypeUrl() {
-        var factory = new TestActorRequestFactory(CommandEnvelopeTest.class);
-        var message = TestCommandMessage.newBuilder()
-                .setId(Identifier.newUuid())
-                .build();
-        var command = factory.command().create(message);
-
-        var typeUrl = CommandEnvelope.of(command)
-                                     .messageTypeName()
-                                     .toUrl();
-
-        assertEquals(TypeUrl.of(TestCommandMessage.class), typeUrl);
     }
 }
