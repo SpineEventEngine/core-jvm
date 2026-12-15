@@ -22,12 +22,12 @@ import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 
 /**
- * Converts this name for passing to a function that still accepts a [TypeUrl].
+ * Converts this name to a [TypeUrl], for the functions that still accept only a URL.
  *
  * The type may be unknown to this server.
  *
- * This is a temporary function. It is to be removed when no function accepts a [TypeUrl].
+ * This function is temporary. It goes away when no function accepts a [TypeUrl].
  */
-@Suppress("DEPRECATION") // `TypeUrl` is the parameter type of the functions not migrated yet.
+@Suppress("DEPRECATION") // Some functions still accept `TypeUrl`. Migrate them to `TypeName`.
 internal fun TypeName.toTypeUrl(): TypeUrl =
     TypeUrl.parse(TYPE_URL_PREFIX + TYPE_URL_SEPARATOR + value())

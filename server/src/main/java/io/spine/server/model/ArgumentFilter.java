@@ -33,8 +33,8 @@ import java.util.function.Predicate;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.primitives.Primitives.wrap;
-import static io.spine.server.model.AbstractReceptor.firstParamType;
 import static io.spine.core.TypeUrlFields.withoutUrlPrefix;
+import static io.spine.server.model.AbstractReceptor.firstParamType;
 import static io.spine.string.Stringifiers.fromString;
 
 /**
@@ -71,17 +71,18 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
 
     /**
      * Creates a new filter that accepts only the messages in which the specified field
-     * has the URL of the given type.
+     * names the given type.
      *
-     * <p>The prefix of the URL is ignored, as it does not identify the type.
+     * <p>The value of the field is a type name, or a type URL written by an earlier version.
+     * The prefix of the URL is ignored, as it does not identify the type.
      *
-     * @param typeUrlField
-     *         the path to a string field with a type URL
+     * @param typeField
+     *         the path to a string field with a type name or a type URL
      * @param type
      *         the name of the type to accept
      */
-    public static ArgumentFilter acceptingType(FieldPath typeUrlField, TypeName type) {
-        return acceptingOnly(typeUrlField, type);
+    public static ArgumentFilter acceptingType(FieldPath typeField, TypeName type) {
+        return acceptingOnly(typeField, type);
     }
 
     /**

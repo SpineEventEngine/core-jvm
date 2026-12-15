@@ -109,8 +109,8 @@ class TopicFactoryTest {
             assertNotNull(topic);
             assertNotNull(topic.getId());
 
-            assertEquals(TARGET_ENTITY_TYPE_NAME.value(), topic.getTarget(0)
-                                                              .getType());
+            assertEquals(TARGET_ENTITY_TYPE_NAME.value(),
+                         topic.getTarget(0).getType());
 
             var actualContext = topic.getContext();
             verifyContext(requestFactory.newActorContext(), actualContext);

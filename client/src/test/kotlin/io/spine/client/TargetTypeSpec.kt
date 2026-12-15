@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.ValueSource
  * Checks how the type of a target is written, and how `Target`, `Query`, and `Subscription`
  * read it.
  *
- * The clients of the earlier versions send a type URL instead of a type name.
+ * Clients of earlier versions send a type URL instead of a type name.
  */
 @DisplayName("The type of a target should")
 internal class TargetTypeSpec {

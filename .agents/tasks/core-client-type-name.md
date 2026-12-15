@@ -19,14 +19,13 @@ At the end of all the slices, the only type URL in core-jvm is the field
 
 - PR #1808 renamed `InboxId.type_url` to `type_name`. `MessageId.type_url` is another field,
   and this slice renames it.
-- Writing `p/<type name>` into our fields keeps no compatibility. Earlier versions wrote
-  `type.spine.io/<type name>`, so a reader that compares whole strings, as `spine-ts` does,
-  already fails on the new value.
+- Continuing to write `p/<type name>` into our fields, instead of a plain type name, would
+  keep no compatibility. Earlier versions wrote `type.spine.io/<type name>`, so a reader that
+  compares whole strings, as `spine-ts` does, already fails on the `p/` prefix.
 - What has to stay is reading: clients and stored records have type URLs with
   earlier prefixes. `typeNameIn()` reads both a URL and a name.
-- The task first kept the values of the `string` fields out of scope, as a decision of
-  the owner. The owner asked on 2026-12-15 why the notion of a type URL cannot go entirely,
-  so this version of the plan includes them.
+- The values of the `string` fields are in scope. The task first left them out, but on
+  2026-12-15 the owner asked why the notion of a type URL cannot go entirely.
 
 ## Plan
 
@@ -40,8 +39,9 @@ Each method is replaced. No deprecated twin stays.
 | `Target.type(): TypeUrl` | `Target.type(): TypeName` |
 | `Query.targetType(): TypeUrl` | `Query.targetType(): TypeName` |
 | `Subscription.targetTypes(): ImmutableSet<TypeUrl>` | `Subscription.targetTypes(): ImmutableSet<TypeName>` |
+| `EntityLifecycleEvent.entityType(): TypeUrl` (System, `@Internal`) | `EntityLifecycleEvent.entityType(): TypeName` |
 
-The last three keep their names, because the names do not mention a URL. `Set.contains()`
+The last four keep their names, because the names do not mention a URL. `Set.contains()`
 and `equals()` with a `TypeUrl` argument still compile, and are always false. The PR
 description says so, and the callers in this repository are checked by hand.
 
@@ -142,7 +142,7 @@ the hidden uses of its methods.
 | 2 | Types and channels: `type`, `transport`, `integration` | 8 | `EventEnvelope.typeUrl()`, `EventClass.from(TypeUrl)`, `CommandClass`, `channelIdFor()`, `MessageChannel.targetType()` |
 | 3 | `stand` | 17 | `Stand.exposedTypes()`, `exposedAggregateTypes()`, the type and subscription registries, the update handlers |
 | 4 | Services and `BoundedContext`: the root package without `Identity`, and `query` | 16 | `ServiceDelegate`, `TypeDictionary`, `AppQueryHandlers`, `commandTypes()`, the `Duplicate…Exception` classes |
-| 5 | `entity`, `storage`, System `EntityLifecycleEvent` | 8 | `Repository.entityStateType()`, `StorageConverter`, `EntityLifecycle`, `EntityLifecycleEvent.entityType()` |
+| 5 | `entity`, `storage` | 7 | `Repository.entityStateType()`, `StorageConverter`, `EntityLifecycle` |
 | 6 | `delivery`, with `Identity` | 11 | `DeliveryStrategy`, `Inbox`, `CatchUpStorage.readByType()`; 15 test and 7 fixture files |
 | 7 | The rest | 0 | The remaining tests and fixtures, `server-testlib`, removal of `toTypeUrl()`, a migration guide for all the slices |
 

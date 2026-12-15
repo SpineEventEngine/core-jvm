@@ -41,14 +41,16 @@ import org.junit.jupiter.api.Test
 internal class ArgumentFilterSpec {
 
     @Test
-    fun `accept the URL of the given type with any prefix`() {
+    fun `accept the given type, written as a name or as a URL with any prefix`() {
         val field = Field.parse("string_value").path()
         val filter = acceptingType(field, TypeName.of("spine.test.Task"))
 
-        fun accepts(typeUrl: String) = filter.test(fieldValuesRecorded { stringValue = typeUrl })
+        fun accepts(type: String) = filter.test(fieldValuesRecorded { stringValue = type })
 
+        accepts("spine.test.Task") shouldBe true
         accepts("p/spine.test.Task") shouldBe true
         accepts("type.spine.io/spine.test.Task") shouldBe true
+        accepts("spine.test.AnotherTask") shouldBe false
         accepts("p/spine.test.AnotherTask") shouldBe false
         accepts("p/another.spine.test.Task") shouldBe false
         accepts("") shouldBe false
