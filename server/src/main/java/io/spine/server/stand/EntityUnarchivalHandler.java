@@ -20,14 +20,14 @@ import io.spine.client.Subscription;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityUnarchived;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * Handles the {@link EntityUnarchived} events in respect to the {@code Subscription}.
  */
 final class EntityUnarchivalHandler extends ResurrectionHandler {
 
-    private static final TypeUrl ENTITY_UNARCHIVED = TypeUrl.of(EntityUnarchived.class);
+    private static final TypeName ENTITY_UNARCHIVED = TypeName.of(EntityUnarchived.class);
 
     /**
      * Creates a new instance for the given target of the passed {@code Subscription}.

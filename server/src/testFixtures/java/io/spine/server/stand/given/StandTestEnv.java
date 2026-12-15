@@ -53,7 +53,7 @@ import io.spine.test.commandservice.customer.CustomerId;
 import io.spine.test.projection.Project;
 import io.spine.test.projection.ProjectId;
 import io.spine.testing.core.given.GivenUserId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.security.SecureRandom;
@@ -303,13 +303,13 @@ public final class StandTestEnv {
                         .isEmpty());
     }
 
-    public static void checkHasExactlyOne(Collection<TypeUrl> availableTypes,
+    public static void checkHasExactlyOne(Collection<TypeName> availableTypes,
                                           Descriptors.Descriptor expectedType) {
         assertEquals(1, availableTypes.size());
 
-        var actualTypeUrl = availableTypes.iterator().next();
-        var expectedTypeUrl = TypeUrl.from(expectedType);
-        assertEquals(expectedTypeUrl, actualTypeUrl, "Type was registered incorrectly");
+        var actualName = availableTypes.iterator().next();
+        var expectedName = TypeName.from(expectedType);
+        assertEquals(expectedName, actualName, "Type was registered incorrectly");
     }
 
     @SuppressWarnings("UnnecessaryLambda") // To give a name to an empty callback.

@@ -17,6 +17,7 @@ package io.spine.server.stand
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingleton
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
@@ -35,7 +36,7 @@ import io.spine.server.stand.given.SubscriptionRecordTestEnv.stateChangedEnvelop
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscription
 import io.spine.test.aggregate.AggProject
 import io.spine.test.event.ProjectCreated
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -108,6 +109,7 @@ internal class SubscriptionRecordMultiTargetSpec {
 
         record.detectUpdates(stateChangedEnvelope(id, other, other)).shouldBeEmpty()
         record.eventTypes() shouldNotContain PROJECT_CREATED_TYPE
+        recordOf(subscription, setOf(2)).eventTypes() shouldContain PROJECT_CREATED_TYPE
     }
 
     @Test
@@ -122,7 +124,7 @@ internal class SubscriptionRecordMultiTargetSpec {
 
     private companion object {
         const val MATCHING = "Matching"
-        val PROJECT_CREATED_TYPE: TypeUrl = TypeUrl.of(ProjectCreated::class.java)
+        val PROJECT_CREATED_TYPE: TypeName = TypeName.of(ProjectCreated::class.java)
     }
 }
 

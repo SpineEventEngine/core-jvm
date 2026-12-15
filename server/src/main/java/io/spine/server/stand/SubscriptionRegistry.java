@@ -16,7 +16,7 @@ package io.spine.server.stand;
 
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 import java.util.Set;
@@ -24,7 +24,7 @@ import java.util.Set;
 /**
  * Registry for subscription management.
  *
- * <p>Provides a quick access to the subscription records by {@link TypeUrl}.
+ * <p>Provides a quick access to the subscription records by {@link TypeName}.
  */
 interface SubscriptionRegistry {
 
@@ -112,7 +112,7 @@ interface SubscriptionRegistry {
      *         the type to filter by
      * @return the collection of filtered records
      */
-    Set<SubscriptionRecord> byType(TypeUrl type);
+    Set<SubscriptionRecord> byType(TypeName type);
 
     /**
      * Checks whether the current registry has the records related to a given type.
@@ -121,5 +121,5 @@ interface SubscriptionRegistry {
      *         the type to check records for
      * @return {@code true} if there are records with the given type, {@code false} otherwise
      */
-    boolean hasType(TypeUrl type);
+    boolean hasType(TypeName type);
 }

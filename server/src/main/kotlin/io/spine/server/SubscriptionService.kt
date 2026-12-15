@@ -59,6 +59,7 @@ import io.spine.system.server.event.TopicValidationFailed
 import io.spine.system.server.event.UnknownSubscriptionActivationRequested
 import io.spine.system.server.event.UnknownSubscriptionCancellationRequested
 import io.spine.system.server.event.UnsupportedTopicReceived
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import io.spine.validation.Validate
 import io.spine.validation.ValidationError
@@ -944,7 +945,9 @@ public class SubscriptionService private constructor(
         public fun of(application: Application): SubscriptionService {
             val dictionary = TypeDictionary.newBuilder()
             application.contexts().forEach { context ->
-                dictionary.putAll(context) { it.stand().exposedTypes() }
+                dictionary.putAll(context) {
+                    it.stand().exposedTypes().map(TypeName::toTypeUrl).toSet()
+                }
             }
             return SubscriptionService(dictionary.build(), application)
         }

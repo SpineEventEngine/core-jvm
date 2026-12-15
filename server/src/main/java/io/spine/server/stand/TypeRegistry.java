@@ -31,12 +31,12 @@ import io.spine.server.Closeable;
 import io.spine.server.entity.Entity;
 import io.spine.server.entity.QueryableRepository;
 import io.spine.server.entity.Repository;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 
 /**
- * The registry of all {@linkplain TypeUrl types} managed by an instance of {@linkplain Stand}.
+ * The registry of all {@linkplain TypeName types} managed by an instance of {@linkplain Stand}.
  *
  * <p>In addition to types, manages the information about the {@linkplain Repository repositories}
  * for the objects of known types.
@@ -59,7 +59,7 @@ interface TypeRegistry extends Closeable {
 
     /**
      * Obtains the instance of {@linkplain QueryableRepository repository} for the passed
-     * {@linkplain TypeUrl type}, if it {@linkplain #register(Repository) has been registered}
+     * {@linkplain TypeName type}, if it {@linkplain #register(Repository) has been registered}
      * previously.
      *
      * @param type
@@ -67,22 +67,22 @@ interface TypeRegistry extends Closeable {
      * @return {@code QueryableRepository} managing the objects of the given {@code type},
      *         or {@code Optional.empty()} if no such repository has been registered
      */
-    Optional<QueryableRepository<?, ?>> recordRepositoryOf(TypeUrl type);
+    Optional<QueryableRepository<?, ?>> recordRepositoryOf(TypeName type);
 
     /**
      * Reads all {@link io.spine.server.aggregate.Aggregate Aggregate} entity state types
      * registered in this instance of registry.
      *
-     * @return the set of types as {@link TypeUrl} instances
+     * @return the names of the types
      */
-    ImmutableSet<TypeUrl> aggregateTypes();
+    ImmutableSet<TypeName> aggregateTypes();
 
     /**
      * Reads all entity types, whose repositories are registered in this instance of registry.
      *
      * <p>The result includes all values from {@link #aggregateTypes()} as well.
      *
-     * @return the set of types as {@link TypeUrl} instances
+     * @return the names of the types
      */
-    ImmutableSet<TypeUrl> allTypes();
+    ImmutableSet<TypeName> allTypes();
 }
