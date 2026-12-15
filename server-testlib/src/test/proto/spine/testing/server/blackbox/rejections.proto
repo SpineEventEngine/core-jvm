@@ -27,9 +27,6 @@ syntax = "proto3";
 
 package spine.testing.server.blackbox;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.testing.server.blackbox.rejection";
 option java_multiple_files = false;
 

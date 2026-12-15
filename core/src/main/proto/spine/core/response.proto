@@ -18,7 +18,6 @@ package spine.core;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.core";
 option java_multiple_files = true;
 option java_outer_classname = "ResponseProto";

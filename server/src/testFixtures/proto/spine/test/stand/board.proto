@@ -19,7 +19,6 @@ package spine.test.stand;
 import "spine/options.proto";
 import "google/protobuf/any.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.test.stand";
 option java_outer_classname = "BoardProto";
 option java_multiple_files = true;

@@ -82,11 +82,21 @@ Not covered:
 - `ChannelId` and `ExternalEventType` hold URL strings, so contexts running different
   versions do not find each other's channels. Left for the `TypeUrl` PR.
 
-### PR 2: drop `(type_url_prefix)`
+### PR 2: drop `(type_url_prefix)` — implemented
 
-Remove the option from 312 `.proto` files; drop `import "spine/options.proto";` where
-the file uses no other Spine option. Mechanical, but it touches every proto file, so a
-separate PR keeps PR 1 reviewable.
+Branch `claude/drop-type-url-prefix-c80fa2`, stacked on PR 1. A separate PR keeps PR 1
+reviewable: the change is mechanical, but it touches every proto file.
+
+- The option is removed from all 312 `.proto` files, and `import "spine/options.proto";`
+  from the 129 files that used nothing else declared there.
+- The Spine Compiler still reads the option, and takes `type.googleapis.com` without it.
+  It uses the prefix only in the keys by which it finds types, and builds both the keys
+  and the names it looks up from the descriptors, so the generated code does not depend
+  on the value. Generated sources of all modules before and after differ only in
+  the embedded descriptors, the registration of the option, and the line numbers of
+  `.proto` files in comments.
+- The Gradle build does not show the `protoc` warnings about unused imports. To see them,
+  run `protoc` directly.
 
 ### PR 3+: off the `TypeUrl` API
 
