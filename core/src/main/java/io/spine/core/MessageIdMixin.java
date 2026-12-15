@@ -1,27 +1,15 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.core;
@@ -34,6 +22,7 @@ import io.spine.validation.FieldAwareMessage;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
+import static io.spine.core.TypeUrlFields.withoutUrlPrefix;
 import static io.spine.protobuf.AnyPacker.unpack;
 
 /**
@@ -62,7 +51,8 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
      * <p>Throws an {@link IllegalStateException} if the associated message is not an event.
      */
     default EventId asEventId() {
-        checkState(isEvent(), "%s is not an event ID.", getId().getTypeUrl());
+        checkState(isEvent(), "`%s` is not an event ID.",
+                   withoutUrlPrefix(getId().getTypeUrl()));
         return unpack(getId(), EventId.class);
     }
 
@@ -79,7 +69,8 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
      * <p>Throws an {@link IllegalStateException} if the associated message is not a command.
      */
     default CommandId asCommandId() {
-        checkState(isCommand(), "%s is not a command ID.", getId().getTypeUrl());
+        checkState(isCommand(), "`%s` is not a command ID.",
+                   withoutUrlPrefix(getId().getTypeUrl()));
         return unpack(getId(), CommandId.class);
     }
 
