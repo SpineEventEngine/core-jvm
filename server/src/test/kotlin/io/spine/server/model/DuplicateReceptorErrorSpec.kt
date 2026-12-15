@@ -24,6 +24,7 @@ import io.spine.server.model.given.map.DuplicateFilteredRejectionSubscribers
 import io.spine.server.model.given.map.DuplicateRejectionCommandSubscribers
 import io.spine.server.model.given.map.DuplicateRejectionSubscribers
 import io.spine.server.model.given.map.DuplicateStateSubscribers
+import io.spine.server.model.given.map.SameNamedEventsWithDuplicateSubscribers
 import io.spine.server.model.given.map.TwoEventsWithDuplicateSubscribers
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import org.junit.jupiter.api.DisplayName
@@ -55,6 +56,17 @@ internal class DuplicateReceptorErrorSpec {
             "Subscribe",
             "ProjectStarted",
             listOf("archive(ProjectStarted)", "notify(ProjectStarted)")
+        )
+    }
+
+    @Test
+    fun `tell apart the duplicates of events with the same simple name`() {
+        val cls = SameNamedEventsWithDuplicateSubscribers::class.java
+        errorOf(cls) shouldBe duplicateEventReceptors(
+            cls.name,
+            "Subscribe",
+            "ProjectCreated",
+            listOf("on(ProjectCreated)", "record(ProjectCreated)")
         )
     }
 

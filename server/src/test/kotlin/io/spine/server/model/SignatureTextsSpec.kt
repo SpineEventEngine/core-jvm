@@ -342,9 +342,10 @@ internal class SignatureTextsSpec {
             cls = "com.acme.Dashboard",
             state = "Task",
             method = "on(Task)",
-            field = "title",
-            value = "a\"b\\c\nd\te"
+            field = "ti\"t\\le",
+            value = "a\"b\\c\nd\re\tf"
         ).lines()[1] shouldBe
-                " - `on(Task)` with `@Where(field = \"title\", equals = \"a\\\"b\\\\c\\nd\\te\")`"
+                " - `on(Task)` with `@Where(field = \"ti\\\"t\\\\le\"," +
+                " equals = \"a\\\"b\\\\c\\nd\\re\\tf\")`"
     }
 }

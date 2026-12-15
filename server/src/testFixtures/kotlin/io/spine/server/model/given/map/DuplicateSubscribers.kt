@@ -25,6 +25,7 @@ import io.spine.model.contexts.projects.rejection.ProjectRejections.SigCannotCre
 import io.spine.server.model.DuplicateReceptorError
 import io.spine.test.event.ProjectCreated
 import io.spine.test.event.ProjectStarted
+import io.spine.test.server.envelope.event.ProjectCreated as EnvelopeProjectCreated
 import io.spine.test.model.filter.ModProjectTasks
 
 /**
@@ -63,6 +64,28 @@ class TwoEventsWithDuplicateSubscribers {
 
     @Subscribe
     fun notify(e: ProjectStarted) = Unit
+}
+
+/**
+ * Declares two subscribers to each of two events with the same simple name.
+ *
+ * Both groups of subscribers have `on(ProjectCreated)` as the first method,
+ * so only the fully qualified names of the events tell the groups apart.
+ */
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+class SameNamedEventsWithDuplicateSubscribers {
+
+    @Subscribe
+    fun on(e: EnvelopeProjectCreated) = Unit
+
+    @Subscribe
+    fun store(e: EnvelopeProjectCreated) = Unit
+
+    @Subscribe
+    fun on(e: ProjectCreated) = Unit
+
+    @Subscribe
+    fun record(e: ProjectCreated) = Unit
 }
 
 /**
