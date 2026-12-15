@@ -20,14 +20,14 @@ import io.spine.client.Subscription;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityRestored;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * Handles the {@link EntityRestored} events in respect to the {@code Subscription}.
  */
 final class EntityRestorationHandler extends ResurrectionHandler {
 
-    private static final TypeUrl ENTITY_RESTORED = TypeUrl.of(EntityRestored.class);
+    private static final TypeName ENTITY_RESTORED = TypeName.of(EntityRestored.class);
 
     /**
      * Creates a new instance for the given target of the passed {@code Subscription}.

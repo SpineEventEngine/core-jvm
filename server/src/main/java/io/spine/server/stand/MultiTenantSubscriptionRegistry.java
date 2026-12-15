@@ -18,7 +18,7 @@ import io.spine.client.Subscription;
 import io.spine.client.SubscriptionId;
 import io.spine.core.TenantId;
 import io.spine.server.tenant.TenantFunction;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Map;
 import java.util.Optional;
@@ -68,7 +68,7 @@ final class MultiTenantSubscriptionRegistry implements SubscriptionRegistry {
     }
 
     @Override
-    public Set<SubscriptionRecord> byType(TypeUrl type) {
+    public Set<SubscriptionRecord> byType(TypeName type) {
         return registrySlice().byType(type);
     }
 
@@ -78,7 +78,7 @@ final class MultiTenantSubscriptionRegistry implements SubscriptionRegistry {
     }
 
     @Override
-    public boolean hasType(TypeUrl type) {
+    public boolean hasType(TypeName type) {
         return registrySlice().hasType(type);
     }
 

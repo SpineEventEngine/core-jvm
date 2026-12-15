@@ -20,7 +20,7 @@ import io.spine.client.EntityStateUpdate;
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionUpdate;
 import io.spine.server.type.EventEnvelope;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 
@@ -32,9 +32,9 @@ abstract class ResurrectionHandler extends AbstractEntityUpdateHandler {
 
     /**
      * Creates a new instance for the given {@code Subscription}
-     * and the corresponding {@code TypeUrl} of system event.
+     * and the name of the corresponding type of system events.
      */
-    ResurrectionHandler(Subscription subscription, int targetIndex, TypeUrl eventType) {
+    ResurrectionHandler(Subscription subscription, int targetIndex, TypeName eventType) {
         super(subscription, targetIndex, eventType);
     }
 

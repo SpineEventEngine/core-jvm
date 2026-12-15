@@ -23,7 +23,7 @@ import io.spine.core.ActorContext;
 import io.spine.core.UserId;
 import io.spine.server.stand.given.MenuRepository;
 import io.spine.test.stand.Menu;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +61,7 @@ class QueryValidatorTest {
     private static Target buildTarget() {
         return Target.newBuilder()
                 .setIncludeAll(true)
-                .setType(TypeUrl.of(Menu.class).value())
+                .setType(TypeName.of(Menu.class).value())
                 .build();
     }
 

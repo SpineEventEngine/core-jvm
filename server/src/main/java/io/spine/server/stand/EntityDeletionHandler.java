@@ -19,14 +19,14 @@ import io.spine.client.Subscription;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityDeleted;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 /**
  * Handles the {@link EntityDeleted} events in respect to the {@code Subscription}.
  */
 final class EntityDeletionHandler extends NoLongerMatchingHandler {
 
-    private static final TypeUrl ENTITY_DELETED = TypeUrl.of(EntityDeleted.class);
+    private static final TypeName ENTITY_DELETED = TypeName.of(EntityDeleted.class);
 
     /**
      * Creates a new instance for the given target of the passed {@code Subscription}.
