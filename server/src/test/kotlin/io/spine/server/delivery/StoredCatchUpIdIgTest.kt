@@ -45,7 +45,7 @@ import org.junit.jupiter.params.provider.ValueSource
  * The ID of a catch-up job has the type of the projection state. The earlier versions wrote it
  * as a type URL. The ID is a part of the record key of the job, so the job must keep it as is.
  *
- * Each test stores a job that has handled its request, but has not sent the start signals yet.
+ * The test stores a job that has handled its request, but has not sent the start signals yet.
  * Then it posts the event that the job handles next.
  */
 @SlowTest
@@ -57,10 +57,10 @@ internal class StoredCatchUpIdIgTest : AbstractCatchUpIgTest() {
     @ParameterizedTest(name = "`{0}`")
     @ValueSource(
         strings = [
-            "spine.test.delivery.DCounter",
-            "p/spine.test.delivery.DCounter",
-            "type.spine.io/spine.test.delivery.DCounter",
-            "type.googleapis.com/spine.test.delivery.DCounter"
+            COUNTER_TYPE,
+            "p/$COUNTER_TYPE",
+            "type.spine.io/$COUNTER_TYPE",
+            "type.googleapis.com/$COUNTER_TYPE"
         ]
     )
     fun `go on under the same ID, whatever the form of the type in it`(storedType: String) {
@@ -101,7 +101,7 @@ internal class StoredCatchUpIdIgTest : AbstractCatchUpIgTest() {
 
             assertSoftly {
                 failures.shouldBeEmpty()
-                next.projectionType shouldBe "spine.test.delivery.DCounter"
+                next.projectionType shouldBe COUNTER_TYPE
                 stored(next)?.status shouldBe COMPLETED
                 totals(FIRST, SECOND) shouldBe mapOf(FIRST to 500, SECOND to 500)
                 undelivered().shouldBeEmpty()
@@ -117,7 +117,7 @@ internal class StoredCatchUpIdIgTest : AbstractCatchUpIgTest() {
      */
     private fun shardsOfCounters(): List<Int> =
         inboxStorage.messagesSent()
-            .filter { it.inboxId.typeName == "spine.test.delivery.DCounter" }
+            .filter { it.inboxId.typeName == COUNTER_TYPE }
             .map { it.shardIndex().index }
             .distinct()
 
@@ -143,8 +143,15 @@ internal class StoredCatchUpIdIgTest : AbstractCatchUpIgTest() {
         const val EVENTS_PER_TARGET = 5
 
         /**
-         * Creates the state of a job that catches up [FIRST] and [SECOND], as the process stores
-         * it once it has handled the request.
+         * The name of the state type of [CounterView].
+         *
+         * It is a literal, so the test does not depend on the code that obtains the name.
+         */
+        const val COUNTER_TYPE = "spine.test.delivery.DCounter"
+
+        /**
+         * Creates the state of a job that catches up [FIRST] and [SECOND], and has handled
+         * the request.
          *
          * @param storedType The type of the projection state, as written in the ID of the job.
          */

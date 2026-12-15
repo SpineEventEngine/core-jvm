@@ -10,7 +10,8 @@ started: 2026-12-15
 
 The package `delivery` of `server` identifies Protobuf types with `TypeName`, not with the
 deprecated `TypeUrl`, and `CatchUpId.projection_type` holds a type name. This is slice 6 of
-`core-client-type-name.md`. After it, no main code of core-jvm uses `TypeUrl`.
+`core-client-type-name.md`. After it, no main code of `server` uses
+`TypeUrl`.
 
 ## Plan
 
@@ -43,10 +44,13 @@ new key. This is not so, because nothing creates the ID of an existing job again
   from their state, to the signals they emit. `EntityLifecycle` copies it from `CatchUpStarted`.
 - The places that compare whole IDs, or use them as keys, are `CatchUpStorage.readJob()`, the lookup
   of the process by the target of a message, `CatchUpProcess.findJob()`, and `CatchUpBaseline`. In
-  each of them both sides come from stored jobs and signals, so they have the same form.
+  each of them both sides come from stored jobs and signals, so they have the same form. The same
+  goes for the values that contain the ID: `ShardMaintenanceId`, `InboxSignalId`, and the target in
+  `DispatchingId`.
 - The places that need the type take the name from the ID with `typeNameIn()`: `CatchUpMixin`, and
   so `CatchUpJobs`; `InboxDeliveries`; and now `CatchUpProcess`.
-- The shard of a message to the process depends on the bytes of the ID, which do not change.
+- `UniformAcrossAllShards` chooses the shard of a message to the process by the bytes of the ID,
+  which do not change.
 
 So a catch-up started before the upgrade goes on under its stored ID and completes. While it runs,
 another catch-up of the same instances is refused, and once it completes, another one can start.
@@ -57,13 +61,20 @@ One limitation stays from PR #1808, which changed this column from a URL to a na
 by a version before that PR has a URL in the column, so `readByType()` does not find it, and the
 check does not refuse another catch-up. The job itself goes on. This slice changes nothing here.
 
+The other direction does not work: an earlier version cannot read a type name in the ID. It handles
+`CatchUpRequested`, then fails on `CatchUpStarted` with "Malformed type URL", and the job stays
+`STARTED`. So servers that share the storages of the `Delivery` are upgraded together, and before
+a rollback every catch-up has to complete.
+
 ### 3. Shards
 
 - `UniformAcrossAllShards` does not use the type, so the index of an entity stays the same. A test
   checks it against literal values.
 - A strategy of a user that takes the text of the type into account gets `acme.Task` instead of
   `p/acme.Task`. It may choose another shard for the same entity, so the messages left in the
-  inboxes are in another shard than the new ones. The description of the PR says what to check.
+  inboxes are in another shard than the new ones. A catch-up that has already sent its last events
+  does not know the new shard, so live events held there wait for the next message in that shard.
+  The description of the PR says to let every catch-up complete and to deliver every message first.
 - `CatchUpProcess` gave the strategy the URL from the ID of the job, with the prefix stored in it,
   while the inbox gave it a URL with `p/`. For a strategy that uses the text, the process recorded
   the wrong shards as affected. With names, both give the same value.

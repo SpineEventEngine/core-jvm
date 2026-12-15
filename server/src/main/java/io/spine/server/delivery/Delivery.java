@@ -241,7 +241,7 @@ public final class Delivery implements WithLogging {
     private final Duration deduplicationWindow;
 
     /**
-     * The deliveries of the registered inboxes, by which the postponed messages are dispatched.
+     * The deliveries of the registered inboxes, which dispatch the postponed messages.
      *
      * <p>Once messages arrive for the postponed processing, a corresponding delivery is selected
      * by the state type of the target {@code Entity} and the Bounded Context of the message.

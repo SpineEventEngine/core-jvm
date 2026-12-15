@@ -172,13 +172,15 @@ The remaining fields change with the slice that writes them: `ExternalEventType.
 of a record key, but nothing creates the ID of an existing job again, so a catch-up in progress
 during the upgrade goes on under its stored ID.
 
-Slice 6 is planned in `delivery-type-name.md`. After it, no main code uses `TypeUrl`. Slice 7 has
-left:
+Slice 6 is planned in `delivery-type-name.md`. After it, no main code of `server` uses
+`TypeUrl`. Slice 7 still has to handle:
 
 - `Sample` in the test fixtures of `server`, which calls `TypeUrl.from(Descriptor)`;
 - `AppBlackBox` in `server-testlib`, which calls `MessageClass.typeUrl()`;
 - the migration guide. It must tell the authors of a `DeliveryStrategy` that `indexFor()` takes
-  a `TypeName`, and that a strategy that uses the text of the type may choose another shard.
+  a `TypeName`, and that a strategy that uses the text of the type may choose another shard. It must
+  also say that servers sharing the storages of the `Delivery` are upgraded together, because
+  an earlier version cannot read a type name in `CatchUpId.projection_type`.
 
 The migration guide of slice 7 must say that servers sharing a transport are upgraded together,
 because `ChannelId.target_type` is compared as a whole. The description of the PR of slice 2 has
