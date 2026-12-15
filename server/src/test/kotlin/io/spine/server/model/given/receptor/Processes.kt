@@ -460,6 +460,87 @@ internal class ReactingGetterProcess(id: ProjectId) :
 }
 
 /**
+ * A process manager which annotates the getter of a property with both `@React` and
+ * `@Command`.
+ *
+ * Process managers support both annotations.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class SeveralReceptorsGetterProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @get:React
+    @get:Command
+    val reaction: NoReaction
+        get() = NoReaction.getDefaultInstance()
+}
+
+/**
+ * A process manager which annotates the setter of a property with `@Subscribe`.
+ *
+ * Process managers do not support this annotation.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class SubscribingSetterProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    @set:Subscribe
+    var lastEvent: PmProjectStarted = PmProjectStarted.getDefaultInstance()
+}
+
+/**
+ * A process manager which annotates the accessors of the properties of its companion
+ * object, and annotates the properties with [JvmStatic].
+ *
+ * The accessors are compiled to `static` methods of the process manager class too,
+ * which carry the same annotations. The name of the setter is mangled, since the property
+ * is `internal`.
+ *
+ * Apart from being static, the getter has two receptor annotations, and process managers
+ * do not support `@Subscribe`.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class StaticAccessorsProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    companion object {
+
+        @JvmStatic
+        @get:React
+        @get:Subscribe
+        val reaction: NoReaction
+            get() = NoReaction.getDefaultInstance()
+
+        @JvmStatic
+        @set:React
+        internal var lastEvent: PmProjectStarted = PmProjectStarted.getDefaultInstance()
+    }
+}
+
+/**
+ * A process manager with a `@React` function in its companion object, which is annotated
+ * with [JvmStatic] and has the name of the getter of a property declared next to it.
+ *
+ * The function takes an event, so it is not the getter.
+ */
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+internal class GetterNamedReactorProcess(id: ProjectId) :
+    ProcessManager<ProjectId, Project, Project.Builder>(id) {
+
+    companion object {
+
+        @Suppress("unused") // Its getter has the name of the function below.
+        val reaction: NoReaction
+            get() = NoReaction.getDefaultInstance()
+
+        @JvmStatic
+        @React
+        fun getReaction(@Suppress("UNUSED_PARAMETER") event: PmProjectStarted): NoReaction =
+            NoReaction.getDefaultInstance()
+    }
+}
+
+/**
  * A process manager with a static function annotated with both `@React` and `@Subscribe`.
  *
  * Apart from having two receptor annotations, the function is static, and process managers

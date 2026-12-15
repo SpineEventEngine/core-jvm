@@ -23,9 +23,10 @@ import java.lang.reflect.Modifier
 import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
 import kotlin.reflect.KParameter
-import kotlin.reflect.full.functions
+import kotlin.reflect.full.companionObject
 import kotlin.reflect.full.declaredMemberExtensionProperties
 import kotlin.reflect.full.declaredMemberProperties
+import kotlin.reflect.full.functions
 import kotlin.reflect.jvm.javaGetter
 import kotlin.reflect.jvm.javaMethod
 import kotlin.reflect.jvm.javaSetter
@@ -160,21 +161,64 @@ internal fun Method.parameterTypesIn(subclass: Class<*>): List<Class<*>> {
 }
 
 /**
- * Obtains the accessors of the Kotlin properties which this class declares.
+ * Obtains the receptor annotations of this method.
+ */
+internal fun Method.receptorAnnotations(): List<Class<out Annotation>> =
+    Receptors.all.filter { isAnnotationPresent(it) }
+
+/**
+ * Obtains the accessors of Kotlin properties among the methods which this class declares.
  *
  * Kotlin allows annotating the accessors of a property with the `@get:` and `@set:`
  * use-site targets. The Java reflection API does not tell accessors from other methods,
  * so the properties are taken from the Kotlin metadata of the class.
+ *
+ * The accessors are those of the properties which the class itself declares, and
+ * the `static` accessors of the properties of its companion object annotated
+ * with [JvmStatic].
  *
  * Only a class declared in Kotlin may have properties, so the metadata is read
  * only for such classes.
  *
  * @return the map from each accessor to the reference to its property in backticks
  *   and the kind of the accessor; empty for a class not declared in Kotlin.
+ *   The reference names the class which declares the property: for a property of
+ *   a companion object, it is the class of the companion object.
  */
-internal fun Class<*>.propertyAccessors(): Map<Method, Pair<String, PropertyAccessor>> {
-    val metadata = getAnnotation(Metadata::class.java)
-    if (metadata?.kind != KOTLIN_CLASS) {
+internal fun Class<*>.propertyAccessors(): Map<Method, Pair<String, PropertyAccessor>> =
+    declaredPropertyAccessors() + staticCompanionAccessors()
+
+/**
+ * Obtains the `static` methods of this class which are the accessors of the properties
+ * of its companion object annotated with [JvmStatic].
+ *
+ * The Kotlin compiler generates such an accessor in both classes, with the same name,
+ * parameters, and annotations. The metadata of this class does not mention the property,
+ * so it is taken from the metadata of the companion object.
+ */
+private fun Class<*>.staticCompanionAccessors(): Map<Method, Pair<String, PropertyAccessor>> {
+    val staticMethods = declaredMethods.filter { Modifier.isStatic(it.modifiers) }
+    if (staticMethods.isEmpty() || !isDeclaredInKotlin()) {
+        return emptyMap()
+    }
+    val accessors = kotlin.companionObject?.java?.declaredPropertyAccessors().orEmpty()
+    return buildMap {
+        accessors.forEach { (accessor, description) ->
+            staticMethods.firstOrNull {
+                it.name == accessor.name &&
+                        it.parameterTypes.contentEquals(accessor.parameterTypes)
+            }?.let { put(it, description) }
+        }
+    }
+}
+
+/**
+ * Obtains the accessors of the Kotlin properties which this class declares itself.
+ *
+ * See [propertyAccessors] for the content of the map.
+ */
+private fun Class<*>.declaredPropertyAccessors(): Map<Method, Pair<String, PropertyAccessor>> {
+    if (!isDeclaredInKotlin()) {
         return emptyMap()
     }
     val kotlinClass = kotlin
@@ -190,6 +234,12 @@ internal fun Class<*>.propertyAccessors(): Map<Method, Pair<String, PropertyAcce
         }
     }
 }
+
+/**
+ * Tells if this is a class, an interface, or an object declared in Kotlin.
+ */
+private fun Class<*>.isDeclaredInKotlin(): Boolean =
+    getAnnotation(Metadata::class.java)?.kind == KOTLIN_CLASS
 
 /**
  * The value of [Metadata.kind] for a class, as opposed to a file facade

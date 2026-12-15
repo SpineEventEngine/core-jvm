@@ -48,16 +48,20 @@ import kotlin.reflect.KClass
  * below. They are checked in this order, and only the first one that applies to the method
  * is reported:
  *
- *  1. The method has several receptor annotations, whichever type in the hierarchy
+ *  1. The method is an accessor of a Kotlin property, annotated through the `@get:` or
+ *     `@set:` use-site target. An accessor cannot be a receptor, whatever annotation it has.
+ *     So each of its receptor annotations is reported, as all of them must be removed.
+ *     An accessor of a [JvmStatic] property of a companion object is compiled to a `static`
+ *     method of the enclosing class with the same annotations, so it is misplaced
+ *     in that class.
+ *  2. The method has several receptor annotations, whichever type in the hierarchy
  *     of `C` declares it.
- *  2. The base class of `C` does not list its annotation, whichever type in the hierarchy
+ *  3. The base class of `C` does not list its annotation, whichever type in the hierarchy
  *     of `C` declares the method.
- *  3. The method is `static`. Receptors are instance methods. A function of a companion
+ *  4. The method is `static`. Receptors are instance methods. A function of a companion
  *     object annotated with [JvmStatic] is compiled to a `static` method of the enclosing
  *     class with the same annotations, so it is misplaced in that class. So is
  *     a [JvmStatic] function of a handler declared as an `object`.
- *  4. The method is an accessor of a Kotlin property, annotated through the `@get:` or
- *     `@set:` use-site target.
  *  5. An abstract class or an interface in the hierarchy of `C` declares the method:
  *     `C` itself, if it is abstract, or a supertype of `C`, whether `C` overrides
  *     the method or not. The rule holds for abstract, `open`, and `final` methods alike,

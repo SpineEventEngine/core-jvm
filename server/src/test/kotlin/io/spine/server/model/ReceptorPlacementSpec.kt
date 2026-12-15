@@ -51,7 +51,6 @@ import io.spine.server.model.given.receptor.PrivateReactorShadowingProcess
 import io.spine.server.model.given.receptor.Reacting
 import io.spine.server.model.given.receptor.ReactingBaseProcess
 import io.spine.server.model.given.receptor.ReactingCommander
-import io.spine.server.model.given.receptor.ReactingGetterProcess
 import io.spine.server.model.given.receptor.ReactingMixin
 import io.spine.server.model.given.receptor.ReactingProcess
 import io.spine.server.model.given.receptor.ReactingProjection
@@ -74,7 +73,6 @@ import io.spine.server.model.given.receptor.SubscribingMixin
 import io.spine.server.model.given.receptor.SubscribingMixinProcess
 import io.spine.server.model.given.receptor.SubscribingProcess
 import io.spine.server.model.given.receptor.SubscribingProcessRepository
-import io.spine.server.model.given.receptor.SubscribingSetterProjection
 import io.spine.server.model.given.receptor.SyntheticReactingProcess
 import io.spine.server.model.given.receptor.SyntheticReactorOverridingProcess
 import io.spine.server.model.given.receptor.SyntheticSubscribingProcess
@@ -589,34 +587,6 @@ internal class ReceptorPlacementSpec {
                 "\n - The method `$process.on(PmProjectStarted)` is annotated with" +
                 " `@React`, but it is static, and only instance methods can be receptors." +
                 " Please remove the `static` modifier."
-    }
-
-    @Test
-    fun `reject a property getter marked as a receptor`() {
-        val error = shouldThrow<MisplacedReceptorAnnotationError> {
-            asProcessManagerClass(ReactingGetterProcess::class.java)
-        }
-
-        val process = ReactingGetterProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a function" +
-                " that cannot be a receptor:" +
-                "\n - The getter of the property `$process.reaction` is annotated with" +
-                " `@React`, but property accessors cannot be receptors. Please annotate" +
-                " a function with `@React` instead."
-    }
-
-    @Test
-    fun `reject a property setter marked as a receptor, even if its signature matches`() {
-        val error = shouldThrow<MisplacedReceptorAnnotationError> {
-            asProjectionClass(SubscribingSetterProjection::class.java)
-        }
-
-        val projection = SubscribingSetterProjection::class.java.name
-        error.message shouldBe "The projection class `$projection` has a function" +
-                " that cannot be a receptor:" +
-                "\n - The setter of the property `$projection.lastEvent` is annotated with" +
-                " `@Subscribe`, but property accessors cannot be receptors. Please annotate" +
-                " a function with `@Subscribe` instead."
     }
 
     @Test

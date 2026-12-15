@@ -34,7 +34,9 @@ import java.lang.reflect.Modifier.isStatic
  * Other synthetic methods are checked, as the framework calls them too: the Kotlin compiler
  * marks as synthetic the functions annotated with [JvmSynthetic].
  *
- * Each misplaced method is reported once, for the first rule it breaks.
+ * An accessor of a property is reported once for each receptor annotation it has, as all
+ * of them must be removed. Any other misplaced method is reported once, for the first
+ * rule it breaks.
  *
  * @param cls The class to check. A class which derives from no class declaring [Receptors]
  *   is not a handler class, and passes.
@@ -42,7 +44,6 @@ import java.lang.reflect.Modifier.isStatic
  */
 internal fun checkReceptorPlacement(cls: Class<*>) {
     val baseClass = cls.handlerBaseClass() ?: return
-    val classReference = Diags.backtick(cls.name)
     val types = cls.typesBelow(baseClass)
     val accessors by lazy {
         types.flatMap { it.propertyAccessors().entries.asSequence() }
@@ -53,42 +54,12 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         .filterNot { it.isBridge }
         .map { method -> method to method.receptorAnnotations() }
         .filter { (_, annotations) -> annotations.isNotEmpty() }
-        .mapNotNull { (method, annotations) ->
-            val annotation = annotations.first()
-            val noun = MethodNoun.of(method.declaringClass)
-            when {
-                annotations.size > 1 ->
-                    severalReceptorAnnotations(
-                        method = method.quotedReference(),
-                        annotations = annotations,
-                        noun = noun
-                    )
-                !baseClass.supports(annotation) ->
-                    unsupportedReceptorAnnotation(
-                        baseClass = baseClass,
-                        method = method.quotedReference(),
-                        annotation = annotation,
-                        noun = noun
-                    )
-                isStatic(method.modifiers) ->
-                    receptorAnnotationOnStatic(method.quotedReference(), annotation, noun)
-                method in accessors -> {
-                    val (property, accessor) = accessors.getValue(method)
-                    receptorAnnotationOnAccessor(property, annotation, accessor)
-                }
-                isAbstract(method.declaringClass.modifiers) ->
-                    method.inAbstractType(annotation, noun)
-                method.declaringClass != cls && !cls.overrides(method, annotation) ->
-                    inheritedReceptorAnnotation(
-                        baseClass = baseClass,
-                        method = method.quotedReference(),
-                        annotation = annotation,
-                        handlerClass = classReference,
-                        noun = noun
-                    )
-                else -> null
-            }
+        .map { (method, annotations) ->
+            accessors[method]?.let { (property, accessor) ->
+                annotations.map { receptorAnnotationOnAccessor(property, it, accessor) }
+            } ?: listOfNotNull(cls.misplacementOf(method, annotations, baseClass))
         }
+        .filter { it.isNotEmpty() }
         .toList()
     if (problems.isNotEmpty()) {
         throw MisplacedReceptorAnnotationError(
@@ -96,6 +67,52 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
             baseClass = baseClass,
             problems = problems
         )
+    }
+}
+
+/**
+ * Describes the first rule which the given method breaks as a receptor of this class.
+ *
+ * @param method The method of this class or of its supertype, which is not an accessor
+ *   of a property.
+ * @param annotations The receptor annotations of the method, at least one.
+ * @param baseClass The base class of this handler class.
+ * @return the description, or `null` if the method breaks no rule.
+ */
+private fun Class<*>.misplacementOf(
+    method: Method,
+    annotations: List<Class<out Annotation>>,
+    baseClass: Class<*>
+): String? {
+    val annotation = annotations.first()
+    val noun = MethodNoun.of(method.declaringClass)
+    return when {
+        annotations.size > 1 ->
+            severalReceptorAnnotations(
+                method = method.quotedReference(),
+                annotations = annotations,
+                noun = noun
+            )
+        !baseClass.supports(annotation) ->
+            unsupportedReceptorAnnotation(
+                baseClass = baseClass,
+                method = method.quotedReference(),
+                annotation = annotation,
+                noun = noun
+            )
+        isStatic(method.modifiers) ->
+            receptorAnnotationOnStatic(method.quotedReference(), annotation, noun)
+        isAbstract(method.declaringClass.modifiers) ->
+            method.inAbstractType(annotation, noun)
+        method.declaringClass != this && !overrides(method, annotation) ->
+            inheritedReceptorAnnotation(
+                baseClass = baseClass,
+                method = method.quotedReference(),
+                annotation = annotation,
+                handlerClass = Diags.backtick(name),
+                noun = noun
+            )
+        else -> null
     }
 }
 
@@ -139,12 +156,6 @@ private fun Method.inAbstractType(annotation: Class<out Annotation>, noun: Metho
         noun = noun
     )
 }
-
-/**
- * Obtains the receptor annotations of this method.
- */
-private fun Method.receptorAnnotations(): List<Class<out Annotation>> =
-    Receptors.all.filter { isAnnotationPresent(it) }
 
 /**
  * Obtains the [reference] to this method in backticks.

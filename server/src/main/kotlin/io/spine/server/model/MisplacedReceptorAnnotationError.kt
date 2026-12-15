@@ -31,12 +31,12 @@ import java.io.Serial
  *
  * @param handlerClass The handler class.
  * @param baseClass The base class of the handler class, which declares [Receptors].
- * @param problems The descriptions of the misplaced receptors, one per method.
+ * @param problems The descriptions of the misplaced receptors, grouped by method.
  */
 public class MisplacedReceptorAnnotationError internal constructor(
     handlerClass: Class<*>,
     baseClass: Class<*>,
-    problems: Collection<String>
+    problems: Collection<List<String>>
 ) : ModelError(messageOf(handlerClass, baseClass, problems)) {
 
     /**
@@ -61,7 +61,7 @@ public class MisplacedReceptorAnnotationError internal constructor(
         private fun messageOf(
             handlerClass: Class<*>,
             baseClass: Class<*>,
-            problems: Collection<String>
+            problems: Collection<List<String>>
         ): String {
             val type = Diags.backtick(handlerClass.name)
             val noun = MethodNoun.of(handlerClass).word
@@ -70,7 +70,7 @@ public class MisplacedReceptorAnnotationError internal constructor(
             } else {
                 "${noun.pluralize(problems.size)} that cannot be receptors"
             }
-            val lines = problems.sorted().joinToString(separator = "") { "\n - $it" }
+            val lines = problems.flatten().sorted().joinToString(separator = "") { "\n - $it" }
             return "The ${handlerClassNoun(baseClass)} class $type has $methods:$lines"
         }
     }
