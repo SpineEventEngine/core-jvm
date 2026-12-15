@@ -18,7 +18,6 @@ package spine.server.dispatch;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option (internal_all) = true;
 option java_package = "io.spine.server.dispatch";
 option java_multiple_files = true;

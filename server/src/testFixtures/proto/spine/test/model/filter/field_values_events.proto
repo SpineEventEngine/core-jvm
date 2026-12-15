@@ -16,10 +16,8 @@ syntax = "proto3";
 
 package spine.test.model;
 
-import "spine/options.proto";
 import "spine/test/model/filter/argument_filter_test_events.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.model.given.filter";
 option java_outer_classname = "FieldValuesEventsProto";
 option java_multiple_files = true;

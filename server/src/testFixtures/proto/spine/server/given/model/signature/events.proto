@@ -16,9 +16,6 @@ syntax = "proto3";
 
 package spine.server.given.model.signature;
 
-import "spine/options.proto";
-
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.server.given.model.signature";
 option java_outer_classname = "ModelEventsProto";
 option java_multiple_files = true;

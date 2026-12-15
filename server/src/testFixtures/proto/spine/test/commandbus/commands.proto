@@ -18,7 +18,6 @@ package spine.test.commandbus;
 
 import "spine/options.proto";
 
-option (type_url_prefix) = "type.spine.io";
 option java_package = "io.spine.test.commandbus.command";
 option java_outer_classname = "CommandBusCommandsProto";
 option java_multiple_files = true;
