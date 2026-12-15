@@ -32,7 +32,6 @@ import io.spine.annotation.Internal;
 import io.spine.base.Identifier;
 import io.spine.core.MessageId;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.util.Preconditions2.checkNotEmptyOrBlank;
@@ -87,13 +86,13 @@ public final class Identity {
     /**
      * Creates the identity of the entity state by its ID and type.
      */
-    public static MessageId ofEntity(Object entityId, TypeUrl entityType) {
+    public static MessageId ofEntity(Object entityId, TypeName entityType) {
         checkNotNull(entityId);
         checkNotNull(entityType);
         return MessageId
                 .newBuilder()
                 .setId(Identifier.pack(entityId))
-                .setTypeName(entityType.typeName().value())
+                .setTypeName(entityType.value())
                 .build();
     }
 }

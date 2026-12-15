@@ -34,7 +34,7 @@ import com.google.protobuf.Empty;
 import com.google.protobuf.StringValue;
 import com.google.protobuf.Timestamp;
 import io.spine.core.BoundedContextName;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +50,7 @@ class StorageSpecTest {
     @DisplayName(NOT_ACCEPT_NULLS)
     void passNullToleranceCheck() {
         new NullPointerTester()
-                .setDefault(TypeUrl.class, TypeUrl.of(Empty.class))
+                .setDefault(TypeName.class, TypeName.of(Empty.class))
                 .setDefault(BoundedContextName.class, newName("default"))
                 .testAllPublicStaticMethods(StorageSpec.class);
     }
@@ -59,13 +59,13 @@ class StorageSpecTest {
     @DisplayName("create new instances")
     void createNewInstances() {
         var bcName = newName(getClass().getName());
-        var stateUrl = TypeUrl.of(StringValue.class);
+        var stateType = TypeName.of(StringValue.class);
         var idClass = Long.class;
 
-        var spec = StorageSpec.of(bcName, stateUrl, idClass);
+        var spec = StorageSpec.of(bcName, stateType, idClass);
 
         assertEquals(bcName, spec.context());
-        assertEquals(stateUrl, spec.entityStateUrl());
+        assertEquals(stateType, spec.entityStateType());
         assertEquals(idClass, spec.idClass());
     }
 
@@ -76,11 +76,15 @@ class StorageSpecTest {
 
         new EqualsTester()
                 .addEqualityGroup(
-                        StorageSpec.of(bcName, TypeUrl.of(StringValue.class), String.class),
-                        StorageSpec.of(bcName, TypeUrl.of(StringValue.class), String.class))
+                        StorageSpec.of(bcName, TypeName.of(StringValue.class), String.class),
+                        StorageSpec.of(bcName, TypeName.of(StringValue.class), String.class))
                 .addEqualityGroup(
-                        StorageSpec.of(bcName, TypeUrl.of(Timestamp.class), Integer.class),
-                        StorageSpec.of(bcName, TypeUrl.of(Timestamp.class), Integer.class))
+                        StorageSpec.of(bcName, TypeName.of(Timestamp.class), Integer.class),
+                        StorageSpec.of(bcName, TypeName.of(Timestamp.class), Integer.class))
+                .addEqualityGroup(
+                        StorageSpec.of(newName("AnotherContext"),
+                                       TypeName.of(StringValue.class),
+                                       String.class))
                 .testEquals();
     }
 
@@ -89,7 +93,7 @@ class StorageSpecTest {
     void beSerialized() {
         SerializableTester.reserializeAndAssert(
                 StorageSpec.of(newName(getClass().getSimpleName()),
-                               TypeUrl.of(DoubleValue.class),
+                               TypeName.of(DoubleValue.class),
                                String.class));
     }
 }

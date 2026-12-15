@@ -67,8 +67,7 @@ final class InMemoryTypeRegistry implements TypeRegistry {
     @Override
     @SuppressWarnings("ChainOfInstanceofChecks")
     public <I, E extends Entity<I, ?>> void register(Repository<I, E> repository) {
-        var stateClass = repository.entityModelClass().stateClass();
-        var entityType = TypeName.of(stateClass);
+        var entityType = repository.entityStateType();
 
         if (repository instanceof QueryableRepository) {
             @SuppressWarnings("unchecked")  /* Guaranteed by the `QueryableRepository` contract. */

@@ -32,6 +32,7 @@ import io.spine.server.storage.Storage;
 import io.spine.server.storage.StorageFactory;
 import io.spine.server.type.SignalEnvelope;
 import io.spine.system.server.RoutingFailed;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 import org.jspecify.annotations.Nullable;
@@ -186,11 +187,11 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     }
 
     /**
-     * Obtains the {@link TypeUrl} for the state objects wrapped by entities
-     * managed by this repository.
+     * Obtains the name of the type of the state of entities managed by this repository.
      */
-    public final TypeUrl entityStateType() {
-        return entityModelClass().stateTypeUrl();
+    public final TypeName entityStateType() {
+        return entityModelClass().stateType()
+                                 .name();
     }
 
     /**
@@ -544,7 +545,8 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     private void initInbox() {
         var delivery = context().internalAccess()
                                 .delivery();
-        var builder = delivery.<I>newInbox(entityStateType(), context().name());
+        var stateType = TypeUrl.of(entityModelClass().stateClass());
+        var builder = delivery.<I>newInbox(stateType, context().name());
         setupInbox(builder);
         if (!builder.hasEndpoints()) {
             return;

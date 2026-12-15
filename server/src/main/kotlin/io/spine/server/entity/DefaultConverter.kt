@@ -15,7 +15,7 @@
 package io.spine.server.entity
 
 import io.spine.base.EntityState
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 
 /**
  * Default implementation of [StorageConverter] for [AbstractEntity].
@@ -23,11 +23,11 @@ import io.spine.type.TypeUrl
  * @param I The type of entity IDs.
  * @param E The type of entities.
  * @param S The type of entity states.
- * @param stateType The type URL of the state of entities that this converter builds.
+ * @param stateType The name of the type of the state of entities that this converter builds.
  * @param factory The factory that creates the entities.
  */
 internal class DefaultConverter<I : Any, E : AbstractEntity<I, S>, S : EntityState<I>>(
-    stateType: TypeUrl,
+    stateType: TypeName,
     factory: EntityFactory<E>
 ) : StorageConverter<I, E, S>(stateType, factory) {
 

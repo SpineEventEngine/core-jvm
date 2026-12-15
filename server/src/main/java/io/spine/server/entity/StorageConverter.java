@@ -18,7 +18,7 @@ import com.google.common.base.Converter;
 import io.spine.annotation.Internal;
 import io.spine.base.EntityState;
 import io.spine.base.Identifier;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
@@ -41,27 +41,27 @@ import static io.spine.protobuf.AnyPacker.unpack;
 public abstract class StorageConverter<I, E extends Entity<I, S>, S extends EntityState<I>>
         extends Converter<E, EntityRecord> {
 
-    private final TypeUrl entityStateType;
+    private final TypeName entityStateType;
     private final EntityFactory<E> entityFactory;
 
     /**
      * Creates a new converter.
      *
      * @param entityStateType
-     *         the type URL of the state of entities that this converter builds
+     *         the name of the type of the state of entities that this converter builds
      * @param factory
      *         the factory that creates the entities
      */
-    protected StorageConverter(TypeUrl entityStateType, EntityFactory<E> factory) {
+    protected StorageConverter(TypeName entityStateType, EntityFactory<E> factory) {
         super();
         this.entityFactory = factory;
         this.entityStateType = entityStateType;
     }
 
     /**
-     * Obtains the type URL of the state of entities that this converter builds.
+     * Obtains the name of the type of the state of entities that this converter builds.
      */
-    protected TypeUrl entityStateType() {
+    protected TypeName entityStateType() {
         return entityStateType;
     }
 

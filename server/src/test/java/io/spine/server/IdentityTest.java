@@ -29,7 +29,7 @@ package io.spine.server;
 import com.google.common.testing.NullPointerTester;
 import com.google.protobuf.Empty;
 import io.spine.testing.UtilityClassTest;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +45,7 @@ class IdentityTest extends UtilityClassTest<Identity> {
     @Override
     protected void configure(NullPointerTester tester) {
         super.configure(tester);
-        tester.setDefault(TypeUrl.class, TypeUrl.of(Empty.getDefaultInstance()));
+        tester.setDefault(TypeName.class, TypeName.of(Empty.getDefaultInstance()));
     }
 
     @Test
