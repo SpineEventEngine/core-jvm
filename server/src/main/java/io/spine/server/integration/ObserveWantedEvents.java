@@ -57,7 +57,7 @@ final class ObserveWantedEvents extends AbstractChannelObserver implements Close
      * {@linkplain ExternalEventsWanted configuration messages}, mapped to IDs of
      * their origin bounded contexts.
      *
-     * <p>The types are kept by their names, because the contexts may write the same type
+     * <p>The types are kept by their names, because contexts may write the same type
      * in different forms. See {@link ExternalEventTypeMixin#asTypeName()}.
      *
      * <p>This instance is potentially accessed from different threads.

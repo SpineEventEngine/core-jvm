@@ -47,7 +47,8 @@ The field numbers stay. Both fields are read with `typeNameIn()`.
 
 ### 4. Callers
 
-- `EventTap` and `SubscriptionRecord` pass a type to the API of slice 3. They use `toTypeUrl()`.
+- `EventTap` and `SubscriptionRecord` pass the event type to the subscription registry of `stand`,
+  which still takes a `TypeUrl`. They use `toTypeUrl()` until slice 3.
 - `ThirdPartyPublisher` no longer needs `toTypeUrl()`.
 - The log and error messages of `UpdateHandler` print the type name.
 - `docs/migration/event-subscriptions-in-every-context.md` shows `event.typeUrl()` in its
