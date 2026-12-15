@@ -32,6 +32,7 @@ import java.io.Serial
  * @param handlerClass The handler class.
  * @param baseClass The base class of the handler class, which declares [Receptors].
  * @param problems The descriptions of the misplaced receptors, grouped by method.
+ *   The heading of the message counts the methods, and a method may have several problems.
  */
 public class MisplacedReceptorAnnotationError internal constructor(
     handlerClass: Class<*>,
