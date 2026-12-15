@@ -14,6 +14,7 @@
 
 package io.spine.server.stand
 
+import com.google.protobuf.copy
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.spine.client.Subscription
@@ -41,8 +42,8 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
 /**
- * Checks that a subscription gets its updates whatever form the type names have
- * in the subscription and in the event.
+ * Checks that a subscription gets its updates whether the types in the subscription and
+ * in the event are written as plain names, or as type URLs with any prefix.
  */
 @DisplayName("`Stand` should pass to a subscription")
 internal class StandTypeFormsSpec {
@@ -82,7 +83,7 @@ internal class StandTypeFormsSpec {
         val event = projectCreated().outerObject()
 
         stand.receive(EventEnvelope.of(event.copy {
-            message = message.toBuilder().setTypeUrl(eventUrl).build()
+            message = message.copy { typeUrl = eventUrl }
         }))
 
         updates shouldHaveSize 1
@@ -147,7 +148,11 @@ internal class StandTypeFormsSpec {
     private fun subscribeTo(target: Target): Subscription {
         val subscription = subscription(target)
         stand.subscribe(subscription, setOf(0))
-        stand.activate(subscription, { updates.add(it) }, noOpObserver())
+        stand.activate(
+            subscription,
+            callback = { updates.add(it) },
+            responseObserver = noOpObserver()
+        )
         return subscription
     }
 
@@ -166,7 +171,7 @@ internal class StandTypeFormsSpec {
 }
 
 /**
- * Passes the given event to this `Stand` as its context does.
+ * Passes the given event to the event listener of this `Stand`.
  */
 private fun Stand.receive(event: EventEnvelope) = eventListener().accept(event)
 

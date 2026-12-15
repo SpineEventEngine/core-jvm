@@ -48,8 +48,8 @@ import static java.util.Optional.ofNullable;
 final class InMemoryTypeRegistry implements TypeRegistry {
 
     /**
-     * The mapping between the names of entity state types and repositories providing
-     * the entities of this type.
+     * The mapping between the names of entity state types and the repositories providing
+     * the entities of these types.
      */
     private final ConcurrentMap<TypeName, QueryableRepository<?, ?>> repositories =
             new ConcurrentHashMap<>();
