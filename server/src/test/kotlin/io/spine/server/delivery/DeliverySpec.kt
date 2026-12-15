@@ -36,11 +36,13 @@ import io.spine.server.serverEnvironment
 import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.CommandEnvelope
+import io.spine.test.delivery.DCounter
 import io.spine.test.delivery.DTask
 import io.spine.test.delivery.dCreateTask
 import io.spine.test.delivery.numberAdded
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.blackbox.BlackBox
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import kotlin.jvm.optionals.getOrNull
 import org.junit.jupiter.api.AfterEach
@@ -107,7 +109,7 @@ internal class DeliverySpec : AbstractDeliveryTest() {
             box.receivesEvent(numberAdded { calculatorId = TARGET; value = 0 })
 
             val stored = InboxContents.of(delivery).values.flatten()
-                .filter { it.inboxId.typeUrl == CounterView.projectionType().value() }
+                .filter { it.inboxId.typeName == TypeName.of(DCounter::class.java).value() }
             stored.map { it.context.value } shouldContainExactly listOf(COUNTERS)
         }
     }

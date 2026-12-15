@@ -207,7 +207,7 @@ public final class TestInboxMessages {
                 .setEntityId(EntityId.newBuilder()
                                      .setId(Identifier.pack(targetId))
                                      .build())
-                .setTypeUrl(targetType.value())
+                .setTypeName(targetType.typeName().value())
                 .build();
     }
 

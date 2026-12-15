@@ -15,7 +15,7 @@
 package io.spine.server.delivery;
 
 import io.spine.core.BoundedContextName;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -24,6 +24,7 @@ import java.util.Objects;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static com.google.common.collect.Maps.newConcurrentMap;
+import static io.spine.server.type.TypeUrlFields.typeNameIn;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static java.util.stream.Collectors.joining;
 
@@ -50,6 +51,17 @@ import static java.util.stream.Collectors.joining;
 final class InboxDeliveries {
 
     /**
+     * The name of the state type of {@link CatchUpProcess}.
+     */
+    private static final TypeName CATCH_UP = TypeName.from(CatchUp.getDescriptor());
+
+    /**
+     * The name of the state type of {@link ShardMaintenanceProcess}.
+     */
+    private static final TypeName SHARD_MAINTENANCE =
+            TypeName.from(ShardMaintenance.getDescriptor());
+
+    /**
      * The registered inboxes, by the state type of their entities and their context.
      */
     private final Map<InboxKey, Registered> inboxes = newConcurrentMap();
@@ -63,13 +75,13 @@ final class InboxDeliveries {
      */
     ShardedMessageDelivery<InboxMessage> get(InboxMessage message) {
         var inboxId = message.getInboxId();
-        var type = TypeUrl.parse(inboxId.getTypeUrl());
+        var type = typeNameIn(inboxId.getTypeName());
         var context = isCatchUpType(type)
                       ? systemContextOf(inboxId)
                       : message.getContext();
         var registered = inboxes.get(new InboxKey(type, context));
         checkState(registered != null,
-                   "Cannot find the registered Inbox for the type URL `%s` in the context `%s`.",
+                   "Cannot find the registered Inbox for the type `%s` in the context `%s`.",
                    type, context.getValue());
         return registered.delivery;
     }
@@ -98,12 +110,12 @@ final class InboxDeliveries {
     }
 
     private static InboxKey keyOf(Inbox<?> inbox) {
-        return new InboxKey(inbox.entityStateType(), inbox.contextName());
+        return new InboxKey(inbox.entityStateType().typeName(), inbox.contextName());
     }
 
-    private static boolean isCatchUpType(TypeUrl type) {
-        return CatchUpProcess.TYPE.equals(type)
-                || ShardMaintenanceProcess.TYPE.equals(type);
+    private static boolean isCatchUpType(TypeName type) {
+        return CATCH_UP.equals(type)
+                || SHARD_MAINTENANCE.equals(type);
     }
 
     /**
@@ -117,7 +129,7 @@ final class InboxDeliveries {
      */
     private BoundedContextName systemContextOf(InboxId inboxId) {
         var job = jobOf(inboxId);
-        var projectionType = TypeUrl.parse(job.getProjectionType());
+        var projectionType = typeNameIn(job.getProjectionType());
         var contexts = inboxes.keySet()
                 .stream()
                 .filter(key -> key.type.equals(projectionType))
@@ -160,7 +172,7 @@ final class InboxDeliveries {
                 "Cannot deliver a message to `%s` with the ID `%s`: an earlier version of" +
                         " the framework wrote it. Before upgrading, let every catch-up" +
                         " complete, and the `Delivery` deliver every message.",
-                inboxId.getTypeUrl(), target);
+                inboxId.getTypeName(), target);
     }
 
     /**
@@ -182,10 +194,10 @@ final class InboxDeliveries {
      */
     private static final class InboxKey {
 
-        private final TypeUrl type;
+        private final TypeName type;
         private final BoundedContextName context;
 
-        private InboxKey(TypeUrl type, BoundedContextName context) {
+        private InboxKey(TypeName type, BoundedContextName context) {
             this.type = type;
             this.context = context;
         }

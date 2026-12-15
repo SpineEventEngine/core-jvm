@@ -29,7 +29,7 @@ package io.spine.server.delivery;
 import io.spine.base.Identifier;
 import io.spine.client.EntityId;
 import io.spine.string.Stringifiers;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.base.Identifier.pack;
@@ -49,12 +49,12 @@ final class InboxIds {
      * @param id
      *         the ID of the entity
      * @param entityType
-     *         the type of the entity
+     *         the name of the type of the entity state
      * @param <T>
      *         the type of the ID class
      * @return the {@link InboxId}
      */
-    static <T> InboxId wrap(T id, TypeUrl entityType) {
+    static <T> InboxId wrap(T id, TypeName entityType) {
         checkNotNull(id);
         checkNotNull(entityType);
 
@@ -63,7 +63,7 @@ final class InboxIds {
                 .build();
         var inboxId = InboxId.newBuilder()
                 .setEntityId(entityId)
-                .setTypeUrl(entityType.value())
+                .setTypeName(entityType.value())
                 .build();
         return inboxId;
     }

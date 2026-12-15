@@ -79,7 +79,7 @@ abstract class InboxPart<I, M extends SignalEnvelope<?, ?, ?>> {
     }
 
     void store(M envelope, I entityId, InboxLabel label) {
-        var inboxId = InboxIds.wrap(entityId, entityStateType);
+        var inboxId = InboxIds.wrap(entityId, entityStateType.typeName());
         var shardIndex = delivery.whichShardFor(entityId, entityStateType);
         var id = InboxMessageMixin.generateIdWith(shardIndex);
         var builder = InboxMessage.newBuilder()

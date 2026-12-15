@@ -26,13 +26,14 @@ import io.spine.core.messageId
 import io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR
 import io.spine.protobuf.AnyPacker.pack
 import io.spine.server.delivery.InboxId
+import io.spine.server.delivery.InboxMessage
 import io.spine.server.delivery.copy
 import io.spine.server.type.EventEnvelope
+import io.spine.server.type.typeNameIn
 import io.spine.system.server.event.entityStateChanged
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import kotlin.reflect.KClass
 
 /**
@@ -56,17 +57,26 @@ internal fun Any.withEarlierPrefix(): Any {
 }
 
 /**
- * Returns this address with the type URLs of the target and of its packed ID
- * having [EARLIER_PREFIX].
+ * Returns this address in the form written by the earlier versions of the framework.
+ *
+ * It has a type URL instead of the type name of the target. This URL, and the one of
+ * the packed ID, have [EARLIER_PREFIX].
  */
-internal fun InboxId.withEarlierPrefix(): InboxId {
-    val earlierUrl = TypeUrl.parse(typeUrl).typeName().earlierUrl()
+internal fun InboxId.inEarlierForm(): InboxId {
+    val earlierUrl = typeNameIn(typeName).earlierUrl()
     val earlierId = entityId.id.withEarlierPrefix()
     return copy {
-        typeUrl = earlierUrl
+        typeName = earlierUrl
         entityId = entityId.copy { id = earlierId }
     }
 }
+
+/**
+ * Returns this message with its address in the form written by the earlier versions
+ * of the framework.
+ */
+internal fun InboxMessage.inEarlierForm(): InboxMessage =
+    copy { inboxId = inboxId.inEarlierForm() }
 
 /**
  * Creates an update of an entity with the given state type, received from another

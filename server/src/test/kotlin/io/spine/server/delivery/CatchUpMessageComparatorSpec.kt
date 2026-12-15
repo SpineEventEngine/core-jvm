@@ -17,11 +17,13 @@ package io.spine.server.delivery
 import io.kotest.matchers.collections.shouldContainExactly
 import io.spine.core.Event
 import io.spine.core.copy
+import io.spine.protobuf.AnyPacker.pack
 import io.spine.server.delivery.event.catchUpStarted
 import io.spine.server.delivery.given.CounterView
 import io.spine.server.delivery.given.TestInboxMessages.catchingUp
 import io.spine.server.type.given.GivenEvent
 import io.spine.server.type.given.withEarlierPrefix
+import io.spine.test.delivery.DCounter
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
 import org.junit.jupiter.api.DisplayName
@@ -39,7 +41,7 @@ internal class CatchUpMessageComparatorSpec {
         catchUpStarted {
             id = catchUpId {
                 uuid = "comparator-spec"
-                projectionType = CounterView.projectionType().value()
+                projectionType = pack(DCounter.getDefaultInstance()).typeUrl
             }
         }
     )
