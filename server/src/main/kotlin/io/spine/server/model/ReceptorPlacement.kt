@@ -56,8 +56,20 @@ internal fun checkReceptorPlacement(cls: Class<*>) {
         .filter { (_, annotations) -> annotations.isNotEmpty() }
         .map { (method, annotations) ->
             accessors[method]?.let { (property, accessor) ->
-                annotations.map { receptorAnnotationOnAccessor(property, it, accessor) }
-            } ?: listOfNotNull(cls.misplacementOf(method, annotations, baseClass))
+                annotations.map {
+                    receptorAnnotationOnAccessor(
+                        property = property,
+                        annotation = it,
+                        accessor = accessor
+                    )
+                }
+            } ?: listOfNotNull(
+                cls.misplacementOf(
+                    method = method,
+                    annotations = annotations,
+                    baseClass = baseClass
+                )
+            )
         }
         .filter { it.isNotEmpty() }
         .toList()
@@ -101,7 +113,11 @@ private fun Class<*>.misplacementOf(
                 noun = noun
             )
         isStatic(method.modifiers) ->
-            receptorAnnotationOnStatic(method.quotedReference(), annotation, noun)
+            receptorAnnotationOnStatic(
+                method = method.quotedReference(),
+                annotation = annotation,
+                noun = noun
+            )
         isAbstract(method.declaringClass.modifiers) ->
             method.inAbstractType(annotation, noun)
         method.declaringClass != this && !overrides(method, annotation) ->

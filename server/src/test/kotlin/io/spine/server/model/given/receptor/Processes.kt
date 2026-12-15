@@ -497,7 +497,7 @@ internal class SubscribingSetterProcess(id: ProjectId) :
  * is `internal`.
  *
  * Apart from being static, the getter has two receptor annotations, and process managers
- * do not support `@Subscribe`.
+ * do not support `@Subscribe`. The setter has only `@React`.
  */
 @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
 internal class StaticAccessorsProcess(id: ProjectId) :
@@ -518,24 +518,34 @@ internal class StaticAccessorsProcess(id: ProjectId) :
 }
 
 /**
- * A process manager with a `@React` function in its companion object, which is annotated
- * with [JvmStatic] and has the name of the getter of a property declared next to it.
+ * A process manager with two `@React` functions, annotated with [JvmStatic], in its
+ * companion object. They have the names of the accessors of the properties declared
+ * next to them.
  *
- * The function takes an event, so it is not the getter.
+ * The functions are not the accessors: one takes a parameter, which a getter does not,
+ * and the other returns a value, which a setter does not.
  */
 @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
-internal class GetterNamedReactorProcess(id: ProjectId) :
+internal class AccessorNamedReactorsProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
     companion object {
 
-        @Suppress("unused") // Its getter has the name of the function below.
+        @Suppress("unused") // Its getter has the name of a function below.
         val reaction: NoReaction
             get() = NoReaction.getDefaultInstance()
+
+        @Suppress("unused") // Its setter has the name of a function below.
+        var lastEvent: PmProjectStarted = PmProjectStarted.getDefaultInstance()
 
         @JvmStatic
         @React
         fun getReaction(@Suppress("UNUSED_PARAMETER") event: PmProjectStarted): NoReaction =
+            NoReaction.getDefaultInstance()
+
+        @JvmStatic
+        @React
+        fun setLastEvent(@Suppress("UNUSED_PARAMETER") event: PmProjectStarted): NoReaction =
             NoReaction.getDefaultInstance()
     }
 }

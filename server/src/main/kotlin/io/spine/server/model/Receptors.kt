@@ -46,11 +46,12 @@ import kotlin.reflect.KClass
  *
  * For a handler class `C`, a method with a receptor annotation is misplaced in the cases
  * below. They are checked in this order, and only the first one that applies to the method
- * is reported:
+ * is reported. It is reported once, except for an accessor of a property:
  *
  *  1. The method is an accessor of a Kotlin property, annotated through the `@get:` or
  *     `@set:` use-site target. An accessor cannot be a receptor, whatever annotation it has.
- *     So each of its receptor annotations is reported, as all of them must be removed.
+ *     So it is reported once for each of its receptor annotations, as all of them must
+ *     be removed.
  *     An accessor of a [JvmStatic] property of a companion object is compiled to a `static`
  *     method of the enclosing class with the same annotations, so it is misplaced
  *     in that class.

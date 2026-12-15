@@ -8,13 +8,13 @@ started: 2026-12-15
 
 ## Goal
 
-Make the runtime check of receptor placement report only one problem for an accessor of
-a Kotlin property: that property accessors cannot be receptors.
+Make the runtime check of receptor placement report nothing else for an accessor of a Kotlin
+property than that property accessors cannot be receptors, once per receptor annotation.
 
 ## Context
 
 - The CoreJvm Compiler does so at compile time since
-  https://github.com/SpineEventEngine/core-jvm-compiler/pull/154. The other texts suggest
+  [core-jvm-compiler#154][compiler-pr]. The other texts suggest
   that an accessor could be a receptor without the problem they describe.
 - The compiler calls the functions of `MisplacedReceptorAnnotations.kt` and
   `PropertyAccessor`, so their signatures and texts stay as they are.
@@ -34,3 +34,5 @@ a Kotlin property: that property accessors cannot be receptors.
 
 - The new tests fail without the fix and pass with it; `./gradlew build dokkaGenerate`
   passes; the PR is open against `master`.
+
+[compiler-pr]: https://github.com/SpineEventEngine/core-jvm-compiler/pull/154

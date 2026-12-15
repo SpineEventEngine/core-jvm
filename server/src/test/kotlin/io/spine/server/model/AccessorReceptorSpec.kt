@@ -16,8 +16,13 @@ package io.spine.server.model
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.spine.core.Subscribe
+import io.spine.server.command.Command
+import io.spine.server.event.React
 import io.spine.server.event.model.EventReactorClass.asReactorClass
-import io.spine.server.model.given.receptor.GetterNamedReactorProcess
+import io.spine.server.model.PropertyAccessor.GETTER
+import io.spine.server.model.PropertyAccessor.SETTER
+import io.spine.server.model.given.receptor.AccessorNamedReactorsProcess
 import io.spine.server.model.given.receptor.ReactingGetterProcess
 import io.spine.server.model.given.receptor.SeveralReceptorsGetterProcess
 import io.spine.server.model.given.receptor.StaticAccessorsProcess
@@ -28,6 +33,7 @@ import io.spine.server.procman.model.ProcessManagerClass.asProcessManagerClass
 import io.spine.server.projection.model.ProjectionClass.asProjectionClass
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import kotlin.reflect.KClass
 
 @DisplayName("The check of receptor placement, for an accessor of a property, should")
 internal class AccessorReceptorSpec {
@@ -41,7 +47,7 @@ internal class AccessorReceptorSpec {
         val process = ReactingGetterProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
                 " that cannot be a receptor:" +
-                "\n - ${onAccessor("getter", "$process.reaction", "@React")}"
+                "\n - ${onAccessor(GETTER, "$process.reaction", React::class)}"
     }
 
     @Test
@@ -53,7 +59,7 @@ internal class AccessorReceptorSpec {
         val projection = SubscribingSetterProjection::class.java.name
         error.message shouldBe "The projection class `$projection` has a function" +
                 " that cannot be a receptor:" +
-                "\n - ${onAccessor("setter", "$projection.lastEvent", "@Subscribe")}"
+                "\n - ${onAccessor(SETTER, "$projection.lastEvent", Subscribe::class)}"
     }
 
     @Test
@@ -65,8 +71,8 @@ internal class AccessorReceptorSpec {
         val process = SeveralReceptorsGetterProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
                 " that cannot be a receptor:" +
-                "\n - ${onAccessor("getter", "$process.reaction", "@Command")}" +
-                "\n - ${onAccessor("getter", "$process.reaction", "@React")}"
+                "\n - ${onAccessor(GETTER, "$process.reaction", Command::class)}" +
+                "\n - ${onAccessor(GETTER, "$process.reaction", React::class)}"
     }
 
     @Test
@@ -78,7 +84,7 @@ internal class AccessorReceptorSpec {
         val process = SubscribingSetterProcess::class.java.name
         error.message shouldBe "The process manager class `$process` has a function" +
                 " that cannot be a receptor:" +
-                "\n - ${onAccessor("setter", "$process.lastEvent", "@Subscribe")}"
+                "\n - ${onAccessor(SETTER, "$process.lastEvent", Subscribe::class)}"
     }
 
     @Test
@@ -91,9 +97,9 @@ internal class AccessorReceptorSpec {
         val companion = StaticAccessorsProcess.Companion::class.java.name
         error.message shouldBe "The process manager class `$process` has functions" +
                 " that cannot be receptors:" +
-                "\n - ${onAccessor("getter", "$companion.reaction", "@React")}" +
-                "\n - ${onAccessor("getter", "$companion.reaction", "@Subscribe")}" +
-                "\n - ${onAccessor("setter", "$companion.lastEvent", "@React")}"
+                "\n - ${onAccessor(GETTER, "$companion.reaction", React::class)}" +
+                "\n - ${onAccessor(GETTER, "$companion.reaction", Subscribe::class)}" +
+                "\n - ${onAccessor(SETTER, "$companion.lastEvent", React::class)}"
     }
 
     @Test
@@ -105,28 +111,36 @@ internal class AccessorReceptorSpec {
         val reactor = StaticGetterReactor::class.java.name
         error.message shouldBe "The event reactor class `$reactor` has a function" +
                 " that cannot be a receptor:" +
-                "\n - ${onAccessor("getter", "$reactor.reaction", "@React")}"
+                "\n - ${onAccessor(GETTER, "$reactor.reaction", React::class)}"
     }
 
     @Test
-    fun `report a static function as static, even if it has the name of a getter`() {
+    fun `report static functions as static, even if they have the names of accessors`() {
         val error = shouldThrow<MisplacedReceptorAnnotationError> {
-            asProcessManagerClass(GetterNamedReactorProcess::class.java)
+            asProcessManagerClass(AccessorNamedReactorsProcess::class.java)
         }
 
-        val process = GetterNamedReactorProcess::class.java.name
-        error.message shouldBe "The process manager class `$process` has a function" +
-                " that cannot be a receptor:" +
-                "\n - The function `$process.getReaction(PmProjectStarted)` is annotated with" +
-                " `@React`, but it is static, and only instance functions can be receptors." +
-                " Please declare it in the class without `@JvmStatic`."
+        val process = AccessorNamedReactorsProcess::class.java.name
+        val reason = "is annotated with `@React`, but it is static, and only instance" +
+                " functions can be receptors. Please declare it in the class without" +
+                " `@JvmStatic`."
+        error.message shouldBe "The process manager class `$process` has functions" +
+                " that cannot be receptors:" +
+                "\n - The function `$process.getReaction(PmProjectStarted)` $reason" +
+                "\n - The function `$process.setLastEvent(PmProjectStarted)` $reason"
     }
 
     /**
      * Describes an accessor of the given property which carries the given annotation.
      */
-    private fun onAccessor(accessor: String, property: String, annotation: String): String =
-        "The $accessor of the property `$property` is annotated with `$annotation`," +
+    private fun onAccessor(
+        accessor: PropertyAccessor,
+        property: String,
+        annotation: KClass<out Annotation>
+    ): String {
+        val used = "`@${annotation.simpleName}`"
+        return "The $accessor of the property `$property` is annotated with $used," +
                 " but property accessors cannot be receptors. Please annotate" +
-                " a function with `$annotation` instead."
+                " a function with $used instead."
+    }
 }
