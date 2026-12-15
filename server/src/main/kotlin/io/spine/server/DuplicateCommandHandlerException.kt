@@ -17,7 +17,7 @@ package io.spine.server
 import io.spine.core.BoundedContextName
 import io.spine.string.Diags
 import io.spine.string.joinBackticked
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.io.Serial
 
 /**
@@ -33,7 +33,7 @@ import java.io.Serial
  * @see Application.Builder.build
  */
 public class DuplicateCommandHandlerException internal constructor(
-    commandType: TypeUrl,
+    commandType: TypeName,
     contexts: Collection<BoundedContextName>
 ) : RuntimeException(messageOf(commandType, contexts)) {
 
@@ -43,10 +43,10 @@ public class DuplicateCommandHandlerException internal constructor(
         private const val serialVersionUID: Long = 0L
 
         private fun messageOf(
-            commandType: TypeUrl,
+            commandType: TypeName,
             contexts: Collection<BoundedContextName>
         ): String {
-            val type = Diags.backtick(commandType.typeName())
+            val type = Diags.backtick(commandType)
             val names = contexts.map { it.value }.joinBackticked()
             return "The commands of the type $type cannot be handled by more than one" +
                     " Bounded Context: $names." +

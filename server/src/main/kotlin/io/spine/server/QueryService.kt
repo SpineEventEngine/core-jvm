@@ -33,14 +33,12 @@ import io.spine.server.app.RefusedRequest
 import io.spine.server.stand.InvalidRequestException
 import io.spine.server.stand.ReadSideFilters
 import io.spine.server.stand.UnsupportedRequestException
-import io.spine.server.type.toTypeUrl
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryTenantNotExpected
 import io.spine.system.server.event.QueryTenantNotSpecified
 import io.spine.system.server.event.QueryValidationFailed
 import io.spine.system.server.event.UnsupportedQueryReceived
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import io.spine.type.shortDebugString
 
 /**
@@ -106,8 +104,8 @@ public class QueryService private constructor(
         application: Application
     ) : ServiceDelegate<Query, QueryResponse>(service, types, application) {
 
-        override fun enclosedMessageTypes(request: Query): ImmutableList<TypeUrl> =
-            ImmutableList.of(request.target.type().toTypeUrl())
+        override fun enclosedMessageTypes(request: Query): ImmutableList<TypeName> =
+            ImmutableList.of(request.target.type())
 
         override fun tenantOf(request: Query): TenantId = request.context.tenantId
 
@@ -193,9 +191,7 @@ public class QueryService private constructor(
         public fun of(application: Application): QueryService {
             val dictionary = TypeDictionary.newBuilder()
             application.contexts().forEach { context ->
-                dictionary.putAll(context) {
-                    it.stand().exposedTypes().map(TypeName::toTypeUrl).toSet()
-                }
+                dictionary.putAll(context) { it.stand().exposedTypes() }
             }
             return QueryService(dictionary.build(), application)
         }

@@ -23,7 +23,7 @@ import io.spine.server.given.appQueryHandler
 import io.spine.test.client.app.CountActiveUsers
 import io.spine.test.client.app.ReadBoardStats
 import io.spine.test.client.app.ReadBoardStatsHandler
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -37,12 +37,12 @@ internal class AppQueryHandlerSpec {
         @Test
         fun `its class`() {
             ReadBoardStatsHandler().queryType shouldBe
-                    TypeUrl.of(ReadBoardStats.Query::class.java)
+                    TypeName.of(ReadBoardStats.Query::class.java)
         }
 
         @Test
         fun `a superclass`() {
-            SilentCounter().queryType shouldBe TypeUrl.of(CountActiveUsers.Query::class.java)
+            SilentCounter().queryType shouldBe TypeName.of(CountActiveUsers.Query::class.java)
         }
 
         @Test
@@ -51,7 +51,7 @@ internal class AppQueryHandlerSpec {
                     _, _ -> CountActiveUsers.Response.getDefaultInstance()
             }
 
-            handler.queryType shouldBe TypeUrl.of(CountActiveUsers.Query::class.java)
+            handler.queryType shouldBe TypeName.of(CountActiveUsers.Query::class.java)
         }
     }
 

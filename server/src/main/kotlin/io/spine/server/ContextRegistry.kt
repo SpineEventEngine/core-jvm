@@ -16,7 +16,7 @@ package io.spine.server
 
 import com.google.common.collect.ImmutableList
 import io.spine.core.BoundedContextName
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.util.closeAll
 
 /**
@@ -125,11 +125,11 @@ private fun checkNames(contexts: List<BoundedContextName>) {
  * Checks that no two of the given builders have repositories of one entity state type.
  */
 private fun checkStateTypes(builders: List<BoundedContextBuilder>) {
-    val serving = mutableMapOf<TypeUrl, BoundedContextName>()
+    val serving = mutableMapOf<TypeName, BoundedContextName>()
     builders.forEach { builder ->
         val name = builder.name()
         builder.repositories()
-            .map { it.entityStateType() }
+            .map { TypeName.of(it.entityModelClass().stateClass()) }
             .forEach { type ->
                 val other = serving.putIfAbsent(type, name)
                 if (other != null && other != name) {
@@ -144,7 +144,7 @@ private fun checkStateTypes(builders: List<BoundedContextBuilder>) {
  * commands of one type.
  */
 private fun checkCommandTypes(builders: List<BoundedContextBuilder>) {
-    val handling = mutableMapOf<TypeUrl, BoundedContextName>()
+    val handling = mutableMapOf<TypeName, BoundedContextName>()
     builders.forEach { builder ->
         val name = builder.name()
         builder.commandTypes().forEach { type ->

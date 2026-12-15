@@ -39,7 +39,6 @@ import io.spine.server.stand.ReadSideFilters;
 import io.spine.server.stand.UnsupportedRequestException;
 import io.spine.server.transport.Statuses;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 import io.spine.type.UnknownTypeException;
 import io.spine.validation.Validate;
 import org.jspecify.annotations.Nullable;
@@ -133,12 +132,12 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * Handles the posted request.
      */
     final void serve(T request, StreamObserver<R> observer, @Nullable Object params) {
-        ImmutableList<TypeUrl> types;
-        TypeUrl internal = null;
+        ImmutableList<TypeName> types;
+        TypeName internal = null;
         try {
             types = enclosedMessageTypes(request);
             for (var type : types) {
-                if (isInternal(type.getMessageClass())) {
+                if (isInternal(type.toMessageClass())) {
                     internal = type;
                     break;
                 }
@@ -172,7 +171,7 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * The returned types would be used for finding a bounded context to which the enclosed
      * messages belong.
      */
-    protected abstract ImmutableList<TypeUrl> enclosedMessageTypes(T request);
+    protected abstract ImmutableList<TypeName> enclosedMessageTypes(T request);
 
     /**
      * Obtains the tenant of the request.
@@ -330,7 +329,7 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * <p>Answers with {@link ErrorCase#UNSUPPORTED_REQUEST UNSUPPORTED_REQUEST}, and writes
      * the request to the log of the application.
      */
-    protected final void refuseNotServed(T request, TypeUrl type, StreamObserver<R> observer) {
+    protected final void refuseNotServed(T request, TypeName type, StreamObserver<R> observer) {
         refuseUnsupported(request, observer,
                           format("No bounded context serves the type `%s`.", type));
     }
@@ -606,7 +605,7 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
     /**
      * Finds a bounded context to which the given type belongs.
      */
-    protected final Optional<BoundedContext> find(TypeUrl type) {
+    protected final Optional<BoundedContext> find(TypeName type) {
         return types.find(type);
     }
 
@@ -616,7 +615,7 @@ abstract class ServiceDelegate<T, R> implements WithLogging {
      * @return the context, or {@code Optional.empty()} if there are no types, a type is not
      *         served, or the types are served by different contexts
      */
-    private Optional<BoundedContext> soleContextOf(ImmutableList<TypeUrl> types) {
+    private Optional<BoundedContext> soleContextOf(ImmutableList<TypeName> types) {
         BoundedContext result = null;
         for (var type : types) {
             var context = find(type);

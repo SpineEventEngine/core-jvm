@@ -16,7 +16,7 @@ package io.spine.server;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,9 +34,9 @@ import static com.google.common.base.Preconditions.checkNotNull;
  */
 final class TypeDictionary {
 
-    private final ImmutableMap<TypeUrl, BoundedContext> map;
+    private final ImmutableMap<TypeName, BoundedContext> map;
 
-    private TypeDictionary(Map<TypeUrl, BoundedContext> map) {
+    private TypeDictionary(Map<TypeName, BoundedContext> map) {
         this.map = ImmutableMap.copyOf(map);
     }
 
@@ -54,7 +54,7 @@ final class TypeDictionary {
      *         the type to search
      * @return the bounded context or empty {@code Optional}
      */
-    Optional<BoundedContext> find(TypeUrl type) {
+    Optional<BoundedContext> find(TypeName type) {
         var result = Optional.ofNullable(map.get(type));
         return result;
     }
@@ -64,7 +64,7 @@ final class TypeDictionary {
      */
     static final class Builder {
 
-        private final Map<TypeUrl, BoundedContext> map = new HashMap<>();
+        private final Map<TypeName, BoundedContext> map = new HashMap<>();
 
         /**
          * Obtains the types from the given context and associates them with it.
@@ -77,7 +77,7 @@ final class TypeDictionary {
          */
         @CanIgnoreReturnValue
         Builder putAll(BoundedContext context,
-                       Function<BoundedContext, Set<TypeUrl>> typeSupplier) {
+                       Function<BoundedContext, Set<TypeName>> typeSupplier) {
             checkNotNull(context);
             checkNotNull(typeSupplier);
             var types = typeSupplier.apply(context);

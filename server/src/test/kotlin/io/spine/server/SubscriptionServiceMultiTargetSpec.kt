@@ -56,7 +56,7 @@ import io.spine.test.commandservice.customer.command.CreateCustomer
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.testing.server.testApplication
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -143,7 +143,8 @@ internal class SubscriptionServiceMultiTargetSpec {
                 it.eventUpdates.eventCount shouldBe 1
             }
             updates.forTarget(1).shouldBeSingleton {
-                it.entityUpdates.getUpdate(0).state.typeUrl shouldBe CUSTOMER_STATE.value()
+                val state = it.entityUpdates.getUpdate(0).state
+                TypeName.ofEnclosed(state) shouldBe TypeName.of(CUSTOMER)
             }
         }
 
@@ -435,7 +436,5 @@ internal class SubscriptionServiceMultiTargetSpec {
         val PROJECT_CREATED = AggProjectCreated::class.java
         val PROJECT = AggProject::class.java
         val CUSTOMER = Customer::class.java
-        val PROJECT_STATE: TypeUrl = TypeUrl.of(AggProject::class.java)
-        val CUSTOMER_STATE: TypeUrl = TypeUrl.of(Customer::class.java)
     }
 }

@@ -30,8 +30,9 @@ import io.spine.core.TenantId
 import io.spine.logging.WithLogging
 import io.spine.server.app.RefusedRequest
 import io.spine.server.bus.causedError
+import io.spine.server.type.requestedTypeName
 import io.spine.system.server.event.CommandPostingFailed
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 
 /**
  * The `CommandService` provides a synchronous way to post commands
@@ -84,14 +85,12 @@ public class CommandService private constructor(
         /**
          * Obtains the type of the command message.
          *
-         * Reads the type URL of the packed command message, and does not unpack it.
+         * Reads only the type of the packed command message, and does not unpack it.
          * So a command of a type internal to the server, or unknown to it, is refused alike,
          * whatever its message holds.
          */
-        override fun enclosedMessageTypes(request: Command): ImmutableList<TypeUrl> {
-            val typeUrl = request.message.typeUrl
-            return ImmutableList.of(TypeUrl.parse(typeUrl))
-        }
+        override fun enclosedMessageTypes(request: Command): ImmutableList<TypeName> =
+            ImmutableList.of(request.message.requestedTypeName())
 
         override fun serve(
             context: BoundedContext,

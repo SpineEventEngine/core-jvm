@@ -37,7 +37,8 @@ import io.spine.server.AppQueryOutcome.Refused
 import io.spine.server.app.RefusedRequest
 import io.spine.server.app.RequestOfUnregisteredTenantRejected
 import io.spine.server.app.requestOfUnregisteredTenantRejected
-import io.spine.type.TypeUrl
+import io.spine.server.type.requestedTypeName
+import io.spine.type.TypeName
 
 /**
  * Serves the Application Queries that the [QueryService] of an application gets.
@@ -76,8 +77,8 @@ internal class AppQueryDelegate(
      */
     private val serviceName: String = service.javaClass.simpleName
 
-    override fun enclosedMessageTypes(request: AppQuery): ImmutableList<TypeUrl> =
-        ImmutableList.of(TypeUrl.parse(request.message.typeUrl))
+    override fun enclosedMessageTypes(request: AppQuery): ImmutableList<TypeName> =
+        ImmutableList.of(request.message.requestedTypeName())
 
     override fun tenantOf(request: AppQuery): TenantId = request.context.tenantId
 

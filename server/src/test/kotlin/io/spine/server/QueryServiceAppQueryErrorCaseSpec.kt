@@ -50,13 +50,15 @@ import io.spine.test.client.app.ReadBoardStats
 import io.spine.test.projection.BankAccount
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.validation.NonValidated
 import java.io.IOException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import com.google.protobuf.Any as AnyProto
 
 /**
@@ -81,10 +83,11 @@ internal class QueryServiceAppQueryErrorCaseSpec {
     @Nested inner class
     `refuse an Application Query, writing the reason as text, if the type of its message` {
 
-        @Test
-        fun `cannot be read`() {
+        @ParameterizedTest(name = "cannot be read, as in `{0}`")
+        @ValueSource(strings = ["", " ", "p/", "type.spine.io/ "])
+        fun `cannot be read`(typeUrl: String) {
             val board = serve()
-            val query = board.appQuery().withMessage(AnyProto.getDefaultInstance())
+            val query = board.appQuery().withType(typeUrl)
 
             board.refusalOf(query) shouldBe INVALID_REQUEST
 
@@ -92,13 +95,21 @@ internal class QueryServiceAppQueryErrorCaseSpec {
         }
 
         @Test
-        fun `is unknown to the server`() {
+        fun `is known to the server, but is written without a slash`() {
             val board = serve()
-            val query = board.appQuery().withMessage(
-                AnyProto.newBuilder()
-                    .setTypeUrl("type.spine.io/spine.test.NoSuchQuery")
-                    .build()
-            )
+            val plainName = TypeName.of(ReadBoardStats.Query::class.java).value()
+            val query = board.appQuery().withType(plainName)
+
+            board.refusalOf(query) shouldBe INVALID_REQUEST
+
+            board.onlyTextRecord() shouldContain "The type of the request cannot be read"
+        }
+
+        @ParameterizedTest(name = "is unknown to the server, as `{0}`")
+        @ValueSource(strings = ["type.spine.io/spine.test.NoSuchQuery", "nonsense"])
+        fun `is unknown to the server`(typeUrl: String) {
+            val board = serve()
+            val query = board.appQuery().withType(typeUrl)
 
             board.refusalOf(query) shouldBe UNSUPPORTED_REQUEST
 
@@ -119,7 +130,8 @@ internal class QueryServiceAppQueryErrorCaseSpec {
             val (level, rejected) = board.log.single<UnsupportedRequestRejected>()
             level shouldBe WARNING
             rejected.request.appQuery shouldBe query
-            rejected.reason shouldContain "is internal"
+            rejected.reason shouldContain
+                    "The type `${TypeName.of(BankAccount::class.java)}` is internal."
         }
 
         @Test
@@ -133,7 +145,8 @@ internal class QueryServiceAppQueryErrorCaseSpec {
             level shouldBe WARNING
             rejected.request.appQuery shouldBe query
             rejected.reason shouldContain "no handler"
-            rejected.reason shouldContain TypeUrl.of(CountActiveUsers.Query::class.java).value()
+            rejected.reason shouldContain
+                    "`${TypeName.of(CountActiveUsers.Query::class.java)}`"
         }
 
         @Test
@@ -373,6 +386,13 @@ private fun AppQuery.withMessage(message: Message): @NonValidated AppQuery {
         .setMessage(packed)
         .buildPartial()
 }
+
+/**
+ * Obtains the copy of this request whose packed message has the given type URL,
+ * and no content.
+ */
+private fun AppQuery.withType(typeUrl: String): @NonValidated AppQuery =
+    withMessage(AnyProto.newBuilder().setTypeUrl(typeUrl).build())
 
 /**
  * Obtains the message of the only record of the log, which must have no event, and

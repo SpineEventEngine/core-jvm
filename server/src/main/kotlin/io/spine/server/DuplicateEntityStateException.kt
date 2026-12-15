@@ -17,7 +17,7 @@ package io.spine.server
 import io.spine.core.BoundedContextName
 import io.spine.string.Diags
 import io.spine.string.joinBackticked
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.io.Serial
 
 /**
@@ -33,7 +33,7 @@ import java.io.Serial
  * @see Application.Builder.build
  */
 public class DuplicateEntityStateException internal constructor(
-    stateType: TypeUrl,
+    stateType: TypeName,
     contexts: Collection<BoundedContextName>
 ) : RuntimeException(messageOf(stateType, contexts)) {
 
@@ -43,10 +43,10 @@ public class DuplicateEntityStateException internal constructor(
         private const val serialVersionUID: Long = 0L
 
         private fun messageOf(
-            stateType: TypeUrl,
+            stateType: TypeName,
             contexts: Collection<BoundedContextName>
         ): String {
-            val type = Diags.backtick(stateType.typeName())
+            val type = Diags.backtick(stateType)
             val names = contexts.map { it.value }.joinBackticked()
             return "The entity state type $type cannot be served by more than one" +
                     " Bounded Context: $names." +

@@ -17,8 +17,11 @@
 package io.spine.server.type
 
 import com.google.protobuf.Any
+import io.spine.core.typeNameIn
 import io.spine.protobuf.AnyPacker.TYPE_URL_PREFIX
 import io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR
+import io.spine.type.KnownTypes
+import io.spine.type.TypeName
 
 /**
  * The beginning of the type URLs that `AnyPacker` writes.
@@ -46,4 +49,24 @@ internal fun Any.withStandardPrefix(): Any {
     return toBuilder()
         .setTypeUrl(STANDARD_START + typeName)
         .build()
+}
+
+/**
+ * Obtains the name of the type of this packed message, which a client sent in a request.
+ *
+ * The prefix of the type URL is ignored, whatever it is. The type may be unknown to
+ * the server.
+ *
+ * Unlike [TypeName.ofEnclosed], this function accepts a value without a slash if it names
+ * no known type. So the services tell the client that the type is not supported, as they do
+ * for such a value in the target of a query. A known type still needs the slash: without it,
+ * the message cannot be unpacked.
+ *
+ * @throws IllegalArgumentException If the type URL has no type name, or names a known type
+ *   without a slash.
+ */
+internal fun Any.requestedTypeName(): TypeName {
+    val name = typeNameIn(typeUrl)
+    val isKnown = KnownTypes.instance().contains(name)
+    return if (isKnown) TypeName.ofEnclosed(this) else name
 }

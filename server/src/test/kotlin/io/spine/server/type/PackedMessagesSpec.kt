@@ -17,9 +17,11 @@ package io.spine.server.type
 import com.google.protobuf.Any
 import com.google.protobuf.any
 import com.google.protobuf.copy
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.base.Identifier
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -51,5 +53,34 @@ internal class PackedMessagesSpec {
 
         empty.withStandardPrefix() shouldBeSameInstanceAs empty
         withoutSlash.withStandardPrefix() shouldBeSameInstanceAs withoutSlash
+    }
+
+    @ParameterizedTest(name = "obtain the requested type from a type URL with the prefix `{0}`")
+    @ValueSource(strings = ["p", "type.spine.io", "type.googleapis.com", "example.org/a/b", ""])
+    fun `obtain the requested type`(prefix: String) {
+        val another = packed.copy { typeUrl = "$prefix/$typeName" }
+
+        another.requestedTypeName() shouldBe TypeName.of(typeName)
+    }
+
+    @ParameterizedTest(name = "obtain the name of an unknown requested type from `{0}`")
+    @ValueSource(strings = ["spine.test.NoSuchType", "p/spine.test.NoSuchType"])
+    fun `obtain the name of an unknown requested type`(url: String) {
+        any { typeUrl = url }.requestedTypeName() shouldBe TypeName.of("spine.test.NoSuchType")
+    }
+
+    @Test
+    fun `reject a known requested type without a slash`() {
+        shouldThrow<IllegalArgumentException> {
+            any { typeUrl = typeName }.requestedTypeName()
+        }
+    }
+
+    @ParameterizedTest(name = "reject a type URL that names no requested type, as in `{0}`")
+    @ValueSource(strings = ["", " ", "p/", "p/ "])
+    fun `reject a type URL that names no requested type`(url: String) {
+        shouldThrow<IllegalArgumentException> {
+            any { typeUrl = url }.requestedTypeName()
+        }
     }
 }

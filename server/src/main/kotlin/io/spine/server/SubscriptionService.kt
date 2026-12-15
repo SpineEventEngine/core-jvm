@@ -48,7 +48,6 @@ import io.spine.server.stand.SubscriptionCallback
 import io.spine.server.stand.SubscriptionCallback.forwardingTo
 import io.spine.server.stand.UnsupportedRequestException
 import io.spine.server.transport.Statuses
-import io.spine.server.type.toTypeUrl
 import io.spine.system.server.event.SubscriptionServiceFailed
 import io.spine.system.server.event.SubscriptionTenantNotExpected
 import io.spine.system.server.event.SubscriptionTenantNotSpecified
@@ -60,7 +59,6 @@ import io.spine.system.server.event.UnknownSubscriptionActivationRequested
 import io.spine.system.server.event.UnknownSubscriptionCancellationRequested
 import io.spine.system.server.event.UnsupportedTopicReceived
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import io.spine.validation.Validate
 import io.spine.validation.ValidationError
 import io.spine.validation.ViolationText
@@ -216,7 +214,7 @@ public class SubscriptionService private constructor(
      */
     @VisibleForTesting
     internal fun findContextOf(target: Target): Optional<BoundedContext> =
-        types.find(target.type().toTypeUrl())
+        types.find(target.type())
 
     @Suppress("TooManyFunctions") // Implements the abstract methods of `ServiceDelegate`.
     private class SubscriptionImpl(
@@ -225,7 +223,7 @@ public class SubscriptionService private constructor(
         application: Application
     ) : ServiceDelegate<Topic, Subscription>(service, types, application) {
 
-        override fun enclosedMessageTypes(topic: Topic): ImmutableList<TypeUrl> = typesOf(topic)
+        override fun enclosedMessageTypes(topic: Topic): ImmutableList<TypeName> = typesOf(topic)
 
         override fun tenantOf(topic: Topic): TenantId = topic.context.tenantId
 
@@ -433,7 +431,7 @@ public class SubscriptionService private constructor(
         application: Application
     ) : ServiceDelegate<Subscription, Response>(service, types, application) {
 
-        override fun enclosedMessageTypes(subscription: Subscription): ImmutableList<TypeUrl> =
+        override fun enclosedMessageTypes(subscription: Subscription): ImmutableList<TypeName> =
             typesOf(subscription.topic)
 
         override fun tenantOf(subscription: Subscription): TenantId =
@@ -850,7 +848,7 @@ public class SubscriptionService private constructor(
      * @param topic The topic whose target types are known to the server.
      * @param find The function that finds the context serving an entity type.
      */
-    private class TopicRouting(topic: Topic, find: (TypeUrl) -> Optional<BoundedContext>) {
+    private class TopicRouting(topic: Topic, find: (TypeName) -> Optional<BoundedContext>) {
 
         /**
          * The contexts that serve the entity types of targets, with the indexes of
@@ -866,7 +864,7 @@ public class SubscriptionService private constructor(
         /**
          * The first entity type of a target that no context serves, if any.
          */
-        var unservedEntity: TypeUrl? = null
+        var unservedEntity: TypeName? = null
             private set
 
         /**
@@ -945,9 +943,7 @@ public class SubscriptionService private constructor(
         public fun of(application: Application): SubscriptionService {
             val dictionary = TypeDictionary.newBuilder()
             application.contexts().forEach { context ->
-                dictionary.putAll(context) {
-                    it.stand().exposedTypes().map(TypeName::toTypeUrl).toSet()
-                }
+                dictionary.putAll(context) { it.stand().exposedTypes() }
             }
             return SubscriptionService(dictionary.build(), application)
         }
@@ -962,8 +958,8 @@ private fun actorOf(subscription: Subscription): ActorContext = subscription.top
 /**
  * Obtains the types of the targets of the topic, in the order of the targets.
  */
-private fun typesOf(topic: Topic): ImmutableList<TypeUrl> =
-    ImmutableList.copyOf(topic.targetList.map { it.type().toTypeUrl() })
+private fun typesOf(topic: Topic): ImmutableList<TypeName> =
+    ImmutableList.copyOf(topic.targetList.map { it.type() })
 
 /**
  * Obtains the indexes of all the targets of the topic.

@@ -42,7 +42,7 @@ import io.spine.test.commandservice.command.CsSuspendProject
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.testing.server.testApplication
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.validation.NonValidated
 import java.util.Optional
 import org.junit.jupiter.api.AfterEach
@@ -50,6 +50,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 /**
  * Supplements the Java suite `CommandServiceTest` with the specs of what the service answers
@@ -105,18 +107,16 @@ internal class CommandServiceErrorCaseSpec {
 
         @Test
         fun `unknown to the server`() {
-            val unknown = Any.newBuilder()
-                .setTypeUrl("type.spine.io/spine.test.NoSuchCommand")
-                .build()
+            val command = withType("type.spine.io/spine.test.NoSuchCommand")
 
-            post(withMessage(unknown)).status.errorCase shouldBe UNSUPPORTED_REQUEST
+            post(command).status.errorCase shouldBe UNSUPPORTED_REQUEST
 
             monitor.events.shouldBeEmpty()
         }
 
         @Test
         fun `internal, whatever the message holds`() {
-            val malformed = malformedMessageOf(TypeUrl.of(CsSuspendProject::class.java))
+            val malformed = malformedMessageOf(TypeName.of(CsSuspendProject::class.java))
 
             post(withMessage(malformed)).status.errorCase shouldBe UNSUPPORTED_REQUEST
 
@@ -125,7 +125,7 @@ internal class CommandServiceErrorCaseSpec {
 
         @Test
         fun `unknown to the server, whatever the message holds`() {
-            val unknownType = TypeUrl.parse("type.spine.io/spine.test.NoSuchCommand")
+            val unknownType = TypeName.of("spine.test.NoSuchCommand")
             val malformed = malformedMessageOf(unknownType)
 
             post(withMessage(malformed)).status.errorCase shouldBe UNSUPPORTED_REQUEST
@@ -134,8 +134,25 @@ internal class CommandServiceErrorCaseSpec {
         }
 
         @Test
-        fun `not set`() {
-            post(withMessage(Any.getDefaultInstance())).status.errorCase shouldBe INVALID_REQUEST
+        fun `unknown to the server, and written without a slash`() {
+            post(withType("nonsense")).status.errorCase shouldBe UNSUPPORTED_REQUEST
+
+            monitor.events.shouldBeEmpty()
+        }
+
+        @Test
+        fun `known to the server, but written without a slash`() {
+            val plainName = TypeName.of(AggCreateProject::class.java).value()
+
+            post(withType(plainName)).status.errorCase shouldBe INVALID_REQUEST
+
+            monitor.events.shouldBeEmpty()
+        }
+
+        @ParameterizedTest(name = "not set, as in `{0}`")
+        @ValueSource(strings = ["", " ", "p/", "type.spine.io/ "])
+        fun `not set`(typeUrl: String) {
+            post(withType(typeUrl)).status.errorCase shouldBe INVALID_REQUEST
 
             monitor.events.shouldBeEmpty()
         }
@@ -171,7 +188,7 @@ internal class CommandServiceErrorCaseSpec {
 
     @Test
     fun `fail the call for a served command whose message cannot be read, and record it`() {
-        val command = withMessage(malformedMessageOf(TypeUrl.of(AggCreateProject::class.java)))
+        val command = withMessage(malformedMessageOf(TypeName.of(AggCreateProject::class.java)))
         val observer = memoizingObserver<Ack>()
 
         service.post(command, observer)
@@ -195,11 +212,17 @@ internal class CommandServiceErrorCaseSpec {
     /**
      * Creates a packed message of the given type, which bytes cannot be parsed.
      */
-    private fun malformedMessageOf(type: TypeUrl): Any =
+    private fun malformedMessageOf(type: TypeName): Any =
         Any.newBuilder()
-            .setTypeUrl(type.value())
+            .setTypeUrl("p/$type")
             .setValue(ByteString.copyFrom(byteArrayOf(-1)))
             .build()
+
+    /**
+     * Creates a command whose packed message has the given type URL, and no content.
+     */
+    private fun withType(typeUrl: String): @NonValidated Command =
+        withMessage(Any.newBuilder().setTypeUrl(typeUrl).build())
 
     private fun withMessage(message: Any): @NonValidated Command {
         val command = requests.createCommand(CmdServDontHandle.getDefaultInstance())

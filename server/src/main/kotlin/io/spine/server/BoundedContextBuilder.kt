@@ -49,7 +49,7 @@ import io.spine.system.server.SystemClient
 import io.spine.system.server.SystemContext
 import io.spine.system.server.SystemSettings
 import io.spine.system.server.SystemWriteSide
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.util.runKeepingFailure
 import java.util.concurrent.atomic.AtomicLong
 import java.util.function.Consumer
@@ -489,13 +489,13 @@ public class BoundedContextBuilder private constructor(
      * of the call, and of the repositories and the event dispatchers that delegate the
      * dispatching of commands to them.
      */
-    internal fun commandTypes(): Set<TypeUrl> {
+    internal fun commandTypes(): Set<TypeName> {
         val ofDelegates = (repositories + eventDispatchers)
             .filterIsInstance<CommandDispatcherDelegate>()
             .flatMap { it.commandClasses() }
         val ofDispatchers = commandDispatchers.flatMap { it.messageClasses() }
         return (ofDelegates + ofDispatchers)
-            .map { it.typeUrl() }
+            .map { it.typeName() }
             .toSet()
     }
 
