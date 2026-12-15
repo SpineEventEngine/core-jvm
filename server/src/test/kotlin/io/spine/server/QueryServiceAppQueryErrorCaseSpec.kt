@@ -19,6 +19,7 @@ import com.google.protobuf.Message
 import com.google.protobuf.any
 import io.grpc.Status.Code.INVALID_ARGUMENT
 import io.grpc.StatusRuntimeException
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -105,15 +106,21 @@ internal class QueryServiceAppQueryErrorCaseSpec {
             board.onlyTextRecord() shouldContain query.id.value
         }
 
-        @ParameterizedTest(name = "is written without a slash, as `{0}`")
-        @ValueSource(strings = ["nonsense", "spine.test.client.app.ReadBoardStats.Query"])
-        fun `is written without a slash`(typeName: String) {
-            val board = serve()
-            val query = board.appQuery().withType(typeName)
+        @Test
+        fun `is written without a slash, whether the server knows it or not`() {
+            val known = TypeName.of(ReadBoardStats.Query::class.java).value()
 
-            board.refusalOf(query) shouldBe UNSUPPORTED_REQUEST
+            listOf("nonsense", known).forEach { name ->
+                withClue(name) {
+                    serve().use { board ->
+                        val query = board.appQuery().withType(name)
 
-            board.onlyTextRecord() shouldContain query.id.value
+                        board.refusalOf(query) shouldBe UNSUPPORTED_REQUEST
+
+                        board.onlyTextRecord() shouldContain query.id.value
+                    }
+                }
+            }
         }
     }
 

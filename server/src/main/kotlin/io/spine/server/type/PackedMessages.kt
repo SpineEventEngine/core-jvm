@@ -61,7 +61,7 @@ internal fun Any.withStandardPrefix(): Any {
  * the message cannot be unpacked without the slash. Also, a client cannot find out this way
  * which types the server knows.
  *
- * @throws UnknownTypeException If the type URL has no slash.
+ * @throws UnknownTypeException If the type URL is not blank, and has no slash.
  * @throws IllegalArgumentException If the type URL has no type name.
  */
 internal fun Any.requestedTypeName(): TypeName {
