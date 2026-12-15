@@ -48,7 +48,7 @@ public interface MessageChannel extends AutoCloseable {
     boolean isStale();
 
     /**
-     * Obtains the name of the type of the messages transferred through this channel.
+     * Obtains the type name of the messages transferred through this channel.
      */
     default TypeName targetType() {
         var channelId = id();
@@ -59,7 +59,7 @@ public interface MessageChannel extends AutoCloseable {
      * Converts the given message type into a {@link ChannelId}.
      *
      * @param messageType
-     *         the name of the type of the messages transmitted through the channel
+     *         the type name of the messages transmitted through the channel
      * @return channel ID
      */
     static ChannelId channelIdFor(TypeName messageType) {
