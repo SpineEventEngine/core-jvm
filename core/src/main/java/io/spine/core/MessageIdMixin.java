@@ -30,7 +30,6 @@ import com.google.protobuf.Descriptors;
 import com.google.protobuf.Message;
 import io.spine.annotation.GeneratedMixin;
 import io.spine.annotation.Internal;
-import io.spine.type.TypeUrl;
 import io.spine.validation.FieldAwareMessage;
 
 import static com.google.common.base.Preconditions.checkNotNull;
@@ -43,10 +42,6 @@ import static io.spine.protobuf.AnyPacker.unpack;
 @GeneratedMixin
 interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
 
-    String EVENT_ID_TYPE_URL = TypeUrl.from(EventId.getDescriptor()).value();
-
-    String COMMAND_ID_TYPE_URL = TypeUrl.from(CommandId.getDescriptor()).value();
-
     /**
      * Obtains the ID of the message.
      */
@@ -58,8 +53,7 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
      * Checks if the associated message is an event.
      */
     default boolean isEvent() {
-        var id = getId();
-        return EVENT_ID_TYPE_URL.equals(id.getTypeUrl());
+        return getId().isSameTypeAs(EventId.getDefaultInstance());
     }
 
     /**
@@ -76,8 +70,7 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
      * Checks if the associated message is a command.
      */
     default boolean isCommand() {
-        var id = getId();
-        return COMMAND_ID_TYPE_URL.equals(id.getTypeUrl());
+        return getId().isSameTypeAs(CommandId.getDefaultInstance());
     }
 
     /**

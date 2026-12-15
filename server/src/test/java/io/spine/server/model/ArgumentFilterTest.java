@@ -30,6 +30,7 @@ import com.google.common.testing.NullPointerTester;
 import io.spine.base.EventMessage;
 import io.spine.base.FieldPath;
 import io.spine.server.model.given.filter.BeanAdded;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +49,7 @@ class ArgumentFilterTest {
     void nullTolerance() {
         new NullPointerTester()
                 .setDefault(FieldPath.class, FieldPath.getDefaultInstance())
+                .setDefault(TypeName.class, TypeName.of(FieldPath.class))
                 .testAllPublicStaticMethods(ArgumentFilter.class);
     }
 

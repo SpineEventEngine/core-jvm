@@ -22,6 +22,7 @@ import io.spine.base.Field;
 import io.spine.base.FieldPath;
 import io.spine.base.SignalMessage;
 import io.spine.core.Where;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -33,6 +34,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.primitives.Primitives.wrap;
 import static io.spine.server.model.AbstractReceptor.firstParamType;
+import static io.spine.server.type.TypeUrlFields.withoutUrlPrefix;
 import static io.spine.string.Stringifiers.fromString;
 
 /**
@@ -65,6 +67,21 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
         checkNotNull(field);
         checkNotNull(fieldValue);
         return new ArgumentFilter(field, fieldValue);
+    }
+
+    /**
+     * Creates a new filter that accepts only the messages in which the specified field
+     * has the URL of the given type.
+     *
+     * <p>The prefix of the URL is ignored, as it does not identify the type.
+     *
+     * @param typeUrlField
+     *         the path to a string field with a type URL
+     * @param type
+     *         the name of the type to accept
+     */
+    public static ArgumentFilter acceptingType(FieldPath typeUrlField, TypeName type) {
+        return acceptingOnly(typeUrlField, type);
     }
 
     /**
@@ -172,6 +189,9 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
             return true;
         }
         var eventField = field.valueIn(msg);
+        if (expectedValue instanceof TypeName type) {
+            return type.value().equals(withoutUrlPrefix((String) eventField));
+        }
         var result = eventField.equals(expectedValue);
         return result;
     }

@@ -26,9 +26,7 @@
 
 package io.spine.server.entity.storage
 
-import com.google.protobuf.Any as ProtoAny
 import com.google.protobuf.Timestamp
-import io.spine.base.Identifier
 import io.spine.server.ContextSpec
 import io.spine.server.entity.Entity
 import io.spine.server.entity.EntityRecord
@@ -130,10 +128,10 @@ public class EntityStateHistoryStorage<I : Any>(
      *   does not retain it.
      */
     public fun stateAt(entityId: I, at: Timestamp): EntityRecord? {
-        val packedId = Identifier.pack(entityId)
+        val idValue = entityIdValueOf(entityId)
         val query = with(EntityStateHistoryColumns) {
             queryBuilder()
-                .where(entity_id).isEqualTo(packedId)
+                .where(entity_id).isEqualTo(idValue)
                 .where(created).isLessOrEqualTo(at)
                 .sortDescendingBy(created)
                 .sortDescendingBy(version)
@@ -174,12 +172,11 @@ public class EntityStateHistoryStorage<I : Any>(
     @Synchronized
     public override fun write(id: EntityStateKey, message: EntityRecord) {
         validate(message)
-        require(id.entityId == message.entityId && id.version == message.version.number) {
-            val expectedEntity = message.entityId.asIdString()
-            val gotEntity = id.entityId.asIdString()
+        val expected = message.stateKey()
+        require(id == expected) {
             "The passed identifier does not match the record. " +
-                "Expected entity `$expectedEntity` at version ${message.version.number}, " +
-                "but got entity `$gotEntity` at version ${id.version}."
+                "Expected entity `${expected.entity}` at version ${expected.version}, " +
+                "but got entity `${id.entity}` at version ${id.version}."
         }
         super.write(id, message)
     }
@@ -201,9 +198,9 @@ public class EntityStateHistoryStorage<I : Any>(
         require(keepMostRecent >= 0) {
             "The number of the records to keep must not be negative, got $keepMostRecent."
         }
-        val packedId = Identifier.pack(entityId)
+        val idValue = entityIdValueOf(entityId)
         val selection = queryBuilder()
-            .where(EntityStateHistoryColumns.entity_id).isEqualTo(packedId)
+            .where(EntityStateHistoryColumns.entity_id).isEqualTo(idValue)
             .build()
         val ids = index(selection)
         val toDelete = ids.asSequence()
@@ -254,11 +251,6 @@ private fun recordSpecFor(
  * Composes the history record key of this state record.
  */
 private fun EntityRecord.stateKey(): EntityStateKey = entityStateKey {
-    entityId = this@stateKey.entityId
+    entity = this@stateKey.entityId.toEntityIdValue()
     version = this@stateKey.version.number
 }
-
-/**
- * Renders this packed entity identifier as a human-readable string.
- */
-private fun ProtoAny.asIdString(): String = Identifier.toString(Identifier.unpack(this))

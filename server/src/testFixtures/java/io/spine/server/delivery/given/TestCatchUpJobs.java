@@ -73,7 +73,7 @@ public final class TestCatchUpJobs {
                 .setId(catchUpId)
                 .setStatus(status)
                 .setRequest(request)
-                .setProjectionType(projectionType.value())
+                .setProjectionType(projectionType.typeName().value())
                 .build();
         return result;
     }

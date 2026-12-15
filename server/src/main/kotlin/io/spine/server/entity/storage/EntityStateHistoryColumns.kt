@@ -26,7 +26,6 @@
 
 package io.spine.server.entity.storage
 
-import com.google.protobuf.Any
 import com.google.protobuf.Timestamp
 import io.spine.query.RecordColumn
 import io.spine.query.RecordColumns
@@ -47,9 +46,9 @@ public object EntityStateHistoryColumns : HistoryColumns<EntityRecord> {
     /**
      * Stores the identifier of the entity.
      */
-    override val entity_id: RecordColumn<EntityRecord, Any> =
-        RecordColumn.create("entity_id", Any::class.java) { record ->
-            record.entityId
+    override val entity_id: RecordColumn<EntityRecord, String> =
+        RecordColumn.create("entity_id", String::class.java) { record ->
+            record.entityId.toEntityIdValue()
         }
 
     /**

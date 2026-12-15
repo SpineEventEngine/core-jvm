@@ -25,7 +25,7 @@ import io.spine.server.model.ParameterSpec;
 import io.spine.server.model.ReceptorDiagnostics;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.lang.reflect.Method;
 
@@ -64,8 +64,7 @@ public final class StateSubscriberMethod extends SubscriberMethod {
 
     @Override
     protected ArgumentFilter createFilter() {
-        var targetType = TypeUrl.of(stateType);
-        return ArgumentFilter.acceptingOnly(ENTITY_TYPE_URL, targetType.value());
+        return ArgumentFilter.acceptingType(ENTITY_TYPE_URL, TypeName.of(stateType));
     }
 
     /**

@@ -83,6 +83,7 @@ import static io.spine.server.delivery.CatchUpStatus.IN_PROGRESS;
 import static io.spine.server.delivery.CatchUpStatus.STARTED;
 import static io.spine.server.delivery.DeliveryStrategy.newIndex;
 import static io.spine.server.route.EventRoute.noTargets;
+import static io.spine.server.type.TypeUrlFields.typeNameIn;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 
@@ -383,8 +384,7 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         builder().setWhenLastRead(withWindow)
                  .setRequest(request)
                  .setStatus(STARTED)
-                 .setProjectionType(e.getId()
-                                     .getProjectionType());
+                 .setProjectionType(typeNameIn(e.getId().getProjectionType()).value());
         if (domainContext().isMultiTenant()) {
             builder().setTenant(ctx.actorContext()
                                    .getTenantId());

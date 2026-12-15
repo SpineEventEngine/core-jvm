@@ -23,6 +23,7 @@ import io.spine.base.Identifier
 import io.spine.core.BoundedContextName
 import io.spine.core.BoundedContextNames.newName
 import io.spine.server.delivery.given.NoOpEndpoint
+import io.spine.server.type.given.inEarlierForm
 import io.spine.test.delivery.TallyA1
 import io.spine.type.TypeUrl
 import io.spine.validation.NonValidated
@@ -48,6 +49,15 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
         }
 
         @Test
+        fun `for a message stored by an earlier version of the framework`() {
+            deliveries.register(inbox(TALLY_TYPE, TASKS))
+            val message = messageTo(TALLY_TYPE, "some-tally", context = TASKS)
+
+            deliveries.get(message.withEarlierAddress()) shouldBeSameInstanceAs
+                    deliveries.get(message)
+        }
+
+        @Test
         fun `not the inbox of another context registered later`() {
             val toTasks = messageTo(TALLY_TYPE, "some-tally", context = TASKS)
             val toBilling = messageTo(TALLY_TYPE, "some-tally", context = BILLING)
@@ -65,7 +75,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             val error = shouldThrow<IllegalStateException> {
                 deliveries.get(messageTo(TALLY_TYPE, "some-tally", context = TASKS))
             }
-            error.message shouldContain TALLY_TYPE.value()
+            error.message shouldContain TALLY_TYPE.typeName().value()
         }
 
         @Test
@@ -143,6 +153,16 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
         }
 
         @Test
+        fun `for a message stored by an earlier version of the framework`() {
+            serveTallies(TASKS)
+            deliveries.register(inbox(CatchUpProcess.TYPE, TASKS.toSystem()))
+            val message = messageTo(CatchUpProcess.TYPE, job(), context = TASKS.toSystem())
+
+            deliveries.get(message.withEarlierAddress()) shouldBeSameInstanceAs
+                    deliveries.get(message)
+        }
+
+        @Test
         fun `whatever context the message tells`() {
             serveTallies(TASKS)
             deliveries.register(inbox(CatchUpProcess.TYPE, TASKS.toSystem()))
@@ -189,7 +209,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             val error = shouldThrow<IllegalStateException> {
                 deliveries.get(messageTo(CatchUpProcess.TYPE, job(), context = TASKS.toSystem()))
             }
-            error.message shouldContain TALLY_TYPE.value()
+            error.message shouldContain TALLY_TYPE.typeName().value()
         }
 
         @Test
@@ -267,8 +287,20 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             context: BoundedContextName
         ): @NonValidated InboxMessage =
             InboxMessage.newBuilder()
-                .setInboxId(InboxIds.wrap(target, type))
+                .setInboxId(InboxIds.wrap(target, type.typeName()))
                 .setContext(context)
+                .buildPartial()
+
+        /**
+         * Returns this message with the address in the form written by the earlier
+         * versions of the framework.
+         *
+         * The message remains partial, as [messageTo] creates it. So it is not validated,
+         * as the shared `InboxMessage.inEarlierForm()` would do.
+         */
+        fun InboxMessage.withEarlierAddress(): @NonValidated InboxMessage =
+            toBuilder()
+                .setInboxId(inboxId.inEarlierForm())
                 .buildPartial()
     }
 }

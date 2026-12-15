@@ -34,6 +34,10 @@ import io.spine.server.delivery.given.TestCatchUpJobs.catchUpJob
 import io.spine.server.delivery.given.TestInboxMessages.catchingUp
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
 import io.spine.server.delivery.given.TestTenants
+import io.spine.server.type.given.earlierUrl
+import io.spine.server.type.given.inEarlierForm
+import io.spine.server.type.given.withEarlierPrefix
+import io.spine.server.type.typeNameIn
 import io.spine.test.delivery.Calc
 import io.spine.test.delivery.DTask
 import io.spine.test.delivery.TallyA1
@@ -153,6 +157,36 @@ internal class CatchUpJobsSpec {
 
         jobs.jobFor(catchingUp(FIRST, type)) shouldBe job
         jobs.jobFor(catchingUp(FIRST, type).ofTenant(TestTenants.X)) shouldBe job
+    }
+
+    @Test
+    fun `choose a job, whatever the prefix of the type URLs in it`() {
+        val job = catchUpJob(type, IN_PROGRESS, currentTime(), listOf(FIRST)).copy {
+            id = id.copy { projectionType = typeNameIn(projectionType).earlierUrl() }
+            request = request.copy { target[0] = target[0].withEarlierPrefix() }
+        }
+        val jobs = CatchUpJobs.of(listOf(job))
+        val ofTarget = catchingUp(FIRST, type)
+        val ofAnother = catchingUp(SECOND, type)
+
+        job.matches(ofTarget) shouldBe true
+        job.matches(ofAnother) shouldBe false
+        jobs.jobFor(ofTarget) shouldBe job
+        jobs.jobFor(ofAnother).shouldBeNull()
+    }
+
+    @Test
+    fun `choose a job for a message stored by an earlier version of the framework`() {
+        val ofTarget = catchUpJob(type, IN_PROGRESS, currentTime(), listOf(FIRST))
+        val ofAll = catchUpJob(anotherType, IN_PROGRESS, currentTime(), null)
+        val jobs = CatchUpJobs.of(listOf(ofTarget, ofAll))
+        val toTarget = catchingUp(FIRST, type).inEarlierForm()
+        val toAny = catchingUp(SECOND, anotherType).inEarlierForm()
+
+        ofTarget.matches(toTarget) shouldBe true
+        jobs.jobFor(toTarget) shouldBe ofTarget
+        ofAll.matches(toAny) shouldBe true
+        jobs.jobFor(toAny) shouldBe ofAll
     }
 
     @Test

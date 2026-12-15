@@ -26,7 +26,6 @@
 
 package io.spine.server.entity.storage
 
-import com.google.protobuf.Any
 import com.google.protobuf.Timestamp
 import io.spine.core.Event
 import io.spine.query.RecordColumn
@@ -44,9 +43,9 @@ public object EntityEventColumns : HistoryColumns<Event> {
     /**
      * Stores the identifier of the entity which emitted the event.
      */
-    override val entity_id: RecordColumn<Event, Any> =
-        RecordColumn.create("entity_id", Any::class.java) { event ->
-            event.context.producerId
+    override val entity_id: RecordColumn<Event, String> =
+        RecordColumn.create("entity_id", String::class.java) { event ->
+            event.context.producerId.toEntityIdValue()
         }
 
     /**

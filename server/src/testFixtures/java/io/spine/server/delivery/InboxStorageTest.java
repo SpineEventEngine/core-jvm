@@ -26,6 +26,7 @@ import io.spine.server.storage.AbstractStorageTest;
 import io.spine.test.delivery.AddNumber;
 import io.spine.test.delivery.Calc;
 import io.spine.testing.client.TestActorRequestFactory;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -259,7 +260,7 @@ public abstract class InboxStorageTest
                                                          .setCalculatorId(targetId)
                                                          .setValue(random.nextInt())
                                                          .build());
-        var inboxId = InboxIds.wrap(targetId, TypeUrl.of(Calc.class));
+        var inboxId = InboxIds.wrap(targetId, TypeName.of(Calc.class));
         var signalId = newSignalId(targetId, command.getId().value());
         return InboxMessage.newBuilder()
                 .setId(id)

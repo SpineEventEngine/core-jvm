@@ -41,6 +41,7 @@ import io.spine.system.server.EmptyEntityState;
 import io.spine.system.server.event.EntityCreated;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.testing.server.TestEventFactory;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 
 import static io.spine.base.Identifier.newUuid;
@@ -64,9 +65,8 @@ public class SystemContextSettingsTestEnv {
     public static MemoizingObserver<Event> postSystemEvent(EventBus systemBus, Event event) {
         systemBus.post(event);
         var filter = EventFilter.newBuilder()
-                .setEventType(event.enclosedTypeUrl()
-                                   .typeName()
-                                   .value())
+                .setEventType(TypeName.ofEnclosed(event.getMessage())
+                                      .value())
                 .build();
         var query = EventStreamQuery.newBuilder()
                 .addFilter(filter)

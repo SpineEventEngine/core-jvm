@@ -22,17 +22,25 @@ import io.spine.client.Subscription;
 import io.spine.client.SubscriptionUpdate;
 import io.spine.core.Event;
 import io.spine.server.type.EventEnvelope;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 
+import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * The update handler of {@code Subscription}s for {@code Event}s.
  */
 final class EventUpdateHandler extends UpdateHandler {
 
+    /**
+     * The name of the type of the events requested by the target.
+     */
+    private final TypeName expectedType;
+
     EventUpdateHandler(Subscription subscription, int targetIndex) {
         super(subscription, targetIndex, targetOf(subscription, targetIndex).type());
+        this.expectedType = typeNameIn(target().getType());
     }
 
     @Override
@@ -54,10 +62,7 @@ final class EventUpdateHandler extends UpdateHandler {
 
     @Override
     boolean typeMatches(EventEnvelope event) {
-        var expectedTypeUrl = target().getType();
-        var actualTypeUrl = event.typeUrl()
-                                 .value();
-        return expectedTypeUrl.equals(actualTypeUrl);
+        return expectedType.equals(event.messageTypeName());
     }
 
     /**

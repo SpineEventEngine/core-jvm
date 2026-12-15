@@ -17,13 +17,17 @@ package io.spine.server.delivery
 import com.google.common.testing.EqualsTester
 import io.spine.core.BoundedContextNames
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
+import io.spine.server.type.given.inEarlierForm
+import io.spine.test.delivery.Calc
 import io.spine.test.delivery.DTask
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements [DispatchingIdTest] with the cases of the context of a message.
+ * Supplements [DispatchingIdTest] with the cases of the context of a message,
+ * and of the messages stored by the earlier versions of the framework.
  */
 @DisplayName("`DispatchingId` should")
 internal class DispatchingIdSpec {
@@ -38,6 +42,33 @@ internal class DispatchingIdSpec {
         EqualsTester()
             .addEqualityGroup(DispatchingId(message), DispatchingId(message))
             .addEqualityGroup(DispatchingId(inAnotherContext))
+            .testEquals()
+    }
+
+    @Test
+    fun `tell apart the messages of one signal sent to different targets`() {
+        val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
+        val toAnotherId = message.copy {
+            inboxId = InboxIds.wrap("another-task", TypeName.of(DTask::class.java))
+        }
+        val toAnotherType = message.copy {
+            inboxId = InboxIds.wrap("some-task", TypeName.of(Calc::class.java))
+        }
+
+        EqualsTester()
+            .addEqualityGroup(DispatchingId(message))
+            .addEqualityGroup(DispatchingId(toAnotherId))
+            .addEqualityGroup(DispatchingId(toAnotherType))
+            .testEquals()
+    }
+
+    @Test
+    fun `equal the ID of the same message stored by an earlier version of the framework`() {
+        val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
+        val storedEarlier = message.inEarlierForm()
+
+        EqualsTester()
+            .addEqualityGroup(DispatchingId(message), DispatchingId(storedEarlier))
             .testEquals()
     }
 }

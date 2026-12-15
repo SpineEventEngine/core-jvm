@@ -118,7 +118,7 @@ internal class OriginMixinSpec {
     private fun eventMsgId(eventId: EventId): MessageId =
         messageId {
             id = AnyPacker.pack(eventId)
-            typeUrl = MessageIdMixin.EVENT_ID_TYPE_URL
+            typeUrl = id.typeUrl
         }
 
     private fun originFor(msgId: MessageId): Origin =

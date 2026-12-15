@@ -37,8 +37,10 @@ import io.spine.server.delivery.event.catchUpStarted
 import io.spine.server.delivery.given.CounterView
 import io.spine.server.delivery.given.TestCatchUpJobs.catchUpJob
 import io.spine.server.delivery.given.TestInboxMessages.catchingUp
+import io.spine.server.delivery.given.TestInboxMessages.copyWithNewId
 import io.spine.server.delivery.given.TestInboxMessages.copyWithStatus
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
+import io.spine.server.type.given.inEarlierForm
 import io.spine.testing.server.TestEventFactory
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
@@ -190,6 +192,18 @@ internal class CatchUpStationSpec {
         delivered.hasKeepUntil() shouldBe true
     }
 
+    @Test
+    fun `deliver once a message stored by an earlier version and then replayed`() {
+        val replayed = catchingUp(TARGET, type)
+        val storedEarlier = copyWithNewId(replayed).inEarlierForm()
+        val conveyor = conveyorWith(storedEarlier, replayed)
+
+        val result = stationFor(listOf(completedJob())).process(conveyor)
+
+        result.deliveredCount() shouldBe 1
+        action.passedMessages().shouldNotBeNull() shouldHaveSize 1
+    }
+
     @ParameterizedTest(name = COMPLETED_JOB_READ)
     @EnumSource(JobOrder::class)
     fun `fail if the job chosen for a message has no definite status`(
@@ -235,7 +249,7 @@ internal class CatchUpStationSpec {
     private fun startSignal(job: CatchUp): InboxMessage {
         val signal = TestEventFactory.newInstance(javaClass)
             .createEvent(catchUpStarted { id = job.id })
-        val target = InboxIds.wrap(TARGET, type)
+        val target = InboxIds.wrap(TARGET, type.typeName())
         return inboxMessage {
             id = InboxMessageMixin.generateIdWith(DeliveryStrategy.newIndex(0, 1))
             signalId = inboxSignalId { value = signal.id.value }

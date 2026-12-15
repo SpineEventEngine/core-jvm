@@ -42,14 +42,17 @@ import io.spine.protobuf.AnyPacker
 import io.spine.server.ContextSpec
 import io.spine.server.entity.EntityRecord
 import io.spine.server.entity.EntityStateKey
+import io.spine.server.entity.copy
 import io.spine.server.entity.entityRecord
 import io.spine.server.entity.entityStateKey
 import io.spine.server.storage.given.EntityRecordStorageTestEnv.TestCounterEntity
 import io.spine.server.storage.memory.InMemoryStorageFactory
+import io.spine.server.type.given.withEarlierPrefix
 import io.spine.test.storage.StgProject
 import io.spine.test.storage.StgProjectId
 import io.spine.test.storage.stgProjectId
 import io.spine.testdata.Sample
+import io.spine.type.fromJson
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -95,6 +98,18 @@ internal class EntityStateHistoryStorageSpec {
         shouldThrow<IllegalArgumentException> {
             storage.historyBackward(entityId, batchSize = -1)
         }
+    }
+
+    @Test
+    fun `read a key from the JSON form used by the earlier versions`() {
+        val storedEarlier = """
+            {"entityId": {"@type": "type.spine.io/spine.test.storage.StgProjectId"},
+             "version": 7}
+            """.trimIndent()
+
+        val key = EntityStateKey::class.java.fromJson(storedEarlier)
+
+        key shouldBe entityStateKey { version = 7 }
     }
 
     @Nested inner class
@@ -182,7 +197,7 @@ internal class EntityStateHistoryStorageSpec {
         fun `rejecting an identifier that does not match the record`() {
             val written = record(number = 1)
             val mismatching = entityStateKey {
-                entityId = written.entityId
+                entity = written.entityId.toEntityIdValue()
                 version = 42
             }
             shouldThrow<IllegalArgumentException> {
@@ -429,13 +444,62 @@ internal class EntityStateHistoryStorageSpec {
     }
 
     @Nested inner class
+    `with the records stored with another type URL prefix of the entity ID` {
+
+        private val storedEarlier = record(number = 1).withEarlierId()
+
+        @BeforeEach
+        fun storeRecord() {
+            storage.write(storedEarlier)
+        }
+
+        @Test
+        fun `find them in the history`() {
+            val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+
+            read.records() shouldContainExactly listOf(storedEarlier)
+        }
+
+        @Test
+        fun `answer the state at a given time`() {
+            storage.stateAt(entityId, currentTime()) shouldBe storedEarlier
+        }
+
+        @Test
+        fun `trim them`() {
+            val recent = record(number = 2)
+            storage.write(recent)
+
+            storage.trim(entityId, keepMostRecent = 1)
+
+            val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+            read.records() shouldContainExactly listOf(recent)
+            val stillStored = storage.delete(idOf(storedEarlier))
+            stillStored shouldBe false
+        }
+
+        @Test
+        fun `overwrite the record of the same entity and version`() {
+            val rewritten = record(number = 1)
+
+            storage.write(rewritten)
+
+            val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+            read.records() shouldContainExactly listOf(rewritten)
+        }
+
+        private fun EntityRecord.withEarlierId(): EntityRecord =
+            copy { entityId = entityId.withEarlierPrefix() }
+    }
+
+    @Nested inner class
     `support history maintenance by` {
 
         @Test
         fun `deleting a record by its identifier`() {
             val written = appendRecords(count = 2)
             val newestId = entityStateKey {
-                entityId = Identifier.pack(this@EntityStateHistoryStorageSpec.entityId)
+                entity = entityIdValueOf(entityId)
                 version = written[1].version.number
             }
 
@@ -449,10 +513,9 @@ internal class EntityStateHistoryStorageSpec {
         @Test
         fun `deleting several records at once`() {
             val written = appendRecords(count = 3)
-            val packedId = Identifier.pack(entityId)
             val ids = written.map {
                 entityStateKey {
-                    entityId = packedId
+                    entity = entityIdValueOf(entityId)
                     version = it.version.number
                 }
             }
@@ -524,7 +587,7 @@ internal class EntityStateHistoryStorageSpec {
      * Composes the history record key of the given record.
      */
     private fun idOf(record: EntityRecord): EntityStateKey = entityStateKey {
-        entityId = record.entityId
+        entity = record.entityId.toEntityIdValue()
         version = record.version.number
     }
 

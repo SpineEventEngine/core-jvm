@@ -57,6 +57,7 @@ import static com.google.protobuf.util.Timestamps.add;
 import static com.google.protobuf.util.Timestamps.subtract;
 import static io.spine.base.Time.currentTime;
 import static io.spine.grpc.StreamObservers.memoizingObserver;
+import static io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR;
 import static io.spine.protobuf.Durations2.seconds;
 import static io.spine.server.event.given.EventStoreTestEnv.assertDone;
 import static io.spine.server.event.given.EventStoreTestEnv.projectCreated;
@@ -224,6 +225,48 @@ public abstract class DefaultEventStoreTest {
             var assertResultEvents = assertThat(observer.getEvents());
             assertResultEvents.hasSize(2);
             assertResultEvents.containsExactly(taskAdded1, taskAdded2);
+        }
+
+        @Test
+        @DisplayName("type, whatever the prefix of the type URL")
+        void typeWithAnyTypeUrlPrefix() {
+            var now = currentTime();
+
+            var packedNow = taskAdded(now);
+            var withGoogleApisPrefix = withTypeUrlPrefix(taskAdded(now), "type.googleapis.com");
+            var withSpinePrefix = withTypeUrlPrefix(taskAdded(now), "type.spine.io");
+            var projectCreated = withTypeUrlPrefix(projectCreated(now), "type.spine.io");
+
+            eventStore.append(packedNow);
+            eventStore.append(withGoogleApisPrefix);
+            eventStore.append(withSpinePrefix);
+            eventStore.append(projectCreated);
+
+            var taskAddedType = EventFilter.newBuilder()
+                    .setEventType(TypeName.of(TaskAdded.class)
+                                          .value())
+                    .build();
+            var query = EventStreamQuery.newBuilder()
+                    .addFilter(taskAddedType)
+                    .build();
+            var done = new AtomicBoolean(false);
+            var observer = new ResponseObserver(done);
+            eventStore.read(query, observer);
+            assertDone(done);
+
+            assertThat(observer.getEvents())
+                    .containsExactly(packedNow, withGoogleApisPrefix, withSpinePrefix);
+        }
+
+        private Event withTypeUrlPrefix(Event event, String prefix) {
+            var message = event.getMessage();
+            var typeName = TypeName.ofEnclosed(message);
+            var repacked = message.toBuilder()
+                    .setTypeUrl(prefix + TYPE_URL_SEPARATOR + typeName.value())
+                    .build();
+            return event.toBuilder()
+                    .setMessage(repacked)
+                    .build();
         }
 
         @Test

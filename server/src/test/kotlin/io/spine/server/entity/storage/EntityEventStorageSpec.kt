@@ -27,9 +27,11 @@ import io.spine.base.Time.currentTime
 import io.spine.core.Event
 import io.spine.core.Versions.increment
 import io.spine.core.Versions.zero
+import io.spine.core.copy
 import io.spine.server.ContextSpec
 import io.spine.server.storage.given.EntityRecordStorageTestEnv.TestCounterEntity
 import io.spine.server.storage.memory.InMemoryStorageFactory
+import io.spine.server.type.given.withEarlierPrefix
 import io.spine.test.storage.StgProjectId
 import io.spine.test.storage.event.StgProjectCreated
 import io.spine.test.storage.stgProjectId
@@ -164,6 +166,20 @@ internal class EntityEventStorageSpec {
 
             read.events() shouldContainExactly written.reversed()
         }
+    }
+
+    @Test
+    fun `find the events stored with another type URL prefix of the entity ID`() {
+        val event = eventFactoryFor(entityId)
+            .createEvent(Sample.messageOfType(StgProjectCreated::class.java))
+        val storedEarlier = event.copy {
+            context = context.copy { producerId = producerId.withEarlierPrefix() }
+        }
+
+        storage.write(storedEarlier)
+
+        val read = storage.historyBackward(entityId, Int.MAX_VALUE)
+        read.events() shouldContainExactly listOf(storedEarlier)
     }
 
     @Nested inner class

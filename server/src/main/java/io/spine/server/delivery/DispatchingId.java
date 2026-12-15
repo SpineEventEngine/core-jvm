@@ -15,20 +15,35 @@
 package io.spine.server.delivery;
 
 import com.google.common.base.MoreObjects;
+import com.google.protobuf.Any;
 import io.spine.core.BoundedContextName;
+import io.spine.type.TypeName;
 
 import java.util.Objects;
+
+import static io.spine.server.type.PackedMessages.withStandardPrefix;
+import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * An identifier of the signal-to-target dispatched as {@code InboxMessage}.
  *
  * <p>The target is identified by its inbox and by the context of the inbox, because
  * several contexts may have inboxes of the same entity type.
+ *
+ * <p>The type of the target is compared by its name, and the type URL prefix of the packed ID
+ * of the target is ignored. So a message stored by an earlier version of the framework is
+ * a duplicate of the same message stored by this one.
  */
 final class DispatchingId {
 
     private final InboxSignalId signal;
-    private final InboxId inbox;
+    private final TypeName targetType;
+
+    /**
+     * The packed ID of the target with the standard type URL prefix.
+     */
+    private final Any targetId;
+
     private final BoundedContextName context;
 
     /**
@@ -36,7 +51,9 @@ final class DispatchingId {
      */
     DispatchingId(InboxMessage message) {
         this.signal = message.getSignalId();
-        this.inbox = message.getInboxId();
+        var inbox = message.getInboxId();
+        this.targetType = typeNameIn(inbox.getTypeName());
+        this.targetId = withStandardPrefix(inbox.getEntityId().getId());
         this.context = message.getContext();
     }
 
@@ -50,20 +67,22 @@ final class DispatchingId {
         }
         var id = (DispatchingId) o;
         return Objects.equals(signal, id.signal) &&
-                Objects.equals(inbox, id.inbox) &&
+                Objects.equals(targetType, id.targetType) &&
+                Objects.equals(targetId, id.targetId) &&
                 Objects.equals(context, id.context);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(signal, inbox, context);
+        return Objects.hash(signal, targetType, targetId, context);
     }
 
     @Override
     public String toString() {
         return MoreObjects.toStringHelper(this)
                           .add("signal", signal)
-                          .add("inbox", inbox)
+                          .add("targetType", targetType)
+                          .add("targetId", targetId)
                           .add("context", context)
                           .toString();
     }

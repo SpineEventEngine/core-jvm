@@ -26,7 +26,6 @@
 
 package io.spine.server.entity.storage
 
-import com.google.protobuf.Any
 import com.google.protobuf.Message
 import com.google.protobuf.Timestamp
 import io.spine.query.Columns
@@ -45,14 +44,24 @@ import io.spine.query.RecordColumn
 public interface HistoryColumns<M : Message> {
 
     /**
-     * The column with the packed identifier of the entity.
+     * The column with the identifier of the entity in the compact JSON form.
+     *
+     * The type of the identifier is not stored, because a history storage serves
+     * one entity class, and all the identifiers in it are of the same type.
+     *
+     * A message identifier is converted to JSON directly. An identifier of another type is
+     * converted as the Protobuf message wrapping it, such as `StringValue` or `Int64Value`.
+     * So the value of a `String` identifier includes the quotes.
+     *
+     * The JSON contains the names of the fields of the identifier. So renaming a field
+     * makes the history stored before that impossible to find by the identifier.
      */
     @Suppress(
         "VariableNaming",
         "PropertyName"
         /* Named after the column, per the `RecordColumns` contract. */
     )
-    public val entity_id: RecordColumn<M, Any>
+    public val entity_id: RecordColumn<M, String>
 
     /**
      * The column with the time the item was created.

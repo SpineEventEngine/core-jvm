@@ -36,8 +36,6 @@ option java_package = "io.spine.server.entity";
 option java_outer_classname = "StateKeyProto";
 option java_multiple_files = true;
 
-import "google/protobuf/any.proto";
-
 // Identifies a stored state of an entity: the entity and the version
 // at which the state became current.
 //
@@ -47,8 +45,20 @@ import "google/protobuf/any.proto";
 //
 message EntityStateKey {
 
-    // The packed identifier of the entity.
-    google.protobuf.Any entity_id = 1;
+    // Was `google.protobuf.Any entity_id`.
+    //
+    // The name is reserved along with the number, so that a parser of the JSON form
+    // of a key stored earlier ignores the old value instead of failing.
+    //
+    reserved 1;
+    reserved "entity_id";
+
+    // The identifier of the entity in the compact JSON form.
+    //
+    // It has the same value as the `entity_id` column of the history. The value does not
+    // contain the type URL of the identifier, so the key does not depend on its prefix.
+    //
+    string entity = 3;
 
     // The number of the entity version this state belongs to.
     int32 version = 2;

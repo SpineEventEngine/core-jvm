@@ -30,6 +30,7 @@ import io.spine.server.delivery.given.TestCatchUpJobs.writeJob
 import io.spine.server.entity.EntityRecord
 import io.spine.test.delivery.TallyA1
 import io.spine.test.delivery.TallyB1
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -73,7 +74,7 @@ abstract class CatchUpStorageTest {
         write(job(TALLY_B))
 
         val query = CatchUp.query()
-            .projectionType().`is`(TALLY_A.value())
+            .projectionType().`is`(TypeName.of(TallyA1::class.java).value())
             .build()
         jobsOf(storage.findAll(query)) shouldContainExactlyInAnyOrder ofTallyA
     }

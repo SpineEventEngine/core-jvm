@@ -178,7 +178,7 @@ internal class SignalExtrasSpec {
         val originId = Events.generateId()
         val rootMsgId = messageId {
             id = AnyPacker.pack(originId)
-            typeUrl = MessageIdMixin.EVENT_ID_TYPE_URL
+            typeUrl = id.typeUrl
         }
         val originMsg = origin {
             message = rootMsgId

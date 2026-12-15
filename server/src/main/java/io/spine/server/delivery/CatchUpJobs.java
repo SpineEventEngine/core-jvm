@@ -21,7 +21,7 @@ import com.google.common.collect.ImmutableTable;
 import com.google.common.collect.Table;
 import com.google.protobuf.Any;
 import io.spine.core.TenantId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -29,6 +29,8 @@ import java.util.Objects;
 
 import static io.spine.server.delivery.CatchUpStatus.COMPLETED;
 import static io.spine.server.delivery.InboxMessageStatus.TO_CATCH_UP;
+import static io.spine.server.type.PackedMessages.withStandardPrefix;
+import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * The {@code CatchUp} jobs read from the {@link CatchUpStorage}, indexed by the inboxes
@@ -62,7 +64,7 @@ final class CatchUpJobs {
 
     /**
      * The jobs catching up particular projection instances, by the type and the tenant,
-     * and by the packed target ID.
+     * and by the packed target ID with the standard type URL prefix.
      */
     private final ImmutableTable<Scope, Any, CatchUp> byTarget;
 
@@ -87,7 +89,8 @@ final class CatchUpJobs {
      */
     private static void indexTargets(CatchUp job, Table<Scope, Any, CatchUp> table) {
         var scope = Scope.of(job);
-        for (var target : job.getRequest().getTargetList()) {
+        for (var packedId : job.getRequest().getTargetList()) {
+            var target = withStandardPrefix(packedId);
             var present = table.get(scope, target);
             table.put(scope, target, present == null ? job : preferred(present, job));
         }
@@ -137,8 +140,8 @@ final class CatchUpJobs {
      */
     @Nullable CatchUp jobFor(InboxMessage message) {
         var inbox = message.getInboxId();
-        var type = TypeUrl.parse(inbox.getTypeUrl());
-        var target = inbox.getEntityId().getId();
+        var type = typeNameIn(inbox.getTypeName());
+        var target = withStandardPrefix(inbox.getEntityId().getId());
         var ofTenant = jobFor(new Scope(type, message.tenant()), target);
         if (ofTenant != null) {
             return ofTenant;
@@ -192,10 +195,10 @@ final class CatchUpJobs {
      */
     private static final class Scope {
 
-        private final TypeUrl type;
+        private final TypeName type;
         private final TenantId tenant;
 
-        private Scope(TypeUrl type, TenantId tenant) {
+        private Scope(TypeName type, TenantId tenant) {
             this.type = type;
             this.tenant = tenant;
         }
