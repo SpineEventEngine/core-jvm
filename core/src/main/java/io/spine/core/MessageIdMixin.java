@@ -93,6 +93,7 @@ interface MessageIdMixin extends MessageIdOrBuilder, FieldAwareMessage {
         return MessageId.newBuilder()
                         .setId(getId())
                         .setTypeName(getTypeName())
+                        .setVersion(version)
                         .build();
     }
 

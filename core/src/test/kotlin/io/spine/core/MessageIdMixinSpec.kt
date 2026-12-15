@@ -130,6 +130,7 @@ internal class MessageIdMixinSpec {
         val withVersion = msgId.withVersion(version)
         withVersion.id shouldBe msgId.id
         withVersion.typeName shouldBe msgId.typeName
+        withVersion.version shouldBe version
     }
 
     @Test
