@@ -94,7 +94,7 @@ internal class AccessorReceptorSpec {
         }
 
         val process = StaticAccessorsProcess::class.java.name
-        val companion = StaticAccessorsProcess.Companion::class.java.name
+        val companion = StaticAccessorsProcess.Companion::class.java.canonicalName
         error.message shouldBe "The process manager class `$process` has functions" +
                 " that cannot be receptors:" +
                 "\n - ${onAccessor(GETTER, "$companion.reaction", React::class)}" +

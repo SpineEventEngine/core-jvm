@@ -125,7 +125,7 @@ private fun Class<*>.misplacementOf(
                 baseClass = baseClass,
                 method = method.quotedReference(),
                 annotation = annotation,
-                handlerClass = Diags.backtick(name),
+                handlerClass = Diags.backtick(sourceName()),
                 noun = noun
             )
         else -> null
@@ -167,7 +167,7 @@ private fun Method.inAbstractType(annotation: Class<out Annotation>, noun: Metho
     return receptorAnnotationInAbstractType(
         method = quotedReference(),
         annotation = annotation,
-        supertype = Diags.backtick(supertype.name),
+        supertype = Diags.backtick(supertype.sourceName()),
         kind = kind,
         noun = noun
     )

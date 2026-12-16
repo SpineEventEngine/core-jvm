@@ -425,7 +425,7 @@ internal class ReceptorPlacementSpec {
         }
 
         val process = CrossPackageReactingProcess::class.java.name
-        val superclass = PackagePrivateReactors.ReactingBase::class.java.name
+        val superclass = PackagePrivateReactors.ReactingBase::class.java.canonicalName
         error.message shouldBe "The process manager class `$process` has a function" +
                 " that cannot be a receptor:" +
                 "\n - The method `$superclass.on(PmProjectStarted)` is annotated with" +

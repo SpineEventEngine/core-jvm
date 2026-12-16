@@ -71,7 +71,7 @@ public final class HandlerFieldFilterClashError extends ModelError {
                                  Method firstMethod,
                                  Method secondMethod) {
         super(SignatureTexts.filterClash(
-                containingClass.getName(),
+                Classes.sourceName(containingClass),
                 Methods.reference(firstMethod),
                 Methods.reference(secondMethod)
         ));

@@ -63,8 +63,12 @@ public abstract class ModelClass<T> {
                         && Objects.equals(this.rawClass, other.rawClass));
     }
 
+    /**
+     * Obtains the name of the {@linkplain #rawClass() raw class}, as the source code
+     * refers to it.
+     */
     @Override
     public String toString() {
-        return rawClass.getName();
+        return Classes.sourceName(rawClass);
     }
 }

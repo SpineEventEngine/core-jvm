@@ -38,7 +38,7 @@ import kotlin.reflect.jvm.kotlinFunction
  * The reference is the [short reference][shortReference] prefixed with the qualified name
  * of the declaring class.
  */
-public fun Method.reference(): String = "${declaringClass.name}.${shortReference()}"
+public fun Method.reference(): String = "${declaringClass.sourceName()}.${shortReference()}"
 
 /**
  * Obtains the reference to this method within its class, such as `on(TaskDone)`.
@@ -237,7 +237,7 @@ private fun Class<*>.declaredPropertyAccessors(): Map<Method, Pair<String, Prope
             kotlinClass.declaredMemberExtensionProperties
     return buildMap {
         properties.forEach { property ->
-            val reference = Diags.backtick("$name.${property.name}")
+            val reference = Diags.backtick("${sourceName()}.${property.name}")
             property.javaGetter?.let { put(it, reference to PropertyAccessor.GETTER) }
             (property as? KMutableProperty<*>)?.javaSetter?.let {
                 put(it, reference to PropertyAccessor.SETTER)

@@ -30,12 +30,12 @@ import java.lang.reflect.Parameter;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.primitives.Primitives.wrap;
 import static io.spine.core.TypeUrlFields.withoutUrlPrefix;
 import static io.spine.server.model.AbstractReceptor.firstParamType;
 import static io.spine.string.Stringifiers.fromString;
+import static io.spine.util.Exceptions.newIllegalArgumentException;
 
 /**
  * Allows filtering messages passed by a handler method by a value of the message field.
@@ -128,7 +128,7 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
         var field = Field.parse(fieldPath);
         var fieldType = field.findType(paramType).orElseThrow(() -> new ModelError(
                 "The message with the type `%s` does not have the field `%s`.",
-                paramType.getName(), field
+                Classes.sourceName(paramType), field
         ));
         // Stringifiers are registered for boxed types, and `test()` compares boxed field values.
         var expectedValue = fromString(value, wrap(fieldType));
@@ -149,9 +149,11 @@ public final class ArgumentFilter implements Predicate<SignalMessage> {
 
     private static Parameter firstParameterOf(Method method) {
         var parameters = method.getParameters();
-        checkArgument(parameters.length >= 1,
-                      "The method `%s.%s()` does not have parameters.",
-                      method.getDeclaringClass().getName(), method.getName());
+        if (parameters.length == 0) {
+            throw newIllegalArgumentException(
+                    "The method `%s` does not have parameters.", Methods.reference(method)
+            );
+        }
         return parameters[0];
     }
 
