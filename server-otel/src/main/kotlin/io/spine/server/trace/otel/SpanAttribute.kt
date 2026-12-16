@@ -26,6 +26,7 @@
 
 package io.spine.server.trace.otel
 
+import io.spine.core.typeNameIn
 import io.spine.protobuf.AnyPacker.unpack
 import io.spine.string.Stringifiers
 import io.spine.type.toCompactJson
@@ -73,19 +74,19 @@ internal enum class SpanAttribute(val key: String) {
     },
 
     /**
-     * The type URL of the entity that handled the signal.
+     * The name of the state type of the entity that handled the signal.
      */
     ENTITY_TYPE("spine.entity.type") {
         override fun valueIn(span: SignalSpan): String =
-            span.receiver.typeUrl
+            typeNameIn(span.receiver.typeName).value()
     },
 
     /**
-     * The type URL of the handled signal.
+     * The name of the type of the handled signal.
      */
     SIGNAL_TYPE("spine.signal.type") {
         override fun valueIn(span: SignalSpan): String =
-            span.signal.enclosedTypeUrl().value()
+            span.signal.enclosedTypeName().value()
     };
 
     /**

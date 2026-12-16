@@ -14,8 +14,9 @@
 
 @file:JvmName("TypeUrlFields")
 
-package io.spine.server.type
+package io.spine.core
 
+import io.spine.annotation.Internal
 import io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR
 import io.spine.type.TypeName
 
@@ -29,7 +30,8 @@ import io.spine.type.TypeName
  *
  * @throws IllegalArgumentException If the value has no type name.
  */
-internal fun typeNameIn(value: String): TypeName {
+@Internal
+public fun typeNameIn(value: String): TypeName {
     val name = withoutUrlPrefix(value)
     require(name.isNotBlank()) { "No type name in the value `$value`." }
     return TypeName.of(name)
@@ -40,5 +42,6 @@ internal fun typeNameIn(value: String): TypeName {
  *
  * Unlike [typeNameIn], accepts any string. A value with no slash is returned as is.
  */
-internal fun withoutUrlPrefix(value: String): String =
+@Internal
+public fun withoutUrlPrefix(value: String): String =
     value.substringAfterLast(TYPE_URL_SEPARATOR)

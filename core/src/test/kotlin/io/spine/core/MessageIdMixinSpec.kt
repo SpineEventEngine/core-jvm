@@ -63,7 +63,7 @@ internal class MessageIdMixinSpec {
         }
 
         @Test
-        fun `whatever the prefix of its type URL`() {
+        fun `whatever the prefix of the type URL of the packed ID`() {
             val eventId = Events.generateId()
             val msgId = eventMessageId(eventId).withEarlierPrefix()
             msgId.isEvent shouldBe true
@@ -101,7 +101,7 @@ internal class MessageIdMixinSpec {
         }
 
         @Test
-        fun `whatever the prefix of its type URL`() {
+        fun `whatever the prefix of the type URL of the packed ID`() {
             val commandId = CommandId.generate()
             val msgId = commandMessageId(commandId).withEarlierPrefix()
             msgId.isCommand shouldBe true
@@ -129,7 +129,7 @@ internal class MessageIdMixinSpec {
         val version = GivenVersion.withNumber(5)
         val withVersion = msgId.withVersion(version)
         withVersion.id shouldBe msgId.id
-        withVersion.typeUrl shouldBe msgId.typeUrl
+        withVersion.typeName shouldBe msgId.typeName
         withVersion.version shouldBe version
     }
 
@@ -160,12 +160,12 @@ internal class MessageIdMixinSpec {
     private fun eventMessageId(eventId: EventId = Events.generateId()): MessageId =
         messageId {
             id = AnyPacker.pack(eventId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
 
     private fun commandMessageId(commandId: CommandId = CommandId.generate()): MessageId =
         messageId {
             id = AnyPacker.pack(commandId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
 }

@@ -41,6 +41,8 @@ import io.spine.server.tenant.SubscriptionOperation
 import io.spine.server.tenant.TenantAwareOperation
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.EventEnvelope
+import io.spine.server.type.toTypeUrl
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import kotlin.jvm.optionals.getOrNull
 
@@ -416,7 +418,7 @@ public class Stand private constructor(
 
     /**
      * Factory method that determines a proper [QueryProcessor] implementation
-     * depending on [TypeUrl] of the incoming [Query.getTarget].
+     * depending on the type of the incoming [Query.getTarget].
      *
      * As `Stand` accumulates the read-side updates from various repositories,
      * the `Query` processing varies a lot. The target type of the incoming `Query`
@@ -426,8 +428,8 @@ public class Stand private constructor(
      * @param type The target type of the `Query`.
      * @return Suitable implementation of `QueryProcessor`.
      */
-    private fun processorFor(type: TypeUrl): QueryProcessor =
-        typeRegistry.recordRepositoryOf(type)
+    private fun processorFor(type: TypeName): QueryProcessor =
+        typeRegistry.recordRepositoryOf(type.toTypeUrl())
             .getOrNull()
             ?.let { EntityQueryProcessor(it) }
             ?: NO_OP_PROCESSOR

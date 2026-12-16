@@ -17,15 +17,15 @@
 package io.spine.client
 
 import com.google.protobuf.Message
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 
 /**
- * Obtains the type URLs of the targets of this subscription, in the order of the targets.
+ * Obtains the type names of the targets of this subscription, in the order of the targets.
  */
 internal fun Subscription.typesOfTargets(): List<String> = topic.targetList.map { it.type }
 
 /**
- * Obtains the type URLs of the given classes, in their order.
+ * Obtains the type names of the given classes, in their order.
  */
-internal fun typeUrls(vararg types: Class<out Message>): List<String> =
-    types.map { TypeUrl.of(it).value() }
+internal fun typeNames(vararg types: Class<out Message>): List<String> =
+    types.map { TypeName.of(it).value() }

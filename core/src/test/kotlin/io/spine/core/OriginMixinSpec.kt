@@ -31,6 +31,7 @@ import io.spine.base.Time.currentTime
 import io.spine.protobuf.AnyPacker
 import io.spine.testing.core.given.GivenTenantId
 import io.spine.testing.core.given.GivenUserId
+import io.spine.type.TypeName
 import io.spine.validation.FieldAwareMessage
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -118,7 +119,7 @@ internal class OriginMixinSpec {
     private fun eventMsgId(eventId: EventId): MessageId =
         messageId {
             id = AnyPacker.pack(eventId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
 
     private fun originFor(msgId: MessageId): Origin =

@@ -27,9 +27,10 @@
 package io.spine.testing.server.blackbox.probe;
 
 import com.google.protobuf.Empty;
+import com.google.protobuf.Message;
 import io.spine.core.MessageId;
 import io.spine.testing.server.blackbox.probe.DiagnosticLogging;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -80,6 +81,24 @@ abstract class DiagnosticLoggingTest {
     }
 
     /**
+     * Ensures that the name of the given type has been logged in backticks,
+     * without the prefix of a type URL.
+     */
+    protected void assertTypeNameLogged(Class<? extends Message> type) {
+        assertLogged('`' + TypeName.of(type).value() + '`');
+    }
+
+    /**
+     * Returns the given ID in the form written by the earlier versions of the framework,
+     * with a type URL instead of the type name.
+     */
+    protected static MessageId inEarlierForm(MessageId id) {
+        return id.toBuilder()
+                .setTypeName("type.spine.io/" + id.getTypeName())
+                .build();
+    }
+
+    /**
      * Sets up the logger to intercept.
      */
     protected abstract Logger logger();
@@ -90,7 +109,7 @@ abstract class DiagnosticLoggingTest {
     protected static MessageId entity() {
         return MessageId.newBuilder()
                 .setId(pack(newUuid()))
-                .setTypeUrl(TypeUrl.of(Empty.class).value())
+                .setTypeName(TypeName.of(Empty.class).value())
                 .build();
     }
 }

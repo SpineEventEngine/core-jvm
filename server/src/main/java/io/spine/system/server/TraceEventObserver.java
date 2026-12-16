@@ -64,7 +64,7 @@ public final class TraceEventObserver extends AbstractSubscriber {
         } catch (Exception e) {
             logger().atError().withCause(e).log(() -> format(
                     "Error during trace construction on the event with type `%s`.",
-                    payload.enclosedTypeUrl()));
+                    payload.enclosedTypeName()));
         }
     }
 }

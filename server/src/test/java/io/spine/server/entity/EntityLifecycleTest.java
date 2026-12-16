@@ -95,7 +95,7 @@ class EntityLifecycleTest {
                 .build();
         var causeMessage = MessageId.newBuilder()
                 .setId(AnyPacker.pack(causeEventId))
-                .setTypeUrl("example.com/test.Event")
+                .setTypeName("test.Event")
                 .buildPartial();
         lifecycle.onStateChanged(change,
                                  ImmutableSet.of(causeMessage),

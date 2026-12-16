@@ -33,8 +33,8 @@ option java_multiple_files = true;
 
 // Fully qualified name of an entity type.
 //
-// Unlike a type URL of the entity state, an `EntityTypeName` represents the name of the entity
-// class in the implementation language, such as Java.
+// Unlike the Protobuf type name of the entity state, an `EntityTypeName` represents the name
+// of the entity class in the implementation language, such as Java.
 //
 message EntityTypeName {
 

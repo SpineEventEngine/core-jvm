@@ -31,7 +31,7 @@ import io.spine.core.MessageId;
 import io.spine.core.Signal;
 import io.spine.server.trace.AbstractTracer;
 import io.spine.system.server.EntityTypeName;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Set;
 
@@ -51,11 +51,11 @@ public final class MemoizingTracer extends AbstractTracer {
         super(signal);
     }
 
-    public boolean isReceiver(Message entityId, TypeUrl entityStateType) {
+    public boolean isReceiver(Message entityId, TypeName entityStateType) {
         checkNotNull(entityId);
         var id = MessageId.newBuilder()
                 .setId(pack(entityId))
-                .setTypeUrl(entityStateType.value())
+                .setTypeName(entityStateType.value())
                 .build();
         return receivers.contains(id);
     }

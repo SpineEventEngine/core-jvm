@@ -68,10 +68,8 @@ internal class QueryValidator(
         return typeRegistryContains(target) && (!refuseInternal || isExposedState(target))
     }
 
-    override fun errorMessage(request: Query): String {
-        val targetType = getTypeOf(request.target)
-        return "The query target type is not supported: ${targetType.typeName()}"
-    }
+    override fun errorMessage(request: Query): String =
+        "The query target type is not supported: ${request.target.type()}"
 
     private companion object {
 

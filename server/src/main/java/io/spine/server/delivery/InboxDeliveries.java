@@ -24,7 +24,7 @@ import java.util.Objects;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
 import static com.google.common.collect.Maps.newConcurrentMap;
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static java.util.stream.Collectors.joining;
 
@@ -172,7 +172,7 @@ final class InboxDeliveries {
                 "Cannot deliver a message to `%s` with the ID `%s`: an earlier version of" +
                         " the framework wrote it. Before upgrading, let every catch-up" +
                         " complete, and the `Delivery` deliver every message.",
-                inboxId.getTypeName(), target);
+                typeNameIn(inboxId.getTypeName()), target);
     }
 
     /**

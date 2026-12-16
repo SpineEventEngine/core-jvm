@@ -38,7 +38,7 @@ import java.lang.reflect.Method;
 @Immutable
 public final class StateSubscriberMethod extends SubscriberMethod {
 
-    private static final FieldPath ENTITY_TYPE_URL = Field.parse("entity.type_url").path();
+    private static final FieldPath ENTITY_TYPE_NAME = Field.parse("entity.type_name").path();
 
     private final Class<? extends EntityState<?>> stateType;
 
@@ -64,7 +64,7 @@ public final class StateSubscriberMethod extends SubscriberMethod {
 
     @Override
     protected ArgumentFilter createFilter() {
-        return ArgumentFilter.acceptingType(ENTITY_TYPE_URL, TypeName.of(stateType));
+        return ArgumentFilter.acceptingType(ENTITY_TYPE_NAME, TypeName.of(stateType));
     }
 
     /**

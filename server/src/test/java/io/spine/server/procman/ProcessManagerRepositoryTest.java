@@ -231,7 +231,7 @@ class ProcessManagerRepositoryTest
         var randomCommandId = CommandId.generate();
         var originId = MessageId.newBuilder()
                 .setId(pack(randomCommandId))
-                .setTypeUrl("example.org/example.test.InjectEvent")
+                .setTypeName("example.test.InjectEvent")
                 .buildPartial();
         var actor = requestFactory.newActorContext();
         var origin = Origin.newBuilder()

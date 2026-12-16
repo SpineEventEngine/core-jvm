@@ -24,6 +24,7 @@ import io.spine.test.core.projectCreated
 import io.spine.test.core.projectId
 import io.spine.testing.core.given.GivenTenantId
 import io.spine.testing.core.given.GivenUserId
+import io.spine.type.TypeName
 import io.spine.validation.FieldAwareMessage
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
@@ -159,7 +160,7 @@ internal class EventMixinSpec {
         val originEventId = Events.generateId()
         val originMsgId = messageId {
             id = AnyPacker.pack(originEventId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
         val pastMessage = origin {
             message = originMsgId

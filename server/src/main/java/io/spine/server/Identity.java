@@ -31,6 +31,7 @@ import com.google.protobuf.Empty;
 import io.spine.annotation.Internal;
 import io.spine.base.Identifier;
 import io.spine.core.MessageId;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 
 import static com.google.common.base.Preconditions.checkNotNull;
@@ -42,7 +43,7 @@ import static io.spine.util.Preconditions2.checkNotEmptyOrBlank;
 @Internal
 public final class Identity {
 
-    private static final TypeUrl EMPTY_URL = TypeUrl.of(Empty.class);
+    private static final TypeName EMPTY_TYPE = TypeName.of(Empty.class);
 
     /** Prevents instantiation of this utility class. */
     private Identity() {
@@ -79,12 +80,12 @@ public final class Identity {
         return MessageId
                 .newBuilder()
                 .setId(producerId)
-                .setTypeUrl(EMPTY_URL.value())
+                .setTypeName(EMPTY_TYPE.value())
                 .build();
     }
 
     /**
-     * Creates the identity of the entity state by its ID and type URL.
+     * Creates the identity of the entity state by its ID and type.
      */
     public static MessageId ofEntity(Object entityId, TypeUrl entityType) {
         checkNotNull(entityId);
@@ -92,7 +93,7 @@ public final class Identity {
         return MessageId
                 .newBuilder()
                 .setId(Identifier.pack(entityId))
-                .setTypeUrl(entityType.value())
+                .setTypeName(entityType.typeName().value())
                 .build();
     }
 }

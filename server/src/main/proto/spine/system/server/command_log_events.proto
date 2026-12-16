@@ -100,8 +100,8 @@ message UnsupportedCommandReceived {
     // The ID of the command.
     core.CommandId id = 1 [(required) = true];
 
-    // The type URL of the command message.
-    string type_url = 2 [(required) = true];
+    // The fully qualified Protobuf type name of the command message.
+    string type_name = 2 [(required) = true];
 }
 
 // An event emitted when a multi-tenant `CommandBus` does not accept a command because

@@ -21,11 +21,13 @@ import io.kotest.matchers.shouldNotBe
 import io.spine.base.Field
 import io.spine.base.Time.currentTime
 import io.spine.protobuf.AnyPacker
+import io.spine.test.core.ProjectCreated
 import io.spine.test.core.projectCreated
 import io.spine.test.core.projectId
 import io.spine.testing.core.given.GivenCommandContext
 import io.spine.testing.core.given.GivenTenantId
 import io.spine.testing.core.given.GivenUserId
+import io.spine.type.TypeName
 import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -42,9 +44,9 @@ internal class SignalExtrasSpec {
     `Signal interface` {
 
         @Test
-        fun `return enclosed type URL`() {
+        fun `return the name of the enclosed type`() {
             val event = stubEvent()
-            event.enclosedTypeUrl() shouldNotBe null
+            event.enclosedTypeName() shouldBe TypeName.of(ProjectCreated::class.java)
         }
 
         @Test
@@ -68,11 +70,11 @@ internal class SignalExtrasSpec {
         }
 
         @Test
-        fun `return the identity builder with ID and type URL`() {
+        fun `return the identity builder with ID and type name`() {
             val event = stubEvent()
             val builder = event.identityBuilder()
             builder shouldNotBe null
-            builder.typeUrl.isNotBlank() shouldBe true
+            builder.typeName shouldBe "spine.test.envelope.ProjectCreated"
         }
 
         @Test
@@ -178,7 +180,7 @@ internal class SignalExtrasSpec {
         val originId = Events.generateId()
         val rootMsgId = messageId {
             id = AnyPacker.pack(originId)
-            typeUrl = id.typeUrl
+            typeName = TypeName.ofEnclosed(id).value()
         }
         val originMsg = origin {
             message = rootMsgId

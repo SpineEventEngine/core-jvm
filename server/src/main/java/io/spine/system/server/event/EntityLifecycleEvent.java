@@ -31,7 +31,9 @@ import io.spine.annotation.GeneratedMixin;
 import io.spine.annotation.Internal;
 import io.spine.base.EventMessage;
 import io.spine.core.MessageId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
+
+import static io.spine.core.TypeUrlFields.typeNameIn;
 
 /**
  * A common base for events describing the {@link io.spine.server.entity.Entity Entity} lifecycle.
@@ -43,9 +45,10 @@ public interface EntityLifecycleEvent extends EventMessage {
 
     MessageId getEntity();
 
-    default TypeUrl entityType() {
-        var typeUrl = getEntity().getTypeUrl();
-        var result = TypeUrl.parse(typeUrl);
-        return result;
+    /**
+     * Obtains the name of the type of the entity state.
+     */
+    default TypeName entityType() {
+        return typeNameIn(getEntity().getTypeName());
     }
 }

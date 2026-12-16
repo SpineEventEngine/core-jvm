@@ -56,8 +56,8 @@ message UnsupportedQueryReceived {
     // The ID of the query.
     client.QueryId id = 1 [(required) = true];
 
-    // The type URL of the query target.
-    string type_url = 2 [(required) = true];
+    // The fully qualified Protobuf type name of the query target.
+    string type_name = 2 [(required) = true];
 
     // The actor context of the query.
     core.ActorContext actor_context = 3 [(required) = true];

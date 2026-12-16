@@ -30,11 +30,11 @@ import io.spine.base.CommandMessage;
 import io.spine.server.type.EventEnvelope;
 import io.spine.server.type.given.GivenEvent;
 import io.spine.testing.core.given.GivenUserId;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.protobuf.AnyPacker.pack;
 import static io.spine.server.event.EventFactory.on;
 
@@ -58,8 +58,8 @@ class SignalTest {
         assertThat(origin.getMessage())
                 .isEqualTo(originalEvent.messageId());
         var grandOrigin = origin.getGrandOrigin();
-        var grandOriginType = TypeUrl.parse(grandOrigin.getMessage()
-                                                       .getTypeUrl());
+        var grandOriginType = typeNameIn(grandOrigin.getMessage()
+                                                    .getTypeName());
         assertThat(grandOriginType.toJavaClass())
                 .isAssignableTo(CommandMessage.class);
         assertThat(grandOrigin.hasGrandOrigin())

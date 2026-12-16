@@ -32,7 +32,6 @@ import com.google.protobuf.StringValue;
 import io.spine.test.client.TestEntity;
 import io.spine.test.queries.TaskId;
 import io.spine.testing.UtilityClassTest;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -41,7 +40,6 @@ import static io.spine.client.Targets.acceptingOnly;
 import static io.spine.client.Targets.allOf;
 import static io.spine.client.Targets.someOf;
 import static io.spine.client.given.TargetsTestEnv.newTaskId;
-import static io.spine.type.TypeUrl.parse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -61,11 +59,11 @@ class TargetsTest extends UtilityClassTest<Targets> {
         void allOfType() {
             var target = allOf(TestEntity.class);
 
-            assertUrl(target);
+            assertType(target);
         }
 
-        private void assertUrl(Target target) {
-            assertEquals(TypeUrl.of(TestEntity.class), parse(target.getType()));
+        private void assertType(Target target) {
+            assertEquals("spine.test.queries.TestEntity", target.getType());
         }
 
         @Test
@@ -74,7 +72,7 @@ class TargetsTest extends UtilityClassTest<Targets> {
             var taskId = newTaskId();
             var target = someOf(TestEntity.class, ImmutableSet.of(taskId));
 
-            assertUrl(target);
+            assertType(target);
 
             var expected = acceptingOnly(taskId);
             assertEquals(expected, target.getFilters());
@@ -89,7 +87,7 @@ class TargetsTest extends UtilityClassTest<Targets> {
 
             var target = someOf(TestEntity.class, ImmutableSet.of(firstId, secondId, thirdId));
 
-            assertUrl(target);
+            assertType(target);
 
             var expected = acceptingOnly(StringValue.of(firstId),
                                          StringValue.of(secondId),
@@ -106,7 +104,7 @@ class TargetsTest extends UtilityClassTest<Targets> {
 
             var target = someOf(TestEntity.class, ImmutableSet.of(firstId, secondId, thirdId));
 
-            assertUrl(target);
+            assertType(target);
 
             var expected = acceptingOnly(Int32Value.of(firstId),
                                          Int32Value.of(secondId),
@@ -123,7 +121,7 @@ class TargetsTest extends UtilityClassTest<Targets> {
 
             var target = someOf(TestEntity.class, ImmutableSet.of(firstId, secondId, thirdId));
 
-            assertUrl(target);
+            assertType(target);
 
             var expected = acceptingOnly(Int64Value.of(firstId),
                                          Int64Value.of(secondId),

@@ -40,6 +40,7 @@ import io.spine.system.server.given.entity.PersonProcman;
 import io.spine.system.server.given.entity.PersonProcmanRepository;
 import io.spine.system.server.given.entity.PersonProjection;
 import io.spine.testing.client.TestActorRequestFactory;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -276,11 +277,11 @@ class EntityEventsTest {
     }
 
     private void checkEntityCreated(EntityOption.Kind entityKind,
-                                    TypeUrl entityType) {
+                                    TypeName entityType) {
         var event = eventAccumulator.assertReceivedEvent(EntityCreated.class);
         var entityId = event.getEntity();
         assertId(entityId);
-        assertEquals(entityType.value(), entityId.getTypeUrl());
+        assertEquals(entityType.value(), entityId.getTypeName());
         assertEquals(entityKind, event.getKind());
     }
 
@@ -291,7 +292,7 @@ class EntityEventsTest {
         var payload = (PersonCreated) event.getPayload()
                                            .enclosedMessage();
         assertId(receiver);
-        assertEquals(PersonProjection.TYPE.value(), receiver.getTypeUrl());
+        assertEquals(PersonProjection.TYPE.value(), receiver.getTypeName());
         assertEquals(id, payload.getId());
     }
 
@@ -311,7 +312,7 @@ class EntityEventsTest {
                 commandDispatchedEvent.getPayload()
                                       .enclosedMessage();
         assertId(receiver);
-        assertEquals(PersonAggregate.TYPE.value(), receiver.getTypeUrl());
+        assertEquals(PersonAggregate.TYPE.value(), receiver.getTypeName());
         assertEquals(id, payload.getId());
     }
 
@@ -319,7 +320,7 @@ class EntityEventsTest {
         var event = eventAccumulator.assertReceivedEvent(EntityArchived.class);
         var entityId = event.getEntity();
         assertEquals(PersonAggregate.TYPE.value(),
-                     entityId.getTypeUrl());
+                     entityId.getTypeName());
         assertId(entityId);
     }
 
@@ -327,7 +328,7 @@ class EntityEventsTest {
         var event = eventAccumulator.assertReceivedEvent(EntityDeleted.class);
         var entityId = event.getEntity();
         assertEquals(PersonProjection.TYPE.value(),
-                     entityId.getTypeUrl());
+                     entityId.getTypeName());
         assertId(entityId);
     }
 
@@ -335,7 +336,7 @@ class EntityEventsTest {
         var event = eventAccumulator.assertReceivedEvent(EntityUnarchived.class);
         var entityId = event.getEntity();
         assertEquals(PersonAggregate.TYPE.value(),
-                     entityId.getTypeUrl());
+                     entityId.getTypeName());
         assertId(entityId);
     }
 
@@ -343,7 +344,7 @@ class EntityEventsTest {
         var event = eventAccumulator.assertReceivedEvent(EntityRestored.class);
         var entityId = event.getEntity();
         assertEquals(PersonProjection.TYPE.value(),
-                     entityId.getTypeUrl());
+                     entityId.getTypeName());
         assertId(entityId);
     }
 

@@ -33,6 +33,7 @@ import io.spine.server.app.RefusedRequest
 import io.spine.server.stand.InvalidRequestException
 import io.spine.server.stand.ReadSideFilters
 import io.spine.server.stand.UnsupportedRequestException
+import io.spine.server.type.toTypeUrl
 import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.system.server.event.QueryTenantNotExpected
 import io.spine.system.server.event.QueryTenantNotSpecified
@@ -105,7 +106,7 @@ public class QueryService private constructor(
     ) : ServiceDelegate<Query, QueryResponse>(service, types, application) {
 
         override fun enclosedMessageTypes(request: Query): ImmutableList<TypeUrl> =
-            ImmutableList.of(request.target.type())
+            ImmutableList.of(request.target.type().toTypeUrl())
 
         override fun tenantOf(request: Query): TenantId = request.context.tenantId
 
@@ -154,7 +155,7 @@ public class QueryService private constructor(
             } catch (ignored: UnsupportedRequestException) {
                 val unsupported = UnsupportedQueryReceived.newBuilder()
                     .setId(request.id)
-                    .setTypeUrl(request.target.type)
+                    .setTypeName(request.target.type().value())
                     .setActorContext(request.context)
                     .build()
                 reject(context, request, unsupported, UNSUPPORTED_REQUEST, observer)

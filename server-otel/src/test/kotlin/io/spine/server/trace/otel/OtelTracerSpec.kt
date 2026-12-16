@@ -129,7 +129,7 @@ internal class OtelTracerSpec {
             val attributes = span().attributes
             attributes["spine.bounded_context"] shouldBe spec.name().value
             attributes["spine.signal.id"] shouldBe command.id().value()
-            attributes["spine.signal.type"] shouldBe command.enclosedTypeUrl().value()
+            attributes["spine.signal.type"] shouldBe command.enclosedTypeName().value()
             attributes["spine.entity.id"] shouldBe Stringifiers.toString(FLIGHT)
             attributes["spine.entity.type"] shouldBe FLIGHT_TYPE.value()
             attributes shouldContainKey "spine.tenant"
@@ -153,7 +153,7 @@ internal class OtelTracerSpec {
 
     private fun flightReceiver() = messageId {
         id = Identifier.pack(FLIGHT)
-        typeUrl = FLIGHT_TYPE.value()
+        typeName = FLIGHT_TYPE.value()
         version = zero()
     }
 

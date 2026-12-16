@@ -23,7 +23,7 @@ import io.spine.client.TargetFilters;
 import io.spine.protobuf.AnyPacker;
 import io.spine.test.client.TestEntity;
 import io.spine.test.client.TestEntityId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import io.spine.validation.NonValidated;
 
 import java.util.Collection;
@@ -40,7 +40,7 @@ public final class QueryFactoryTestEnv {
 
     // See {@code client_requests.proto} for declaration.
     public static final Class<TestEntity> TEST_ENTITY_TYPE = TestEntity.class;
-    private static final TypeUrl TEST_ENTITY_TYPE_URL = TypeUrl.of(TEST_ENTITY_TYPE);
+    private static final TypeName TEST_ENTITY_TYPE_NAME = TypeName.of(TEST_ENTITY_TYPE);
 
     /** Prevents instantiation of this test environment class. */
     private QueryFactoryTestEnv() {
@@ -83,7 +83,7 @@ public final class QueryFactoryTestEnv {
         var entityTarget = query.getTarget();
         assertNotNull(entityTarget);
 
-        assertEquals(TEST_ENTITY_TYPE_URL.value(), entityTarget.getType());
+        assertEquals(TEST_ENTITY_TYPE_NAME.value(), entityTarget.getType());
         return entityTarget;
     }
 

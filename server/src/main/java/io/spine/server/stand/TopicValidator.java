@@ -91,7 +91,6 @@ final class TopicValidator extends AbstractTargetValidator<Topic> {
     }
 
     private static String errorMessage(Target target) {
-        var targetType = getTypeOf(target);
-        return format("The topic target type is not supported: %s", targetType.typeName());
+        return format("The topic target type is not supported: %s", target.type());
     }
 }

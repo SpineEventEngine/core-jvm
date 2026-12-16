@@ -126,6 +126,6 @@ message UnsupportedEventReceived {
     // The ID of the event.
     core.EventId id = 1 [(required) = true];
 
-    // The type URL of the event message.
-    string type_url = 2 [(required) = true];
+    // The fully qualified Protobuf type name of the event message.
+    string type_name = 2 [(required) = true];
 }

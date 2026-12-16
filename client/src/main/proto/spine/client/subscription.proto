@@ -52,7 +52,8 @@ message Topic {
 
     TopicId id = 1 [(required) = true];
 
-    // The targets of interest, e.g. event or entity type URLs with subscription criteria.
+    // The targets of interest, e.g. the names of event or entity state types with
+    // subscription criteria.
     //
     // Each target is matched on its own. One type may appear in several targets,
     // e.g. with different criteria.

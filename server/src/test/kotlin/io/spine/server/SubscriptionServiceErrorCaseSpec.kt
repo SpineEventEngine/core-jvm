@@ -137,6 +137,14 @@ internal class SubscriptionServiceErrorCaseSpec {
         }
 
         @Test
+        fun `targets a type that is unknown to the server, and sent as a plain name`() {
+            subscribe(targeting("spine.test.NoSuchType")).errorCase() shouldBe UNSUPPORTED_REQUEST
+            subscribe(targeting("nonsense")).errorCase() shouldBe UNSUPPORTED_REQUEST
+
+            monitor.events.shouldBeEmpty()
+        }
+
+        @Test
         fun `targets an event type, and fails validation`() {
             val invalid = requests.topic().allOf(CTaskCreated::class.java).toBuilder()
                 .clearId()
@@ -347,6 +355,16 @@ internal class SubscriptionServiceErrorCaseSpec {
     }
 
     private fun projectsTopic(): Topic = requests.topic().allOf(AggProject::class.java)
+
+    /**
+     * Creates a topic whose target has the given value as its type.
+     */
+    private fun targeting(type: String): Topic {
+        val topic = projectsTopic()
+        return topic.toBuilder()
+            .setTarget(0, topic.getTarget(0).toBuilder().setType(type))
+            .build()
+    }
 
     private fun subscribed(): Subscription {
         val observer = memoizingObserver<Subscription>()

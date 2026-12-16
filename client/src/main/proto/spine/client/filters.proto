@@ -34,7 +34,10 @@ import "spine/base/field_path.proto";
 message Target {
     option (is).java_type = "TargetMixin";
 
-    // The type of the entity or event of interest.
+    // The fully qualified Protobuf type name of the entity state or event of interest.
+    //
+    // Earlier versions of the framework wrote a type URL here. In such a value, the type name
+    // is the part after the last slash.
     //
     // Queries support only entity targets while subscriptions work with both event and
     // entity state types.

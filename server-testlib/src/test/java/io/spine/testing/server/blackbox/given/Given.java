@@ -55,7 +55,7 @@ import io.spine.testing.server.blackbox.event.BbProjectDone;
 import io.spine.testing.server.blackbox.event.BbProjectFailed;
 import io.spine.testing.server.blackbox.event.BbTaskAdded;
 import io.spine.testing.server.blackbox.event.BbUserDeleted;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.stream.IntStream;
 
@@ -197,8 +197,7 @@ public class Given {
         return MessageId
                 .newBuilder()
                 .setVersion(GivenVersion.withNumber(42))
-                .setTypeUrl(TypeUrl.of(BbProjectDone.class)
-                                   .value())
+                .setTypeName(TypeName.of(BbProjectDone.class).value())
                 .setId(pack(newUuidValue()))
                 .build();
     }

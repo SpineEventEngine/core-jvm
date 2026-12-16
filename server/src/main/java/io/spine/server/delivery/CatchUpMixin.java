@@ -19,8 +19,8 @@ import io.spine.annotation.Internal;
 import io.spine.core.TenantId;
 import io.spine.type.TypeName;
 
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.server.type.PackedMessages.withStandardPrefix;
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * A mixin for the state of the {@linkplain CatchUpProcess catch-up process job}.

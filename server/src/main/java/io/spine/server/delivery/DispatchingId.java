@@ -21,8 +21,8 @@ import io.spine.type.TypeName;
 
 import java.util.Objects;
 
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.server.type.PackedMessages.withStandardPrefix;
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
 
 /**
  * An identifier of the signal-to-target dispatched as {@code InboxMessage}.

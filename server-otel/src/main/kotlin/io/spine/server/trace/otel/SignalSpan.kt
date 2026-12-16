@@ -87,7 +87,7 @@ internal class SignalSpan(
      */
     private fun displayName(): String {
         val receiverName = ClassName.of(receiverType.javaClassName).toSimple()
-        val signalName = signal.enclosedTypeUrl().typeName().simpleName()
+        val signalName = signal.enclosedTypeName().simpleName()
         return "$receiverName handles $signalName".truncated(DISPLAY_NAME_MAX_LENGTH)
     }
 

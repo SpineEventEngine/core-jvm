@@ -66,6 +66,7 @@ import static com.google.common.base.Preconditions.checkState;
 import static com.google.protobuf.util.Durations.fromMillis;
 import static com.google.protobuf.util.Durations.fromNanos;
 import static com.google.protobuf.util.Timestamps.subtract;
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.server.delivery.CatchUpMessages.allShardsFinalized;
 import static io.spine.server.delivery.CatchUpMessages.catchUpCompleted;
 import static io.spine.server.delivery.CatchUpMessages.finalizationStarted;
@@ -83,7 +84,6 @@ import static io.spine.server.delivery.CatchUpStatus.IN_PROGRESS;
 import static io.spine.server.delivery.CatchUpStatus.STARTED;
 import static io.spine.server.delivery.DeliveryStrategy.newIndex;
 import static io.spine.server.route.EventRoute.noTargets;
-import static io.spine.server.type.TypeUrlFields.typeNameIn;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 

@@ -111,7 +111,7 @@ internal class ProjectionSpec {
         }
         val previousAggState = aggregateState.copy { name = "Old $projectName" }
         val entityId = messageId {
-            typeUrl = aggregateState.typeUrl().value()
+            typeName = aggregateState.typeName().value()
             id = pack(projId)
             version = Versions.zero()
         }
@@ -124,7 +124,7 @@ internal class ProjectionSpec {
             signalId.add(
                 messageId {
                     id = pack(causeId)
-                    typeUrl = "example.org/example.test.Event"
+                    typeName = "example.test.Event"
                 }
             )
         }
@@ -150,7 +150,7 @@ internal class ProjectionSpec {
             val otherState = savedString { value = randomString() }
             val systemEvent = entityStateChanged {
                 entity = messageId {
-                    typeUrl = otherState.typeUrl().value()
+                    typeName = otherState.typeName().value()
                     id = pack(newId())
                     version = Versions.zero()
                 }
@@ -159,7 +159,7 @@ internal class ProjectionSpec {
                 signalId.add(
                     messageId {
                         id = pack(eventId { value = newUuid() })
-                        typeUrl = "example.org/example.test.Event"
+                        typeName = "example.test.Event"
                     }
                 )
             }

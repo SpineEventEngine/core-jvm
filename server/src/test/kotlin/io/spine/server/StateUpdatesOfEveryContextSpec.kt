@@ -47,6 +47,7 @@ import io.spine.system.server.event.EntityStateChanged
 import io.spine.system.server.event.entityStateChanged
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
+import io.spine.type.TypeName
 import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -140,7 +141,7 @@ internal class StateUpdatesOfEveryContextSpec {
         postUpdate(newGroup(), app.context(SERVING))
         postUpdate(organization, app.context(SERVING))
 
-        arrived shouldContainExactly listOf(TypeUrl.of(Organization::class.java).value())
+        arrived shouldContainExactly listOf(TypeName.of(Organization::class.java).value())
         subscriber.organizations shouldContainExactly listOf(organization)
     }
 
@@ -345,7 +346,7 @@ internal class StateUpdatesOfEveryContextSpec {
         fun entityOf(state: EntityState<*>): MessageId =
             messageId {
                 id = pack(Empty.getDefaultInstance())
-                typeUrl = TypeUrl.of(state).value()
+                typeName = TypeName.of(state).value()
             }
 
         /**
@@ -354,17 +355,17 @@ internal class StateUpdatesOfEveryContextSpec {
         fun someEvent(): MessageId =
             messageId {
                 id = pack(EventId.getDefaultInstance())
-                typeUrl = "example.org/test.Event"
+                typeName = "test.Event"
             }
 
         /**
-         * Obtains the type URL of the entity state if the given event is an update of a state
+         * Obtains the type name of the entity state if the given event is an update of a state
          * that came from another context.
          */
         fun externalUpdateType(event: EventEnvelope): String? {
             val message = event.message()
             return if (event.isExternal && message is EntityStateChanged) {
-                message.entity.typeUrl
+                message.entity.typeName
             } else {
                 null
             }

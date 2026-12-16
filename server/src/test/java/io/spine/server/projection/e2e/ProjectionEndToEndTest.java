@@ -42,7 +42,7 @@ import io.spine.testing.core.given.GivenUserId;
 import io.spine.testing.server.TestApplications;
 import io.spine.testing.server.TestEventFactory;
 import io.spine.testing.server.blackbox.BlackBox;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -130,7 +130,7 @@ public class ProjectionEndToEndTest {
                 .build()) {
             var organizationHead = GivenUserId.newUuid();
             var entityId = MessageId.newBuilder()
-                    .setTypeUrl(TypeUrl.of(Organization.class).value())
+                    .setTypeName(TypeName.of(Organization.class).value())
                     .setId(pack(organizationHead))
                     .build();
             var organizationName = "Contributors";

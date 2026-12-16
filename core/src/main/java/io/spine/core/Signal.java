@@ -36,7 +36,7 @@ import io.spine.base.MessageContext;
 import io.spine.protobuf.AnyPacker;
 import io.spine.type.KnownMessage;
 import io.spine.type.SerializableMessage;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 
@@ -121,10 +121,10 @@ public interface Signal<I extends SignalId,
     }
 
     /**
-     * Obtains the type URL of the enclosed message.
+     * Obtains the name of the Protobuf type of the enclosed message.
      */
-    default TypeUrl enclosedTypeUrl() {
-        return enclosedMessage().typeUrl();
+    default TypeName enclosedTypeName() {
+        return enclosedMessage().typeName();
     }
 
     /**
@@ -147,13 +147,13 @@ public interface Signal<I extends SignalId,
 
     /**
      * Creates the builder for the identity of the message by supplying
-     * the ID and the type URL of the enclosed message.
+     * the ID and the type name of the enclosed message.
      */
     @Internal
     default MessageId.Builder identityBuilder() {
         return MessageId.newBuilder()
                 .setId(pack(id()))
-                .setTypeUrl(enclosedTypeUrl().value());
+                .setTypeName(enclosedTypeName().value());
     }
 
     /**

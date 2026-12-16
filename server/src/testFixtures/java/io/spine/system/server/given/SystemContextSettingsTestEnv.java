@@ -42,7 +42,6 @@ import io.spine.system.server.event.EntityCreated;
 import io.spine.system.server.event.EntityStateChanged;
 import io.spine.testing.server.TestEventFactory;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 
 import static io.spine.base.Identifier.newUuid;
 import static io.spine.grpc.StreamObservers.memoizingObserver;
@@ -81,14 +80,14 @@ public class SystemContextSettingsTestEnv {
         var eventMessage = EntityStateChanged.newBuilder()
                 .setEntity(MessageId.newBuilder()
                                    .setId(Identifier.pack(42))
-                                   .setTypeUrl(TypeUrl.of(EmptyEntityState.class)
-                                                      .value()))
+                                   .setTypeName(TypeName.of(EmptyEntityState.class)
+                                                       .value()))
                 .setOldState(pack(StringValue.of("0")))
                 .setNewState(pack(StringValue.of("42")))
                 .addSignalId(MessageId.newBuilder()
                                      .setId(Identifier.pack(CommandId.generate()))
-                                     .setTypeUrl(TypeUrl.of(EntityStateChanged.class)
-                                                        .value()))
+                                     .setTypeName(TypeName.of(EntityStateChanged.class)
+                                                         .value()))
                 .build();
         var event = events.createEvent(eventMessage);
         return event;
@@ -96,7 +95,7 @@ public class SystemContextSettingsTestEnv {
 
     public static EventMessage entityCreated() {
         var messageId = MessageId.newBuilder()
-                .setTypeUrl(TypeUrl.of(Empty.class).value())
+                .setTypeName(TypeName.of(Empty.class).value())
                 .setId(Identifier.pack(newUuid()))
                 .build();
         var event = EntityCreated.newBuilder()

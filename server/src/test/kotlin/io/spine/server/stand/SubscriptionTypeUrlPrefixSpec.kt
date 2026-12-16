@@ -21,6 +21,7 @@ import io.spine.client.Target
 import io.spine.client.Targets.allOf
 import io.spine.client.Targets.someOf
 import io.spine.core.eventId
+import io.spine.core.typeNameIn
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectCreatedEnvelope
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectWithName
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.stateChangedEnvelope
@@ -29,7 +30,6 @@ import io.spine.server.type.EventEnvelope
 import io.spine.server.type.given.GivenEvent
 import io.spine.server.type.given.earlierUrl
 import io.spine.server.type.given.withEarlierPrefix
-import io.spine.server.type.typeNameIn
 import io.spine.test.aggregate.AggProject
 import io.spine.test.event.ProjectCreated
 import org.junit.jupiter.api.DisplayName

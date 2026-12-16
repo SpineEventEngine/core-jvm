@@ -62,7 +62,7 @@ import io.spine.test.bc.SecretProject
 import io.spine.test.bc.projectId
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.TestEventFactory
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -303,7 +303,7 @@ internal class InternalStateUpdatesSpec {
          */
         val SIGNAL_ID: MessageId = messageId {
             id = pack(EventId.getDefaultInstance())
-            typeUrl = "example.org/test.Event"
+            typeName = "test.Event"
         }
 
         /**
@@ -311,7 +311,7 @@ internal class InternalStateUpdatesSpec {
          */
         fun entityOf(state: EntityState<*>): MessageId = messageId {
             id = pack(Empty.getDefaultInstance())
-            typeUrl = TypeUrl.of(state).value()
+            typeName = TypeName.of(state).value()
         }
 
         fun newSecretProject(): SecretProject =

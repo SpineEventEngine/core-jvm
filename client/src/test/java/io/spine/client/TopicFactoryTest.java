@@ -26,7 +26,7 @@ import java.util.Set;
 
 import static com.google.common.collect.Sets.newHashSet;
 import static io.spine.base.Identifier.newUuid;
-import static io.spine.client.given.TopicFactoryTestEnv.TARGET_ENTITY_TYPE_URL;
+import static io.spine.client.given.TopicFactoryTestEnv.TARGET_ENTITY_TYPE_NAME;
 import static io.spine.client.given.TopicFactoryTestEnv.TEST_ENTITY_TYPE;
 import static io.spine.client.given.TopicFactoryTestEnv.entityId;
 import static io.spine.client.given.TopicFactoryTestEnv.verifyContext;
@@ -109,8 +109,8 @@ class TopicFactoryTest {
             assertNotNull(topic);
             assertNotNull(topic.getId());
 
-            assertEquals(TARGET_ENTITY_TYPE_URL.value(), topic.getTarget(0)
-                                                              .getType());
+            assertEquals(TARGET_ENTITY_TYPE_NAME.value(),
+                         topic.getTarget(0).getType());
 
             var actualContext = topic.getContext();
             verifyContext(requestFactory.newActorContext(), actualContext);

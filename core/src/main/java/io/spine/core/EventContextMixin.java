@@ -116,7 +116,7 @@ interface EventContextMixin extends EventContextOrBuilder,
                 if (hasRootCommandId()) {
                     var id = MessageId.newBuilder()
                             .setId(Identifier.pack(getRootCommandId()))
-                            .setTypeUrl("Unknown")
+                            .setTypeName("Unknown")
                             .build();
                     return Optional.of(id);
                 } else {

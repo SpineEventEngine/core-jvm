@@ -22,6 +22,8 @@ import io.spine.system.server.CannotDispatchDuplicateEvent;
 import io.spine.system.server.ConstraintViolated;
 import io.spine.system.server.RoutingFailed;
 
+import static io.spine.core.TypeUrlFields.withoutUrlPrefix;
+
 /**
  * A subscriber for all the diagnostic events.
  *
@@ -62,17 +64,17 @@ final class DiagnosticLog
     @Subscribe
     void on(ConstraintViolated event) {
         var entity = event.getEntity();
-        var typeUrl = entity.getTypeUrl();
+        var typeName = withoutUrlPrefix(entity.getTypeName());
         var idAsString = Identifier.toString(entity.getId());
         log(event, "The state (type: `%s`) of the entity (ID: `%s`) is invalid.",
-            typeUrl, idAsString);
+            typeName, idAsString);
     }
 
     @Subscribe
     void on(CannotDispatchDuplicateCommand event) {
         var command = event.getDuplicateCommand();
         log(event, "The command `%s` (ID: `%s`) should not be dispatched twice.",
-            command.getTypeUrl(),
+            withoutUrlPrefix(command.getTypeName()),
             command.asCommandId()
                    .getUuid());
     }
@@ -81,7 +83,7 @@ final class DiagnosticLog
     void on(CannotDispatchDuplicateEvent event) {
         var duplicateEvent = event.getDuplicateEvent();
         log(event, "Event `%s` (ID: `%s`) should not be dispatched twice.",
-            duplicateEvent.getTypeUrl(),
+            withoutUrlPrefix(duplicateEvent.getTypeName()),
             duplicateEvent.asEventId()
                           .getValue());
     }
@@ -89,8 +91,8 @@ final class DiagnosticLog
     @Subscribe
     void on(RoutingFailed event) {
         log(event, "The signal `%s` could not be routed to `%s`:%n%s%n",
-            event.getHandledSignal()
-                 .getTypeUrl(),
+            withoutUrlPrefix(event.getHandledSignal()
+                                  .getTypeName()),
             event.getEntityType()
                  .getJavaClassName(),
             event.getError()

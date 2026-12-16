@@ -26,9 +26,9 @@ Each handler invocation becomes its own span that carries the following attribut
 | `spine.bounded_context` | the bounded context that handled the signal |
 | `spine.tenant`          | the tenant, as compact JSON                 |
 | `spine.entity.id`       | the ID of the receiving entity              |
-| `spine.entity.type`     | the type URL of the receiving entity        |
+| `spine.entity.type`     | the type name of the receiving entity state |
 | `spine.signal.id`       | the ID of the handled signal                |
-| `spine.signal.type`     | the type URL of the handled signal          |
+| `spine.signal.type`     | the type name of the handled signal         |
 
 ## Dependency
 

@@ -328,7 +328,7 @@ internal open class StandSpec : TenantAwareTest() {
             val event = callback.newEvent().shouldNotBeNull()
             val origin = event.context().pastMessage.messageId()
             origin.asCommandId() shouldBe cmd.id()
-            origin.typeUrl shouldBe cmd.command().enclosedTypeUrl().value()
+            origin.typeName shouldBe cmd.command().enclosedTypeName().value()
             val eventMessage = unpack(event.message, CustomerCreated::class.java)
             eventMessage.customerId shouldBe customerId
             eventMessage.customer shouldBe customer

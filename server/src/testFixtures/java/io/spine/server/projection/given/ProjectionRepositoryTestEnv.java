@@ -64,7 +64,7 @@ public class ProjectionRepositoryTestEnv {
                 .build();
         return MessageId.newBuilder()
                 .setId(pack(eventId))
-                .setTypeUrl("example.org/dispatched.Event")
+                .setTypeName("dispatched.Event")
                 .build();
     }
 

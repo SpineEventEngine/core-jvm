@@ -22,7 +22,7 @@ import io.spine.test.client.TestEntity;
 import io.spine.test.client.TestEntityId;
 import io.spine.testing.core.given.GivenUserId;
 import io.spine.time.ZoneIds;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -62,7 +62,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 class TopicBuilderTest {
 
     private static final Class<? extends Message> TEST_ENTITY_TYPE = TestEntity.class;
-    private static final TypeUrl TEST_ENTITY_TYPE_URL = TypeUrl.of(TEST_ENTITY_TYPE);
+    private static final TypeName TEST_ENTITY_TYPE_NAME = TypeName.of(TEST_ENTITY_TYPE);
     private TopicFactory factory;
 
     static Filter findByName(Iterable<Filter> filters, String name) {
@@ -110,7 +110,7 @@ class TopicBuilderTest {
             var target = topic.getTarget(0);
             assertTrue(target.getIncludeAll());
 
-            assertEquals(TEST_ENTITY_TYPE_URL.value(), target.getType());
+            assertEquals(TEST_ENTITY_TYPE_NAME.value(), target.getType());
         }
 
         @Test

@@ -19,10 +19,11 @@ import com.google.protobuf.Message;
 import io.spine.annotation.GeneratedMixin;
 import io.spine.base.EntityState;
 import io.spine.base.EventMessage;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Collection;
 
+import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.util.Exceptions.newIllegalStateException;
 
 /**
@@ -32,18 +33,20 @@ import static io.spine.util.Exceptions.newIllegalStateException;
 interface TargetMixin extends TargetOrBuilder {
 
     /**
-     * Returns the URL of the target type.
+     * Returns the name of the target type.
+     *
+     * @throws IllegalArgumentException
+     *         if the target has no type
      */
-    default TypeUrl type() {
-        var type = getType();
-        return TypeUrl.parse(type);
+    default TypeName type() {
+        return typeNameIn(getType());
     }
 
     /**
      * Obtains the class of the target.
      */
     default Class<Message> messageClass() {
-        var result = type().getMessageClass();
+        var result = type().toMessageClass();
         return result;
     }
 
@@ -59,8 +62,7 @@ interface TargetMixin extends TargetOrBuilder {
      * Obtains the descriptor of the target type.
      */
     default Descriptor messageDescriptor() {
-        var result = type().typeName()
-                           .messageDescriptor();
+        var result = type().messageDescriptor();
         return result;
     }
 

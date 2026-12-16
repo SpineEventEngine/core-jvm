@@ -142,7 +142,17 @@ internal class QueryServiceErrorCaseSpec {
         }
 
         @Test
-        fun `not a type URL`() {
+        fun `unknown to the server, and sent as a plain name`() {
+            serve(Given.ProjectDetailsRepository())
+
+            read(targeting("spine.test.NoSuchType")).errorCase() shouldBe UNSUPPORTED_REQUEST
+            read(targeting("nonsense")).errorCase() shouldBe UNSUPPORTED_REQUEST
+
+            monitor.events.shouldBeEmpty()
+        }
+
+        @Test
+        fun `not specified`() {
             serve(Given.ProjectDetailsRepository())
 
             read(targeting("")).errorCase() shouldBe INVALID_REQUEST
@@ -218,10 +228,10 @@ internal class QueryServiceErrorCaseSpec {
 
     private fun projectsQuery(): Query = requests.query().all(Project::class.java)
 
-    private fun targeting(typeUrl: String): @NonValidated Query {
+    private fun targeting(type: String): @NonValidated Query {
         val query = projectsQuery()
         return query.toBuilder()
-            .setTarget(query.target.toBuilder().setType(typeUrl).buildPartial())
+            .setTarget(query.target.toBuilder().setType(type).buildPartial())
             .buildPartial()
     }
 

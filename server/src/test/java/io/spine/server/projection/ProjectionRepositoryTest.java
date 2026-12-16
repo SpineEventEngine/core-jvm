@@ -59,6 +59,7 @@ import io.spine.test.projection.event.PrjTaskAdded;
 import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.testing.logging.mute.MuteLogging;
 import io.spine.testing.server.TestEventFactory;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -318,7 +319,7 @@ class ProjectionRepositoryTest
             dispatch(project, eventFactory.createEvent(taskAdded));
             var newState = pack(project.state());
             var entityId = MessageId.newBuilder()
-                    .setTypeUrl(newState.getTypeUrl())
+                    .setTypeName(TypeName.ofEnclosed(newState).value())
                     .setId(pack(id))
                     .build();
             var changedEvent = EntityStateChanged.newBuilder()

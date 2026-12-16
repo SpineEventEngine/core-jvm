@@ -15,7 +15,7 @@
 package io.spine.server.query
 
 import io.spine.core.ErrorCase
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.io.Serial
 
 /**
@@ -36,7 +36,7 @@ import java.io.Serial
  */
 public class RefusedReadException internal constructor(
     public val errorCase: ErrorCase,
-    stateType: TypeUrl
+    stateType: TypeName
 ) : RuntimeException(
     "The read of entity states of the type `$stateType` was refused with `$errorCase`."
 ) {

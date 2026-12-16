@@ -117,7 +117,7 @@ internal class CommandRequestSpec : AbstractClientTest() {
 
         subscription.shouldNotBeNull()
         subscription.typesOfTargets() shouldContainExactly
-                typeUrls(CTaskCreated::class.java, CTask::class.java, Card::class.java)
+                typeNames(CTaskCreated::class.java, CTask::class.java, Card::class.java)
     }
 
     @Test
