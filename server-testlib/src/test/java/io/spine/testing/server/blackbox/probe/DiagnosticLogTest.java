@@ -26,6 +26,7 @@
 
 package io.spine.testing.server.blackbox.probe;
 
+import com.google.protobuf.Empty;
 import io.spine.base.Identifier;
 import io.spine.core.CommandId;
 import io.spine.core.EventId;
@@ -40,6 +41,7 @@ import io.spine.testing.server.blackbox.event.BbProjectCreated;
 import io.spine.testing.server.blackbox.given.BbInitProcess;
 import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.logging.Logger;
@@ -66,10 +68,7 @@ class DiagnosticLogTest extends DiagnosticLoggingTest {
     @Test
     @DisplayName("log `CannotDispatchDuplicateCommand` event")
     void acceptCannotDispatchDuplicateCommand() {
-        var command = MessageId.newBuilder()
-                .setId(pack(CommandId.generate()))
-                .setTypeName(TypeName.of(BbCreateProject.class).value())
-                .build();
+        var command = commandId();
         DiagnosticLog.instance()
                      .on(CannotDispatchDuplicateCommand.newBuilder()
                                  .setEntity(entity())
@@ -82,12 +81,7 @@ class DiagnosticLogTest extends DiagnosticLoggingTest {
     @Test
     @DisplayName("log `CannotDispatchDuplicateEvent` event")
     void acceptCannotDispatchDuplicateEvent() {
-        var event = MessageId.newBuilder()
-                .setId(pack(EventId.newBuilder()
-                                   .setValue(newUuid())
-                                   .build()))
-                .setTypeName(TypeName.of(BbProjectCreated.class).value())
-                .build();
+        var event = eventId();
         DiagnosticLog.instance()
                      .on(CannotDispatchDuplicateEvent.newBuilder()
                                  .setEntity(entity())
@@ -110,6 +104,78 @@ class DiagnosticLogTest extends DiagnosticLoggingTest {
                                                                 BbInitProcess.class.getName()))
                                  .build());
         assertLogged(error.getMessage());
+    }
+
+    @Nested
+    @DisplayName("log the type name if an earlier version wrote a type URL of")
+    class LogTypeName {
+
+        @Test
+        @DisplayName("an invalid entity")
+        void ofInvalidEntity() {
+            var entity = inEarlierForm(entity());
+            DiagnosticLog.instance()
+                         .on(ConstraintViolated.newBuilder()
+                                     .setEntity(entity)
+                                     .build());
+            assertTypeNameLogged(Empty.class);
+        }
+
+        @Test
+        @DisplayName("a duplicate command")
+        void ofDuplicateCommand() {
+            var command = inEarlierForm(commandId());
+            DiagnosticLog.instance()
+                         .on(CannotDispatchDuplicateCommand.newBuilder()
+                                     .setEntity(entity())
+                                     .setDuplicateCommand(command)
+                                     .build());
+            assertTypeNameLogged(BbCreateProject.class);
+        }
+
+        @Test
+        @DisplayName("a duplicate event")
+        void ofDuplicateEvent() {
+            var event = inEarlierForm(eventId());
+            DiagnosticLog.instance()
+                         .on(CannotDispatchDuplicateEvent.newBuilder()
+                                     .setEntity(entity())
+                                     .setDuplicateEvent(event)
+                                     .build());
+            assertTypeNameLogged(BbProjectCreated.class);
+        }
+
+        @Test
+        @DisplayName("a signal that was not routed")
+        void ofNotRoutedSignal() {
+            var signal = inEarlierForm(commandId());
+            var error = causeOf(new IllegalStateException("Test exception. Routing is fine."));
+            DiagnosticLog.instance()
+                         .on(RoutingFailed.newBuilder()
+                                     .setError(error)
+                                     .setHandledSignal(signal)
+                                     .setEntityType(EntityTypeName.newBuilder()
+                                                            .setJavaClassName(
+                                                                    BbInitProcess.class.getName()))
+                                     .build());
+            assertTypeNameLogged(BbCreateProject.class);
+        }
+    }
+
+    private static MessageId commandId() {
+        return MessageId.newBuilder()
+                .setId(pack(CommandId.generate()))
+                .setTypeName(TypeName.of(BbCreateProject.class).value())
+                .build();
+    }
+
+    private static MessageId eventId() {
+        return MessageId.newBuilder()
+                .setId(pack(EventId.newBuilder()
+                                   .setValue(newUuid())
+                                   .build()))
+                .setTypeName(TypeName.of(BbProjectCreated.class).value())
+                .build();
     }
 
     @Override

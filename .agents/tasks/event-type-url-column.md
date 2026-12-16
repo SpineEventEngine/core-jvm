@@ -49,16 +49,15 @@ instead of throwing `UnknownTypeException`, and trims the name as `Queries` does
    of inbox messages, and `EventFilter.aggregate_id`.
    `PackedMessages.withStandardPrefix()` converts packed IDs before they are compared
    or used as keys.
-8. The columns the storages query by, and the record key of the state history, hold
-   no type URLs:
+8. The columns the storages query by hold no type URLs:
    - `entity_id` of `EntityEventColumns` and `EntityStateHistoryColumns` is the compact
      JSON of the ID, not a packed `Any`. The ID type is not needed, because a history
      storage serves one entity class. `Identifier.toString()` is unsuitable: for
      a message ID with one field set it returns only the value, so IDs may collide.
-   - `EntityStateKey`, the record key of the state history, has the same JSON in the new
-     field `entity`. The old `entity_id` is reserved by name and number: `index()` of
-     the storages parses keys from JSON, and a string field with the old name would fail
-     on a key stored earlier.
+   - `EntityStateKey`, the record key of the state history, also held this JSON, in the field
+     `entity`. PR #1812 restored the packed `entity_id`, because the JSON lost the type of
+     the ID. The storage converts the ID with `withStandardPrefix()`, so writing the same
+     version again still overwrites the record.
    - `CatchUp.projection_type` is a type name. `CatchUpId.projection_type` stays a URL.
 9. `InboxId.type_url` is renamed to `type_name` and holds a type name. The field number
    stays, so messages stored earlier can be read: `typeNameIn()` takes the name from
@@ -69,9 +68,13 @@ Not covered:
 
 - Records written by earlier 2.0 snapshots keep the old column values. Entity history
   written before the upgrade is not found, and a catch-up in progress during the upgrade
-  does not prevent starting another one. `truncate()` of a JDBC or Datastore storage does
-  not delete the states stored earlier, so their table or kind is to be dropped by hand.
-  No release has these columns, so there is no migration.
+  does not prevent starting another one. Writing an entity version stored before
+  the upgrade again adds a second record of the state. `truncate()` of a JDBC or Datastore
+  storage does not delete the states stored earlier, because the storage computes the keys
+  from the records, and the computed key has another prefix than the stored one. `trim()`
+  skips the states stored by `.1000`–`.1002` for the same reason: their keys have the field
+  `entity`. So their table or kind is to be dropped by hand. No release has these columns,
+  so there is no migration.
 - `InboxColumn.inbox_id` holds the type URL of the packed entity ID, but nothing queries
   by it.
 - `spine-ts` has its own copy of `InboxId` with `type_url`, and compares its value as

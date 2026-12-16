@@ -172,7 +172,7 @@ final class InboxDeliveries {
                 "Cannot deliver a message to `%s` with the ID `%s`: an earlier version of" +
                         " the framework wrote it. Before upgrading, let every catch-up" +
                         " complete, and the `Delivery` deliver every message.",
-                inboxId.getTypeName(), target);
+                typeNameIn(inboxId.getTypeName()), target);
     }
 
     /**

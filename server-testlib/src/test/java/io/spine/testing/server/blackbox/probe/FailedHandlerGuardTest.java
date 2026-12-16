@@ -26,7 +26,9 @@
 
 package io.spine.testing.server.blackbox.probe;
 
+import com.google.protobuf.Empty;
 import io.spine.system.server.HandlerFailedUnexpectedly;
+import io.spine.testing.server.blackbox.event.BbProjectDone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -74,6 +76,24 @@ final class FailedHandlerGuardTest extends DiagnosticLoggingTest {
                         .setError(error)
                         .build()
         ));
+    }
+
+    @Test
+    @DisplayName("log the type names if an earlier version wrote type URLs")
+    void logTypeNames() {
+        guard.tolerateFailures();
+        var entity = inEarlierForm(entity());
+        var signal = inEarlierForm(someMessageId());
+        var error = causeOf(new IllegalStateException("Test exception. The handler is OK."));
+        guard.on(
+                HandlerFailedUnexpectedly.newBuilder()
+                        .setEntity(entity)
+                        .setHandledSignal(signal)
+                        .setError(error)
+                        .build()
+        );
+        assertTypeNameLogged(Empty.class);
+        assertTypeNameLogged(BbProjectDone.class);
     }
 
     @Override
