@@ -34,6 +34,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.spine.base.Identifier
 import io.spine.base.Time.currentTime
 import io.spine.core.Version
@@ -209,6 +210,29 @@ internal class EntityStateHistoryStorageSpec {
             shouldThrow<IllegalArgumentException> {
                 storage.write(mismatching, written)
             }
+        }
+
+        @Test
+        fun `rejecting an identifier of another entity`() {
+            val written = record(number = 1)
+            val ofAnother = idOf(written).copy {
+                entityId = Identifier.pack(stgProjectId { id = "another-project" })
+            }
+            shouldThrow<IllegalArgumentException> {
+                storage.write(ofAnother, written)
+            }
+        }
+
+        @Test
+        fun `rejecting an identifier without the entity`() {
+            val written = record(number = 1)
+            val noEntity = entityStateKey { version = 1 }
+
+            val exception = shouldThrow<IllegalArgumentException> {
+                storage.write(noEntity, written)
+            }
+
+            exception.message shouldContain "does not match the record"
         }
 
         private fun versionWithoutTimestamp(): @NonValidated Version =

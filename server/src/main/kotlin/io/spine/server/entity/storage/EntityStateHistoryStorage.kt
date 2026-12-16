@@ -26,9 +26,7 @@
 
 package io.spine.server.entity.storage
 
-import com.google.protobuf.Any as ProtoAny
 import com.google.protobuf.Timestamp
-import io.spine.base.Identifier
 import io.spine.server.ContextSpec
 import io.spine.server.entity.Entity
 import io.spine.server.entity.EntityRecord
@@ -167,6 +165,10 @@ public class EntityStateHistoryStorage<I : Any>(
      * so the passed identifier must match the entity and the version of
      * the record; prefer the one-argument [write].
      *
+     * The type URL prefix of the entity identifier in the passed key may differ from the one
+     * in the record. The record is always stored under the key derived from its content,
+     * so use that key to delete the record.
+     *
      * @param id The identifier of the record.
      * @param message The state record to store.
      * @throws IllegalArgumentException If the record is incomplete (see the
@@ -179,9 +181,7 @@ public class EntityStateHistoryStorage<I : Any>(
         val sameEntity = id.entityId.withStandardPrefix() == expected.entityId
         require(sameEntity && id.version == expected.version) {
             "The passed identifier does not match the record. " +
-                "Expected entity `${expected.entityId.asIdString()}`" +
-                " at version ${expected.version}, " +
-                "but got entity `${id.entityId.asIdString()}` at version ${id.version}."
+                "Expected: `$expected`, but got: `$id`."
         }
         super.write(expected, message)
     }
@@ -262,8 +262,3 @@ private fun EntityRecord.stateKey(): EntityStateKey = entityStateKey {
     entityId = this@stateKey.entityId.withStandardPrefix()
     version = this@stateKey.version.number
 }
-
-/**
- * Renders this packed entity identifier as a human-readable string.
- */
-private fun ProtoAny.asIdString(): String = Identifier.toString(Identifier.unpack(this))

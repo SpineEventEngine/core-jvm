@@ -71,9 +71,10 @@ Not covered:
   does not prevent starting another one. Writing an entity version stored before
   the upgrade again adds a second record of the state. `truncate()` of a JDBC or Datastore
   storage does not delete the states stored earlier, because the storage computes the keys
-  from the records, and the computed key has another prefix than the stored one. So their
-  table or kind is to be dropped by hand. No release has these columns, so there is
-  no migration.
+  from the records, and the computed key has another prefix than the stored one. `trim()`
+  skips the states stored by `.1000`–`.1002` for the same reason: their keys have the field
+  `entity`. So their table or kind is to be dropped by hand. No release has these columns,
+  so there is no migration.
 - `InboxColumn.inbox_id` holds the type URL of the packed entity ID, but nothing queries
   by it.
 - `spine-ts` has its own copy of `InboxId` with `type_url`, and compares its value as
