@@ -28,6 +28,7 @@ import java.util.stream.Stream;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.type.MessageExtsKt.isInternal;
 import static io.spine.util.Cleanup.closeAll;
 import static io.spine.util.Exceptions.newIllegalStateException;
@@ -67,8 +68,8 @@ final class VisibilityGuard {
         var alreadyRegistered = repositories.get(stateClass);
         if (alreadyRegistered != null) {
             throw newIllegalStateException(
-                    "A repository for the state class %s already registered: `%s`.",
-                    stateClass.getName(),
+                    "A repository for the state class `%s` is already registered: `%s`.",
+                    sourceName(stateClass),
                     alreadyRegistered
             );
         }
@@ -107,7 +108,7 @@ final class VisibilityGuard {
         if (repository == null) {
             throw newIllegalStateException(
                     "A repository for the state class `%s` is not registered.",
-                    stateClass.getName()
+                    sourceName(stateClass)
             );
         }
         return repository;

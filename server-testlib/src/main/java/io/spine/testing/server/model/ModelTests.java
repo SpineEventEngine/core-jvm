@@ -19,6 +19,7 @@ import io.spine.server.model.ModelClass;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalStateException;
 
 /**
@@ -46,7 +47,7 @@ public final class ModelTests {
                         () -> newIllegalStateException(
                                 "No method named `%s` found in class `%s`.",
                                 methodName,
-                                cls.getName()
+                                sourceName(cls)
                         )
                 );
 

@@ -47,6 +47,7 @@ import static com.google.common.base.Throwables.getRootCause;
 import static com.google.common.collect.Iterables.getFirst;
 import static io.spine.base.Errors.fromThrowable;
 import static io.spine.server.entity.model.EntityClass.asEntityClass;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Cleanup.runKeepingFailure;
 import static io.spine.util.Cleanup.throwIfAny;
 import static io.spine.util.Exceptions.newIllegalStateException;
@@ -299,7 +300,7 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     protected final BoundedContext context() {
         checkState(hasContext(),
                    "The repository (class: `%s`) is not registered with a `BoundedContext`.",
-                   getClass().getName());
+                   sourceName(getClass()));
         return context;
     }
 
@@ -393,7 +394,7 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     protected final Inbox<I> inbox() {
         checkState(inbox != null, "The repository (class: `%s`) has no `Inbox`." +
                 " It either configures no inbox endpoints," +
-                " or is not registered with a `BoundedContext` yet.", getClass().getName());
+                " or is not registered with a `BoundedContext` yet.", sourceName(getClass()));
         return inbox;
     }
 
@@ -410,7 +411,7 @@ public abstract class Repository<I, E extends Entity<I, ?>>
     protected final RepositoryCache<I, E> cache() {
         checkState(cache != null, "The repository (class: `%s`) has no cache." +
                            " Check that `registerWith()` was called.",
-                   getClass().getName());
+                   sourceName(getClass()));
         return cache;
     }
 
@@ -658,7 +659,9 @@ public abstract class Repository<I, E extends Entity<I, ?>>
             var corresponds = idClass.isAssignableFrom(routingResultType);
             checkArgument(corresponds, "Message routing failed in `%s` due to the type mismatch. " +
                                   "Expected ID type is `%s`, but was `%s`.",
-                          getClass().getName(), idClass.getName(), routingResultType.getName());
+                          sourceName(getClass()),
+                          sourceName(idClass),
+                          sourceName(routingResultType));
         }
     }
 

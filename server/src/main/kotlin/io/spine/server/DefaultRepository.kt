@@ -23,6 +23,7 @@ import io.spine.server.procman.DefaultProcessManagerRepository
 import io.spine.server.procman.ProcessManager
 import io.spine.server.projection.DefaultProjectionRepository
 import io.spine.server.projection.Projection
+import io.spine.type.sourceName
 
 /**
  * The marker interface for the repositories that do not require creating a custom subclass
@@ -64,7 +65,8 @@ public interface DefaultRepository {
                 Projection::class.java.isAssignableFrom(cls) ->
                     DefaultProjectionRepository<Nothing, Nothing, Nothing>(anyClass)
                 else -> throw IllegalArgumentException(
-                    "No default repository implementation available for the class `$cls`."
+                    "No default repository implementation available for the class" +
+                            " `${cls.sourceName()}`."
                 )
             }
             return repository as Repository<I, E>

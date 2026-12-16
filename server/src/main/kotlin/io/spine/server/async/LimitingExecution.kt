@@ -19,6 +19,7 @@ import com.google.protobuf.util.Durations
 import io.spine.logging.WithLogging
 import io.spine.server.BoundedContext
 import io.spine.server.ContextAware
+import io.spine.type.sourceName
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
@@ -396,4 +397,4 @@ private fun Duration.toNanosOrMax(): Long =
 /**
  * Prints the name of the handler class and the number of its lost invocations.
  */
-private fun Map.Entry<Class<*>, Int>.printed(): String = "`${key.name}`: $value"
+private fun Map.Entry<Class<*>, Int>.printed(): String = "`${key.sourceName()}`: $value"

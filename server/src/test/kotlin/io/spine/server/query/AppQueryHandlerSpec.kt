@@ -61,7 +61,7 @@ internal class AppQueryHandlerSpec {
             Generic<CountActiveUsers.Query, CountActiveUsers.Response>()
         }
 
-        error.message shouldContain Generic::class.java.name
+        error.message shouldContain "`io.spine.server.query.AppQueryHandlerSpec.Generic`"
         error.message shouldContain AppQueryMessage::class.java.name
     }
 

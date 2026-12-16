@@ -22,6 +22,7 @@ import io.spine.base.Field;
 import io.spine.base.FieldPath;
 import io.spine.base.SignalMessage;
 import io.spine.core.Where;
+import io.spine.type.Classes;
 import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 

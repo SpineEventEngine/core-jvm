@@ -26,8 +26,10 @@
 package io.spine.server.route
 
 import com.google.common.collect.ImmutableSet
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.base.EventMessage
 import io.spine.core.EventContext
@@ -49,6 +51,10 @@ import org.junit.jupiter.api.assertThrows
 
 @DisplayName("`EventRouting` should")
 internal class EventRoutingSpec {
+
+    private interface ParentEvent : EventMessage
+
+    private interface NestedEvent : ParentEvent
 
     /** The object under the test.  */
     private lateinit var eventRouting: EventRouting<Long>
@@ -152,6 +158,29 @@ internal class EventRoutingSpec {
     fun `throw 'ISE' on removal if route is not set`() {
         assertThrows<IllegalStateException> {
             eventRouting.remove<UserRegistered>()
+        }
+    }
+
+    @Test
+    fun `name nested types of events in the errors`() {
+        val spec = "io.spine.server.route.EventRoutingSpec"
+        val nested = NestedEvent::class.java
+        val route = EventRoute { _: ParentEvent, _: EventContext -> DEFAULT_ROUTE }
+
+        shouldThrow<IllegalStateException> {
+            eventRouting.remove(nested)
+        }.message shouldContain "for the message class `$spec.NestedEvent`:"
+
+        eventRouting.route(ParentEvent::class.java, route)
+        shouldThrow<IllegalStateException> {
+            eventRouting.route(ParentEvent::class.java, route)
+        }.message shouldContain "for the message class `$spec.ParentEvent` is already set"
+
+        shouldThrow<IllegalStateException> {
+            eventRouting.route(nested, EventRoute { _, _ -> DEFAULT_ROUTE })
+        }.message.run {
+            this shouldContain "for the message class `$spec.NestedEvent` is already defined"
+            this shouldContain "the interface `$spec.ParentEvent`."
         }
     }
 

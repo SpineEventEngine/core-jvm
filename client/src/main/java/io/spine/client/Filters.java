@@ -58,6 +58,7 @@ import static io.spine.client.Filter.Operator.GREATER_THAN;
 import static io.spine.client.Filter.Operator.LESS_OR_EQUAL;
 import static io.spine.client.Filter.Operator.LESS_THAN;
 import static io.spine.protobuf.TypeConverter.toAny;
+import static io.spine.type.Classes.sourceName;
 import static java.util.Arrays.stream;
 
 /**
@@ -763,7 +764,7 @@ public final class Filters {
                 || String.class.isAssignableFrom(dataType);
         checkArgument(supported,
                       "The type `%s` is not supported for the ordering comparison.",
-                      dataType.getCanonicalName());
+                      sourceName(dataType));
     }
 
     private static boolean isSupportedNumber(Class<?> wrapperClass) {

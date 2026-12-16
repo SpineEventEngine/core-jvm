@@ -18,6 +18,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.core.Command
 import io.spine.core.tenantId
@@ -39,9 +40,12 @@ internal class AsyncInvocationSpec {
         .createCommand(reserveShipment { order = newOrder() })
     private val service = RemoteService.responding()
 
-    private fun invocation(handling: () -> Unit = { service.call() }): AsyncInvocation =
+    private fun invocation(
+        handlerClass: Class<*> = AcmeRpcHandler::class.java,
+        handling: () -> Unit = { service.call() }
+    ): AsyncInvocation =
         AsyncInvocation(
-            handlerClass = AcmeRpcHandler::class.java,
+            handlerClass = handlerClass,
             envelope = CommandEnvelope.of(command),
             handling = handling
         )
@@ -100,4 +104,13 @@ internal class AsyncInvocationSpec {
         printed shouldContain AcmeRpcHandler::class.java.name
         printed shouldContain "ReserveShipment"
     }
+
+    @Test
+    fun `print a nested class of the handler as the source code names it`() {
+        val printed = invocation(NestedHandler::class.java).toString()
+
+        printed shouldStartWith "io.spine.server.async.AsyncInvocationSpec.NestedHandler("
+    }
+
+    private class NestedHandler
 }

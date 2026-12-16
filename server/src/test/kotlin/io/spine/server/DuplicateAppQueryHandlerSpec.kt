@@ -50,7 +50,7 @@ internal class DuplicateAppQueryHandlerSpec {
         error.message shouldBe "The Application Queries of the type" +
                 " `spine.test.client.app.CountActiveUsers.Query` cannot be executed by more" +
                 " than one handler: `${CountActiveUsersHandler::class.java.name}`," +
-                " `${AnotherCounter::class.java.name}`." +
+                " `io.spine.server.DuplicateAppQueryHandlerSpec.AnotherCounter`." +
                 " Add one handler of this type to the application."
     }
 

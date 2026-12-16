@@ -18,6 +18,7 @@ import io.spine.base.CommandMessage
 import io.spine.base.EventMessage
 import io.spine.core.ContractFor
 import io.spine.server.BoundedContext
+import io.spine.type.sourceName
 
 /**
  * Abstract base for command assignees that handle only one command specified by
@@ -55,7 +56,8 @@ public abstract class SingleCommandAssignee<C : CommandMessage> : AbstractAssign
         val classes = messageClasses()
         if (classes.size > 1) {
             throw IllegalStateException(
-                "`${javaClass.name}` handles too many commands: [${classes.joinToString()}]." +
+                "`${javaClass.sourceName()}` handles too many commands:" +
+                        " [${classes.joinToString()}]." +
                         " A class extending `${SingleCommandAssignee::class.java.simpleName}`" +
                         " should handle only one."
             )

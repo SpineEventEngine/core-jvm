@@ -44,6 +44,7 @@ import io.spine.server.query.AppQueryHandler
 import io.spine.server.query.RefusedReadException
 import io.spine.server.stand.ReadSideOperation
 import io.spine.type.TypeName
+import io.spine.type.sourceName
 import io.spine.validation.Validate
 import io.spine.validation.ViolationText
 
@@ -165,7 +166,7 @@ internal class AppQueryExecutor(
         } catch (e: RefusedReadException) {
             Refused(
                 e.errorCase,
-                "${e.message} The handler `${handler.javaClass.name}` made the read for" +
+                "${e.message} The handler `${handler.javaClass.sourceName()}` made the read for" +
                         " the Application Query with the ID `${request.id.value}`."
             )
         } catch (e: InterruptedException) {
@@ -183,7 +184,11 @@ internal class AppQueryExecutor(
         request: AppQuery,
         cause: Exception
     ): Failed =
-        Failed(request.executionFailed(cause, "The handler `${handler.javaClass.name}` failed."))
+        Failed(
+            request.executionFailed(
+                cause, "The handler `${handler.javaClass.sourceName()}` failed."
+            )
+        )
 
     /**
      * Passes the response of a handler through the read-side filters of the application,

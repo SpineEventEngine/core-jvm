@@ -18,6 +18,7 @@ package io.spine.server.model
 
 import com.google.common.reflect.TypeToken
 import io.spine.string.Diags
+import io.spine.type.sourceName
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import kotlin.reflect.KFunction

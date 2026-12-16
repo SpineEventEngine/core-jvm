@@ -24,6 +24,7 @@ import io.spine.logging.WithLogging;
 import io.spine.server.type.EmptyClass;
 import io.spine.server.type.EnvelopeWithOrigin;
 import io.spine.server.type.SignalEnvelope;
+import io.spine.type.Classes;
 import io.spine.type.MessageClass;
 
 import java.io.Serial;

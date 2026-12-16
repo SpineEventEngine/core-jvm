@@ -36,6 +36,7 @@ import io.spine.core.Command
 import io.spine.core.Event
 import io.spine.core.EventContext
 import io.spine.core.rejectionEventContext
+import io.spine.type.sourceName
 
 /**
  * A placeholder to be used when a producer of a rejection is not available.
@@ -69,8 +70,8 @@ private fun unwrap(throwable: Throwable): RejectionThrowable {
     }
     val cause = Throwables.getRootCause(throwable)
     require(cause is RejectionThrowable) {
-        "The cause of `${throwable}` has the type `${cause.javaClass}`." +
-                " Expected: `${RejectionThrowable::class}`."
+        "The cause of `${throwable}` has the type `${cause.javaClass.sourceName()}`." +
+                " Expected: `${RejectionThrowable::class.java.sourceName()}`."
     }
     return cause
 }
