@@ -66,9 +66,23 @@ internal class MethodsSpec {
     }
 
     @Test
+    fun `name a nested class with dots, keeping a dollar sign in the name of its method`() {
+        val method = NestedFunctions::`on$custom`.javaMethod.shouldNotBeNull()
+
+        method.reference() shouldBe
+                "io.spine.server.model.MethodsSpec.NestedFunctions.on\$custom(String)"
+    }
+
+    @Test
     fun `find no property accessors in the class of a Kotlin file`() {
         val fileClass = Method::reference.javaMethod.shouldNotBeNull().declaringClass
 
         fileClass.propertyAccessors().shouldBeEmpty()
+    }
+
+    private class NestedFunctions {
+
+        @Suppress("FunctionName", "UNUSED_PARAMETER") // Tests a name with a dollar sign.
+        fun `on$custom`(value: String) = Unit
     }
 }

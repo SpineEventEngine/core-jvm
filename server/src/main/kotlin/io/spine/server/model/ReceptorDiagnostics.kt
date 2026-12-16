@@ -47,7 +47,7 @@ internal fun duplicateReceptors(
     val methods = receptors.map { it.rawMethod() }
         .sortedBy { it.shortReference() }
     val references = methods.map { it.shortReference() }
-    val className = cls.name
+    val className = cls.sourceName()
     val annotationName = annotation.simpleName
     val message = methods.first().messageType()
     val state = methods.firstOrNull { it.messageType().isA<EntityState<*>>() }
@@ -104,7 +104,7 @@ internal fun filteredCommandReceptor(
     where: Where,
     annotation: Class<out Annotation>
 ): String = filteredCommandReceptor(
-    cls = method.declaringClass.name,
+    cls = method.declaringClass.sourceName(),
     annotation = annotation.simpleName,
     command = method.messageType().simpleName,
     method = method.shortReference(),
@@ -121,7 +121,7 @@ internal fun filteredCommandReceptor(
  */
 internal fun filteredStateSubscriber(method: Method, where: Where): String =
     filteredStateSubscriber(
-        cls = method.declaringClass.name,
+        cls = method.declaringClass.sourceName(),
         state = method.messageType().simpleName,
         method = method.shortReference(),
         field = where.field,

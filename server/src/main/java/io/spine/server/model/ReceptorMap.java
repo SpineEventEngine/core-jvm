@@ -171,7 +171,8 @@ public final class ReceptorMap<M extends MessageClass<?>,
         var receptor = findReceptorFor(message);
         return receptor.orElseThrow(() -> {
             var msg = format(
-                    "No receptor method found for the type `%s`.", message.messageClass()
+                    "No receptor method found for the type `%s`.",
+                    Classes.sourceName(message.messageClass().value())
             );
             logger().atError().log(() -> msg);
             return new ModelError(msg);
