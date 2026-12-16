@@ -25,8 +25,7 @@ tracked `branch` for the rest): `config` itself, plus every submodule that decla
 a tracked `branch` in `.gitmodules` (`.agents/shared`, and any shared submodule
 added later) — the same rule `./config/pull` uses to decide what it floats. It
 deliberately does not stop at the commit the superproject pins for such a
-submodule: its pin moves only when a `./config/pull` is committed (`ignore = all`
-hides the submodule from `git status`, so only the pull stages its pointer), so
+submodule: its pin moves only when a `./config/pull` is committed, so
 materializing the pin means hook scripts, skills, and guidelines as old as the
 last committed pull. If the float fails — a branch the remote does not have,
 say — a warning is printed and the submodule is left wherever the steps that
@@ -43,6 +42,16 @@ parked on a particular commit; run `./config/pull` to float those. It depends on
 no pre-existing `config` submodule, so it works before `./config/pull` (which
 lives inside the `config` submodule) can. Claude Code runs it automatically via
 a `SessionStart` hook; other agents and humans run it by hand.
+
+### Pointers of `config` and `.agents/shared`
+
+`git status` may show `config` or `.agents/shared` as modified though the task did not
+change them: `./init-submodules` moved them to the tip of their branch.
+
+- **After `./config/pull`**, commit both pointers with the files it updated. The pull
+  stages the pointer of `.agents/shared`; stage the pointer of `config` yourself. If
+  `git status` still shows either as modified after the commit, it was left out.
+- **Otherwise**, leave both out of the commit.
 
 ## Commit and history safety
 
