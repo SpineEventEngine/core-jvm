@@ -59,7 +59,14 @@ internal class TargetTypeFormsSpec {
     }
 
     @ParameterizedTest(name = "a query, if its target type is `{0}`")
-    @ValueSource(strings = [AGG_PROJECT, "p/$AGG_PROJECT", "type.spine.io/$AGG_PROJECT"])
+    @ValueSource(
+        strings = [
+            AGG_PROJECT,
+            "p/$AGG_PROJECT",
+            "type.spine.io/$AGG_PROJECT",
+            "type.googleapis.com/$AGG_PROJECT"
+        ]
+    )
     fun `a query`(type: String) {
         postCreateProject()
         val query: Query = requests.query().all(AggProject::class.java).copy {
@@ -74,7 +81,14 @@ internal class TargetTypeFormsSpec {
     }
 
     @ParameterizedTest(name = "a topic, if its target type is `{0}`")
-    @ValueSource(strings = [AGG_PROJECT, "p/$AGG_PROJECT", "type.spine.io/$AGG_PROJECT"])
+    @ValueSource(
+        strings = [
+            AGG_PROJECT,
+            "p/$AGG_PROJECT",
+            "type.spine.io/$AGG_PROJECT",
+            "type.googleapis.com/$AGG_PROJECT"
+        ]
+    )
     fun `a topic`(type: String) {
         val service = SubscriptionService.of(application)
         val requested = requests.topic().allOf(AggProject::class.java)
