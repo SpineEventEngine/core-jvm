@@ -22,6 +22,7 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.HandlerFailedUnexpectedly;
 
+import static io.spine.core.TypeUrlFields.withoutUrlPrefix;
 import static io.spine.server.dispatch.DispatchOutcomes.successfulOutcome;
 import static io.spine.type.Json.toJson;
 import static java.lang.String.format;
@@ -69,8 +70,8 @@ public final class FailedHandlerGuard
     void on(HandlerFailedUnexpectedly event) {
         var msg = format(
                 "The entity (state type `%s`) could not handle the signal `%s`:%n%s%n",
-                event.getEntity().getTypeName(),
-                event.getHandledSignal().getTypeName(),
+                withoutUrlPrefix(event.getEntity().getTypeName()),
+                withoutUrlPrefix(event.getHandledSignal().getTypeName()),
                 event.getError().getMessage()
         );
         switch (tolerance) {
