@@ -36,6 +36,7 @@ import io.spine.server.entity.model.EntityClass
 import io.spine.server.storage.RecordSpec
 import io.spine.server.storage.StorageFactory
 import io.spine.server.storage.StorageGroup
+import io.spine.server.type.withStandardPrefix
 
 /**
  * The history of recent states of entities, retained until the application
@@ -164,6 +165,10 @@ public class EntityStateHistoryStorage<I : Any>(
      * so the passed identifier must match the entity and the version of
      * the record; prefer the one-argument [write].
      *
+     * The type URL prefix of the entity identifier in the passed key may differ from the one
+     * in the record. The record is always stored under the key derived from its content,
+     * so use that key to delete the record.
+     *
      * @param id The identifier of the record.
      * @param message The state record to store.
      * @throws IllegalArgumentException If the record is incomplete (see the
@@ -173,12 +178,12 @@ public class EntityStateHistoryStorage<I : Any>(
     public override fun write(id: EntityStateKey, message: EntityRecord) {
         validate(message)
         val expected = message.stateKey()
-        require(id == expected) {
+        val sameEntity = id.entityId.withStandardPrefix() == expected.entityId
+        require(sameEntity && id.version == expected.version) {
             "The passed identifier does not match the record. " +
-                "Expected entity `${expected.entity}` at version ${expected.version}, " +
-                "but got entity `${id.entity}` at version ${id.version}."
+                "Expected: `$expected`, but got: `$id`."
         }
-        super.write(id, message)
+        super.write(expected, message)
     }
 
     /**
@@ -249,8 +254,11 @@ private fun recordSpecFor(
 
 /**
  * Composes the history record key of this state record.
+ *
+ * The packed identifier in the key always has the type URL prefix that `AnyPacker` writes.
+ * So a record gets the same key, whichever prefix its own packed identifier has.
  */
 private fun EntityRecord.stateKey(): EntityStateKey = entityStateKey {
-    entity = this@stateKey.entityId.toEntityIdValue()
+    entityId = this@stateKey.entityId.withStandardPrefix()
     version = this@stateKey.version.number
 }
