@@ -181,7 +181,7 @@ public class AppBlackBox private constructor(
         val handling = boxes.values.find {
             type in it.context().commandBus().registeredCommandClasses()
         } ?: throw AssertionError(
-            "No context of the application handles the command `${type.typeUrl()}`."
+            "No context of the application handles the command `${type.typeName()}`."
         )
         handling.receivesCommand(command)
         return this

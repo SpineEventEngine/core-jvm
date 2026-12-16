@@ -260,7 +260,7 @@ internal class AppBlackBoxSpec {
                 app.receivesCommand(unsupportedCommand { user = alice })
             }
 
-            failure.message shouldContain "UnsupportedCommand"
+            failure.message shouldContain "`spine.test.client.users.UnsupportedCommand`"
         }
     }
 
