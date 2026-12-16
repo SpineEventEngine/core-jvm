@@ -17,16 +17,20 @@ package io.spine.server
 import com.google.protobuf.Message
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.spine.base.Identifier.newUuid
 import io.spine.environment.DefaultMode
 import io.spine.environment.Environment
 import io.spine.environment.Tests
 import io.spine.server.delivery.Delivery
+import io.spine.server.given.LogRecorder
 import io.spine.server.given.RecordingStorageFactory
 import io.spine.server.storage.RecordSpec
 import io.spine.server.storage.RecordStorage
@@ -35,6 +39,7 @@ import io.spine.server.storage.StorageGroup
 import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.storage.system.SystemAwareStorageFactory
 import io.spine.server.transport.memory.InMemoryTransportFactory
+import java.util.logging.Level
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -87,6 +92,13 @@ internal class ServerEnvironmentSpec {
         factory.contexts shouldContain Delivery.contextSpec(/* multiTenant = */ false).name()
     }
 
+    @Test
+    fun `not warn about the default delivery in tests`() {
+        val environment = serverEnvironment {}
+
+        warningsDuring { environment.delivery() }.shouldBeEmpty()
+    }
+
     @Nested inner class
     `in the default mode` {
 
@@ -111,6 +123,39 @@ internal class ServerEnvironmentSpec {
             }
 
             error.message shouldContain "storage factory"
+        }
+
+        @Test
+        fun `warn once that the default delivery suits only a single node`() {
+            val environment = serverEnvironment {
+                under<DefaultMode> { use(InMemoryStorageFactory.newInstance()) }
+            }
+
+            val warnings = warningsDuring {
+                environment.delivery()
+                environment.delivery()
+            }
+
+            warnings shouldHaveSize 1
+            val warning = warnings.first()
+            warning shouldContain "`DefaultMode`"
+            warning shouldContain "single node"
+            warning shouldContain "`ShardedWorkRegistry`"
+            warning shouldContain ".under(DefaultMode.class, env -> env.use(delivery))"
+        }
+
+        @Test
+        fun `not warn if a delivery is configured`() {
+            val storageFactory = InMemoryStorageFactory.newInstance()
+            val delivery = Delivery.local(nodeId { value = newUuid() }, storageFactory)
+            val environment = serverEnvironment {
+                under<DefaultMode> {
+                    use(storageFactory)
+                    use(delivery)
+                }
+            }
+
+            warningsDuring { environment.delivery() }.shouldBeEmpty()
         }
     }
 
@@ -191,6 +236,15 @@ internal class ServerEnvironmentSpec {
         error.message shouldContain "StorageFactory"
         error.cause?.message shouldContain "The factory failed to close."
     }
+
+    /**
+     * Obtains the warnings that `ServerEnvironment` logs while the given block runs.
+     */
+    private fun warningsDuring(block: () -> Unit): List<String> =
+        LogRecorder(ServerEnvironment::class.java, Level.WARNING).use {
+            block()
+            it.messages
+        }
 }
 
 /**

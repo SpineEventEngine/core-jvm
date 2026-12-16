@@ -34,6 +34,7 @@ import io.spine.server.delivery.DeliveryMonitor
 import io.spine.server.delivery.DeliveryStats
 import io.spine.server.delivery.LocalDispatchingObserver
 import io.spine.server.delivery.UniformAcrossAllShards
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry
 import io.spine.server.given.context.shipping.OrderId
 import io.spine.server.given.context.shipping.OrderShipping
 import io.spine.server.given.context.shipping.command.shipOrder
@@ -83,6 +84,7 @@ internal class AsyncHandlersIgTest {
         storageFactory = InMemoryStorageFactory.newInstance()
         val delivery = Delivery.newBuilder(nodeId { value = newUuid() })
             .setStorageFactory(storageFactory)
+            .setWorkRegistry(InMemoryShardedWorkRegistry())
             .setStrategy(UniformAcrossAllShards.singleShard())
             .setMonitor(deliveries)
             .build()

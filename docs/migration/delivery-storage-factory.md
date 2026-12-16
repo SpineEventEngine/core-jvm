@@ -6,6 +6,9 @@ with `Delivery.newBuilder()` needs the changes below. If your application uses t
 `Delivery` of its `ServerEnvironment`, nothing changes for it: outside of tests, an application
 could not be built without a storage factory before either.
 
+Since `2.0.0-SNAPSHOT.1080`, the builder also needs a work registry. The samples below do not
+set it; see [The work registry of a `Delivery` is required](delivery-work-registry.md).
+
 ## What changed, in one paragraph
 
 A `Delivery` keeps the messages to deliver in an `InboxStorage`, and the catch-up jobs in

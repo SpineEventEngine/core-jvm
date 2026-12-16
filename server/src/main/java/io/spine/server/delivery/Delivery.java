@@ -48,9 +48,10 @@ import static java.util.Collections.synchronizedList;
  * Delivers the messages to the entities.
  *
  * <p>Splits the incoming messages into shards and allows one to deliver the
- * messages to their destinations on a per-shard basis. Guarantees that one and only one
- * application server node serves the messages from the given shard at a time, thus preventing
- * any concurrent modifications of entity state.
+ * messages to their destinations on a per-shard basis. One and only one application server node
+ * serves the messages from the given shard at a time, which prevents any concurrent modifications
+ * of entity state. If an application runs on several nodes, this holds only if they share
+ * the {@linkplain ShardedWorkRegistry work registry}.
  *
  * <p>Delegates the message dispatching and low-level handling of message duplicates to
  * {@linkplain #newInbox(TypeName, BoundedContextName) inboxes} of each target entity.
@@ -130,8 +131,13 @@ import static java.util.Collections.synchronizedList;
  *
  * <p>Once an application node picks the shard to deliver the messages from it, it registers itself
  * in a {@link ShardedWorkRegistry}. It serves as a list of locks-per-shard that only allows one
- * to pick a shard to a single node at a time. The framework users may configure the implementation
- * of the registry by calling {@link DeliveryBuilder#setWorkRegistry(ShardedWorkRegistry)}.
+ * to pick a shard to a single node at a time. The registry is required to build
+ * a {@code Delivery} and is set by calling
+ * {@link DeliveryBuilder#setWorkRegistry(ShardedWorkRegistry)}.
+ *
+ * <p>If an application runs on several nodes, they must share the registry. Otherwise, two nodes
+ * may deliver the messages of one shard at the same time. A message may then be handled twice,
+ * and a change of an entity may be lost.
  *
  * <h3>Dispatching messages</h3>
  *
@@ -205,7 +211,8 @@ import static java.util.Collections.synchronizedList;
  * <p>To deal with the multi-threaded access in local mode,
  * an {@linkplain InMemoryShardedWorkRegistry} is used. It operates on top of the
  * {@code synchronized} in-memory data structures and prevents several threads from picking up the
- * same shard.
+ * same shard. Other nodes do not see this registry, so the local mode suits only an application
+ * that runs on a single node.
  *
  * <h3>Shard maintenance</h3>
  *
@@ -338,6 +345,9 @@ public final class Delivery implements WithLogging {
      *
      * <p>Uses a {@linkplain UniformAcrossAllShards#singleShard() single-shard} splitting.
      *
+     * <p>The sessions of the shards are kept in the memory of this node, so the created
+     * {@code Delivery} suits only an application that runs on a single node.
+     *
      * @param nodeId
      *         the identifier of the server node on which the created {@code Delivery} runs
      * @param storageFactory
@@ -357,6 +367,9 @@ public final class Delivery implements WithLogging {
      * <p>The returned instance of {@code Delivery} is configured to use
      * {@linkplain UniformAcrossAllShards#singleShard() the single shard}.
      *
+     * <p>The sessions of the shards are kept in the memory of this node, so the created
+     * {@code Delivery} suits only an application that runs on a single node.
+     *
      * @param nodeId
      *         the identifier of the server node on which the created {@code Delivery} runs
      * @param storageFactory
@@ -367,6 +380,7 @@ public final class Delivery implements WithLogging {
     public static Delivery localAsync(NodeId nodeId, StorageFactory storageFactory) {
         var delivery = newBuilder(nodeId)
                 .setStorageFactory(storageFactory)
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setStrategy(UniformAcrossAllShards.singleShard())
                 .build();
         delivery.subscribe(new LocalDispatchingObserver(delivery, true));
@@ -396,6 +410,7 @@ public final class Delivery implements WithLogging {
                                                Duration deduplicationWindow) {
         var delivery = newBuilder(nodeId)
                 .setStorageFactory(storageFactory)
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setDeduplicationWindow(deduplicationWindow)
                 .setStrategy(strategy)
                 .build();
@@ -430,6 +445,7 @@ public final class Delivery implements WithLogging {
     public static Delivery direct(NodeId nodeId, StorageFactory storageFactory) {
         var delivery = newBuilder(nodeId)
                 .setStorageFactory(storageFactory)
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setStrategy(UniformAcrossAllShards.singleShard())
                 .setInboxStorage(NoOpInboxStorage.instance())
                 .build();

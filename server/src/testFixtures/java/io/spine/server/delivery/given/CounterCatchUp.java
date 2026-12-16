@@ -24,6 +24,7 @@ import io.spine.server.delivery.CatchUpStatus;
 import io.spine.server.delivery.CatchUpStorage;
 import io.spine.server.delivery.Delivery;
 import io.spine.server.delivery.LocalDispatchingObserver;
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.test.delivery.NumberAdded;
 import io.spine.testing.server.TestEventFactory;
 import io.spine.testing.server.blackbox.BlackBox;
@@ -171,6 +172,7 @@ public class CounterCatchUp implements Closeable {
         TestCatchUpJobs.writeJob(storage, record);
         var delivery = Delivery.newBuilder(test.nodeId())
                 .setStorageFactory(factory)
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setCatchUpStorage(storage)
                 .build();
         delivery.subscribe(new LocalDispatchingObserver(delivery));

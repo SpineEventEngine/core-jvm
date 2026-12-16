@@ -23,6 +23,7 @@ import io.spine.server.delivery.FailedReception;
 import io.spine.server.delivery.InboxContents;
 import io.spine.server.delivery.InboxMessage;
 import io.spine.server.delivery.ShardObserver;
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.tenant.TenantAwareRunner;
 import io.spine.test.delivery.Receptionist;
 import io.spine.test.delivery.command.TurnConditionerOn;
@@ -59,6 +60,7 @@ public final class ReceptionFailureTestEnv {
     public static void configureDelivery(AbstractDeliveryTest test, DeliveryMonitor monitor) {
         var delivery = Delivery.newBuilder(test.nodeId())
                 .setStorageFactory(test.deliveryStorageFactory())
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setMonitor(monitor)
                 .build();
         delivery.subscribe(new IgnoringObserver(delivery));

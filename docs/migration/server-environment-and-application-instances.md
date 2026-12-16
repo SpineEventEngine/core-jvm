@@ -24,7 +24,7 @@ since several servers may serve one application.
 | `ServerEnvironment.instance()`, `under()`, `when()`, `reset()` | public | **removed**; use `ServerEnvironment.newBuilder()` |
 | `under<E> {}` (Kotlin, top level) | configures the singleton | **removed**; use `serverEnvironment { under<E> {} }` |
 | `ServerEnvironment.scheduleCommandsUsing()` | on the instance | **removed** in `.780`; see [Command scheduling is removed](command-scheduling-removal.md) |
-| `Delivery.newBuilder()`, `local()`, `localAsync()`, `direct()` | take no node ID and no storage factory | take the `NodeId` and the `StorageFactory`; since `.1070`, `newBuilder()` takes only the `NodeId`, see [The storage factory of a `Delivery` is required](delivery-storage-factory.md) |
+| `Delivery.newBuilder()`, `local()`, `localAsync()`, `direct()` | take no node ID and no storage factory | take the `NodeId` and the `StorageFactory`; since `.1070`, `newBuilder()` takes only the `NodeId`, see [The storage factory of a `Delivery` is required](delivery-storage-factory.md); since `.1080`, `setWorkRegistry()` is required, see [The work registry of a `Delivery` is required](delivery-work-registry.md) |
 | `ServerEnvironment.nodeId()`, `type()` | methods | Kotlin properties; Java calls stay the same |
 | `Application.instance()`, `use(TenantIndex)`, `defaultMultitenantIndex()` | public | **removed**; use `Application.newBuilder()` and `setTenantIndex()` |
 | `Application.contexts()` | internal | public: the contexts the application built |
@@ -44,11 +44,14 @@ since several servers may serve one application.
 
 Configure the technologies for each type of environment on the builder. The values you do not
 set keep their defaults: in-memory storage and transport under `Tests`, and a local `Delivery`.
+The local `Delivery` suits only an application that runs on a single node; see
+[The work registry of a `Delivery` is required](delivery-work-registry.md).
 
 ```kotlin
 val environment = serverEnvironment {
     under<Production> {
         use(productionStorageFactory)
+        use(productionDelivery)
         use(memoizingTracerFactory)
     }
 }
@@ -58,6 +61,7 @@ val environment = serverEnvironment {
 var environment = ServerEnvironment.newBuilder()
         .under(Production.class, env -> {
             env.use(productionStorageFactory);
+            env.use(productionDelivery);
             env.use(memoizingTracerFactory);
         })
         .build();

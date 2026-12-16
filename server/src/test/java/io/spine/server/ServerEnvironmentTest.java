@@ -21,6 +21,7 @@ import io.spine.environment.DefaultMode;
 import io.spine.environment.Tests;
 import io.spine.server.delivery.Delivery;
 import io.spine.server.delivery.UniformAcrossAllShards;
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.given.environment.Local;
 import io.spine.server.storage.memory.InMemoryStorageFactory;
 import io.spine.server.storage.system.given.MemoizingStorageFactory;
@@ -51,6 +52,7 @@ class ServerEnvironmentTest {
                 .build();
         var newDelivery = Delivery.newBuilder(nodeId)
                 .setStorageFactory(storageFactory)
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setStrategy(UniformAcrossAllShards.forNumber(42))
                 .build();
         var environment = ServerEnvironment.newBuilder()

@@ -20,6 +20,7 @@ import io.spine.environment.CustomEnvironmentType
 import io.spine.environment.Environment
 import io.spine.environment.EnvironmentType
 import io.spine.environment.Tests
+import io.spine.logging.WithLogging
 import io.spine.server.delivery.Delivery
 import io.spine.server.storage.StorageFactory
 import io.spine.server.storage.memory.InMemoryStorageFactory
@@ -48,6 +49,7 @@ import java.util.function.Function
  * val environment = serverEnvironment {
  *     under<Production> {
  *         use(productionStorageFactory)
+ *         use(productionDelivery)
  *         use(memoizingTracerFactory)
  *     }
  *     under<Tests> {
@@ -60,6 +62,7 @@ import java.util.function.Function
  * var environment = ServerEnvironment.newBuilder()
  *         .under(Production.class, env -> {
  *             env.use(productionStorageFactory);
+ *             env.use(productionDelivery);
  *             env.use(memoizingTracerFactory);
  *         })
  *         .under(Tests.class, env -> env.use(testingStorageFactory))
@@ -88,7 +91,7 @@ import java.util.function.Function
  * Bounded Contexts that need other technologies form another application, with another
  * environment. Applications with environments of their own may run in one JVM.
  */
-public class ServerEnvironment private constructor(builder: Builder) : Closeable {
+public class ServerEnvironment private constructor(builder: Builder) : Closeable, WithLogging {
 
     /**
      * The identifier of the server node, on which this environment runs.
@@ -161,6 +164,11 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
      * `Delivery`, which runs on this node, and creates its storages with
      * the [storage factory][storageFactory] of the current environment type.
      *
+     * Such a `Delivery` suits only an application that runs on a single node. When it is
+     * created outside of [Tests], a warning about this is logged. If the application runs
+     * on several nodes, configure a `Delivery` with a
+     * [work registry][io.spine.server.delivery.DeliveryBuilder.setWorkRegistry] they share.
+     *
      * @throws IllegalStateException If neither a `Delivery` nor a `StorageFactory` is
      *   configured for the current environment type, unless it is [Tests].
      */
@@ -173,7 +181,26 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
         }
         val localDelivery = Delivery.local(nodeId, storageFactory())
         delivery.use(localDelivery, currentType)
+        if (currentType != Tests::class.java) {
+            warnOfLocalDelivery(currentType)
+        }
         return localDelivery
+    }
+
+    /**
+     * Warns that the local `Delivery` used by default suits only a single node.
+     *
+     * @param environmentType The type of environment with no `Delivery` configured.
+     */
+    private fun warnOfLocalDelivery(environmentType: Class<out EnvironmentType<*>>) {
+        val typeName = environmentType.simpleName
+        atWarning.log {
+            "No `Delivery` is configured for the environment `$typeName`. The default one suits" +
+                    " only an application that runs on a single node. If there are several nodes," +
+                    " please configure a `Delivery` with a `ShardedWorkRegistry` they share," +
+                    " using ${SuggestConfiguring.sample(environmentType, "delivery")}." +
+                    " If there is one node, configure `Delivery.local()` to turn this warning off."
+        }
     }
 
     /**
@@ -496,7 +523,7 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
 
     /**
      * Factory methods for creating exceptions raised when a feature of server
-     * environment is not properly configured.
+     * environment is not properly configured, and code samples that configure a feature.
      */
     private object SuggestConfiguring {
 
@@ -526,11 +553,19 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
             type: Class<out EnvironmentType<*>>,
             featureParamName: String
         ): IllegalStateException {
-            val typeName = type.simpleName
-            val fmt = "$prefixFmt Please configure it with" +
-                    " `ServerEnvironment.newBuilder().under(%s.class, env -> env.use(%s))`."
-            return newIllegalStateException(fmt, typeName, typeName, featureParamName)
+            val fmt = "$prefixFmt Please configure it with ${sample(type, featureParamName)}."
+            return newIllegalStateException(fmt, type.simpleName)
         }
+
+        /**
+         * Creates a code sample that configures a feature of `ServerEnvironment`.
+         *
+         * @param type The type of the environment to configure.
+         * @param featureParamName The name of the parameter passed to the `use()` method.
+         */
+        fun sample(type: Class<out EnvironmentType<*>>, featureParamName: String): String =
+            "`ServerEnvironment.newBuilder()" +
+                    ".under(${type.simpleName}.class, env -> env.use($featureParamName))`"
     }
 
     public companion object {

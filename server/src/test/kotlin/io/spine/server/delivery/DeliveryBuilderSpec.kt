@@ -109,6 +109,31 @@ internal class DeliveryBuilderSpec {
     }
 
     @Nested internal inner class
+    `fail to build a 'Delivery' without a work registry` {
+
+        @Test
+        fun `naming the setter to call`() {
+            val builder = builder().setStorageFactory(InMemoryStorageFactory.newInstance())
+
+            val error = shouldThrow<IllegalStateException> { builder.build() }
+
+            error.message shouldContain "`ShardedWorkRegistry`"
+            error.message shouldContain "`setWorkRegistry()`"
+        }
+
+        @Test
+        fun `creating no storages`() {
+            val factory = CountingStorageFactory()
+            val builder = builder().setStorageFactory(factory)
+
+            shouldThrow<IllegalStateException> { builder.build() }
+
+            factory.inboxStorages shouldBe 0
+            factory.catchUpStorages shouldBe 0
+        }
+    }
+
+    @Nested internal inner class
     `create the storages that are not set` {
 
         @Test
@@ -116,6 +141,7 @@ internal class DeliveryBuilderSpec {
             val factory = CountingStorageFactory()
 
             builder()
+                .setWorkRegistry(InMemoryShardedWorkRegistry())
                 .setStorageFactory(factory)
                 .build()
 
@@ -129,6 +155,7 @@ internal class DeliveryBuilderSpec {
             val anotherFactory = InMemoryStorageFactory.newInstance()
 
             builder()
+                .setWorkRegistry(InMemoryShardedWorkRegistry())
                 .setStorageFactory(factory)
                 .setInboxStorage(anotherFactory.createInboxStorage(/* multiTenant = */ false))
                 .setCatchUpStorage(anotherFactory.createCatchUpStorage(/* multiTenant = */ false))
@@ -151,7 +178,9 @@ internal class DeliveryBuilderSpec {
 
         @Test
         fun `fail to build a 'Delivery' if the Inbox storage is not set`() {
-            val builder = builder().setCatchUpStorage(catchUpStorage)
+            val builder = builder()
+                .setWorkRegistry(InMemoryShardedWorkRegistry())
+                .setCatchUpStorage(catchUpStorage)
 
             val error = shouldThrow<IllegalStateException> { builder.build() }
 
@@ -161,7 +190,9 @@ internal class DeliveryBuilderSpec {
 
         @Test
         fun `fail to build a 'Delivery' if the Catch-up storage is not set`() {
-            val builder = builder().setInboxStorage(inboxStorage)
+            val builder = builder()
+                .setWorkRegistry(InMemoryShardedWorkRegistry())
+                .setInboxStorage(inboxStorage)
 
             val error = shouldThrow<IllegalStateException> { builder.build() }
 
@@ -172,6 +203,7 @@ internal class DeliveryBuilderSpec {
         @Test
         fun `build a 'Delivery' with the storages that are set`() {
             val delivery = builder()
+                .setWorkRegistry(InMemoryShardedWorkRegistry())
                 .setInboxStorage(inboxStorage)
                 .setCatchUpStorage(catchUpStorage)
                 .build()

@@ -16,6 +16,7 @@ package io.spine.server.delivery;
 
 import io.spine.base.Identifier;
 import io.spine.server.NodeId;
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.storage.Storage;
 import io.spine.server.storage.memory.InMemoryStorageFactory;
 import org.junit.jupiter.api.DisplayName;
@@ -49,6 +50,7 @@ class DeliveryDefaultsTest {
                 .build();
         return Delivery.newBuilder(nodeId)
                 .setStorageFactory(InMemoryStorageFactory.newInstance())
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .build();
     }
 
