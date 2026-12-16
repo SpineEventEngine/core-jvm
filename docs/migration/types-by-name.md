@@ -171,10 +171,19 @@ The new names show up in several places:
   ```
 
   If you keep the old path, the framework reports that the message has no such field. If you change
-  the path and keep the old value, there is no error, but the filter never matches.
+  the path and keep the old value, there is no error, but the filter misses all the new events.
 
-  `@Where` compares the text as it is. An event stored before the upgrade holds a type URL, so it
-  does not match a type name. Keep this in mind if you catch up a projection with such a filter.
+  `@Where` compares the text as it is, and the stored events do not change. So with the new path,
+  each value matches its own part of the events:
+
+  | Value in `equals` | Events recorded before the upgrade | Events recorded after it |
+  |-------------------|------------------------------------|--------------------------|
+  | `type.spine.io/acme.tasks.Task` | match | do not match |
+  | `acme.tasks.Task` | do not match | match |
+
+  New events need the type name. A catch-up also reads the events recorded before the upgrade. If
+  a projection needs both, give it two methods with the same path: one with the type name, and one
+  with the type URL.
 
 ## 5. Update your own `DeliveryStrategy`
 
