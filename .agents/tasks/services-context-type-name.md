@@ -16,13 +16,16 @@ This is slice 4 of `core-client-type-name.md`.
 
 ### 1. API
 
-No public signature changes. Everything that takes or returns a type is package-private or
-`internal`: `ServiceDelegate`, `TypeDictionary`, `BoundedContext.commandTypes()`,
+The API meant for users does not change. Everything that takes or returns a type is
+package-private or `internal`: `ServiceDelegate`, `TypeDictionary`, `BoundedContext.commandTypes()`,
 `BoundedContextBuilder.commandTypes()`, `AppQueryHandler.queryType`, `AppQueryHandlers.find()`,
 and the constructors of the `Duplicate…Exception` classes. Each is changed in place.
 
 The `Duplicate…Exception` classes are public, but have no properties with the type. Their messages
 already show the type name, so they stay the same.
+
+The constructors of these classes and the getter of `AppQueryHandler.queryType` are `internal` in
+Kotlin, but public in the bytecode. The description of the PR names them.
 
 ### 2. Reading the type of a packed message
 
