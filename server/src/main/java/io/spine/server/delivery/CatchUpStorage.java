@@ -20,7 +20,7 @@ import io.spine.annotation.VisibleForTesting;
 import io.spine.server.entity.EntityRecord;
 import io.spine.server.entity.storage.EntityRecordStorage;
 import io.spine.server.storage.StorageFactory;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Iterator;
 import java.util.Optional;
@@ -79,11 +79,11 @@ public class CatchUpStorage extends EntityRecordStorage<CatchUpId, CatchUp> {
      * the name of the type.
      *
      * @param projectionType
-     *         the type of the projection state to use for filtering
+     *         the name of the type of the projection state to use for filtering
      */
-    public Iterator<CatchUp> readByType(TypeUrl projectionType) {
+    public Iterator<CatchUp> readByType(TypeName projectionType) {
         var query = CatchUp.query()
-                           .projectionType().is(projectionType.typeName().value())
+                           .projectionType().is(projectionType.value())
                            .build();
         return stream(findAll(query))
                 .map(CatchUpStorage::jobOf)

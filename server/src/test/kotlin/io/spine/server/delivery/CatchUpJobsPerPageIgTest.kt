@@ -46,7 +46,7 @@ import io.spine.test.delivery.numberAdded
 import io.spine.test.delivery.positiveNumberEmitted
 import io.spine.testing.SlowTest
 import io.spine.testing.server.blackbox.BlackBox
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicInteger
@@ -190,7 +190,7 @@ internal class CatchUpJobsPerPageIgTest : AbstractCatchUpIgTest() {
 
             assertSoftly {
                 checkRunsWentOn()
-                jobStatuses(TypeUrl.of(ConsecutiveNumberView::class.java)) shouldBe
+                jobStatuses(TypeName.of(ConsecutiveNumberView::class.java)) shouldBe
                         listOf(COMPLETED)
                 // The projection ignores a value that does not follow the last one.
                 consecutive.find(FIRST).getOrNull()?.state()?.lastValue shouldBe 7

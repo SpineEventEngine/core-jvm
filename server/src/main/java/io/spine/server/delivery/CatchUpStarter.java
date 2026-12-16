@@ -24,7 +24,7 @@ import io.spine.server.delivery.event.CatchUpRequested;
 import io.spine.server.projection.ProjectionRepository;
 import io.spine.server.tenant.TenantFunction;
 import io.spine.server.type.EventClass;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
@@ -49,13 +49,13 @@ import static java.util.stream.Collectors.toSet;
 public final class CatchUpStarter<I> {
 
     private final BoundedContext context;
-    private final TypeUrl projectionStateType;
+    private final TypeName projectionStateType;
     private final CatchUpStorage storage;
     private final ImmutableSet<EventClass> eventClasses;
 
     private CatchUpStarter(ProjectionRepository<I, ?, ?> repository, BoundedContext context) {
         this.context = context;
-        this.projectionStateType = TypeUrl.of(repository.entityModelClass().stateClass());
+        this.projectionStateType = repository.entityStateType();
         this.eventClasses = repository.messageClasses();
         this.storage = context.internalAccess()
                               .delivery()

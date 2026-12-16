@@ -31,7 +31,7 @@ import io.spine.server.bus.MulticastDispatchListener;
 import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.storage.StorageFactory;
 import io.spine.string.Stringifiers;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -54,7 +54,7 @@ import static java.util.Collections.synchronizedList;
  * any concurrent modifications of entity state.
  *
  * <p>Delegates the message dispatching and low-level handling of message duplicates to
- * {@linkplain #newInbox(TypeUrl, BoundedContextName) inboxes} of each target entity.
+ * {@linkplain #newInbox(TypeName, BoundedContextName) inboxes} of each target entity.
  * The respective inboxes should be created in each of {@code Entity} repositories.
  *
  * <h2>Configuration</h2>
@@ -241,14 +241,10 @@ public final class Delivery implements WithLogging {
     private final Duration deduplicationWindow;
 
     /**
-     * The delivery strategies to use for the postponed message dispatching.
-     *
-     * <p>Stored per {@link TypeUrl}, which is a state type of a target {@code Entity}.
+     * The deliveries of the registered inboxes, which dispatch the postponed messages.
      *
      * <p>Once messages arrive for the postponed processing, a corresponding delivery is selected
-     * according to the message contents. The {@code TypeUrl} in this map is stored
-     * as {@code String} to avoid an extra boxing into {@code TypeUrl} of the value,
-     * which resides as a Protobuf {@code string} inside an incoming message.
+     * by the state type of the target {@code Entity} and the Bounded Context of the message.
      */
     private final InboxDeliveries deliveries;
 
@@ -774,16 +770,16 @@ public final class Delivery implements WithLogging {
      * entity type in the same context. When several contexts have entities of one type,
      * as the System contexts do, each context receives only its own messages.
      *
-     * @param entityType
-     *         the type of the entity, to which the inbox will belong
+     * @param entityStateType
+     *         the name of the state type of the entities, to which the inbox will belong
      * @param context
      *         the name of the Bounded Context, to which the entity belongs
      * @param <I>
      *         the type of entity identifiers
      * @return the builder for the {@code Inbox}
      */
-    public <I> Inbox.Builder<I> newInbox(TypeUrl entityType, BoundedContextName context) {
-        return Inbox.newBuilder(entityType, context, this, inboxWriter());
+    public <I> Inbox.Builder<I> newInbox(TypeName entityStateType, BoundedContextName context) {
+        return Inbox.newBuilder(entityStateType, context, this, inboxWriter());
     }
 
     /**
@@ -824,10 +820,10 @@ public final class Delivery implements WithLogging {
      * @param entityId
      *         the ID of the entity, to which the message is heading
      * @param entityStateType
-     *         the state type of the entity, to which the message is heading
+     *         the name of the state type of the entity, to which the message is heading
      * @return the index of the shard for the message
      */
-    ShardIndex whichShardFor(Object entityId, TypeUrl entityStateType) {
+    ShardIndex whichShardFor(Object entityId, TypeName entityStateType) {
         return strategy.determineIndex(entityId, entityStateType);
     }
 

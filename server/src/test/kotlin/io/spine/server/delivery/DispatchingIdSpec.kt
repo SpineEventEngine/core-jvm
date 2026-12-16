@@ -21,7 +21,6 @@ import io.spine.server.type.given.inEarlierForm
 import io.spine.test.delivery.Calc
 import io.spine.test.delivery.DTask
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -34,7 +33,7 @@ internal class DispatchingIdSpec {
 
     @Test
     fun `tell apart the messages of one signal and target stored in different contexts`() {
-        val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
+        val message = toDeliver("some-task", TypeName.of(DTask::class.java))
         val inAnotherContext = message.copy {
             context = BoundedContextNames.newName("AnotherContext")
         }
@@ -47,7 +46,7 @@ internal class DispatchingIdSpec {
 
     @Test
     fun `tell apart the messages of one signal sent to different targets`() {
-        val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
+        val message = toDeliver("some-task", TypeName.of(DTask::class.java))
         val toAnotherId = message.copy {
             inboxId = InboxIds.wrap("another-task", TypeName.of(DTask::class.java))
         }
@@ -64,7 +63,7 @@ internal class DispatchingIdSpec {
 
     @Test
     fun `equal the ID of the same message stored by an earlier version of the framework`() {
-        val message = toDeliver("some-task", TypeUrl.of(DTask::class.java))
+        val message = toDeliver("some-task", TypeName.of(DTask::class.java))
         val storedEarlier = message.inEarlierForm()
 
         EqualsTester()

@@ -20,7 +20,7 @@ import io.spine.server.BoundedContext
 import io.spine.server.BoundedContextBuilder.Companion.assumingTests
 import io.spine.system.server.SystemBoundedContexts.systemOf
 import io.spine.test.delivery.DTask
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -70,6 +70,6 @@ internal class CatchUpProcessSpec {
 
     private fun process(): CatchUpProcess = CatchUpProcess(catchUpId {
         uuid = Identifier.newUuid()
-        projectionType = TypeUrl.of(DTask::class.java).value()
+        projectionType = TypeName.of(DTask::class.java).value()
     })
 }

@@ -41,7 +41,7 @@ import io.spine.server.type.given.withEarlierPrefix
 import io.spine.test.delivery.Calc
 import io.spine.test.delivery.DTask
 import io.spine.test.delivery.TallyA1
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -53,13 +53,13 @@ import org.junit.jupiter.api.Test
 internal class CatchUpJobsSpec {
 
     private val type = CounterView.projectionType()
-    private val anotherType = TypeUrl.of(Calc::class.java)
-    private val typeWithoutJobs = TypeUrl.of(DTask::class.java)
+    private val anotherType = TypeName.of(Calc::class.java)
+    private val typeWithoutJobs = TypeName.of(DTask::class.java)
 
     /**
      * The type of the projections of a multi-tenant context, whose jobs have tenants.
      */
-    private val typeOfTenants = TypeUrl.of(TallyA1::class.java)
+    private val typeOfTenants = TypeName.of(TallyA1::class.java)
 
     /**
      * Jobs catching up all instances or some of them, of three types, completed and not.

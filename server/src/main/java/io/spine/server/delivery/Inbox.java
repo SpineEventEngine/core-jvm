@@ -19,7 +19,7 @@ import io.spine.annotation.Internal;
 import io.spine.core.BoundedContextName;
 import io.spine.server.type.CommandEnvelope;
 import io.spine.server.type.EventEnvelope;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Preconditions.checkArgument;
@@ -42,7 +42,7 @@ import static io.spine.server.delivery.InboxLabel.UPDATE_SUBSCRIBER;
 @Internal
 public final class Inbox<I> {
 
-    private final TypeUrl entityStateType;
+    private final TypeName entityStateType;
     private final InboxOfCommands<I> commandPart;
     private final InboxOfEvents<I> eventPart;
     private final Delivery delivery;
@@ -61,8 +61,8 @@ public final class Inbox<I> {
     /**
      * Creates an instance of {@code Builder} with the given consumer identifier.
      *
-     * @param typeUrl
-     *         the type URL of a consumer
+     * @param entityStateType
+     *         the name of the state type of the entities served by the inbox
      * @param contextName
      *         the name of the Bounded Context, to which the consumer belongs
      * @param delivery
@@ -70,11 +70,11 @@ public final class Inbox<I> {
      * @param writer
      *         the writer to use when messages are sent via the inbox being built
      */
-    static <I> Builder<I> newBuilder(TypeUrl typeUrl,
+    static <I> Builder<I> newBuilder(TypeName entityStateType,
                                      BoundedContextName contextName,
                                      Delivery delivery,
                                      InboxWriter writer) {
-        return new Builder<>(typeUrl, contextName, delivery, writer);
+        return new Builder<>(entityStateType, contextName, delivery, writer);
     }
 
     /**
@@ -104,9 +104,9 @@ public final class Inbox<I> {
     }
 
     /**
-     * Returns the state type of entities served by this {@code Inbox}.
+     * Returns the name of the state type of entities served by this {@code Inbox}.
      */
-    public TypeUrl entityStateType() {
+    public TypeName entityStateType() {
         return entityStateType;
     }
 
@@ -143,7 +143,7 @@ public final class Inbox<I> {
      */
     public static final class Builder<I> {
 
-        private final TypeUrl entityStateType;
+        private final TypeName entityStateType;
         private final BoundedContextName contextName;
         private final Delivery delivery;
         private final InboxWriter writer;
@@ -155,7 +155,8 @@ public final class Inbox<I> {
          * Creates an instance of {@code Builder} for the given {@code Inbox} consumer entity type.
          *
          * @param type
-         *         the type URL of the entity, to which belongs the {@code Inbox} being built
+         *         the name of the state type of the entities served by the {@code Inbox}
+         *         being built
          * @param contextName
          *         the name of the Bounded Context, to which the entity belongs
          * @param delivery
@@ -163,7 +164,7 @@ public final class Inbox<I> {
          * @param writer
          *         the writer to use when messages are sent via the inbox being built
          */
-        private Builder(TypeUrl type,
+        private Builder(TypeName type,
                         BoundedContextName contextName,
                         Delivery delivery,
                         InboxWriter writer) {
@@ -252,7 +253,7 @@ public final class Inbox<I> {
             return delivery;
         }
 
-        TypeUrl entityStateType() {
+        TypeName entityStateType() {
             return entityStateType;
         }
 

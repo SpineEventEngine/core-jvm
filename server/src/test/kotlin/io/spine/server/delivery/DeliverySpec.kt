@@ -43,7 +43,6 @@ import io.spine.test.delivery.numberAdded
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.server.blackbox.BlackBox
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import kotlin.jvm.optionals.getOrNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -149,7 +148,7 @@ internal class DeliverySpec : AbstractDeliveryTest() {
         context: BoundedContextName,
         received: MutableList<String>
     ): Inbox<String> =
-        delivery.newInbox<String>(TypeUrl.of(DTask::class.java), context)
+        delivery.newInbox<String>(TypeName.of(DTask::class.java), context)
             .addCommandEndpoint(InboxLabel.HANDLE_COMMAND) {
                 RecordingEndpoint(it, context, received)
             }
