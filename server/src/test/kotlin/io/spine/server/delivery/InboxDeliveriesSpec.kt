@@ -236,6 +236,19 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             }
             error.message shouldContain "Before upgrading"
         }
+
+        @Test
+        fun `telling the type name of its target, if it is addressed by a type URL`() {
+            serveTallies(TASKS)
+            val shardOnly = DeliveryStrategy.newIndex(0, 1)
+            val message =
+                messageTo(ShardMaintenanceProcess.TYPE, shardOnly, context = TASKS.toSystem())
+
+            val error = shouldThrow<IllegalStateException> {
+                deliveries.get(message.withEarlierAddress())
+            }
+            error.message shouldContain "`${ShardMaintenanceProcess.TYPE.value()}`"
+        }
     }
 
     /**

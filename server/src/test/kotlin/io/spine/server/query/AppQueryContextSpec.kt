@@ -151,7 +151,7 @@ internal class AppQueryContextSpec {
 
             val exception = refused.exception()
             exception.errorCase shouldBe UNSUPPORTED_REQUEST
-            exception.message shouldContain TypeName.of(CTask::class.java).value()
+            exception.message shouldContain "type `${TypeName.of(CTask::class.java)}` was"
         }
 
         @Test
@@ -237,7 +237,7 @@ internal class AppQueryContextSpec {
         board.failToExecute(request).errorCase() shouldBe UNSUPPORTED_REQUEST
 
         val reason = board.log.records.last().message.shouldNotBeNull()
-        reason shouldContain TypeName.of(CTask::class.java).value()
+        reason shouldContain "type `${TypeName.of(CTask::class.java)}` was"
         reason shouldContain request.id.value
     }
 

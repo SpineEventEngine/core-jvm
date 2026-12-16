@@ -20,6 +20,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.spine.client.OrderBy.Direction.ASCENDING
 import io.spine.client.Query
+import io.spine.client.copy
 import io.spine.client.orderBy
 import io.spine.client.responseFormat
 import io.spine.server.entity.given.VisibilityGuardTestEnv.HiddenRepository
@@ -30,10 +31,12 @@ import io.spine.testing.client.TestActorRequestFactory
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 /**
  * Supplements the Java suite `QueryValidatorTest` with the specs of the rule for
- * the query limit, and of the visibility of the query target.
+ * the query limit, and of the type and the visibility of the query target.
  */
 @DisplayName("`QueryValidator` should")
 internal class QueryValidatorSpec {
@@ -68,6 +71,18 @@ internal class QueryValidatorSpec {
         }
     }
 
+    @ParameterizedTest(name = "accept a query with the target type `{0}`")
+    @ValueSource(strings = [MENU, "p/$MENU", "type.spine.io/$MENU", "type.googleapis.com/$MENU"])
+    fun `accept a query with any form of the target type`(type: String) {
+        val sent = query.copy {
+            target = target.copy { this.type = type }
+        }
+
+        shouldNotThrowAny {
+            validator.validate(sent)
+        }
+    }
+
     @Test
     fun `accept a limit with ordering`() {
         val ordering = orderBy {
@@ -97,5 +112,13 @@ internal class QueryValidatorSpec {
         exception.request shouldBe limited
         val violation = exception.validationError().constraintViolationList.single()
         violation.fieldPath.fieldNameList shouldContainExactly listOf("format", "limit")
+    }
+
+    private companion object {
+
+        /**
+         * The type name of [Menu].
+         */
+        const val MENU = "spine.test.stand.Menu"
     }
 }
