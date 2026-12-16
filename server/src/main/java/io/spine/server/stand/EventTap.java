@@ -46,9 +46,9 @@ final class EventTap implements Listener<EventEnvelope> {
 
     @Override
     public void accept(EventEnvelope event) {
-        var typeUrl = event.typeUrl();
-        if (!event.isExternal() && subscriptionRegistry.hasType(typeUrl)) {
-            subscriptionRegistry.byType(typeUrl)
+        var type = event.messageTypeName();
+        if (!event.isExternal() && subscriptionRegistry.hasType(type)) {
+            subscriptionRegistry.byType(type)
                                 .stream()
                                 .filter(SubscriptionRecord::isActive)
                                 .forEach(record -> record.update(event));

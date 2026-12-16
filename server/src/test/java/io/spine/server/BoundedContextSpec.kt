@@ -70,6 +70,7 @@ import io.spine.test.shared.event.SomethingElseHappened
 import io.spine.test.shared.event.SomethingHappened
 import io.spine.testing.TestValues
 import io.spine.testing.logging.Interceptor
+import io.spine.type.TypeName
 import java.util.function.BooleanSupplier
 import java.util.logging.Level
 import org.junit.jupiter.api.AfterEach
@@ -268,7 +269,7 @@ internal class BoundedContextSpec {
             val stand = context.stand()
 
             val repo = DefaultRepository.of(ProjectAggregate::class.java)
-            val stateType = repo.entityStateType()
+            val stateType = TypeName.of(Project::class.java)
 
             // No type until registration at the context.
             stand.exposedTypes() shouldNotContain stateType

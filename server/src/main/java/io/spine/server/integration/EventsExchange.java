@@ -26,7 +26,7 @@ import io.spine.server.event.StateUpdateDispatcher;
 import io.spine.server.transport.ChannelId;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -229,7 +229,7 @@ final class EventsExchange extends AbstractExchange {
      * Creates an ID of the channel named after the given type.
      */
     private static ChannelId toChannelId(Class<? extends Message> channelType) {
-        var targetType = TypeUrl.of(channelType);
+        var targetType = TypeName.of(channelType);
         return channelIdFor(targetType);
     }
 }

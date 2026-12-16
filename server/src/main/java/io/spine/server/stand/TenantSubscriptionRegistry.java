@@ -19,7 +19,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.SetMultimap;
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Map;
 import java.util.Optional;
@@ -37,7 +37,7 @@ import static com.google.common.collect.Multimaps.synchronizedSetMultimap;
  */
 final class TenantSubscriptionRegistry implements SubscriptionRegistry {
 
-    private final SetMultimap<TypeUrl, SubscriptionRecord> typeToRecord =
+    private final SetMultimap<TypeName, SubscriptionRecord> typeToRecord =
             synchronizedSetMultimap(HashMultimap.create());
 
     /**
@@ -113,12 +113,12 @@ final class TenantSubscriptionRegistry implements SubscriptionRegistry {
     }
 
     @Override
-    public Set<SubscriptionRecord> byType(TypeUrl type) {
+    public Set<SubscriptionRecord> byType(TypeName type) {
         return ImmutableSet.copyOf(lockAndGet(() -> typeToRecord.get(type)));
     }
 
     @Override
-    public boolean hasType(TypeUrl type) {
+    public boolean hasType(TypeName type) {
         var result = typeToRecord.containsKey(type);
         return result;
     }

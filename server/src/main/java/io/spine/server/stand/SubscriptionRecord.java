@@ -25,7 +25,7 @@ import io.spine.client.Subscription;
 import io.spine.client.SubscriptionUpdate;
 import io.spine.logging.WithLogging;
 import io.spine.server.type.EventEnvelope;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
@@ -57,7 +57,7 @@ import static java.lang.String.format;
 final class SubscriptionRecord implements WithLogging {
 
     private final Subscription subscription;
-    private final ImmutableListMultimap<TypeUrl, UpdateHandler> handlers;
+    private final ImmutableListMultimap<TypeName, UpdateHandler> handlers;
 
     /**
      * The read-side filters for the updates of the subscription.
@@ -89,7 +89,7 @@ final class SubscriptionRecord implements WithLogging {
     /**
      * Creates a subscription record for the given targets of the subscription topic.
      *
-     * <p>Distinguishes event and entity targets via the target type URL.
+     * <p>Distinguishes event and entity targets via the target type.
      *
      * <p>By default, assumes that all targets with a non-event type are entity targets.
      *
@@ -265,7 +265,7 @@ final class SubscriptionRecord implements WithLogging {
     }
 
     private ImmutableList<UpdateHandler> handlersFor(EventEnvelope event) {
-        var eventType = event.typeUrl();
+        var eventType = event.messageTypeName();
         var result = handlers.get(eventType);
         checkArgument(!result.isEmpty(),
                       "Cannot find `UpdateHandler` for the event of type `%s`.", eventType);
@@ -304,7 +304,7 @@ final class SubscriptionRecord implements WithLogging {
     /**
      * Obtains the types of the events that the handlers of this record handle.
      */
-    ImmutableSet<TypeUrl> eventTypes() {
+    ImmutableSet<TypeName> eventTypes() {
         return handlers.keySet();
     }
 

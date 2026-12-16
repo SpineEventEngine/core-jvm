@@ -28,7 +28,7 @@ package io.spine.server.integration;
 
 import io.spine.server.Closeable;
 import io.spine.server.transport.ChannelId;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -47,7 +47,7 @@ final class ConfigExchange extends SingleChannelExchange implements Closeable {
     /**
      * ID of the channel used to exchange the {@code ExternalEventsWanted} messages.
      */
-    private static final ChannelId CHANNEL = channelIdFor(TypeUrl.of(ExternalEventsWanted.class));
+    private static final ChannelId CHANNEL = channelIdFor(TypeName.of(ExternalEventsWanted.class));
 
     /**
      * Routine that performs the broadcast from this Context to other Bounded Contexts.
@@ -113,7 +113,7 @@ final class ConfigExchange extends SingleChannelExchange implements Closeable {
      */
     private static ExternalEventType typeOfTransmittedEvents(ChannelId channel) {
         return ExternalEventType.newBuilder()
-                .setTypeUrl(channel.getTargetType())
+                .setTypeName(channel.getTargetType())
                 .build();
     }
 

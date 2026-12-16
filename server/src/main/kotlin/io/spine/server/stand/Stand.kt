@@ -41,9 +41,7 @@ import io.spine.server.tenant.SubscriptionOperation
 import io.spine.server.tenant.TenantAwareOperation
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.EventEnvelope
-import io.spine.server.type.toTypeUrl
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import kotlin.jvm.optionals.getOrNull
 
 /**
@@ -73,7 +71,7 @@ public class Stand private constructor(
     internal val isMultiTenant: Boolean,
 
     /**
-     * Manages the entity [types][TypeUrl] exposed via this instance of `Stand`.
+     * Manages the entity [types][TypeName] exposed via this instance of `Stand`.
      */
     private val typeRegistry: TypeRegistry,
 
@@ -292,9 +290,9 @@ public class Stand private constructor(
      *
      * The result includes all values from [exposedAggregateTypes] as well.
      *
-     * @return The set of types as [TypeUrl] instances.
+     * @return The names of the types.
      */
-    public fun exposedTypes(): ImmutableSet<TypeUrl> = typeRegistry.allTypes()
+    public fun exposedTypes(): ImmutableSet<TypeName> = typeRegistry.allTypes()
 
     /**
      * Reads all [Aggregate][io.spine.server.aggregate.Aggregate] entity types
@@ -302,9 +300,9 @@ public class Stand private constructor(
      *
      * Use [registerTypeSupplier] to expose an `Aggregate` type.
      *
-     * @return The set of types as [TypeUrl] instances.
+     * @return The names of the types.
      */
-    public fun exposedAggregateTypes(): ImmutableSet<TypeUrl> = typeRegistry.aggregateTypes()
+    public fun exposedAggregateTypes(): ImmutableSet<TypeName> = typeRegistry.aggregateTypes()
 
     /**
      * Reads a particular set of items from the read-side of the application and
@@ -429,7 +427,7 @@ public class Stand private constructor(
      * @return Suitable implementation of `QueryProcessor`.
      */
     private fun processorFor(type: TypeName): QueryProcessor =
-        typeRegistry.recordRepositoryOf(type.toTypeUrl())
+        typeRegistry.recordRepositoryOf(type)
             .getOrNull()
             ?.let { EntityQueryProcessor(it) }
             ?: NO_OP_PROCESSOR

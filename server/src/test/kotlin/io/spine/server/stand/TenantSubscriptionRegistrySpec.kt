@@ -24,7 +24,7 @@ import io.spine.client.Subscriptions
 import io.spine.client.TopicId
 import io.spine.test.event.ProjectCreated
 import io.spine.testing.client.TestActorRequestFactory
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -132,7 +132,7 @@ internal class TenantSubscriptionRegistrySpec {
     }
 
     private companion object {
-        val PROJECT_CREATED: TypeUrl = TypeUrl.of(ProjectCreated::class.java)
+        val PROJECT_CREATED: TypeName = TypeName.of(ProjectCreated::class.java)
     }
 }
 

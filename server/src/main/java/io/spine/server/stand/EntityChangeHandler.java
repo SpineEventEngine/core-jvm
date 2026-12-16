@@ -21,7 +21,7 @@ import io.spine.client.SubscriptionUpdate;
 import io.spine.protobuf.AnyPacker;
 import io.spine.server.type.EventEnvelope;
 import io.spine.system.server.event.EntityStateChanged;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 
@@ -33,7 +33,7 @@ import java.util.Optional;
  */
 final class EntityChangeHandler extends AbstractEntityUpdateHandler {
 
-    private static final TypeUrl ENTITY_STATE_CHANGED = TypeUrl.of(EntityStateChanged.class);
+    private static final TypeName ENTITY_STATE_CHANGED = TypeName.of(EntityStateChanged.class);
 
     EntityChangeHandler(Subscription subscription, int targetIndex) {
         super(subscription, targetIndex, ENTITY_STATE_CHANGED);

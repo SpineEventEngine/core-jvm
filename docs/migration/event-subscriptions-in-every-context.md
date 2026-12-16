@@ -94,7 +94,7 @@ add(singleTenantContext("Tasks") {
     add(TaskRepository())
     addEventListener { event ->
         if (!event.isExternal) {
-            postedTypes.add(event.typeUrl())
+            postedTypes.add(event.messageTypeName())
         }
     }
 })
@@ -107,7 +107,7 @@ BoundedContext.singleTenant("Tasks")
         .add(new TaskRepository())
         .addEventListener(event -> {
             if (!event.isExternal()) {
-                postedTypes.add(event.typeUrl());
+                postedTypes.add(event.messageTypeName());
             }
         });
 ```
