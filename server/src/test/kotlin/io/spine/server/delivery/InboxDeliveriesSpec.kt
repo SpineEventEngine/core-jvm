@@ -247,7 +247,7 @@ internal class InboxDeliveriesSpec : AbstractDeliveryTest() {
             val error = shouldThrow<IllegalStateException> {
                 deliveries.get(message.withEarlierAddress())
             }
-            error.message shouldContain "`${ShardMaintenanceProcess.TYPE.typeName()}`"
+            error.message shouldContain "`${ShardMaintenanceProcess.TYPE.value()}`"
         }
     }
 
