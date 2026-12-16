@@ -39,11 +39,15 @@ import io.spine.test.event.ProjectCreated
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.Arguments.arguments
+import org.junit.jupiter.params.provider.MethodSource
 
 /**
  * Checks that a subscription gets its updates whether the types in the subscription and
  * in the event are written as plain names, or as type URLs with any prefix.
+ *
+ * The two types do not have to be written in the same form.
  */
 @DisplayName("`Stand` should pass to a subscription")
 internal class StandTypeFormsSpec {
@@ -53,33 +57,10 @@ internal class StandTypeFormsSpec {
     }
     private val updates = mutableListOf<SubscriptionUpdate>()
 
-    @ParameterizedTest(name = "an event, if the target type is `{0}`")
-    @ValueSource(
-        strings = [
-            PROJECT_CREATED,
-            "p/$PROJECT_CREATED",
-            "type.spine.io/$PROJECT_CREATED",
-            "type.googleapis.com/$PROJECT_CREATED"
-        ]
-    )
-    fun `an event, by the target type`(targetType: String) {
+    @ParameterizedTest(name = "an event packed as `{1}`, if the target type is `{0}`")
+    @MethodSource("eventForms")
+    fun `an event`(targetType: String, eventUrl: String) {
         subscribeTo(allOf(ProjectCreated::class.java).copy { type = targetType })
-
-        stand.receive(projectCreated())
-
-        updates shouldHaveSize 1
-    }
-
-    @ParameterizedTest(name = "an event packed with the type URL `{0}`")
-    @ValueSource(
-        strings = [
-            "p/$PROJECT_CREATED",
-            "type.spine.io/$PROJECT_CREATED",
-            "type.googleapis.com/$PROJECT_CREATED"
-        ]
-    )
-    fun `an event, by its type URL`(eventUrl: String) {
-        subscribeTo(allOf(ProjectCreated::class.java))
         val event = projectCreated().outerObject()
 
         stand.receive(EventEnvelope.of(event.copy {
@@ -89,34 +70,10 @@ internal class StandTypeFormsSpec {
         updates shouldHaveSize 1
     }
 
-    @ParameterizedTest(name = "an entity state, if the target type is `{0}`")
-    @ValueSource(
-        strings = [
-            AGG_PROJECT,
-            "p/$AGG_PROJECT",
-            "type.spine.io/$AGG_PROJECT",
-            "type.googleapis.com/$AGG_PROJECT"
-        ]
-    )
-    fun `an entity state, by the target type`(targetType: String) {
+    @ParameterizedTest(name = "an entity state of the type `{1}`, if the target type is `{0}`")
+    @MethodSource("stateForms")
+    fun `an entity state`(targetType: String, entityType: String) {
         subscribeTo(allOf(AggProject::class.java).copy { type = targetType })
-
-        stand.receive(projectChanged())
-
-        updates shouldHaveSize 1
-    }
-
-    @ParameterizedTest(name = "an entity state, if the system event has the type `{0}`")
-    @ValueSource(
-        strings = [
-            AGG_PROJECT,
-            "p/$AGG_PROJECT",
-            "type.spine.io/$AGG_PROJECT",
-            "type.googleapis.com/$AGG_PROJECT"
-        ]
-    )
-    fun `an entity state, by the type in the system event`(entityType: String) {
-        subscribeTo(allOf(AggProject::class.java))
         val event = projectChanged()
         val changed = event.message() as EntityStateChanged
 
@@ -159,14 +116,38 @@ internal class StandTypeFormsSpec {
     private companion object {
 
         /**
-         * The type name of [ProjectCreated].
+         * The prefixes of the type URLs that clients and other servers may send.
          */
-        const val PROJECT_CREATED = "spine.test.event.ProjectCreated"
+        private val prefixes = listOf("p/", "type.spine.io/", "type.googleapis.com/")
 
         /**
-         * The type name of [AggProject].
+         * Returns the forms of the target type, each with the forms of the type URL of
+         * the event.
+         *
+         * A packed message always has a prefix in its type URL.
          */
-        const val AGG_PROJECT = "spine.test.aggregate.AggProject"
+        @JvmStatic
+        fun eventForms(): List<Arguments> {
+            val type = "spine.test.event.ProjectCreated"
+            return combine(allFormsOf(type), urlsOf(type))
+        }
+
+        /**
+         * Returns the forms of the target type, each with the forms of the entity type in
+         * the system event.
+         */
+        @JvmStatic
+        fun stateForms(): List<Arguments> {
+            val forms = allFormsOf("spine.test.aggregate.AggProject")
+            return combine(forms, forms)
+        }
+
+        private fun urlsOf(type: String): List<String> = prefixes.map { it + type }
+
+        private fun allFormsOf(type: String): List<String> = urlsOf(type) + type
+
+        private fun combine(targets: List<String>, events: List<String>): List<Arguments> =
+            targets.flatMap { target -> events.map { arguments(target, it) } }
     }
 }
 
