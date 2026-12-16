@@ -34,7 +34,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.base.Errors.causeOf;
@@ -42,7 +41,6 @@ import static io.spine.base.Errors.fromThrowable;
 import static io.spine.util.Exceptions.illegalStateWithCauseOf;
 import static io.spine.util.Suppliers2.memoize;
 import static java.lang.String.format;
-import static java.util.stream.Collectors.joining;
 
 /**
  * An abstract base for wrappers over methods handling messages.
@@ -274,23 +272,15 @@ class AbstractReceptor<T,
     }
 
     /**
-     * Returns a full name of the handler method.
+     * Returns a full name of the receptor.
      *
      * <p>The full name consists of a fully qualified class name of the target object and
      * the method name separated with a dot character.
      *
-     * @return full name of the subscriber
+     * @return full name of the receptor
      */
     public String getFullName() {
-        var className = method.getDeclaringClass()
-                              .getName();
-        var methodName = method.getName();
-        var parameterTypes =
-                Stream.of(method.getParameterTypes())
-                      .map(Class::getSimpleName)
-                      .collect(joining(", "));
-        var result = format("%s.%s(%s)", className, methodName, parameterTypes);
-        return result;
+        return Methods.reference(method);
     }
 
     @Override

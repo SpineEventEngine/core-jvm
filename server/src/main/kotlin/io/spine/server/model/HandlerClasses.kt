@@ -69,5 +69,5 @@ internal fun Class<*>.supports(annotation: Class<out Annotation>): Boolean =
  */
 private fun requireBaseClass(cls: Class<*>): Receptors =
     requireNotNull(cls.getDeclaredAnnotation(Receptors::class.java)) {
-        "The class `${cls.name}` does not declare `@${Receptors::class.java.simpleName}`."
+        "The class `${cls.sourceName()}` does not declare `@${Receptors::class.java.simpleName}`."
     }

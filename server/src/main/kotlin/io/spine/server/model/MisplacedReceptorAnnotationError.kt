@@ -26,8 +26,7 @@ import java.io.Serial
  * See [Receptors] for the rules which tell where a receptor belongs.
  *
  * The CoreJvm Compiler reports the same problems when it compiles a handler class, with
- * the same wording. Each check gives the references to methods and classes in its
- * own format.
+ * the same wording.
  *
  * @param handlerClass The handler class.
  * @param baseClass The base class of the handler class, which declares [Receptors].
@@ -64,7 +63,7 @@ public class MisplacedReceptorAnnotationError internal constructor(
             baseClass: Class<*>,
             problems: Collection<List<String>>
         ): String {
-            val type = Diags.backtick(handlerClass.name)
+            val type = Diags.backtick(handlerClass.sourceName())
             val noun = MethodNoun.of(handlerClass).word
             val methods = if (problems.size == 1) {
                 "${noun.withIndefiniteArticle()} that cannot be a receptor"

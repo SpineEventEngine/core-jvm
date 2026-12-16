@@ -33,6 +33,7 @@ import io.spine.server.entity.model.EntityClass
 import io.spine.server.event.AbstractEventReactor
 import io.spine.server.event.AbstractSubscriber
 import io.spine.server.event.React
+import io.spine.server.model.given.receptor.NestedHandlers
 import io.spine.server.model.given.receptor.ReactingProcess
 import io.spine.server.procman.ProcessManager
 import io.spine.server.projection.Projection
@@ -129,6 +130,16 @@ internal class HandlerClassesSpec {
         }
 
         error.message shouldContain ReactingProcess::class.java.name
+    }
+
+    @Test
+    fun `name a nested class which does not declare the receptors as the source code does`() {
+        val error = shouldThrow<IllegalArgumentException> {
+            handlerClassNoun(NestedHandlers.Subscriber::class.java)
+        }
+
+        error.message shouldContain
+                "`io.spine.server.model.given.receptor.NestedHandlers.Subscriber`"
     }
 }
 

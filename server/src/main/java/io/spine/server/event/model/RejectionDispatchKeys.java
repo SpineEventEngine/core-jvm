@@ -27,6 +27,7 @@
 package io.spine.server.event.model;
 
 import io.spine.base.CommandMessage;
+import io.spine.server.model.Classes;
 import io.spine.server.model.DispatchKey;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.EventClass;
@@ -65,7 +66,7 @@ final class RejectionDispatchKeys {
         checkArgument(CommandMessage.class.isAssignableFrom(secondParameter),
                       "The method `%s` should have the second parameter assignable from `CommandMessage`, but has `%s`.",
                       methodName,
-                      secondParameter);
+                      Classes.sourceName(secondParameter));
         @SuppressWarnings("unchecked") // checked above
         var commandMessageClass = (Class<? extends CommandMessage>) secondParameter;
         var commandClass = CommandClass.from(commandMessageClass);

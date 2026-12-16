@@ -38,6 +38,7 @@ import java.util.Arrays;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
+import static io.spine.server.model.Classes.sourceName;
 
 /**
  * Default implementation of entity factory that creates entities by invoking constructor
@@ -123,7 +124,7 @@ public final class DefaultEntityFactory<E extends Entity<?, ?>> extends Abstract
             throw new ModelError(
                 "The entity class `%s` must have either a constructor which accepts `%s` as" +
                 " a single parameter, or a default constructor and `%s()` method.",
-                entityClass(), idClass(), SET_ID_METHOD_NAME
+                sourceName(entityClass()), sourceName(idClass()), SET_ID_METHOD_NAME
             );
         }
 
@@ -177,7 +178,8 @@ public final class DefaultEntityFactory<E extends Entity<?, ?>> extends Abstract
                         " (so that `%s()` method can be used for setting the entity ID)," +
                         " neither it has a constructor which accepts the ID class `%s` as" +
                         " a single parameter. Please provide the constructor.",
-                        entityClass, AbstractEntity.class.getName(), SET_ID_METHOD_NAME, idClass
+                        sourceName(entityClass), sourceName(AbstractEntity.class),
+                        SET_ID_METHOD_NAME, sourceName(idClass)
                 );
             }
             usesDefaultConstructor = true;
@@ -198,7 +200,8 @@ public final class DefaultEntityFactory<E extends Entity<?, ?>> extends Abstract
             checkArgument(
                     idClass.isAssignableFrom(actualArgumentType),
                     "`%s()` argument type mismatch: expected `%s`, but was: `%s`.%s",
-                    SET_ID_METHOD_NAME, idClass, actualArgumentType, ADVISE_CHECK_ROUTING
+                    SET_ID_METHOD_NAME, sourceName(idClass), sourceName(actualArgumentType),
+                    ADVISE_CHECK_ROUTING
             );
             return;
         }
@@ -207,11 +210,11 @@ public final class DefaultEntityFactory<E extends Entity<?, ?>> extends Abstract
         checkState(firstParamType != null,
                    "The entity class `%s` does not have a constructor which" +
                            " accepts ID parameter of type `%s`.",
-                   entityClass().getName(), idClass.getName());
+                   sourceName(entityClass()), sourceName(idClass));
         var errorMessage = "Argument type mismatch: expected `%s`, but was `%s`." + ADVISE_CHECK_ROUTING;
         checkArgument(firstParamType.isAssignableFrom(actualArgumentType),
                       errorMessage,
-                      firstParamType.getName(),
-                      actualArgumentType.getName());
+                      sourceName(firstParamType),
+                      sourceName(actualArgumentType));
     }
 }

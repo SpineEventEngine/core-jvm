@@ -171,11 +171,11 @@ public enum MatchCriterion {
                 return Optional.empty();
             }
             var thrown = prohibited.stream()
-                    .map(Class::getName)
+                    .map(Classes::sourceName)
                     .collect(toImmutableList());
             var text = allowed == null
                        ? SignatureTexts.prohibitedException(thrown)
-                       : SignatureTexts.prohibitedException(thrown, allowed.getName());
+                       : SignatureTexts.prohibitedException(thrown, Classes.sourceName(allowed));
             return SignatureMismatch.create(this, text);
         }
     };

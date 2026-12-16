@@ -224,7 +224,7 @@ public final class AccessModifier implements Predicate<Method> {
                 .findFirst()
                 .orElseThrow(() -> newIllegalArgumentException(
                         "Could not determine the access level of the method `%s`.",
-                        method
+                        Methods.reference(method)
                 ));
         return matchedModifier;
     }
