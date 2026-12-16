@@ -26,7 +26,9 @@
 
 package io.spine.server.entity.storage
 
+import com.google.protobuf.Any as ProtoAny
 import com.google.protobuf.Timestamp
+import io.spine.base.Identifier
 import io.spine.server.ContextSpec
 import io.spine.server.entity.Entity
 import io.spine.server.entity.EntityRecord
@@ -36,6 +38,7 @@ import io.spine.server.entity.model.EntityClass
 import io.spine.server.storage.RecordSpec
 import io.spine.server.storage.StorageFactory
 import io.spine.server.storage.StorageGroup
+import io.spine.server.type.withStandardPrefix
 
 /**
  * The history of recent states of entities, retained until the application
@@ -173,12 +176,14 @@ public class EntityStateHistoryStorage<I : Any>(
     public override fun write(id: EntityStateKey, message: EntityRecord) {
         validate(message)
         val expected = message.stateKey()
-        require(id == expected) {
+        val sameEntity = id.entityId.withStandardPrefix() == expected.entityId
+        require(sameEntity && id.version == expected.version) {
             "The passed identifier does not match the record. " +
-                "Expected entity `${expected.entity}` at version ${expected.version}, " +
-                "but got entity `${id.entity}` at version ${id.version}."
+                "Expected entity `${expected.entityId.asIdString()}`" +
+                " at version ${expected.version}, " +
+                "but got entity `${id.entityId.asIdString()}` at version ${id.version}."
         }
-        super.write(id, message)
+        super.write(expected, message)
     }
 
     /**
@@ -249,8 +254,16 @@ private fun recordSpecFor(
 
 /**
  * Composes the history record key of this state record.
+ *
+ * The packed identifier in the key always has the type URL prefix that `AnyPacker` writes.
+ * So a record gets the same key, whichever prefix its own packed identifier has.
  */
 private fun EntityRecord.stateKey(): EntityStateKey = entityStateKey {
-    entity = this@stateKey.entityId.toEntityIdValue()
+    entityId = this@stateKey.entityId.withStandardPrefix()
     version = this@stateKey.version.number
 }
+
+/**
+ * Renders this packed entity identifier as a human-readable string.
+ */
+private fun ProtoAny.asIdString(): String = Identifier.toString(Identifier.unpack(this))
