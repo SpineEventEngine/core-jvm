@@ -133,8 +133,8 @@ languages included:
 
 ## 4. Rename the fields
 
-The first five fields below now hold type names, and have the same numbers as before. So binary
-data written earlier can still be read.
+The fields below now hold type names, and have the same numbers as before. So binary data written
+earlier can still be read.
 
 | Field | Change |
 |-------|--------|
@@ -143,7 +143,6 @@ data written earlier can still be read.
 | `Target.type` | keeps its name |
 | `ChannelId.target_type` | keeps its name |
 | `CatchUpId.projection_type` | keeps its name |
-| `EntityStateKey.entity_id` | removed; the new field `entity` holds the ID in the compact JSON form |
 
 The same rename applies to the internal messages of the framework. If you read such messages, for
 example, from a storage, use `type_name`.
@@ -211,8 +210,7 @@ Skip this section if you do not extend these parts of the framework.
 - **`StorageConverter`.** Your converter passes a `TypeName` to the constructor of the base
   class. `Repository.entityStateType()` returns it.
 - **Storages.** The `entity_id` column of the event journal and of the state history is now
-  a `String`. It holds the ID in the compact JSON form, without its type. `EntityStateKey` has
-  the same value in its new field `entity`.
+  a `String`. It holds the ID in the compact JSON form, without its type.
 - **`TransportFactory`.** The field `target_type` of a `ChannelId` was
   `type.spine.io/acme.tasks.TaskCreated`, and is now `acme.tasks.TaskCreated`. If you name queues
   or topics after it, they get new names. Nothing reads the old queues after the upgrade, so
