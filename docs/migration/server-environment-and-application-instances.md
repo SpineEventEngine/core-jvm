@@ -24,6 +24,7 @@ since several servers may serve one application.
 | `ServerEnvironment.instance()`, `under()`, `when()`, `reset()` | public | **removed**; use `ServerEnvironment.newBuilder()` |
 | `under<E> {}` (Kotlin, top level) | configures the singleton | **removed**; use `serverEnvironment { under<E> {} }` |
 | `ServerEnvironment.scheduleCommandsUsing()` | on the instance | **removed** in `.780`; see [Command scheduling is removed](command-scheduling-removal.md) |
+| `Delivery.newBuilder()`, `local()`, `localAsync()`, `direct()` | take no node ID and no storage factory | take the `NodeId` and the `StorageFactory`; since `.1070`, `newBuilder()` takes only the `NodeId`, see [The storage factory of a `Delivery` is required](delivery-storage-factory.md) |
 | `ServerEnvironment.nodeId()`, `type()` | methods | Kotlin properties; Java calls stay the same |
 | `Application.instance()`, `use(TenantIndex)`, `defaultMultitenantIndex()` | public | **removed**; use `Application.newBuilder()` and `setTenantIndex()` |
 | `Application.contexts()` | internal | public: the contexts the application built |

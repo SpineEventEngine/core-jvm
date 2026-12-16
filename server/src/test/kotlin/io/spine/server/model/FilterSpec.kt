@@ -122,7 +122,8 @@ internal class FilterSpec {
         fun prepareEnv() {
             storageFactory = ModelTestStorageFactory(InMemoryStorageFactory.newInstance())
             inboxStorage = storageFactory.createInboxStorage(false)
-            val delivery = Delivery.newBuilder(nodeId { value = newUuid() }, storageFactory)
+            val delivery = Delivery.newBuilder(nodeId { value = newUuid() })
+                .setStorageFactory(storageFactory)
                 .setInboxStorage(inboxStorage)
                 .build()
             environment = serverEnvironment {

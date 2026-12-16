@@ -15,7 +15,6 @@
 package io.spine.server
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue
-import io.spine.annotation.Internal
 import io.spine.base.Identifier
 import io.spine.environment.CustomEnvironmentType
 import io.spine.environment.Environment
@@ -159,8 +158,11 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
      * Returns the delivery mechanism specific to this environment.
      *
      * Unless [configured][TypeConfigurator.use], returns a [local][Delivery.local]
-     * `Delivery`, which runs on this node, and creates its storages with the storage factory
-     * of the current environment type, if it is configured.
+     * `Delivery`, which runs on this node, and creates its storages with
+     * the [storage factory][storageFactory] of the current environment type.
+     *
+     * @throws IllegalStateException If neither a `Delivery` nor a `StorageFactory` is
+     *   configured for the current environment type, unless it is [Tests].
      */
     @Synchronized
     public fun delivery(): Delivery {
@@ -169,8 +171,7 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
         if (configured.isPresent) {
             return configured.get()
         }
-        val factory = optionalStorageFactory().orElse(null)
-        val localDelivery = Delivery.local(nodeId, factory)
+        val localDelivery = Delivery.local(nodeId, storageFactory())
         delivery.use(localDelivery, currentType)
         return localDelivery
     }
@@ -196,14 +197,6 @@ public class ServerEnvironment private constructor(builder: Builder) : Closeable
         return storageFactory.optionalValue(currentType)
             .orElseThrow { SuggestConfiguring.storageFactory(currentType) }
     }
-
-    /**
-     * Returns a storage factory for the current environment, or an empty `Optional` if it
-     * was not configured.
-     */
-    @Internal
-    public fun optionalStorageFactory(): Optional<StorageFactory> =
-        storageFactory.optionalValue(type)
 
     /**
      * Obtains the transport factory for the current environment.

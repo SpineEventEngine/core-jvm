@@ -21,6 +21,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
+import static io.spine.testing.Assertions.assertNpe;
+import static io.spine.testing.TestValues.nullRef;
 
 @DisplayName("`Delivery` factory methods should")
 class DeliveryFactoryTest {
@@ -29,9 +31,7 @@ class DeliveryFactoryTest {
     @DisplayName("create an instance of `Delivery` " +
             "which delivers the messages from their shards asynchronously")
     void createLocalAsync(){
-        var nodeId = NodeId.newBuilder()
-                .setValue(Identifier.newUuid())
-                .build();
+        var nodeId = newNodeId();
         var delivery = Delivery.localAsync(nodeId, InMemoryStorageFactory.newInstance());
 
         var observers = delivery.shardObservers();
@@ -42,5 +42,20 @@ class DeliveryFactoryTest {
 
         var localObserver = (LocalDispatchingObserver) observer;
         assertThat(localObserver.isAsync()).isTrue();
+    }
+
+    @Test
+    @DisplayName("require a storage factory")
+    void requireStorageFactory() {
+        var nodeId = newNodeId();
+        assertNpe(() -> Delivery.local(nodeId, nullRef()));
+        assertNpe(() -> Delivery.localAsync(nodeId, nullRef()));
+        assertNpe(() -> Delivery.direct(nodeId, nullRef()));
+    }
+
+    private static NodeId newNodeId() {
+        return NodeId.newBuilder()
+                .setValue(Identifier.newUuid())
+                .build();
     }
 }

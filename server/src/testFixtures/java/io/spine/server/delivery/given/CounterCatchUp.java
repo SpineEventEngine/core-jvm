@@ -169,7 +169,8 @@ public class CounterCatchUp implements Closeable {
         var record = TestCatchUpJobs.catchUpJob(
                 CounterView.projectionType(), status, target.sinceWhen(), ids);
         TestCatchUpJobs.writeJob(storage, record);
-        var delivery = Delivery.newBuilder(test.nodeId(), factory)
+        var delivery = Delivery.newBuilder(test.nodeId())
+                .setStorageFactory(factory)
                 .setCatchUpStorage(storage)
                 .build();
         delivery.subscribe(new LocalDispatchingObserver(delivery));

@@ -61,15 +61,16 @@ internal class DeliverySpec : AbstractDeliveryTest() {
     @Test
     fun `stop delivering a shard once the monitor tells to`() {
         // No shard observer, so the messages wait in the shard until delivered below.
-        val storage = InMemoryStorageFactory.newInstance()
-        val delivery = Delivery.newBuilder(nodeId { value = newUuid() }, storage)
+        val storageFactory = InMemoryStorageFactory.newInstance()
+        val delivery = Delivery.newBuilder(nodeId { value = newUuid() })
+            .setStorageFactory(storageFactory)
             .setStrategy(UniformAcrossAllShards.singleShard())
             .setPageSize(1)
             .setMonitor(StopAfterEachPage())
             .build()
         val environment = serverEnvironment {
             under<Tests> {
-                use(storage)
+                use(storageFactory)
                 use(delivery)
             }
         }
@@ -99,7 +100,8 @@ internal class DeliverySpec : AbstractDeliveryTest() {
     @Test
     fun `store a message with the context of the inbox that received it`() {
         // No shard observer, so the message waits in the shard.
-        val delivery = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
+        val delivery = Delivery.newBuilder(nodeId())
+            .setStorageFactory(deliveryStorageFactory())
             .setStrategy(UniformAcrossAllShards.singleShard())
             .build()
         use(delivery)
@@ -123,7 +125,8 @@ internal class DeliverySpec : AbstractDeliveryTest() {
     @ValueSource(ints = [1, 2])
     fun `deliver one signal to the same target in each of two contexts`(pageSize: Int) {
         // No shard observer, so the messages wait in the shard until delivered below.
-        val delivery = Delivery.newBuilder(nodeId(), InMemoryStorageFactory.newInstance())
+        val delivery = Delivery.newBuilder(nodeId())
+            .setStorageFactory(InMemoryStorageFactory.newInstance())
             .setStrategy(UniformAcrossAllShards.singleShard())
             .setPageSize(pageSize)
             .build()

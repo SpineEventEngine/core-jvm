@@ -240,7 +240,8 @@ class ServerEnvironmentConfigTest {
             var nodeId = NodeId.newBuilder()
                     .setValue(Identifier.newUuid())
                     .build();
-            return Delivery.newBuilder(nodeId, InMemoryStorageFactory.newInstance())
+            return Delivery.newBuilder(nodeId)
+                    .setStorageFactory(InMemoryStorageFactory.newInstance())
                     .setStrategy(UniformAcrossAllShards.forNumber(42))
                     .build();
         }

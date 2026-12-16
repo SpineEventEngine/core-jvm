@@ -32,7 +32,6 @@ import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.storage.StorageFactory;
 import io.spine.string.Stringifiers;
 import io.spine.type.TypeName;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -89,8 +88,8 @@ import static java.util.Collections.synchronizedList;
  *
  * <p>{@code Delivery} is responsible for providing the {@link InboxStorage} for every inbox
  * registered. Framework users may {@linkplain DeliveryBuilder#setInboxStorage(InboxStorage)
- * configure} the storage. By default, the {@code InboxStorage} for the delivery is provided
- * by the storage factory passed to {@link #newBuilder(NodeId, StorageFactory) newBuilder()}
+ * configure} the storage. By default, the {@code InboxStorage} for the delivery is created
+ * by the {@linkplain DeliveryBuilder#setStorageFactory(StorageFactory) storage factory}
  * and is single-tenant. In case there is at least one multi-tenant {@code BoundedContext}
  * served by the {@code Delivery}, the {@code InboxStorage} should be configured
  * to support the multi-tenancy.
@@ -112,6 +111,10 @@ import static java.util.Collections.synchronizedList;
  * DeliveryBuilder#setCatchUpStorage(CatchUpStorage) exposes an API} for the customization of this
  * storage. The catch-up processes of all Bounded Contexts and all tenants share it,
  * so it must be single-tenant, as it is by default.
+ *
+ * <p>If an application runs on several nodes, they must share this storage too. Otherwise,
+ * a node that does not know of a catch-up started on another node would deliver live events
+ * to the projections under the catch-up.
  *
  * <h3>Observers</h3>
  *
@@ -323,13 +326,9 @@ public final class Delivery implements WithLogging {
      *
      * @param nodeId
      *         the identifier of the server node on which the built {@code Delivery} runs
-     * @param storageFactory
-     *         the factory of the storages of the built {@code Delivery},
-     *         or {@code null} to use a new {@code InMemoryStorageFactory}
      */
-    public static DeliveryBuilder newBuilder(NodeId nodeId,
-                                             @Nullable StorageFactory storageFactory) {
-        return new DeliveryBuilder(nodeId, storageFactory);
+    public static DeliveryBuilder newBuilder(NodeId nodeId) {
+        return new DeliveryBuilder(nodeId);
     }
 
     /**
@@ -342,12 +341,11 @@ public final class Delivery implements WithLogging {
      * @param nodeId
      *         the identifier of the server node on which the created {@code Delivery} runs
      * @param storageFactory
-     *         the factory of the storages of the created {@code Delivery},
-     *         or {@code null} to use a new {@code InMemoryStorageFactory}
+     *         the factory of the storages of the created {@code Delivery}
      * @see #localAsync(NodeId, StorageFactory) to create an asynchronous version of
      *         the local {@code Delivery}
      */
-    public static Delivery local(NodeId nodeId, @Nullable StorageFactory storageFactory) {
+    public static Delivery local(NodeId nodeId, StorageFactory storageFactory) {
         return localWithShardsAndWindow(nodeId, storageFactory, 1, LOCAL_DEDUPLICATION_WINDOW);
     }
 
@@ -362,13 +360,13 @@ public final class Delivery implements WithLogging {
      * @param nodeId
      *         the identifier of the server node on which the created {@code Delivery} runs
      * @param storageFactory
-     *         the factory of the storages of the created {@code Delivery},
-     *         or {@code null} to use a new {@code InMemoryStorageFactory}
+     *         the factory of the storages of the created {@code Delivery}
      * @see #local(NodeId, StorageFactory) to create a synchronous version of
      *         the local {@code Delivery}
      */
-    public static Delivery localAsync(NodeId nodeId, @Nullable StorageFactory storageFactory) {
-        var delivery = newBuilder(nodeId, storageFactory)
+    public static Delivery localAsync(NodeId nodeId, StorageFactory storageFactory) {
+        var delivery = newBuilder(nodeId)
+                .setStorageFactory(storageFactory)
                 .setStrategy(UniformAcrossAllShards.singleShard())
                 .build();
         delivery.subscribe(new LocalDispatchingObserver(delivery, true));
@@ -381,7 +379,7 @@ public final class Delivery implements WithLogging {
      */
     @VisibleForTesting
     static Delivery localWithShardsAndWindow(NodeId nodeId,
-                                             @Nullable StorageFactory storageFactory,
+                                             StorageFactory storageFactory,
                                              int shardCount,
                                              Duration deduplicationWindow) {
         checkArgument(shardCount > 0, "Shard count must be positive");
@@ -393,10 +391,11 @@ public final class Delivery implements WithLogging {
 
     @VisibleForTesting
     static Delivery localWithStrategyAndWindow(NodeId nodeId,
-                                               @Nullable StorageFactory storageFactory,
+                                               StorageFactory storageFactory,
                                                DeliveryStrategy strategy,
                                                Duration deduplicationWindow) {
-        var delivery = newBuilder(nodeId, storageFactory)
+        var delivery = newBuilder(nodeId)
+                .setStorageFactory(storageFactory)
                 .setDeduplicationWindow(deduplicationWindow)
                 .setStrategy(strategy)
                 .build();
@@ -424,13 +423,13 @@ public final class Delivery implements WithLogging {
      * @param nodeId
      *         the identifier of the server node on which the created {@code Delivery} runs
      * @param storageFactory
-     *         the factory of the storages of the created {@code Delivery},
-     *         or {@code null} to use a new {@code InMemoryStorageFactory}
+     *         the factory of the storages of the created {@code Delivery}
      * @return a new instance of {@code Delivery}
      */
     @Experimental
-    public static Delivery direct(NodeId nodeId, @Nullable StorageFactory storageFactory) {
-        var delivery = newBuilder(nodeId, storageFactory)
+    public static Delivery direct(NodeId nodeId, StorageFactory storageFactory) {
+        var delivery = newBuilder(nodeId)
+                .setStorageFactory(storageFactory)
                 .setStrategy(UniformAcrossAllShards.singleShard())
                 .setInboxStorage(NoOpInboxStorage.instance())
                 .build();
