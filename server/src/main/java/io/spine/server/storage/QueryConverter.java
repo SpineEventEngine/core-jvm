@@ -38,6 +38,7 @@ import java.util.List;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableList.toImmutableList;
+import static io.spine.server.model.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static java.lang.String.join;
@@ -313,12 +314,10 @@ public final class QueryConverter {
 
     private static <I, R extends Message> Column<?, ?>
     findColumn(RecordSpec<I, R> spec, ColumnName columnName) {
-        var maybeColumn = spec.findColumn(columnName);
-        checkArgument(maybeColumn.isPresent(),
-                      "Cannot find the column `%s` for the type `%s`.",
-                      columnName, spec.recordType());
-        var column = maybeColumn.get();
-        return column;
+        return spec.findColumn(columnName)
+                   .orElseThrow(() -> newIllegalArgumentException(
+                           "Cannot find the column `%s` for the type `%s`.",
+                           columnName, sourceName(spec.recordType())));
     }
 
     private static ColumnName columnNameOf(Filter filter) {

@@ -39,6 +39,7 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.Optional;
 
+import static io.spine.server.model.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static io.spine.util.Preconditions2.checkNotDefaultArg;
 
@@ -99,7 +100,7 @@ final class Element implements Serializable {
         checkNotDefaultArg(
                 value,
                 "Tuples cannot contain default values. Default value of `%s` encountered.",
-                value.getClass().getName()
+                sourceName(value.getClass())
         );
     }
 

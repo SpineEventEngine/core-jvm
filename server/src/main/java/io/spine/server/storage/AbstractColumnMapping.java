@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 
 /**
@@ -159,7 +160,7 @@ public abstract class AbstractColumnMapping<R> implements ColumnMapping<R> {
     protected IllegalArgumentException unsupportedType(Class<?> aClass) {
         throw newIllegalArgumentException(
                 "The columns of type `%s` are not supported by the column mapping.",
-                aClass.getCanonicalName());
+                sourceName(aClass));
     }
 
     private ImmutableMap<Class<?>, Supplier<ColumnTypeMapping<?, ? extends R>>>

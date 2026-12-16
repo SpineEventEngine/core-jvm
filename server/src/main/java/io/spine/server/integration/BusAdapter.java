@@ -28,6 +28,7 @@ import io.spine.server.type.EventClass;
 
 import static io.spine.core.Events.toExternal;
 import static io.spine.server.entity.model.StateClass.isInternalState;
+import static io.spine.server.model.Classes.sourceName;
 import static java.lang.String.format;
 
 /**
@@ -60,7 +61,7 @@ final class BusAdapter implements WithLogging {
             logger().atWarning().log(() -> format(
                     "Ignored a request of another Bounded Context for the updates of `%s`:" +
                             " the state is internal to this context.",
-                    messageClass.getName()));
+                    sourceName(messageClass)));
             return;
         }
         var dispatcher = createDispatcher(messageClass);

@@ -14,6 +14,7 @@
 
 package io.spine.server
 
+import io.spine.server.model.sourceName
 import io.spine.server.query.AppQueryHandler
 import io.spine.string.Diags
 import io.spine.string.joinBackticked
@@ -47,7 +48,7 @@ public class DuplicateAppQueryHandlerException internal constructor(
             handlers: Collection<AppQueryHandler<*, *>>
         ): String {
             val type = Diags.backtick(queryType)
-            val names = handlers.map { it.javaClass.name }.joinBackticked()
+            val names = handlers.map { it.javaClass.sourceName() }.joinBackticked()
             return "The Application Queries of the type $type cannot be executed by more" +
                     " than one handler: $names." +
                     " Add one handler of this type to the application."

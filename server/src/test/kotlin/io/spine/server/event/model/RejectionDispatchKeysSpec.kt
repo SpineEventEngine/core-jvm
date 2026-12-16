@@ -15,7 +15,7 @@
 package io.spine.server.event.model
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.shouldBe
 import io.spine.model.contexts.projects.rejection.ProjectRejections.SigCannotCreateProject
 import io.spine.server.type.EventClass
 import org.junit.jupiter.api.DisplayName
@@ -35,19 +35,38 @@ internal class RejectionDispatchKeysSpec {
     private class Receptors {
 
         fun on(rejection: SigCannotCreateProject, second: NotCommand) = Unit
+
+        fun on(rejection: SigCannotCreateProject) = Unit
     }
 
+    private val spec = "io.spine.server.event.model.RejectionDispatchKeysSpec"
+    private val rejection = EventClass.from(SigCannotCreateProject::class.java)
+
     @Test
-    fun `name the class of the second parameter as the source code does`() {
+    fun `name the method and the class of its second parameter as the source code does`() {
         val method = Receptors::class.java.getMethod(
             "on", SigCannotCreateProject::class.java, NotCommand::class.java
         )
 
         val error = shouldThrow<IllegalArgumentException> {
-            RejectionDispatchKeys.of(EventClass.from(SigCannotCreateProject::class.java), method)
+            RejectionDispatchKeys.of(rejection, method)
         }
 
-        error.message shouldEndWith
-                "but has `io.spine.server.event.model.RejectionDispatchKeysSpec.NotCommand`."
+        error.message shouldBe
+                "The method `$spec.Receptors.on(SigCannotCreateProject, NotCommand)` should have" +
+                " the second parameter assignable from `CommandMessage`," +
+                " but has `$spec.NotCommand`."
+    }
+
+    @Test
+    fun `name the method which has no second parameter`() {
+        val method = Receptors::class.java.getMethod("on", SigCannotCreateProject::class.java)
+
+        val error = shouldThrow<IllegalArgumentException> {
+            RejectionDispatchKeys.of(rejection, method)
+        }
+
+        error.message shouldBe "The method `$spec.Receptors.on(SigCannotCreateProject)`" +
+                " should have at least 2 parameters, but has `1`."
     }
 }

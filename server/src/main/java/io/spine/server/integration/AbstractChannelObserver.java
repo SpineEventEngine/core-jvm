@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
+import static io.spine.server.model.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static java.lang.String.format;
 
@@ -82,22 +83,24 @@ public abstract class AbstractChannelObserver
         if (wasCompleted) {
             logger().atWarning().log(() -> format(
                     "Observer for `%s` received an error despite being closed.",
-                    messageClass.getName()));
+                    sourceName(messageClass)));
         }
         throw newIllegalStateException("Error caught when observing the incoming " +
-                                               "messages of type %s", messageClass);
+                                               "messages of the type `%s`.",
+                                       sourceName(messageClass));
     }
 
     @Override
     public void onCompleted() {
         var wasNotCompleted = completed.compareAndSet(false, true);
-        checkState(wasNotCompleted, "Observer of `%s` is already closed.", messageClass.getName());
+        checkState(wasNotCompleted,
+                   "Observer of `%s` is already closed.", sourceName(messageClass));
     }
 
     @Override
     public final void onNext(ExternalMessage message) {
         checkNotNull(message);
-        var messageClass = message.getClass().getName();
+        var messageClass = sourceName(message.getClass());
         var originalMessage = message.getOriginalMessage().getTypeUrl();
         checkState(!completed.get(),
                    "Channel `%s` received message (%s[%s]) despite being closed.",

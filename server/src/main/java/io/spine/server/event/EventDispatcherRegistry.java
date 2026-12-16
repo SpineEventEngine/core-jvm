@@ -26,6 +26,7 @@ import java.util.function.BiPredicate;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.core.TypeUrlFields.typeNameIn;
+import static io.spine.server.model.Classes.sourceName;
 
 /**
  * The registry of objects that dispatch event to handlers.
@@ -127,6 +128,6 @@ public final class EventDispatcherRegistry
     private void checkNotEmpty(EventDispatcher dispatcher, Set<EventClass> messageClasses) {
         checkArgument(!messageClasses.isEmpty(),
                       "%s: No message types are forwarded by this dispatcher: %s",
-                      getClass().getName(),  dispatcher);
+                      sourceName(getClass()), dispatcher);
     }
 }

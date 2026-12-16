@@ -29,6 +29,7 @@ package io.spine.server.aggregate
 import io.spine.server.delivery.CommandEndpoint
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.entity.DispatchCommand.Companion.operationFor
+import io.spine.server.model.sourceName
 import io.spine.server.type.CommandEnvelope
 import io.spine.util.Exceptions.newIllegalStateException
 
@@ -67,7 +68,7 @@ internal class AggregateCommandEndpoint<I : Any, A : Aggregate<I, *, *>>(
     override fun onEmptyResult(aggregate: A) {
         val cmd = envelope()
         val entityId = aggregate.idAsString()
-        val entityClass = aggregate.javaClass.name
+        val entityClass = aggregate.javaClass.sourceName()
         val commandId = cmd.id().value()
         val commandClass = cmd.messageClass()
         throw newIllegalStateException(

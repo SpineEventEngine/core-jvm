@@ -23,6 +23,7 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.server.model.Classes.sourceName;
 
 /**
  * An {@link EventDispatcher} that delegates the responsibilities to an aggregated {@link
@@ -85,7 +86,7 @@ public final class DelegatingEventDispatcher
     @Override
     public String toString() {
         return MoreObjects.toStringHelper(this)
-                          .add("eventDelegate", delegate.getClass())
+                          .add("eventDelegate", sourceName(delegate.getClass()))
                           .toString();
     }
 }

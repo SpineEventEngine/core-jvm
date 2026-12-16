@@ -17,6 +17,7 @@ package io.spine.server.query
 import com.google.protobuf.Message
 import io.spine.base.AppQueryMessage
 import io.spine.reflect.GenericTypeIndex
+import io.spine.server.model.sourceName
 import io.spine.type.TypeName
 
 /**
@@ -156,9 +157,9 @@ public abstract class AppQueryHandler<Q : AppQueryMessage<R>, R : Message> {
                 return TypeName.of(queryClass)
             } catch (e: RuntimeException) {
                 throw IllegalStateException(
-                    "The handler `${handlerClass.name}` must name the generated class of" +
+                    "The handler `${handlerClass.sourceName()}` must name the generated class of" +
                             " the `Query` messages that it executes as its first type" +
-                            " argument. Got: `${argument.name}`.",
+                            " argument. Got: `${argument.sourceName()}`.",
                     e
                 )
             }

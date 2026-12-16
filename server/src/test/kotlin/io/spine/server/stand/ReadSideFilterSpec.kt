@@ -54,10 +54,24 @@ internal class ReadSideFilterSpec {
     }
 
     @Test
+    fun `name a nested class that it refuses`() {
+        val thrown = shouldThrow<IllegalStateException> { Nested<Note>() }
+
+        thrown.message shouldContain "`io.spine.server.stand.ReadSideFilterSpec.Nested`"
+    }
+
+    @Test
     fun `refuse to handle 'Any'`() {
         shouldThrow<IllegalStateException> {
             readSideFilter<AnyProto> { any, _ -> any }
         }
+    }
+
+    /**
+     * A nested filter that does not tell the type of its messages.
+     */
+    private class Nested<M : Message> : ReadSideFilter<M>() {
+        override fun filter(message: M, context: ReadSideContext): M = message
     }
 }
 

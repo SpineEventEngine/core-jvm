@@ -19,6 +19,7 @@ import io.spine.server.aggregate.DefaultAggregateRepository
 import io.spine.server.entity.Entity
 import io.spine.server.entity.Repository
 import io.spine.server.entity.model.EntityClass
+import io.spine.server.model.sourceName
 import io.spine.server.procman.DefaultProcessManagerRepository
 import io.spine.server.procman.ProcessManager
 import io.spine.server.projection.DefaultProjectionRepository
@@ -64,7 +65,8 @@ public interface DefaultRepository {
                 Projection::class.java.isAssignableFrom(cls) ->
                     DefaultProjectionRepository<Nothing, Nothing, Nothing>(anyClass)
                 else -> throw IllegalArgumentException(
-                    "No default repository implementation available for the class `$cls`."
+                    "No default repository implementation available for the class" +
+                            " `${cls.sourceName()}`."
                 )
             }
             return repository as Repository<I, E>

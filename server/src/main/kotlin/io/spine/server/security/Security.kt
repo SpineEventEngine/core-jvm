@@ -16,6 +16,7 @@ package io.spine.server.security
 
 import io.spine.code.java.PackageName
 import io.spine.server.Server
+import io.spine.server.model.sourceName
 import io.spine.server.security.CallerProvider.previousCallerClass
 import io.spine.system.server.SystemContext
 import java.lang.StackWalker.Option.RETAIN_CLASS_REFERENCE
@@ -67,7 +68,7 @@ public object Security {
 
     private fun notAllowedCaller(callingClass: Class<*>): SecurityException =
         throw SecurityException(
-            "The class `${callingClass.name}` is not allowed to make this call."
+            "The class `${callingClass.sourceName()}` is not allowed to make this call."
         )
 }
 

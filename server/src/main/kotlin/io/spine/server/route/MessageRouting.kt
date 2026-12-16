@@ -30,6 +30,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue
 import io.spine.annotation.VisibleForTesting
 import io.spine.base.Routable
 import io.spine.core.SignalContext
+import io.spine.server.model.sourceName
 import java.util.Collections.synchronizedMap
 
 /**
@@ -197,16 +198,16 @@ public sealed class MessageRouting<
     private fun <N : M> addRoute(messageType: Class<N>, via: RouteFn<N, C, R>) {
         val match = routeFor(messageType)
         if (match.found) {
-            val requestedClass = messageType.name
-            val entryClass: String = match.entryClass!!.name
+            val requestedClass = messageType.sourceName()
+            val entryClass = match.entryClass!!.sourceName() // Present in a found match.
             if (match.isDirect) {
                 error(
-                    "The route for the message class $requestedClass` already set." +
+                    "The route for the message class `$requestedClass` is already set." +
                             " Please remove the route (`$entryClass`) before setting a new one."
                 )
             } else {
                 error(
-                    "The route for the message class `$requestedClass` already defined via" +
+                    "The route for the message class `$requestedClass` is already defined via" +
                             " the interface `$entryClass`. If you want to have specific" +
                             " routing for the class `$requestedClass`," +
                             " please put it before the routing for the super-interface.",
@@ -280,7 +281,7 @@ public sealed class MessageRouting<
     public fun remove(messageClass: Class<out M>) {
         if (!routes.containsKey(messageClass)) {
             error(
-                "Cannot remove the route for the message class `${messageClass.name}`:" +
+                "Cannot remove the route for the message class `${messageClass.sourceName()}`:" +
                         " a custom route was not previously set.",
             )
         }

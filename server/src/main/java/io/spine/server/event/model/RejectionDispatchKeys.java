@@ -29,13 +29,14 @@ package io.spine.server.event.model;
 import io.spine.base.CommandMessage;
 import io.spine.server.model.Classes;
 import io.spine.server.model.DispatchKey;
+import io.spine.server.model.Methods;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.EventClass;
 
 import java.lang.reflect.Method;
 
-import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.util.Exceptions.newIllegalArgumentException;
 
 /**
  * A helper utility class that allows creating {@link DispatchKey}s for rejection handling methods.
@@ -57,16 +58,20 @@ final class RejectionDispatchKeys {
         checkNotNull(eventClass);
         checkNotNull(rawMethod);
         var parameters = rawMethod.getParameterTypes();
-        var methodName = rawMethod.getName();
-        checkArgument(parameters.length >= 2,
-                      "The method `%s` should have at least 2 parameters, but has `%s`.",
-                      methodName,
-                      parameters.length);
+        if (parameters.length < 2) {
+            throw newIllegalArgumentException(
+                    "The method `%s` should have at least 2 parameters, but has `%s`.",
+                    Methods.reference(rawMethod), parameters.length
+            );
+        }
         var secondParameter = parameters[1];
-        checkArgument(CommandMessage.class.isAssignableFrom(secondParameter),
-                      "The method `%s` should have the second parameter assignable from `CommandMessage`, but has `%s`.",
-                      methodName,
-                      Classes.sourceName(secondParameter));
+        if (!CommandMessage.class.isAssignableFrom(secondParameter)) {
+            throw newIllegalArgumentException(
+                    "The method `%s` should have the second parameter" +
+                            " assignable from `CommandMessage`, but has `%s`.",
+                    Methods.reference(rawMethod), Classes.sourceName(secondParameter)
+            );
+        }
         @SuppressWarnings("unchecked") // checked above
         var commandMessageClass = (Class<? extends CommandMessage>) secondParameter;
         var commandClass = CommandClass.from(commandMessageClass);

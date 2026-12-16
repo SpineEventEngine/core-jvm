@@ -35,6 +35,7 @@ import io.spine.server.event.EventDispatcherDelegate
 import io.spine.server.event.StateUpdateDispatcher
 import io.spine.server.event.model.InsufficientVisibilityError
 import io.spine.server.integration.IntegrationBroker
+import io.spine.server.model.sourceName
 import io.spine.server.security.Security.allowOnlyFrameworkServer
 import io.spine.server.stand.Stand
 import io.spine.server.storage.StorageFactory
@@ -747,7 +748,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
         ): Optional<Repository<*, *>> {
             // See if there is a repository for this state at all.
             check(guard.hasRepository(stateCls)) {
-                "No repository found for the entity state class `${stateCls.name}`."
+                "No repository found for the entity state class `${stateCls.sourceName()}`."
             }
             return guard.repositoryFor(stateCls)
         }

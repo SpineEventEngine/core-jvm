@@ -94,6 +94,16 @@ internal class RepositoryInboxAndCacheSpec {
     }
 
     @Test
+    fun `name a nested class of the repository in the errors`() {
+        val repo = NestedRepository()
+        val name = "(class: `io.spine.server.entity.RepositoryInboxAndCacheSpec.NestedRepository`)"
+
+        shouldThrow<IllegalStateException> { repo.exposedCache() }.message shouldContain name
+        shouldThrow<IllegalStateException> { repo.exposedInbox() }.message shouldContain name
+        shouldThrow<IllegalStateException> { repo.exposedContext() }.message shouldContain name
+    }
+
+    @Test
     fun `not fail the registration of a repository dispatching no messages by default`() {
         // `NoEndpointsRepository` does not override `checkDispatchesMessages()`,
         // so the no-op default of `Repository` applies.
@@ -118,6 +128,12 @@ internal class RepositoryInboxAndCacheSpec {
 
         repo.find(id).isPresent shouldBe true
         repo.loadOrCreate(id).state() shouldBe state
+    }
+
+    private class NestedRepository : NoEndpointsRepository() {
+
+        /** Exposes the `protected` accessor to this test. */
+        fun exposedContext(): BoundedContext = context()
     }
 }
 

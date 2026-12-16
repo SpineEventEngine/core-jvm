@@ -35,6 +35,7 @@ import io.spine.core.EventContext
 import io.spine.logging.WithLogging
 import io.spine.reflect.GenericTypeIndex
 import io.spine.server.entity.Entity
+import io.spine.server.model.reference
 import io.spine.string.simply
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -84,14 +85,12 @@ internal sealed class RoutingMap<I: Any>(
 
     @Suppress("ReturnCount")
     private fun parameterTypesMatch(method: Method): Boolean {
-        val methodName = "${method.declaringClass.canonicalName}.${method.name}"
-        val errorProlog =
-            "The method `$methodName` annotated with `@${simply<Route>()}` must accept"
-        val nl = System.lineSeparator()
         val parameterTypes = method.parameterTypes
         if (parameterTypes.isEmpty() || parameterTypes.size > 2) {
             atError.log {
-                "$errorProlog one or two parameters.${nl}Encountered: `$method`."
+                "The method `${method.reference()}` annotated with `@${simply<Route>()}`" +
+                        " must accept one or two parameters." +
+                        " Encountered: ${parameterTypes.size} parameters."
             }
             return false
         }
