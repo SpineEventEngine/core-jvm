@@ -35,7 +35,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 
 /**

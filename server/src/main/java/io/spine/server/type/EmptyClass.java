@@ -48,11 +48,6 @@ public final class EmptyClass extends MessageClass<Empty> {
         return INSTANCE;
     }
 
-    @Override
-    public String toString() {
-        return "EmptyClass.instance()";
-    }
-
     private Object readResolve() {
         return INSTANCE;
     }

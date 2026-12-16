@@ -18,7 +18,7 @@ import io.spine.base.CommandMessage
 import io.spine.base.EventMessage
 import io.spine.core.ContractFor
 import io.spine.server.BoundedContext
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 
 /**
  * Abstract base for command assignees that handle only one command specified by

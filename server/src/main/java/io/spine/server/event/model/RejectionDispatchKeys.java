@@ -27,11 +27,11 @@
 package io.spine.server.event.model;
 
 import io.spine.base.CommandMessage;
-import io.spine.server.model.Classes;
 import io.spine.server.model.DispatchKey;
 import io.spine.server.model.Methods;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.EventClass;
+import io.spine.type.Classes;
 
 import java.lang.reflect.Method;
 

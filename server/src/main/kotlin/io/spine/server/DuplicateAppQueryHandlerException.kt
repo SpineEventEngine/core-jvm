@@ -14,11 +14,11 @@
 
 package io.spine.server
 
-import io.spine.server.model.sourceName
 import io.spine.server.query.AppQueryHandler
 import io.spine.string.Diags
 import io.spine.string.joinBackticked
 import io.spine.type.TypeName
+import io.spine.type.sourceName
 import java.io.Serial
 
 /**

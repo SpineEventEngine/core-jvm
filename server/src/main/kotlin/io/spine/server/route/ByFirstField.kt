@@ -29,7 +29,7 @@ package io.spine.server.route
 import com.google.protobuf.Descriptors.FieldDescriptor
 import io.spine.base.Routable
 import io.spine.core.SignalContext
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 import io.spine.util.Exceptions.newIllegalStateException
 
 /**

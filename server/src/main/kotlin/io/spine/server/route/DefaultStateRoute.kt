@@ -32,7 +32,7 @@ import io.spine.base.EntityState
 import io.spine.base.Field
 import io.spine.core.EventContext
 import io.spine.protobuf.defaultInstance
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 import io.spine.util.Exceptions.newIllegalStateException
 import java.util.concurrent.ConcurrentHashMap
 

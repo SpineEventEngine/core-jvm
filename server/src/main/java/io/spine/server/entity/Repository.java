@@ -47,7 +47,7 @@ import static com.google.common.base.Throwables.getRootCause;
 import static com.google.common.collect.Iterables.getFirst;
 import static io.spine.base.Errors.fromThrowable;
 import static io.spine.server.entity.model.EntityClass.asEntityClass;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Cleanup.runKeepingFailure;
 import static io.spine.util.Cleanup.throwIfAny;
 import static io.spine.util.Exceptions.newIllegalStateException;

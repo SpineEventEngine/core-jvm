@@ -23,6 +23,7 @@ import io.spine.base.CommandMessage
 import io.spine.base.EntityState
 import io.spine.base.RejectionMessage
 import io.spine.core.Where
+import io.spine.type.sourceName
 import java.lang.reflect.Method
 
 /**

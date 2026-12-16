@@ -19,11 +19,11 @@ import io.spine.server.aggregate.DefaultAggregateRepository
 import io.spine.server.entity.Entity
 import io.spine.server.entity.Repository
 import io.spine.server.entity.model.EntityClass
-import io.spine.server.model.sourceName
 import io.spine.server.procman.DefaultProcessManagerRepository
 import io.spine.server.procman.ProcessManager
 import io.spine.server.projection.DefaultProjectionRepository
 import io.spine.server.projection.Projection
+import io.spine.type.sourceName
 
 /**
  * The marker interface for the repositories that do not require creating a custom subclass

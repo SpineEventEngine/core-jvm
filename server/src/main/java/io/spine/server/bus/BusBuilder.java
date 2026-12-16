@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 import static java.lang.String.format;
 import static java.util.Optional.ofNullable;
 

@@ -35,7 +35,6 @@ import io.spine.server.event.EventDispatcherDelegate
 import io.spine.server.event.StateUpdateDispatcher
 import io.spine.server.event.model.InsufficientVisibilityError
 import io.spine.server.integration.IntegrationBroker
-import io.spine.server.model.sourceName
 import io.spine.server.security.Security.allowOnlyFrameworkServer
 import io.spine.server.stand.Stand
 import io.spine.server.storage.StorageFactory
@@ -46,6 +45,7 @@ import io.spine.system.server.SystemClient
 import io.spine.system.server.SystemContext
 import io.spine.type.TypeName
 import io.spine.type.isInternal
+import io.spine.type.sourceName
 import io.spine.util.runKeepingFailure
 import io.spine.util.throwIfAny
 import java.util.Optional

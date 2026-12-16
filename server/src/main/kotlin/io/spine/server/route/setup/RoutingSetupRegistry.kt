@@ -27,7 +27,7 @@
 package io.spine.server.route.setup
 
 import io.spine.server.entity.Entity
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 import java.util.ServiceLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

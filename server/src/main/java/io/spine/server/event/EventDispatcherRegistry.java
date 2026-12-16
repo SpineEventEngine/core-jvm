@@ -26,7 +26,7 @@ import java.util.function.BiPredicate;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.core.TypeUrlFields.typeNameIn;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 
 /**
  * The registry of objects that dispatch event to handlers.

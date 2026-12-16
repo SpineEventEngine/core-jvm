@@ -28,6 +28,7 @@ package io.spine.server.model;
 
 import com.google.common.collect.ImmutableSet;
 import io.spine.annotation.Internal;
+import io.spine.type.Classes;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;

@@ -16,9 +16,9 @@ package io.spine.server.async
 
 import io.spine.core.Signal
 import io.spine.logging.LoggingFactory.loggerFor
-import io.spine.server.model.sourceName
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.SignalEnvelope
+import io.spine.type.sourceName
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**

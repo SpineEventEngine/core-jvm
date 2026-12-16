@@ -33,6 +33,7 @@ import io.spine.protobuf.TypeConverter;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.client.OperatorEvaluator.eval;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 
 /**
@@ -72,7 +73,7 @@ interface FilterMixin extends FilterOrBuilder, MessageFilter<Message> {
                     e,
                     "Filter value `%s` cannot be properly compared to" +
                             " the message field `%s` of the class `%s`.",
-                    required, field, actual.getClass().getName()
+                    required, field, sourceName(actual.getClass())
             );
         }
     }

@@ -20,8 +20,8 @@ import com.google.protobuf.MapEntry
 import com.google.protobuf.Message
 import io.spine.core.BoundedContextName
 import io.spine.protobuf.AnyPacker
-import io.spine.server.model.sourceName
 import io.spine.type.TypeName
+import io.spine.type.sourceName
 import io.spine.validation.NonValidated
 import com.google.protobuf.Any as AnyProto
 

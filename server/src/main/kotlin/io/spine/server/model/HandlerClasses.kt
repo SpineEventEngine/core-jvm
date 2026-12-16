@@ -17,6 +17,7 @@
 package io.spine.server.model
 
 import io.spine.string.camelCaseWords
+import io.spine.type.sourceName
 
 /**
  * The word which starts the names of abstract base classes, but not the nouns

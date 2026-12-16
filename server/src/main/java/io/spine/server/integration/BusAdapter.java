@@ -28,7 +28,7 @@ import io.spine.server.type.EventClass;
 
 import static io.spine.core.Events.toExternal;
 import static io.spine.server.entity.model.StateClass.isInternalState;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 import static java.lang.String.format;
 
 /**

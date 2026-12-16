@@ -30,7 +30,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue
 import io.spine.annotation.VisibleForTesting
 import io.spine.base.Routable
 import io.spine.core.SignalContext
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 import java.util.Collections.synchronizedMap
 
 /**

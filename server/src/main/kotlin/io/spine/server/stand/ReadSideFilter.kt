@@ -16,7 +16,7 @@ package io.spine.server.stand
 
 import com.google.protobuf.Message
 import io.spine.reflect.GenericTypeIndex
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 import java.lang.reflect.Modifier
 import com.google.protobuf.Any as AnyProto
 

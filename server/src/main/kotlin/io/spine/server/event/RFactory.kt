@@ -36,7 +36,7 @@ import io.spine.core.Command
 import io.spine.core.Event
 import io.spine.core.EventContext
 import io.spine.core.rejectionEventContext
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 
 /**
  * A placeholder to be used when a producer of a rejection is not available.

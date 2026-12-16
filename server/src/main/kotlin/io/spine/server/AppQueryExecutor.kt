@@ -39,12 +39,12 @@ import io.spine.server.AppQueryOutcome.NotHandled
 import io.spine.server.AppQueryOutcome.Refused
 import io.spine.server.app.AppQueryExecutionFailed
 import io.spine.server.app.appQueryExecutionFailed
-import io.spine.server.model.sourceName
 import io.spine.server.query.AppQueryContext
 import io.spine.server.query.AppQueryHandler
 import io.spine.server.query.RefusedReadException
 import io.spine.server.stand.ReadSideOperation
 import io.spine.type.TypeName
+import io.spine.type.sourceName
 import io.spine.validation.Validate
 import io.spine.validation.ViolationText
 

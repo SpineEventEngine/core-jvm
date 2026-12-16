@@ -16,9 +16,9 @@ package io.spine.server.security
 
 import io.spine.code.java.PackageName
 import io.spine.server.Server
-import io.spine.server.model.sourceName
 import io.spine.server.security.CallerProvider.previousCallerClass
 import io.spine.system.server.SystemContext
+import io.spine.type.sourceName
 import java.lang.StackWalker.Option.RETAIN_CLASS_REFERENCE
 import java.lang.StackWalker.StackFrame
 import java.util.stream.Stream

@@ -19,7 +19,7 @@ import com.google.protobuf.util.Durations
 import io.spine.logging.WithLogging
 import io.spine.server.BoundedContext
 import io.spine.server.ContextAware
-import io.spine.server.model.sourceName
+import io.spine.type.sourceName
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory

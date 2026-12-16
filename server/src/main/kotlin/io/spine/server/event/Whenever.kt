@@ -16,8 +16,8 @@ package io.spine.server.event
 
 import io.spine.base.EventMessage
 import io.spine.server.bus.MessageDispatcher
-import io.spine.server.model.sourceName
 import io.spine.string.joinBackticked
+import io.spine.type.sourceName
 
 /**
  * An interface common to classes that produce zero or more messages in response

@@ -28,7 +28,7 @@ import java.util.stream.Stream;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableSet.toImmutableSet;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.type.MessageExtsKt.isInternal;
 import static io.spine.util.Cleanup.closeAll;
 import static io.spine.util.Exceptions.newIllegalStateException;

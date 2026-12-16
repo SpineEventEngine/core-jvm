@@ -39,7 +39,7 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.Optional;
 
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static io.spine.util.Preconditions2.checkNotDefaultArg;
 

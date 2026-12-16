@@ -17,8 +17,8 @@ package io.spine.server.query
 import com.google.protobuf.Message
 import io.spine.base.AppQueryMessage
 import io.spine.reflect.GenericTypeIndex
-import io.spine.server.model.sourceName
 import io.spine.type.TypeName
+import io.spine.type.sourceName
 
 /**
  * Executes the Application Queries of one type.

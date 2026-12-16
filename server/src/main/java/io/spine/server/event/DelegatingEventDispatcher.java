@@ -23,7 +23,7 @@ import io.spine.server.type.EventClass;
 import io.spine.server.type.EventEnvelope;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 
 /**
  * An {@link EventDispatcher} that delegates the responsibilities to an aggregated {@link

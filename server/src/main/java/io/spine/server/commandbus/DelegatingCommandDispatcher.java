@@ -34,7 +34,7 @@ import io.spine.server.dispatch.DispatchOutcome;
 import io.spine.server.type.CommandClass;
 import io.spine.server.type.CommandEnvelope;
 
-import static io.spine.server.model.Classes.sourceName;
+import static io.spine.type.Classes.sourceName;
 
 /**
  * A dispatcher of commands that delegates the responsibilities to
