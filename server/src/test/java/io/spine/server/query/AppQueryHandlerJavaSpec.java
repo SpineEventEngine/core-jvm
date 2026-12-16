@@ -80,7 +80,7 @@ class AppQueryHandlerJavaSpec {
         }
         assertThat(log.getEvents()).hasSize(1);
         var failed = (AppQueryExecutionFailed) log.getEvents().get(0);
-        assertThat(failed.getReason()).contains(Silent.class.getName());
+        assertThat(failed.getReason()).contains("`" + Silent.class.getCanonicalName() + "`");
         assertThat(failed.getError().getMessage()).contains("returned `null`");
     }
 

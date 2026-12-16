@@ -26,6 +26,8 @@
 
 package io.spine.server.model;
 
+import io.spine.type.Classes;
+
 import java.io.Serial;
 import java.lang.reflect.Method;
 

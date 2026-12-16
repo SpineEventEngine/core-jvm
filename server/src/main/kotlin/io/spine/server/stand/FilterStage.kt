@@ -21,6 +21,7 @@ import com.google.protobuf.Message
 import io.spine.core.BoundedContextName
 import io.spine.protobuf.AnyPacker
 import io.spine.type.TypeName
+import io.spine.type.sourceName
 import io.spine.validation.NonValidated
 import com.google.protobuf.Any as AnyProto
 
@@ -217,7 +218,7 @@ private class FilterPass(
         message: Message,
         cause: Exception
     ): IllegalStateException = IllegalStateException(
-        "The read-side filter `${filter.javaClass.name}` failed on a message of" +
+        "The read-side filter `${filter.javaClass.sourceName()}` failed on a message of" +
                 " the type `${message.descriptorForType.fullName}`.", cause
     )
 

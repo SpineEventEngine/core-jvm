@@ -29,6 +29,7 @@ package io.spine.server.route
 import com.google.protobuf.Descriptors.FieldDescriptor
 import io.spine.base.Routable
 import io.spine.core.SignalContext
+import io.spine.type.sourceName
 import io.spine.util.Exceptions.newIllegalStateException
 
 /**
@@ -87,7 +88,7 @@ internal class ByFirstField<I : Any, M : Routable, C : SignalContext>(
         throw newIllegalStateException(
             "$messageFormat Please declare a field with the type `%s`.",
             firstArg,
-            idClass.canonicalName
+            idClass.sourceName()
         )
     }
 
@@ -102,8 +103,8 @@ internal class ByFirstField<I : Any, M : Routable, C : SignalContext>(
                 "The field `%s` has the type `%s` which is not assignable" +
                         " from the expected ID type `%s`.",
                 field.fullName,
-                valueClass.name,
-                idClass.name
+                valueClass.sourceName(),
+                idClass.sourceName()
             )
         }
         val result = idClass.cast(value)

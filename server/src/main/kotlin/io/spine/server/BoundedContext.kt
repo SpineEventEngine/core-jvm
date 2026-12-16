@@ -45,6 +45,7 @@ import io.spine.system.server.SystemClient
 import io.spine.system.server.SystemContext
 import io.spine.type.TypeName
 import io.spine.type.isInternal
+import io.spine.type.sourceName
 import io.spine.util.runKeepingFailure
 import io.spine.util.throwIfAny
 import java.util.Optional
@@ -747,7 +748,7 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
         ): Optional<Repository<*, *>> {
             // See if there is a repository for this state at all.
             check(guard.hasRepository(stateCls)) {
-                "No repository found for the entity state class `${stateCls.name}`."
+                "No repository found for the entity state class `${stateCls.sourceName()}`."
             }
             return guard.repositoryFor(stateCls)
         }

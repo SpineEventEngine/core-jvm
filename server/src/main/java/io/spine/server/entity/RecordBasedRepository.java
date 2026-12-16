@@ -47,6 +47,7 @@ import static com.google.common.collect.ImmutableList.toImmutableList;
 import static com.google.common.collect.Iterators.transform;
 import static com.google.common.collect.Lists.newLinkedList;
 import static io.spine.protobuf.AnyPacker.unpack;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static io.spine.util.Iterators2.filter;
@@ -411,7 +412,7 @@ public abstract class RecordBasedRepository<I, E extends Entity<I, S>, S extends
     private E findOrThrow(I id) {
         return find(id).orElseThrow(() -> newIllegalArgumentException(
                 "An entity `%s` with ID `%s` is not found in the repository.",
-                entityClass().getCanonicalName(), id
+                sourceName(entityClass()), id
         ));
     }
 
@@ -478,7 +479,7 @@ public abstract class RecordBasedRepository<I, E extends Entity<I, S>, S extends
         checkState(TransactionalEntity.class.isAssignableFrom(entityClass()),
                    "`%s` is not a transactional entity type. The requested operation is only " +
                            "supported for transactional entity types.",
-                   entityClass().getCanonicalName()
+                   sourceName(entityClass())
         );
     }
 }

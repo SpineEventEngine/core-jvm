@@ -62,7 +62,7 @@ class DelegatingEventDispatcherTest {
         var dispatcher = DelegatingEventDispatcher.of(new TeamCreatedDelegate());
 
         assertThat(dispatcher.toString())
-                .contains(TeamCreatedDelegate.class.getName());
+                .contains("=" + TeamCreatedDelegate.class.getCanonicalName());
     }
 
     @Test

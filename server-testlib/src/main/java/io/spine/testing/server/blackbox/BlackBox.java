@@ -67,6 +67,7 @@ import static com.google.common.collect.Lists.asList;
 import static io.spine.grpc.StreamObservers.memoizingObserver;
 import static io.spine.server.entity.model.EntityClass.stateClassOf;
 import static io.spine.testing.server.blackbox.Actor.defaultActor;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static java.util.Collections.singletonList;
 import static java.util.Collections.synchronizedSet;
@@ -259,7 +260,7 @@ public abstract class BlackBox implements WithLogging, Closeable {
                 }
             } else {
                 throw newIllegalArgumentException(
-                        "Unsupported component type: `%s`.", c.getClass().getName()
+                        "Unsupported component type: `%s`.", sourceName(c.getClass())
                 );
             }
         }

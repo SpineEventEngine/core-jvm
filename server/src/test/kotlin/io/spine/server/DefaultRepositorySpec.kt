@@ -20,7 +20,10 @@ import io.kotest.matchers.string.shouldContain
 import io.spine.server.bc.given.ProjectAggregate
 import io.spine.server.bc.given.ProjectProcessManager
 import io.spine.server.bc.given.ProjectReport
+import io.spine.server.entity.AbstractEntity
 import io.spine.server.entity.TestEntity
+import io.spine.test.entity.Project
+import io.spine.test.entity.ProjectId
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -55,4 +58,15 @@ internal class DefaultRepositorySpec {
         exception.message.shouldNotBeNull() shouldContain
             "No default repository implementation available for the class"
     }
+
+    @Test
+    fun `name a nested entity class that has no default repository`() {
+        val exception = assertThrows<IllegalArgumentException> {
+            DefaultRepository.of(PlainEntity::class.java)
+        }
+        exception.message.shouldNotBeNull() shouldContain
+            "the class `io.spine.server.DefaultRepositorySpec.PlainEntity`"
+    }
+
+    private class PlainEntity(id: ProjectId) : AbstractEntity<ProjectId, Project>(id)
 }

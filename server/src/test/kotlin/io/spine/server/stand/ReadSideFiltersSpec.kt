@@ -486,6 +486,16 @@ internal class ReadSideFiltersSpec {
     }
 
     @Test
+    fun `name a nested class of the failed filter`() {
+        val thrown = shouldThrow<IllegalStateException> {
+            filtersOf(FailingFilter()).applyTo(noteOf("one"), operation)
+        }
+
+        thrown.message shouldContain
+                "`io.spine.server.stand.ReadSideFiltersSpec.FailingFilter` failed"
+    }
+
+    @Test
     fun `keep the thread interrupted if a filter was interrupted`() {
         val interrupted = readSideFilter<Note> { _, _ -> throw InterruptedException("Stop.") }
 
@@ -653,6 +663,11 @@ internal class ReadSideFiltersSpec {
      */
     private fun ReadSideFilters.filtered(page: BoardPage): BoardPage =
         applyTo(page, operation).shouldNotBeNull() as BoardPage
+
+    private class FailingFilter : ReadSideFilter<Note>() {
+        override fun filter(message: Note, context: ReadSideContext): Note =
+            error("The filter fails on purpose.")
+    }
 }
 
 /**

@@ -37,6 +37,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.client.Filter.Operator;
 import static io.spine.time.TimestampExtensions.isAfter;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 import static java.lang.String.format;
 
@@ -92,8 +93,7 @@ public enum OperatorEvaluator {
         }
 
         private static String classNameOf(Object left) {
-            return left.getClass()
-                       .getCanonicalName();
+            return sourceName(left.getClass());
         }
 
         @SuppressWarnings({"rawtypes", "unchecked"}) // Type is unknown but checked at runtime.
