@@ -40,3 +40,7 @@ users what to do when they upgrade over all the PRs that moved the framework to 
 Before a rollback, it is not enough to let every catch-up complete. The jobs of completed catch-ups
 stay in `CatchUpStorage`, and an earlier version parses the type URL in the ID of each stored job
 whenever it delivers messages. So the guide tells to delete the records of the jobs.
+
+The same holds for the delivered messages kept in `InboxStorage`. An earlier version parses the type
+URL of the inbox of each message it reads, whatever the status of the message is. So the guide tells
+to delete these records too.

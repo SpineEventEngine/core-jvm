@@ -268,9 +268,13 @@ affects:
   recorded before the upgrade;
 - the double-dispatch guard of an aggregate repository, if you turned it on
   with `useDoubleDispatchGuard()`. The guard does not recognize a signal handled before
-  the upgrade. The `Delivery` can recognize it instead, if it kept the delivered message. So set
-  a deduplication window that covers the time of the upgrade, and set it in the earlier version,
-  before you stop the servers.
+  the upgrade. If such a signal is sent to the aggregate again, the aggregate may handle it twice.
+
+Do not rely on the deduplication window of the `Delivery` to replace the guard. After a restart,
+the `Delivery` finds a repeated message only if it reads the message and the delivered original in
+the same page. If a repeated signal would do harm, let the servers handle all the signals before
+you stop them, and do not send the handled ones again after the upgrade. Where you cannot ensure
+this, make the aggregate check its state before it handles the signal.
 
 With the JDBC or the Datastore storage, truncating the state history does not delete the states
 recorded before the upgrade. If you record the state history, drop the old data while the servers
@@ -303,12 +307,18 @@ is still running:
 1. Roll back the clients first.
 2. Let every catch-up complete, let the `Delivery` deliver every message, and empty the queues of
    the transport.
-3. Stop all the servers, and delete all the records of the `CatchUpStorage` of the `Delivery`.
-   The jobs of completed catch-ups stay in this storage, and the `Delivery` reads all of them
-   whenever it delivers messages. An earlier version fails on the first job written by the
-   new one. By default, it is the storage that your `StorageFactory` creates with
-   `createCatchUpStorage(false)`.
-4. Start the earlier version.
+3. Stop all the servers.
+4. Delete all the records of two storages of the `Delivery`. An earlier version fails to deliver
+   messages if it reads a record written by the new one.
+   - **`CatchUpStorage`.** The jobs of completed catch-ups stay in this storage. By default,
+     your `StorageFactory` creates it with `createCatchUpStorage(false)`.
+   - **`InboxStorage`.** Delivered messages stay in this storage at least until the deduplication
+     window ends. Some messages delivered by a catch-up stay there even without the window.
+     By default, your `StorageFactory` creates this storage with `createInboxStorage(false)`.
+     Before you delete the records, make sure that every message is delivered. Otherwise, you lose
+     the messages that are not.
+5. Start the earlier version. It does not recognize the signals that the new version handled,
+   so do not send them again.
 
 The event journal and the state history recorded by the new version are not found by the
 earlier one.
