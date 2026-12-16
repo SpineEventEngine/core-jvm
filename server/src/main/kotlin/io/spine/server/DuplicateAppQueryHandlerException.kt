@@ -17,7 +17,7 @@ package io.spine.server
 import io.spine.server.query.AppQueryHandler
 import io.spine.string.Diags
 import io.spine.string.joinBackticked
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import java.io.Serial
 
 /**
@@ -33,7 +33,7 @@ import java.io.Serial
  * @see Application.Builder.build
  */
 public class DuplicateAppQueryHandlerException internal constructor(
-    queryType: TypeUrl,
+    queryType: TypeName,
     handlers: Collection<AppQueryHandler<*, *>>
 ) : RuntimeException(messageOf(queryType, handlers)) {
 
@@ -43,10 +43,10 @@ public class DuplicateAppQueryHandlerException internal constructor(
         private const val serialVersionUID: Long = 0L
 
         private fun messageOf(
-            queryType: TypeUrl,
+            queryType: TypeName,
             handlers: Collection<AppQueryHandler<*, *>>
         ): String {
-            val type = Diags.backtick(queryType.typeName())
+            val type = Diags.backtick(queryType)
             val names = handlers.map { it.javaClass.name }.joinBackticked()
             return "The Application Queries of the type $type cannot be executed by more" +
                     " than one handler: $names." +

@@ -180,7 +180,7 @@ final class VisibilityGuard {
         }
 
         private TypeName stateTypeName() {
-            return repository.entityStateType().typeName();
+            return TypeName.of(repository.entityModelClass().stateClass());
         }
 
         @Override

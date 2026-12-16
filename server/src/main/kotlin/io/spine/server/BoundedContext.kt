@@ -44,7 +44,6 @@ import io.spine.server.type.EventEnvelope
 import io.spine.system.server.SystemClient
 import io.spine.system.server.SystemContext
 import io.spine.type.TypeName
-import io.spine.type.TypeUrl
 import io.spine.type.isInternal
 import io.spine.util.runKeepingFailure
 import io.spine.util.throwIfAny
@@ -444,9 +443,9 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
     /**
      * Obtains the types of the commands that this Bounded Context handles.
      */
-    internal fun commandTypes(): Set<TypeUrl> =
+    internal fun commandTypes(): Set<TypeName> =
         commandBus.registeredCommandClasses()
-            .map { it.typeUrl() }
+            .map { it.typeName() }
             .toSet()
 
     /** Obtains instance of [CommandBus] of this `BoundedContext`. */

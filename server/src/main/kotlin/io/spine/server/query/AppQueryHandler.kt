@@ -17,7 +17,7 @@ package io.spine.server.query
 import com.google.protobuf.Message
 import io.spine.base.AppQueryMessage
 import io.spine.reflect.GenericTypeIndex
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 
 /**
  * Executes the Application Queries of one type.
@@ -105,7 +105,7 @@ public abstract class AppQueryHandler<Q : AppQueryMessage<R>, R : Message> {
     /**
      * The type of the `Query` messages that this handler executes.
      */
-    internal val queryType: TypeUrl = queryTypeOf(javaClass)
+    internal val queryType: TypeName = queryTypeOf(javaClass)
 
     /**
      * Executes the given query.
@@ -148,12 +148,12 @@ public abstract class AppQueryHandler<Q : AppQueryMessage<R>, R : Message> {
          *   class of `Query` messages as its first type argument.
          */
         @Suppress("TooGenericExceptionCaught") // Whatever stops reading the type is rethrown.
-        private fun queryTypeOf(handlerClass: Class<out AppQueryHandler<*, *>>): TypeUrl {
+        private fun queryTypeOf(handlerClass: Class<out AppQueryHandler<*, *>>): TypeName {
             val argument = GenericParameter.QUERY.argumentIn(handlerClass)
             @Suppress("UNCHECKED_CAST") // The bound of `<Q>` makes the argument a message class.
             val queryClass = argument as Class<out Message>
             try {
-                return TypeUrl.of(queryClass)
+                return TypeName.of(queryClass)
             } catch (e: RuntimeException) {
                 throw IllegalStateException(
                     "The handler `${handlerClass.name}` must name the generated class of" +

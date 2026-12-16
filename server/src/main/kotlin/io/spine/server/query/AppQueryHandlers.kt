@@ -15,13 +15,13 @@
 package io.spine.server.query
 
 import io.spine.server.DuplicateAppQueryHandlerException
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 
 /**
  * The handlers of the Application Queries of an application, one for a `Query` type.
  */
 internal class AppQueryHandlers private constructor(
-    private val byType: Map<TypeUrl, AppQueryHandler<*, *>>
+    private val byType: Map<TypeName, AppQueryHandler<*, *>>
 ) {
 
     /**
@@ -29,7 +29,7 @@ internal class AppQueryHandlers private constructor(
      *
      * @return The handler, or `null` if the application has none for the type.
      */
-    fun find(queryType: TypeUrl): AppQueryHandler<*, *>? = byType[queryType]
+    fun find(queryType: TypeName): AppQueryHandler<*, *>? = byType[queryType]
 
     companion object {
 
@@ -40,7 +40,7 @@ internal class AppQueryHandlers private constructor(
          *   of one type.
          */
         fun of(handlers: List<AppQueryHandler<*, *>>): AppQueryHandlers {
-            val byType = mutableMapOf<TypeUrl, AppQueryHandler<*, *>>()
+            val byType = mutableMapOf<TypeName, AppQueryHandler<*, *>>()
             handlers.forEach { handler ->
                 val type = handler.queryType
                 val another = byType.put(type, handler)

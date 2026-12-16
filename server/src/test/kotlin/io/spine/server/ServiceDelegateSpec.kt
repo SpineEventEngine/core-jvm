@@ -36,7 +36,7 @@ import io.spine.system.server.event.QueryExecutionFailed
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.testing.server.RecordingLog
 import io.spine.testing.server.testApplication
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -105,15 +105,15 @@ private abstract class StubDelegate(application: Application) :
     ServiceDelegate<StringValue, Empty>(
         NoService,
         TypeDictionary.newBuilder()
-            .putAll(application.contexts().single()) { setOf(TypeUrl.of(StringValue::class.java)) }
+            .putAll(application.contexts().single()) { setOf(TypeName.of(StringValue::class.java)) }
             .build(),
         application
     ) {
 
     private var tenantObtained = false
 
-    override fun enclosedMessageTypes(request: StringValue): ImmutableList<TypeUrl> =
-        ImmutableList.of(TypeUrl.of(StringValue::class.java))
+    override fun enclosedMessageTypes(request: StringValue): ImmutableList<TypeName> =
+        ImmutableList.of(TypeName.of(StringValue::class.java))
 
     override fun tenantOf(request: StringValue): TenantId {
         check(!tenantObtained) { "The tenant cannot be obtained." }

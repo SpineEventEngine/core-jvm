@@ -43,7 +43,7 @@ import io.spine.server.query.AppQueryContext
 import io.spine.server.query.AppQueryHandler
 import io.spine.server.query.RefusedReadException
 import io.spine.server.stand.ReadSideOperation
-import io.spine.type.TypeUrl
+import io.spine.type.TypeName
 import io.spine.validation.Validate
 import io.spine.validation.ViolationText
 
@@ -106,7 +106,7 @@ internal class AppQueryExecutor(
         if (violations.isNotEmpty()) {
             return Refused(INVALID_REQUEST, ViolationText.ofAll(violations))
         }
-        val type = TypeUrl.parse(request.message.typeUrl)
+        val type = TypeName.ofEnclosed(request.message)
         val handler = application.appQueryHandlers.find(type)
         return if (handler == null) {
             NotHandled(

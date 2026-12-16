@@ -19,6 +19,8 @@ package io.spine.server.type
 import com.google.protobuf.Any
 import io.spine.protobuf.AnyPacker.TYPE_URL_PREFIX
 import io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR
+import io.spine.type.TypeName
+import io.spine.type.UnknownTypeException
 
 /**
  * The beginning of the type URLs that `AnyPacker` writes.
@@ -46,4 +48,27 @@ internal fun Any.withStandardPrefix(): Any {
     return toBuilder()
         .setTypeUrl(STANDARD_START + typeName)
         .build()
+}
+
+/**
+ * Obtains the name of the type of this packed message, which a client sent in a request.
+ *
+ * The prefix of the type URL is ignored, whatever it is. The returned name may be of a type
+ * unknown to the server.
+ *
+ * Unlike [TypeName.ofEnclosed], this function reports a type URL without a slash as one of
+ * an unknown type. It does so even if the value is the name of a known type, because
+ * the message cannot be unpacked without the slash. Also, a client cannot find out this way
+ * which types the server knows.
+ *
+ * @throws UnknownTypeException If the type URL is not blank, and has no slash.
+ * @throws IllegalArgumentException If the type URL has no type name.
+ */
+internal fun Any.requestedTypeName(): TypeName {
+    if (typeUrl.isNotBlank() && TYPE_URL_SEPARATOR !in typeUrl) {
+        throw UnknownTypeException(
+            IllegalArgumentException("The type URL `$typeUrl` has no slash.")
+        )
+    }
+    return TypeName.ofEnclosed(this)
 }

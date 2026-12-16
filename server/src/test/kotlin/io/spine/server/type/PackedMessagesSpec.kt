@@ -17,9 +17,13 @@ package io.spine.server.type
 import com.google.protobuf.Any
 import com.google.protobuf.any
 import com.google.protobuf.copy
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.base.Identifier
+import io.spine.type.TypeName
+import io.spine.type.UnknownTypeException
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -51,5 +55,39 @@ internal class PackedMessagesSpec {
 
         empty.withStandardPrefix() shouldBeSameInstanceAs empty
         withoutSlash.withStandardPrefix() shouldBeSameInstanceAs withoutSlash
+    }
+
+    @ParameterizedTest(name = "obtain the requested type from a type URL with the prefix `{0}`")
+    @ValueSource(strings = ["p", "type.spine.io", "type.googleapis.com", "example.org/a/b", ""])
+    fun `obtain the requested type`(prefix: String) {
+        val another = packed.copy { typeUrl = "$prefix/$typeName" }
+
+        another.requestedTypeName() shouldBe TypeName.of(typeName)
+    }
+
+    @Test
+    fun `obtain the name of an unknown requested type`() {
+        val unknown = "spine.test.NoSuchType"
+
+        any { typeUrl = "p/$unknown" }.requestedTypeName() shouldBe TypeName.of(unknown)
+    }
+
+    @Test
+    fun `report a requested type without a slash as unknown, even if the server knows it`() {
+        listOf("nonsense", typeName).forEach { withoutSlash ->
+            val error = shouldThrow<UnknownTypeException> {
+                any { typeUrl = withoutSlash }.requestedTypeName()
+            }
+
+            error.message shouldContain "`$withoutSlash` has no slash"
+        }
+    }
+
+    @ParameterizedTest(name = "reject a type URL that names no requested type, as in `{0}`")
+    @ValueSource(strings = ["", " ", "p/", "p/ "])
+    fun `reject a type URL that names no requested type`(url: String) {
+        shouldThrow<IllegalArgumentException> {
+            any { typeUrl = url }.requestedTypeName()
+        }
     }
 }
