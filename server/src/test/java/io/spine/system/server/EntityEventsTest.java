@@ -41,7 +41,6 @@ import io.spine.system.server.given.entity.PersonProcmanRepository;
 import io.spine.system.server.given.entity.PersonProjection;
 import io.spine.testing.client.TestActorRequestFactory;
 import io.spine.type.TypeName;
-import io.spine.type.TypeUrl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -201,9 +200,9 @@ class EntityEventsTest {
                 eventAccumulator.assertReceivedEvent(EventDispatchedToReactor.class);
         assertId(dispatchedToReactor.getReceiver());
 
-        var expectedType = TypeUrl.of(PersonNameCreated.class);
-        var actualType = TypeUrl.ofEnclosed(dispatchedToReactor.getPayload()
-                                                               .getMessage());
+        var expectedType = TypeName.of(PersonNameCreated.class);
+        var actualType = TypeName.ofEnclosed(dispatchedToReactor.getPayload()
+                                                                .getMessage());
         assertEquals(expectedType, actualType);
 
         checkEntityCreated(PROCESS_MANAGER, PersonProcman.TYPE);
@@ -235,9 +234,9 @@ class EntityEventsTest {
         var dispatched =
                 eventAccumulator.assertReceivedEvent(EventDispatchedToReactor.class);
         assertId(dispatched.getReceiver());
-        var expectedType = TypeUrl.of(PersonRenamed.class);
-        var actualType = TypeUrl.ofEnclosed(dispatched.getPayload()
-                                                      .getMessage());
+        var expectedType = TypeName.of(PersonRenamed.class);
+        var actualType = TypeName.ofEnclosed(dispatched.getPayload()
+                                                       .getMessage());
         assertEquals(expectedType, actualType);
     }
 

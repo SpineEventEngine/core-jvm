@@ -1,27 +1,15 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.memory;
@@ -34,7 +22,7 @@ import com.google.protobuf.Empty;
 import com.google.protobuf.StringValue;
 import com.google.protobuf.Timestamp;
 import io.spine.core.BoundedContextName;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +38,7 @@ class StorageSpecTest {
     @DisplayName(NOT_ACCEPT_NULLS)
     void passNullToleranceCheck() {
         new NullPointerTester()
-                .setDefault(TypeUrl.class, TypeUrl.of(Empty.class))
+                .setDefault(TypeName.class, TypeName.of(Empty.class))
                 .setDefault(BoundedContextName.class, newName("default"))
                 .testAllPublicStaticMethods(StorageSpec.class);
     }
@@ -59,13 +47,13 @@ class StorageSpecTest {
     @DisplayName("create new instances")
     void createNewInstances() {
         var bcName = newName(getClass().getName());
-        var stateUrl = TypeUrl.of(StringValue.class);
+        var stateType = TypeName.of(StringValue.class);
         var idClass = Long.class;
 
-        var spec = StorageSpec.of(bcName, stateUrl, idClass);
+        var spec = StorageSpec.of(bcName, stateType, idClass);
 
         assertEquals(bcName, spec.context());
-        assertEquals(stateUrl, spec.entityStateUrl());
+        assertEquals(stateType, spec.entityStateType());
         assertEquals(idClass, spec.idClass());
     }
 
@@ -76,11 +64,15 @@ class StorageSpecTest {
 
         new EqualsTester()
                 .addEqualityGroup(
-                        StorageSpec.of(bcName, TypeUrl.of(StringValue.class), String.class),
-                        StorageSpec.of(bcName, TypeUrl.of(StringValue.class), String.class))
+                        StorageSpec.of(bcName, TypeName.of(StringValue.class), String.class),
+                        StorageSpec.of(bcName, TypeName.of(StringValue.class), String.class))
                 .addEqualityGroup(
-                        StorageSpec.of(bcName, TypeUrl.of(Timestamp.class), Integer.class),
-                        StorageSpec.of(bcName, TypeUrl.of(Timestamp.class), Integer.class))
+                        StorageSpec.of(bcName, TypeName.of(Timestamp.class), Integer.class),
+                        StorageSpec.of(bcName, TypeName.of(Timestamp.class), Integer.class))
+                .addEqualityGroup(
+                        StorageSpec.of(newName("AnotherContext"),
+                                       TypeName.of(StringValue.class),
+                                       String.class))
                 .testEquals();
     }
 
@@ -89,7 +81,7 @@ class StorageSpecTest {
     void beSerialized() {
         SerializableTester.reserializeAndAssert(
                 StorageSpec.of(newName(getClass().getSimpleName()),
-                               TypeUrl.of(DoubleValue.class),
+                               TypeName.of(DoubleValue.class),
                                String.class));
     }
 }

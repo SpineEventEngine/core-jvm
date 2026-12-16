@@ -1,34 +1,22 @@
 /*
- * Copyright 2022, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.memory;
 
 import com.google.common.base.MoreObjects;
 import io.spine.core.BoundedContextName;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -45,28 +33,28 @@ import static io.spine.util.Preconditions2.checkNotDefaultArg;
 @Deprecated
 public final class StorageSpec<I> implements Serializable {
 
-    private static final long serialVersionUID = 0L;
+    private static final long serialVersionUID = 1L;
     
     @SuppressWarnings("DuplicateStringLiteralInspection") // Such a popular noun!
     private static final String FLD_BOUNDED_CONTEXT_NAME = "context";
-    private static final String FLD_ENTITY_STATE_URL = "entityStateUrl";
+    private static final String FLD_ENTITY_STATE_TYPE = "entityStateType";
     private static final String FLD_ID_CLASS = "idClass";
 
     private final BoundedContextName context;
-    private final TypeUrl entityStateUrl;
+    private final TypeName entityStateType;
     private final Class<I> idClass;
 
     public static <I>
-    StorageSpec<I> of(BoundedContextName context, TypeUrl entityStateUrl, Class<I> idClass) {
+    StorageSpec<I> of(BoundedContextName context, TypeName entityStateType, Class<I> idClass) {
         checkNotDefaultArg(context);
-        checkNotNull(entityStateUrl);
+        checkNotNull(entityStateType);
         checkNotNull(idClass);
-        return new StorageSpec<>(context, entityStateUrl, idClass);
+        return new StorageSpec<>(context, entityStateType, idClass);
     }
 
-    private StorageSpec(BoundedContextName context, TypeUrl entityStateUrl, Class<I> idClass) {
+    private StorageSpec(BoundedContextName context, TypeName entityStateType, Class<I> idClass) {
         this.context = context;
-        this.entityStateUrl = entityStateUrl;
+        this.entityStateType = entityStateType;
         this.idClass = idClass;
     }
 
@@ -78,10 +66,10 @@ public final class StorageSpec<I> implements Serializable {
     }
 
     /**
-     * Obtains the URL of the entity state type.
+     * Obtains the name of the entity state type.
      */
-    public TypeUrl entityStateUrl() {
-        return entityStateUrl;
+    public TypeName entityStateType() {
+        return entityStateType;
     }
 
     /**
@@ -93,7 +81,7 @@ public final class StorageSpec<I> implements Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(context, entityStateUrl);
+        return Objects.hash(context, entityStateType);
     }
 
     @Override
@@ -106,14 +94,14 @@ public final class StorageSpec<I> implements Serializable {
         }
         var other = (StorageSpec<?>) obj;
         return Objects.equals(this.context, other.context)
-                && Objects.equals(this.entityStateUrl, other.entityStateUrl);
+                && Objects.equals(this.entityStateType, other.entityStateType);
     }
 
     @Override
     public String toString() {
         return MoreObjects.toStringHelper(this)
                           .add(FLD_BOUNDED_CONTEXT_NAME, context)
-                          .add(FLD_ENTITY_STATE_URL, entityStateUrl.value())
+                          .add(FLD_ENTITY_STATE_TYPE, entityStateType.value())
                           .add(FLD_ID_CLASS, idClass.getName())
                           .toString();
     }

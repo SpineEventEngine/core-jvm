@@ -55,7 +55,7 @@ public final class CatchUpStarter<I> {
 
     private CatchUpStarter(ProjectionRepository<I, ?, ?> repository, BoundedContext context) {
         this.context = context;
-        this.projectionStateType = repository.entityStateType();
+        this.projectionStateType = TypeUrl.of(repository.entityModelClass().stateClass());
         this.eventClasses = repository.messageClasses();
         this.storage = context.internalAccess()
                               .delivery()

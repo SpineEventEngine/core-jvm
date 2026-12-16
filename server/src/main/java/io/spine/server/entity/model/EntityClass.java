@@ -26,7 +26,6 @@ import io.spine.server.model.ModelClassValue;
 import io.spine.server.model.ModelError;
 import io.spine.system.server.EntityTypeName;
 import io.spine.type.MessageType;
-import io.spine.type.TypeUrl;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
 import java.lang.reflect.Constructor;
@@ -58,7 +57,7 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
     private final Class<? extends EntityState<?>> stateClass;
 
     /** Type of the entity state. */
-    private final TypeUrl entityStateType;
+    private final MessageType stateType;
 
     /** The default state of entities of this class. */
     @LazyInit
@@ -72,7 +71,7 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         super(cls);
         this.idClass = idClass(cls);
         this.stateClass = stateClassOf(cls);
-        this.entityStateType = TypeUrl.of(stateClass);
+        this.stateType = MessageType.of(Messages.getDefaultInstance(stateClass));
     }
 
     /**
@@ -157,9 +156,7 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
      * Obtains the entity state type.
      */
     public final MessageType stateType() {
-        var descriptor = defaultState().getDescriptorForType();
-        var result = new MessageType(descriptor);
-        return result;
+        return stateType;
     }
 
     /**
@@ -180,13 +177,6 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         return (Class<E>) super.rawClass();
     }
 
-    /**
-     * Obtains type URL of the state of entities of this class.
-     */
-    public final TypeUrl stateTypeUrl() {
-        return entityStateType;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -201,12 +191,12 @@ public class EntityClass<E extends Entity<?, ?>> extends ModelClass<E> {
         var that = (EntityClass<?>) o;
         return Objects.equals(idClass, that.idClass) &&
                 Objects.equals(stateClass, that.stateClass) &&
-                Objects.equals(entityStateType, that.entityStateType);
+                Objects.equals(stateType, that.stateType);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), idClass, stateClass, entityStateType);
+        return Objects.hash(super.hashCode(), idClass, stateClass, stateType);
     }
 
     /**

@@ -129,7 +129,7 @@ private fun checkStateTypes(builders: List<BoundedContextBuilder>) {
     builders.forEach { builder ->
         val name = builder.name()
         builder.repositories()
-            .map { TypeName.of(it.entityModelClass().stateClass()) }
+            .map { it.entityStateType() }
             .forEach { type ->
                 val other = serving.putIfAbsent(type, name)
                 if (other != null && other != name) {

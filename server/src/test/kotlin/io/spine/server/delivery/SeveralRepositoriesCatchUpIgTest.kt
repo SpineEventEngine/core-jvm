@@ -30,6 +30,7 @@ import io.spine.server.delivery.given.TallyContexts
 import io.spine.server.delivery.given.TallyRepository
 import io.spine.server.delivery.given.TallyWeight
 import io.spine.testing.SlowTest
+import io.spine.type.TypeUrl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -110,7 +111,7 @@ internal class SeveralRepositoriesCatchUpIgTest : AbstractCatchUpIgTest() {
 
         assertSoftly {
             failures.shouldBeEmpty()
-            jobStatuses(first.entityStateType()) shouldBe listOf(COMPLETED)
+            jobStatusesOf(first) shouldBe listOf(COMPLETED)
             withClue("The selected tally") {
                 first.valuesOf(ALPHA) shouldBe contexts.caughtUp(
                     context = CONTEXT, id = ALPHA, weight = CAUGHT_UP_WEIGHT
@@ -161,7 +162,7 @@ internal class SeveralRepositoriesCatchUpIgTest : AbstractCatchUpIgTest() {
 
         assertSoftly {
             failures.shouldBeEmpty()
-            jobStatuses(earlier.entityStateType()) shouldBe listOf(COMPLETED)
+            jobStatusesOf(earlier) shouldBe listOf(COMPLETED)
             earlier.shouldBeCaughtUp(CONTEXT)
             later.shouldNotBeCaughtUp(LATER_CONTEXT)
             undelivered().shouldBeEmpty()
@@ -215,16 +216,22 @@ internal class SeveralRepositoriesCatchUpIgTest : AbstractCatchUpIgTest() {
         assertSoftly {
             failures.shouldBeEmpty()
             caughtUp.forEach { repository ->
-                jobStatuses(repository.entityStateType()) shouldBe listOf(COMPLETED)
+                jobStatusesOf(repository) shouldBe listOf(COMPLETED)
                 repository.shouldBeCaughtUp(CONTEXT)
             }
             notCaughtUp.forEach { repository ->
-                jobStatuses(repository.entityStateType()).shouldBeEmpty()
+                jobStatusesOf(repository).shouldBeEmpty()
                 repository.shouldNotBeCaughtUp(CONTEXT)
             }
             undelivered().shouldBeEmpty()
         }
     }
+
+    /**
+     * Returns the statuses of the catch-up jobs of the given repository.
+     */
+    private fun jobStatusesOf(repository: TallyRepository<*, *>): List<CatchUpStatus> =
+        jobStatuses(TypeUrl.of(repository.entityModelClass().stateClass()))
 
     private fun TallyRepository<*, *>.shouldBeCaughtUp(context: String) {
         listOf(ALPHA, BETA).forEach { id ->

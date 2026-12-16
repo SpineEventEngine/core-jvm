@@ -21,6 +21,7 @@ import io.spine.server.BoundedContextBuilder
 import io.spine.server.given.organizations.Organization
 import io.spine.server.given.organizations.OrganizationId
 import io.spine.server.given.organizations.organization
+import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -40,8 +41,7 @@ internal class DefaultConverterSpec {
             .add(repo)
             .build()
 
-        val stateType = repo.entityModelClass().stateTypeUrl()
-        converter = DefaultConverter(stateType, repo.entityFactory())
+        converter = DefaultConverter(repo.entityStateType(), repo.entityFactory())
     }
 
     @AfterEach
@@ -60,9 +60,14 @@ internal class DefaultConverterSpec {
             converter.entityStateType(),
             object : EntityFactory<TestEntity> by repoFactory {}
         )
+        val otherType = DefaultConverter<OrganizationId, TestEntity, Organization>(
+            TypeName.of(OrganizationId::class.java),
+            repoFactory
+        )
         EqualsTester()
             .addEqualityGroup(converter, sameFields)
             .addEqualityGroup(otherFactory)
+            .addEqualityGroup(otherType)
             .testEquals()
     }
 

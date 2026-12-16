@@ -57,7 +57,7 @@ import io.spine.system.server.event.EventDispatchedToReactor;
 import io.spine.system.server.event.EventDispatchedToSubscriber;
 import io.spine.system.server.event.MigrationApplied;
 import io.spine.system.server.event.TargetAssignedToCommand;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import io.spine.validation.ValidationError;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
@@ -105,7 +105,7 @@ public class EntityLifecycle {
      */
     @VisibleForTesting
     protected EntityLifecycle(Object entityId,
-                              TypeUrl entityType,
+                              TypeName entityType,
                               SystemWriteSide writeSide,
                               EntityTypeName typeName) {
         this.systemWriteSide = checkNotNull(writeSide);
@@ -115,7 +115,7 @@ public class EntityLifecycle {
 
     private EntityLifecycle(Builder builder) {
         this(builder.entityId,
-             builder.entityType.stateTypeUrl(),
+             builder.entityType.stateType().name(),
              builder.writeSide,
              builder.entityType.typeName());
     }

@@ -22,7 +22,7 @@ import io.spine.server.entity.Entity;
 import io.spine.server.entity.EntityLifecycle;
 import io.spine.system.server.EntityTypeName;
 import io.spine.system.server.NoOpSystemWriteSide;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Optional;
 
@@ -35,7 +35,7 @@ public final class NoOpLifecycle extends EntityLifecycle {
 
     private NoOpLifecycle() {
         super(NoOpLifecycle.class.getSimpleName(),
-              TypeUrl.of(Any.class),
+              TypeName.of(Any.class),
               NoOpSystemWriteSide.INSTANCE,
               EntityTypeName
                       .newBuilder()

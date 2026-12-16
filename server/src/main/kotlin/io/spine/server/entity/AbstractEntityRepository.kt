@@ -58,11 +58,9 @@ public abstract class AbstractEntityRepository<I : Any,
     override fun entityFactory(): EntityFactory<E> = entityModelClass().factory()
 
     final override fun storageConverter(): StorageConverter<I, E, S> =
-        storageConverter ?: run {
-            val entityClass = entityModelClass()
-            val stateType = entityClass.stateTypeUrl()
-            DefaultConverter<I, E, S>(stateType, entityFactory())
-        }.also { storageConverter = it }
+        storageConverter
+            ?: DefaultConverter<I, E, S>(entityStateType(), entityFactory())
+                .also { storageConverter = it }
 
     /**
      * Initializes the repository by performing the validation of the entity class and
