@@ -16,6 +16,7 @@ package io.spine.server.stand
 
 import com.google.protobuf.Message
 import io.spine.reflect.GenericTypeIndex
+import io.spine.type.sourceName
 import java.lang.reflect.Modifier
 import com.google.protobuf.Any as AnyProto
 
@@ -173,8 +174,8 @@ public abstract class ReadSideFilter<M : Message>
             val argument = GenericParameter.MESSAGE.argumentIn(filterClass)
             val concrete = !Modifier.isAbstract(argument.modifiers)
             check(concrete && argument != AnyProto::class.java) {
-                "The read-side filter `${filterClass.name}` must name a class of Protobuf" +
-                        " messages as its type argument. Got: `${argument.name}`."
+                "The read-side filter `${filterClass.sourceName()}` must name a class of Protobuf" +
+                        " messages as its type argument. Got: `${argument.sourceName()}`."
             }
             @Suppress("UNCHECKED_CAST") // The argument is the one declared for `<M>`.
             return argument as Class<M>

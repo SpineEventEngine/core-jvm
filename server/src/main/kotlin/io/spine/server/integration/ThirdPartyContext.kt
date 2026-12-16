@@ -26,6 +26,7 @@ import io.spine.protobuf.AnyPacker.pack
 import io.spine.server.Closeable
 import io.spine.server.event.EventFactory
 import io.spine.server.transport.TransportFactory
+import io.spine.type.sourceName
 import io.spine.util.Preconditions2.checkNotEmptyOrBlank
 import java.util.concurrent.atomic.AtomicReference
 
@@ -198,7 +199,7 @@ public class ThirdPartyContext private constructor(
     private fun checkTenant(actorContext: ActorContext, event: EventMessage) {
         val tenantSupplied = actorContext.hasTenantId()
         val contextName = name.value
-        val eventType = event.javaClass.name
+        val eventType = event.javaClass.sourceName()
         if (multiTenant) {
             require(tenantSupplied) {
                 "Cannot post `$eventType` into a third-party multi-tenant context" +

@@ -17,6 +17,7 @@ package io.spine.server.model
 import io.spine.string.Diags
 import io.spine.string.pluralize
 import io.spine.string.withIndefiniteArticle
+import io.spine.type.sourceName
 import java.io.Serial
 
 /**

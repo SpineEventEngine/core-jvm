@@ -17,6 +17,7 @@ package io.spine.server.event
 import io.spine.base.EventMessage
 import io.spine.server.bus.MessageDispatcher
 import io.spine.string.joinBackticked
+import io.spine.type.sourceName
 
 /**
  * An interface common to classes that produce zero or more messages in response
@@ -51,7 +52,8 @@ internal fun Whenever<*>.checkAcceptsOneEvent() {
         } else {
             "${events.size}: [${events.joinBackticked()}]"
         }
-        "The class `${javaClass.name}` should accept exactly one event, but it accepts $accepted." +
+        "The class `${javaClass.sourceName()}` should accept exactly one event," +
+                " but it accepts $accepted." +
                 " Please make the `whenever()` method its only receptor."
     }
 }

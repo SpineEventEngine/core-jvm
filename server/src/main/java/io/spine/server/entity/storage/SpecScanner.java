@@ -36,6 +36,7 @@ import java.util.Set;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.protobuf.AnyPacker.unpack;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalStateException;
 import static java.util.Objects.requireNonNull;
 
@@ -204,7 +205,7 @@ public final class SpecScanner {
                     e,
                     "Error fetching the declared columns by invoking the `%s.%s()` method" +
                             " of the entity state type `%s`.",
-                    COLS_NESTED_CLASSNAME, COL_DEFS_METHOD_NAME, stateClass.getName());
+                    COLS_NESTED_CLASSNAME, COL_DEFS_METHOD_NAME, sourceName(stateClass));
         }
     }
 

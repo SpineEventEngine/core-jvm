@@ -67,6 +67,8 @@ internal class LimitingExecutionSpec {
      */
     private val limitedByDefault = ShipmentPlanner::class.java
 
+    private class NestedHandler
+
     private val execution: AsyncExecution = AsyncExecution.newBuilder()
         .setLimit(limitedToTwo, 2)
         .setLimit(1)
@@ -513,8 +515,8 @@ internal class LimitingExecutionSpec {
 
         @Test
         fun `log how many invocations of each handler class were lost`() {
-            val running = submit(limitedByDefault, impatient)
-            submit(limitedByDefault, impatient)
+            val running = submit(NestedHandler::class.java, impatient)
+            submit(NestedHandler::class.java, impatient)
             running.awaitStarted()
             interceptor.intercept()
 
@@ -523,7 +525,9 @@ internal class LimitingExecutionSpec {
             interceptor.assertLog().record().run {
                 hasLevelThat().isEqualTo(Level.WARNING)
                 hasMessageThat().contains("2 invocation(s)")
-                hasMessageThat().contains("`${limitedByDefault.name}`: 2")
+                hasMessageThat().contains(
+                    "`io.spine.server.async.LimitingExecutionSpec.NestedHandler`: 2"
+                )
             }
         }
 

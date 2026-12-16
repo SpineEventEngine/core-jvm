@@ -32,6 +32,7 @@ import io.spine.base.EntityState
 import io.spine.base.Field
 import io.spine.core.EventContext
 import io.spine.protobuf.defaultInstance
+import io.spine.type.sourceName
 import io.spine.util.Exceptions.newIllegalStateException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -88,7 +89,7 @@ private constructor(private val idClass: Class<I>) : StateUpdateRoute<I, EntityS
                 newIllegalStateException(
                     "Unable to find a field matching the type `%s`" +
                             " in the message of the type `%s`.",
-                    idClass.canonicalName, messageClass.canonicalName
+                    idClass.sourceName(), messageClass.sourceName()
                 )
             }
         fields[messageClass] = fd

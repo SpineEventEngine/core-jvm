@@ -27,6 +27,7 @@
 package io.spine.server.route.setup
 
 import io.spine.server.entity.Entity
+import io.spine.type.sourceName
 import java.util.ServiceLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -98,12 +99,12 @@ internal object RoutingSetupRegistry {
     ) {
         init {
             require(setups.isNotEmpty()) {
-                "No setups passed for the entity class `${entityClass.canonicalName}`."
+                "No setups passed for the entity class `${entityClass.sourceName()}`."
             }
             // Check the consistency of grouping.
             setups.forEach { setup ->
                 require(setup.entityClass() == entityClass) {
-                    val setupClass = setup::class.qualifiedName
+                    val setupClass = setup.javaClass.sourceName()
                     val servedBySetup = setup.entityClass().simpleName
                     "The `entityClass` (`${entityClass.simpleName}`) of the entry" +
                             " must match the property of the setup (`$setupClass`)." +

@@ -18,6 +18,7 @@ import io.spine.core.Signal
 import io.spine.logging.LoggingFactory.loggerFor
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.server.type.SignalEnvelope
+import io.spine.type.sourceName
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -102,7 +103,7 @@ public class AsyncInvocation internal constructor(
      */
     override fun toString(): String {
         val signal = envelope.messageId()
-        return "${handlerClass.name}(${signal.typeName} ${envelope.id().value()})"
+        return "${handlerClass.sourceName()}(${signal.typeName} ${envelope.id().value()})"
     }
 
     private companion object {

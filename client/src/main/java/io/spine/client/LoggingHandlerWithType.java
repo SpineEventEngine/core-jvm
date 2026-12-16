@@ -30,6 +30,7 @@ import com.google.protobuf.Message;
 import io.spine.logging.Logger;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.type.Classes.sourceName;
 
 /**
  * Abstract base for logging handlers that contain information about a type.
@@ -47,6 +48,6 @@ abstract class LoggingHandlerWithType extends LoggingHandler {
     }
 
     final String typeName() {
-        return type.getName();
+        return sourceName(type);
     }
 }

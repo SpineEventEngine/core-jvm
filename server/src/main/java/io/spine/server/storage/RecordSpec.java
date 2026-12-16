@@ -47,6 +47,7 @@ import java.util.function.Function;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableMap.toImmutableMap;
 import static com.google.common.collect.Streams.stream;
+import static io.spine.type.Classes.sourceName;
 import static io.spine.util.Exceptions.newIllegalArgumentException;
 
 /**
@@ -289,7 +290,7 @@ public final class RecordSpec<I, R extends Message> {
         return findColumn(name)
                 .orElseThrow(() -> newIllegalArgumentException(
                         "Cannot find the column `%s` in the record specification of type `%s`.",
-                        name, recordType));
+                        name, sourceName(recordType)));
     }
 
     /**

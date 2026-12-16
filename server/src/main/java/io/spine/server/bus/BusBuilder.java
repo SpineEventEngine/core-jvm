@@ -36,6 +36,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static io.spine.type.Classes.sourceName;
 import static java.lang.String.format;
 import static java.util.Optional.ofNullable;
 
@@ -140,7 +141,7 @@ public abstract class BusBuilder<B extends BusBuilder<B, T, E, C, D>,
                 context,
                 "%s does not have BoundedContext assigned." +
                         " Please call `injectContext(BoundedContext)`.",
-                getClass().getName()
+                sourceName(getClass())
         );
     }
 

@@ -17,6 +17,7 @@
 package io.spine.server.model
 
 import io.spine.string.Diags
+import io.spine.type.sourceName
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier.isAbstract
 import java.lang.reflect.Modifier.isPrivate
