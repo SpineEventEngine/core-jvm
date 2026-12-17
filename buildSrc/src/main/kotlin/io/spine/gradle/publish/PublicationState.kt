@@ -52,14 +52,19 @@ import org.gradle.api.tasks.UntrackedTask
  *    published next to the artifacts names the [commit] — `published`: an earlier run of
  *    the same commit uploaded the version, e.g. a duplicate run of one push, and this
  *    run has nothing to do;
- *  - any other state fails the task, before a single upload. A gap anywhere — a file
+ *  - any other state fails the task. A gap anywhere — a file
  *    or a whole publication missing from a destination — is left over from a failed
  *    run, or from GitHub Packages pruning the version. A version published from another
  *    commit, in any destination, is a collision. A version with an SBOM copy naming no
  *    commit, or with no commit to compare, cannot be confirmed as this run's. No run can
  *    publish any of these.
  *
- * The state is written to the [stateFile] as `unpublished` or `published`.
+ * The state is written to the [stateFile] as `unpublished` or `published`. If no run can
+ * publish the version, the [reportFile] tells what is wrong with it, such as the files
+ * missing from each destination.
+ *
+ * The workflow also runs this task after a failed publication, to report what the failed
+ * run has left in the repositories.
  *
  * A publication is complete in a destination when the destination lists its version in
  * `maven-metadata.xml`, and has each of its [files]. The Gradle module metadata
@@ -129,10 +134,22 @@ abstract class PublicationState : DefaultTask() {
     @get:OutputFile
     abstract val stateFile: RegularFileProperty
 
+    /**
+     * The file to write the explanation to, if no run can publish the version.
+     *
+     * The task deletes the file when it starts, so the file is there only if this run
+     * of the task has read the repositories and found such a version. It is absent if
+     * a repository could not be read.
+     */
+    @get:OutputFile
+    abstract val reportFile: RegularFileProperty
+
     @TaskAction
     fun lookUp() {
         val file = stateFile.get().asFile
+        val report = reportFile.get().asFile
         file.delete()
+        report.delete()
         val versions = publications.get()
         if (versions.isEmpty()) {
             logger.warn(
@@ -150,9 +167,14 @@ abstract class PublicationState : DefaultTask() {
         findings.forEach { logger.lifecycle(it.describe()) }
         val currentCommit = commit.orNull
         val decision = Verdict.of(findings = findings, commit = currentCommit)
-        val state = decision.state ?: throw GradleException(
-            explain(decision = decision, findings = findings, commit = currentCommit)
-        )
+        val state = decision.state
+        if (state == null) {
+            val explanation =
+                explain(decision = decision, findings = findings, commit = currentCommit)
+            report.parentFile.mkdirs()
+            report.writeText("$explanation\n")
+            throw GradleException(explanation)
+        }
         file.parentFile.mkdirs()
         file.writeText("$state\n")
         logger.lifecycle("The publication state is `$state`.")
@@ -383,6 +405,8 @@ abstract class PublicationState : DefaultTask() {
 
         private const val stateFilePath = "publication/state.txt"
 
+        private const val reportFilePath = "publication/report.txt"
+
         /**
          * Matches the revision in the source information that the SPDX Gradle Plugin
          * writes for a module of this build: `git+<uri>@<revision>#<name>[<path>]`.
@@ -469,6 +493,7 @@ abstract class PublicationState : DefaultTask() {
                     root.providers.environmentVariable("GITHUB_SHA").filter { it.isNotBlank() }
                 )
                 stateFile.convention(root.layout.buildDirectory.file(stateFilePath))
+                reportFile.convention(root.layout.buildDirectory.file(reportFilePath))
             }
             root.gradle.projectsEvaluated {
                 task.configure {

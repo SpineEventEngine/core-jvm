@@ -15,14 +15,11 @@
 package io.spine.gradle.publish
 
 import com.sun.net.httpserver.HttpExchange
-import com.sun.net.httpserver.HttpServer
+import io.kotest.matchers.file.shouldNotExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.URI
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -111,8 +108,11 @@ internal class PublicationStateIgTest {
 
     @Test
     fun `report the version published when its SBOMs name the commit being published`() {
+        reportFile.writeText("The report of an earlier run.")
+
         val output = runner().build().output
 
+        reportFile.shouldNotExist()
         stateFile.readText().trim() shouldBe "published"
         output shouldContain "`$backend:$version` is published from `$commit`."
         registry.leakedTokens.get() shouldBe 0
@@ -145,6 +145,8 @@ internal class PublicationStateIgTest {
 
             output shouldContain "The version is partially published"
             output shouldContain "`$jar` in `${registry.url}/github/sample`"
+            stateFile.shouldNotExist()
+            reportFile.readText() shouldContain "`$jar` in `${registry.url}/github/sample`"
         }
 
         @Test
@@ -237,6 +239,7 @@ internal class PublicationStateIgTest {
         val output = runner(token = "wrong-token").buildAndFail().output
 
         output shouldContain "the server answered with `401"
+        reportFile.shouldNotExist()
         registry.leakedTokens.get() shouldBe 0
     }
 
@@ -277,6 +280,9 @@ internal class PublicationStateIgTest {
 
     private val stateFile: File
         get() = project.resolve("build/publication/state.txt")
+
+    private val reportFile: File
+        get() = project.resolve("build/publication/report.txt")
 
     /**
      * Creates a runner of the given [task], with the given [commit] as `GITHUB_SHA` and
@@ -516,16 +522,5 @@ private class Registry(@Volatile var root: File, private val token: String) : Au
         storage.stop(0)
     }
 }
-
-private fun loopbackServer(): HttpServer =
-    HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-
-/**
- * Obtains the URL of this server.
- *
- * The loopback address may be an IPv6 one, which [URI] encloses in square brackets.
- */
-private fun HttpServer.url(): String =
-    URI("http", null, address.hostString, address.port, null, null, null).toString()
 
 private fun HttpExchange.authorization(): String? = requestHeaders.getFirst("Authorization")

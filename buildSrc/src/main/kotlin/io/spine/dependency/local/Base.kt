@@ -32,6 +32,15 @@ object Base {
     const val lib = "$group:$libModule:$version"
     const val libForBuildScript = "$group:$libModule:$versionForBuildScript"
     const val annotations = "$group:$prefix-annotations:$version"
+
+    /**
+     * The same artifact as [annotations], but of [versionForBuildScript].
+     *
+     * Use this constant to force the version in a `buildscript` block.
+     * For the dependencies of a project, use [annotations].
+     */
+    const val annotationsForBuildScript = "$group:$prefix-annotations:$versionForBuildScript"
+
     const val environment = "$group:$prefix-environment:$version"
     const val format = "$group:$prefix-format:$version"
 }
