@@ -62,15 +62,24 @@ var delivery = Delivery.newBuilder(nodeId)
 If your application runs on several nodes, they must share the registry, as they share the storages.
 Choose the registry that fits your setup:
 
-- `JdbcShardedWorkRegistry` of `jdbc-storage`;
+- `JdbcShardedWorkRegistry` of `jdbc-storage`, with the caveat below;
 - `DsShardedWorkRegistry` of `gcloud-jvm`, for Google Cloud Datastore;
 - the registry of the Delivery Server. Its `DeliveryBootstrapper` sets the registry for you.
 
-All of them keep the sessions outside of the node, so a session outlives the node that started it.
-If a node crashes while it delivers a shard, the shard stays picked up, and no node can deliver it.
-The framework does not release such sessions. Call `releaseExpiredSessions()` of the registry from
-time to time. The Delivery Server can do it for you if you set its `SHARD_PROCESSING_TIMEOUT`
-environment variable, which is in seconds. It is not set by default.
+**A caveat about `JdbcShardedWorkRegistry`.** To pick up a shard, this registry reads the session
+of the shard, writes a new one, and reads it again to see which node holds the shard. These steps
+do not run in one transaction. If two nodes pick up one shard at almost the same moment, both can
+succeed, and then both deliver the shard. This follows from the code; we have not reproduced it.
+
+The other two registries pick up a shard in a single atomic step. Choose one of them if two nodes
+must never deliver one shard. Even so, `JdbcShardedWorkRegistry` is safer than
+an `InMemoryShardedWorkRegistry` on each node, which never sees what the other nodes have picked up.
+
+All these registries keep the sessions outside of the node, so a session outlives the node that
+started it. If a node crashes while it delivers a shard, the shard stays picked up, and no node can
+deliver it. The framework does not release such sessions. Call `releaseExpiredSessions()` of
+the registry from time to time. The Delivery Server can do it for you if you set its
+`SHARD_PROCESSING_TIMEOUT` environment variable, which is in seconds. It is not set by default.
 
 In both cases, the period counts from the moment the shard was picked up. Choose a period longer
 than your longest delivery run. Otherwise, a shard is released while a node still delivers it.
