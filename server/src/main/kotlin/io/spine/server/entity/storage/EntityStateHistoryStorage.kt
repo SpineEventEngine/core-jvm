@@ -55,8 +55,9 @@ import io.spine.server.type.withStandardPrefix
  * Recording is opt-in per repository and is off by default; see
  * [recordStateHistory][io.spine.server.aggregate.AggregateRepository.recordStateHistory]
  * in `AggregateRepository`. The history is not trimmed automatically:
- * retention is the duty of the application, served by the [trim] and
- * [truncate] maintenance operations.
+ * retention is the duty of the application, served by
+ * [truncateStateHistory()][io.spine.server.Application.truncateStateHistory] of
+ * the application, and by the [trim] and [truncate] maintenance operations.
  *
  * The records are stored as-is; the entity, the time the state became
  * current, and the version number are exposed for querying as the

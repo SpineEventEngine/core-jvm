@@ -124,9 +124,9 @@ public abstract class HistoryStorage<I : Any, K : Any, V : Message> internal con
      * given time. To purge the whole history, pass the current time — or any
      * moment after the newest item.
      *
-     * The items are removed by a query on the [created][HistoryColumns.created]
-     * column rather than by reading the history into memory, so the operation
-     * scales to large histories.
+     * The items are selected by a query on the [created][HistoryColumns.created] column.
+     * Whether they are read into memory before they are deleted depends on
+     * the [RecordStorage][io.spine.server.storage.RecordStorage] created by the storage factory.
      *
      * @param olderThan Only the items created strictly before this time are deleted.
      */

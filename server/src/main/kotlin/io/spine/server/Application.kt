@@ -15,8 +15,11 @@
 package io.spine.server
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue
+import com.google.protobuf.Timestamp
 import io.spine.server.app.ApplicationLog
 import io.spine.server.app.DefaultLog
+import io.spine.server.entity.AbstractEntity
+import io.spine.server.entity.SignalDispatchingEntity
 import io.spine.server.integration.ThirdPartyContext
 import io.spine.server.query.AppQueryHandler
 import io.spine.server.query.AppQueryHandlers
@@ -86,6 +89,23 @@ import io.spine.util.withSuppressed
  * A [ReadSideFilter] [added][Builder.addReadSideFilter] to the builder handles the messages
  * that the gRPC services of the application return to readers, whichever Bounded Context
  * supplies them. It also handles the responses of Application Queries.
+ *
+ * ## Histories of entities
+ *
+ * The repositories of aggregates record the events that their aggregates emit. A repository of
+ * process managers can [do the same][io.spine.server.procman.ProcessManagerRepository], and any
+ * repository of entities can record the [states][io.spine.server.entity.AbstractEntityRepository]
+ * of its entities. These histories grow until the application truncates them.
+ * So an application that runs in production should do it periodically. In Kotlin:
+ * ```
+ * application.truncateEventHistory(olderThan = yearAgo)
+ * application.truncateStateHistory(Order::class.java, olderThan = monthAgo)
+ * ```
+ * In Java:
+ * ```
+ * application.truncateEventHistory(yearAgo);
+ * application.truncateStateHistory(Order.class, monthAgo);
+ * ```
  *
  * ## Closing
  *
@@ -193,6 +213,100 @@ public class Application private constructor(
      * the records are written with Spine Logging.
      */
     public fun log(): ApplicationLog = log
+
+    /**
+     * Truncates the event histories of all the aggregates and process managers of
+     * the application, deleting the events created before the given time.
+     *
+     * The repositories of process managers that do not
+     * [record][io.spine.server.procman.ProcessManagerRepository.recordEventHistory] the event
+     * history are skipped. If such a repository recorded it earlier, pass the class of
+     * the process managers to the other [truncateEventHistory] function.
+     *
+     * In a multi-tenant Bounded Context, the histories of all the tenants from
+     * the [tenant index][tenantIndex] are truncated.
+     *
+     * The function returns when the events are deleted, which may take long for large histories.
+     * If truncating one of the histories fails, the others are truncated anyway. Then the first
+     * failure is thrown, with the later ones suppressed.
+     *
+     * ## Choosing the time
+     *
+     * An entity that reads its event history does not find the deleted events there. Neither does
+     * the double-dispatch guard of an aggregate, if the repository
+     * [uses][io.spine.server.aggregate.AggregateRepository.useDoubleDispatchGuard] the guard.
+     * The guard looks for a repeated signal among a number of the latest events, however old
+     * they are. All of them may be older than the given time if the aggregate is rarely used.
+     * The guard then does not recognize a signal that the aggregate has already handled.
+     *
+     * @param olderThan Only the events created strictly before this time are deleted.
+     * @throws IllegalStateException If the application is closed.
+     */
+    public fun truncateEventHistory(olderThan: Timestamp) {
+        historyTruncation().truncateEvents(olderThan)
+    }
+
+    /**
+     * Truncates the event history of the aggregates or process managers of the given class,
+     * deleting the events created before the given time.
+     *
+     * Works even if the repository of the process managers does not record the event
+     * history now, because it may have been recorded earlier.
+     *
+     * In a multi-tenant Bounded Context, the histories of all the tenants from
+     * the [tenant index][tenantIndex] are truncated. If it fails for one of the tenants,
+     * the histories of the others are truncated anyway. Then the first failure is thrown, with
+     * the later ones suppressed.
+     *
+     * Before choosing the time, see the function that truncates
+     * [all the event histories][truncateEventHistory].
+     *
+     * @param entityClass The class of the aggregates or process managers.
+     * @param olderThan Only the events created strictly before this time are deleted.
+     * @throws IllegalArgumentException If no Bounded Context of the application has
+     *   the entities of the given class.
+     * @throws IllegalStateException If the application is closed.
+     */
+    public fun truncateEventHistory(
+        entityClass: Class<out SignalDispatchingEntity<*, *, *>>,
+        olderThan: Timestamp
+    ) {
+        historyTruncation().truncateEvents(entityClass, olderThan)
+    }
+
+    /**
+     * Truncates the state history of the entities of the given class, deleting the states
+     * recorded before the given time.
+     *
+     * Works even if the repository of the entities does not
+     * [record][io.spine.server.entity.AbstractEntityRepository.recordStateHistory] the state
+     * history now, because it may have been recorded earlier.
+     *
+     * In a multi-tenant Bounded Context, the histories of all the tenants from
+     * the [tenant index][tenantIndex] are truncated. If it fails for one of the tenants,
+     * the histories of the others are truncated anyway. Then the first failure is thrown, with
+     * the later ones suppressed.
+     *
+     * The state that an entity had at the given time may be deleted too, if it was recorded
+     * earlier. So choose the time with a margin if the entities look up their past states.
+     *
+     * @param entityClass The class of the entities.
+     * @param olderThan Only the states recorded strictly before this time are deleted.
+     * @throws IllegalArgumentException If no Bounded Context of the application has
+     *   the entities of the given class.
+     * @throws IllegalStateException If the application is closed.
+     */
+    public fun truncateStateHistory(
+        entityClass: Class<out AbstractEntity<*, *>>,
+        olderThan: Timestamp
+    ) {
+        historyTruncation().truncateStates(entityClass, olderThan)
+    }
+
+    private fun historyTruncation(): HistoryTruncation {
+        check(open) { "The application is closed, so its histories cannot be truncated." }
+        return HistoryTruncation(contexts()) { tenantIndex().all() }
+    }
 
     override fun isOpen(): Boolean = open
 

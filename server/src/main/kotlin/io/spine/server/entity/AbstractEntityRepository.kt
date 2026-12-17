@@ -183,10 +183,10 @@ public abstract class AbstractEntityRepository<I : Any,
      * **The history is not trimmed automatically.** The framework does not spend
      * a maintenance query on the dispatch path, so the storage grows with every dispatch
      * until the application removes the records it no longer needs. Schedule the
-     * maintenance suiting your domain — e.g., periodically invoke
-     * [truncate(olderThan)][EntityStateHistoryStorage.truncate] on the
-     * [state history][stateHistory], or bound the history of a single
-     * entity with [trim(entityId, keepMostRecent)][EntityStateHistoryStorage.trim].
+     * maintenance suiting your domain — e.g., periodically call
+     * [truncateStateHistory()][io.spine.server.Application.truncateStateHistory] of
+     * the application, or bound the [history][stateHistory] of a single entity with
+     * [trim(entityId, keepMostRecent)][EntityStateHistoryStorage.trim].
      *
      * A failure to record the history fails the dispatch. Note that under a batched
      * delivery the durable write of the entity state itself may follow at the batch
@@ -290,6 +290,21 @@ public abstract class AbstractEntityRepository<I : Any,
     @Synchronized
     protected fun stateHistoryStorage(): EntityStateHistoryStorage<I> =
         stateHistory ?: createStateHistoryStorage().also { stateHistory = it }
+
+    /**
+     * Deletes the states recorded before the given time from the
+     * [state history][stateHistoryStorage].
+     *
+     * Works regardless of whether the recording is [enabled][stateHistoryEnabled] now:
+     * the history may have the states recorded while it was.
+     *
+     * In a multi-tenant context, deletes the states of the current tenant.
+     *
+     * @param olderThan Only the states recorded strictly before this time are deleted.
+     */
+    internal fun truncateStateHistory(olderThan: Timestamp) {
+        stateHistoryStorage().truncate(olderThan)
+    }
 
     /**
      * Closes this repository, also closing the state history storage if it was created.

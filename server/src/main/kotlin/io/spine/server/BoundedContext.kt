@@ -442,6 +442,14 @@ public abstract class BoundedContext : Comparable<BoundedContext>, Closeable, Wi
         hasEntitiesWithState(S::class.java)
 
     /**
+     * Obtains the repositories of this Bounded Context, the repositories of the entities
+     * with internal states included.
+     *
+     * The set is empty after the context is closed.
+     */
+    internal fun repositories(): Set<Repository<*, *>> = guard.repositories()
+
+    /**
      * Obtains the types of the commands that this Bounded Context handles.
      */
     internal fun commandTypes(): Set<TypeName> =

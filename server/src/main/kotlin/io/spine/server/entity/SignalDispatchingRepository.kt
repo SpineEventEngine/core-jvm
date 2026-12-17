@@ -15,6 +15,7 @@
 package io.spine.server.entity
 
 import com.google.errorprone.annotations.OverridingMethodsMustInvokeSuper
+import com.google.protobuf.Timestamp
 import io.spine.annotation.Internal
 import io.spine.base.EntityState
 import io.spine.base.RejectionThrowable
@@ -252,11 +253,12 @@ protected constructor() :
      * creating it lazily via [createEventStorage] on the first access.
      *
      * Unlike the opt-in [state history][stateHistory], this accessor has
-     * no fail-fast gate on [eventHistoryEnabled]: it exposes the journal — e.g.,
-     * for the [time-based truncation][EntityEventStorage.truncate] that bounds
-     * the journal growth as a periodic maintenance
-     * operation. The entity history reads still fail fast, but through the loader
+     * no fail-fast gate on [eventHistoryEnabled]: it exposes the journal for diagnostics
+     * and maintenance. The entity history reads still fail fast, but through the loader
      * installed on the managed entities.
+     *
+     * To bound the growth of the journal, an application periodically calls
+     * [truncateEventHistory()][io.spine.server.Application.truncateEventHistory].
      *
      * Synchronized for the same reason as `stateHistoryStorage()`: unlike the main
      * [storage], the journal is first touched when a signal is
@@ -267,6 +269,20 @@ protected constructor() :
     @Synchronized
     protected fun eventStorage(): EntityEventStorage<I> =
         eventStorage ?: createEventStorage().also { eventStorage = it }
+
+    /**
+     * Deletes the events created before the given time from the [journal][eventStorage].
+     *
+     * Works regardless of whether the journaling is [enabled][eventHistoryEnabled] now:
+     * the journal may have the events written while it was.
+     *
+     * In a multi-tenant context, deletes the events of the current tenant.
+     *
+     * @param olderThan Only the events created strictly before this time are deleted.
+     */
+    internal fun truncateEventHistory(olderThan: Timestamp) {
+        eventStorage().truncate(olderThan)
+    }
 
     /**
      * When the [journaling is enabled][eventHistoryEnabled], writes the
