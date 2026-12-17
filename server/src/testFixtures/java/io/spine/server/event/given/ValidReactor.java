@@ -41,6 +41,7 @@ import io.spine.model.contexts.projects.rejection.ProjectRejections;
 import io.spine.server.event.AbstractEventReactor;
 import io.spine.server.event.NoReaction;
 import io.spine.server.event.React;
+import io.spine.server.model.DuplicateReceptorError;
 import io.spine.server.tuple.EitherOf3;
 import io.spine.server.tuple.Pair;
 
@@ -55,6 +56,7 @@ import java.util.Optional;
  * registered in any Bounded Context. This is done for simplicity of enumerating all possible
  * combinations of parameters.
  */
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
 public final class ValidReactor extends AbstractEventReactor {
 
     @React

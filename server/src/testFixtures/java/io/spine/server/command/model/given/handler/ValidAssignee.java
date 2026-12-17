@@ -40,6 +40,7 @@ import io.spine.model.contexts.projects.event.SigTaskStopped;
 import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.command.AbstractAssignee;
 import io.spine.server.command.Assign;
+import io.spine.server.model.DuplicateReceptorError;
 import io.spine.server.model.given.SignatureTestEvent;
 import io.spine.server.tuple.EitherOf2;
 import io.spine.server.tuple.Pair;
@@ -54,6 +55,7 @@ import java.util.Optional;
  * registered in any Bounded Context. This is done for simplicity of enumerating all possible
  * combinations of parameters.
  */
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
 public final class ValidAssignee extends AbstractAssignee {
 
     @Assign
