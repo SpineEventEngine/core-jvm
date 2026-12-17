@@ -21,6 +21,7 @@ import io.spine.base.Time.currentTime
 import io.spine.server.delivery.InboxMessageStatus.TO_CATCH_UP
 import io.spine.server.delivery.InboxMessageStatus.TO_DELIVER
 import io.spine.server.delivery.given.CounterView
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry
 import io.spine.test.delivery.numberAdded
 import io.spine.testing.server.blackbox.BlackBox
 import io.spine.type.TypeName
@@ -109,6 +110,7 @@ abstract class AbstractCatchUpIgTest : AbstractDeliveryTest() {
         val watchdog = Watchdog(onePagePerRun)
         val builder = Delivery.newBuilder(nodeId())
             .setStorageFactory(deliveryStorageFactory())
+            .setWorkRegistry(InMemoryShardedWorkRegistry())
             .setStrategy(strategy)
             .setDeduplicationWindow(Durations.ZERO)
         configure(builder)

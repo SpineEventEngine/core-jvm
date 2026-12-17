@@ -29,6 +29,7 @@ import io.spine.server.application
 import io.spine.server.delivery.InboxMessageStatus.TO_DELIVER
 import io.spine.server.delivery.given.CounterView
 import io.spine.server.delivery.given.NoOpEndpoint
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.dispatch.DispatchOutcomes.successfulOutcome
 import io.spine.server.nodeId
@@ -64,6 +65,7 @@ internal class DeliverySpec : AbstractDeliveryTest() {
         val storageFactory = InMemoryStorageFactory.newInstance()
         val delivery = Delivery.newBuilder(nodeId { value = newUuid() })
             .setStorageFactory(storageFactory)
+            .setWorkRegistry(InMemoryShardedWorkRegistry())
             .setStrategy(UniformAcrossAllShards.singleShard())
             .setPageSize(1)
             .setMonitor(StopAfterEachPage())
@@ -102,6 +104,7 @@ internal class DeliverySpec : AbstractDeliveryTest() {
         // No shard observer, so the message waits in the shard.
         val delivery = Delivery.newBuilder(nodeId())
             .setStorageFactory(deliveryStorageFactory())
+            .setWorkRegistry(InMemoryShardedWorkRegistry())
             .setStrategy(UniformAcrossAllShards.singleShard())
             .build()
         use(delivery)
@@ -127,6 +130,7 @@ internal class DeliverySpec : AbstractDeliveryTest() {
         // No shard observer, so the messages wait in the shard until delivered below.
         val delivery = Delivery.newBuilder(nodeId())
             .setStorageFactory(InMemoryStorageFactory.newInstance())
+            .setWorkRegistry(InMemoryShardedWorkRegistry())
             .setStrategy(UniformAcrossAllShards.singleShard())
             .setPageSize(pageSize)
             .build()

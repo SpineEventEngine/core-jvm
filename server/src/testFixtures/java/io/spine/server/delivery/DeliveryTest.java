@@ -154,6 +154,7 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
     public void calculateStats() {
         var delivery = Delivery.newBuilder(nodeId())
                 .setStorageFactory(deliveryStorageFactory())
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setStrategy(UniformAcrossAllShards.forNumber(7))
                 .build();
         use(delivery);
@@ -235,6 +236,7 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
         var theOnlyIndex = strategy.nonEmptyShard();
         var delivery = Delivery.newBuilder(nodeId())
                 .setStorageFactory(deliveryStorageFactory())
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setStrategy(strategy)
                 .setMonitor(monitor)
                 .build();
@@ -303,6 +305,7 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
         var pageSize = 20;
         var delivery = Delivery.newBuilder(nodeId())
                 .setStorageFactory(deliveryStorageFactory())
+                .setWorkRegistry(new InMemoryShardedWorkRegistry())
                 .setStrategy(strategy)
                 .setDeduplicationWindow(Durations.ZERO)
                 .setMonitor(monitor)

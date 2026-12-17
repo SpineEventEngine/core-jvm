@@ -25,6 +25,7 @@ import io.spine.server.ServerEnvironment
 import io.spine.server.application
 import io.spine.server.delivery.Delivery
 import io.spine.server.delivery.InboxStorage
+import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry
 import io.spine.server.dispatch.DispatchOutcome
 import io.spine.server.entity.AbstractEntity
 import io.spine.server.model.given.filter.CreateProjectCommander
@@ -124,6 +125,7 @@ internal class FilterSpec {
             inboxStorage = storageFactory.createInboxStorage(false)
             val delivery = Delivery.newBuilder(nodeId { value = newUuid() })
                 .setStorageFactory(storageFactory)
+                .setWorkRegistry(InMemoryShardedWorkRegistry())
                 .setInboxStorage(inboxStorage)
                 .build()
             environment = serverEnvironment {

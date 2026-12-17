@@ -17,7 +17,6 @@ package io.spine.server.delivery;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.protobuf.Duration;
 import io.spine.server.NodeId;
-import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.storage.StorageFactory;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 
@@ -246,6 +245,17 @@ public final class DeliveryBuilder {
         return checkNotNull(catchUpPageSize);
     }
 
+    /**
+     * Sets the registry in which the {@code Delivery} picks up a shard before delivering
+     * the messages from it.
+     *
+     * <p>The registry is required.
+     *
+     * <p>If the application runs on several nodes, they must share the registry. Otherwise,
+     * two nodes may deliver the messages of one shard at the same time.
+     * An {@link io.spine.server.delivery.memory.InMemoryShardedWorkRegistry
+     * InMemoryShardedWorkRegistry} suits only an application that runs on a single node.
+     */
     @CanIgnoreReturnValue
     public DeliveryBuilder setWorkRegistry(ShardedWorkRegistry workRegistry) {
         this.workRegistry = checkNotNull(workRegistry);
@@ -363,11 +373,16 @@ public final class DeliveryBuilder {
      * Creates a new {@code Delivery} with the configured properties.
      *
      * @throws IllegalStateException
-     *         if the {@code InboxStorage} or the {@code CatchUpStorage} is not set,
+     *         if the {@code ShardedWorkRegistry} is not set;
+     *         or if the {@code InboxStorage} or the {@code CatchUpStorage} is not set,
      *         and there is no {@code StorageFactory} to create it
      */
-    @SuppressWarnings("PMD.NPathComplexity")    // The readability of this method is fine.
     public Delivery build() {
+        // Goes first, so that a failure leaves no created storages behind.
+        checkState(workRegistry != null,
+                   "Cannot build a `Delivery` without the `ShardedWorkRegistry`." +
+                           " Please call `setWorkRegistry()`.");
+
         if (strategy == null) {
             strategy = UniformAcrossAllShards.singleShard();
         }
@@ -382,10 +397,6 @@ public final class DeliveryBuilder {
 
         if (this.catchUpStorage == null) {
             this.catchUpStorage = factoryOf("CatchUpStorage").createCatchUpStorage(false);
-        }
-
-        if (workRegistry == null) {
-            workRegistry = new InMemoryShardedWorkRegistry();
         }
 
         if (deliveryMonitor == null) {
