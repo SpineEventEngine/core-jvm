@@ -49,7 +49,8 @@ class ServerEnvironmentTest {
         var nodeId = NodeId.newBuilder()
                 .setValue(Identifier.newUuid())
                 .build();
-        var newDelivery = Delivery.newBuilder(nodeId, storageFactory)
+        var newDelivery = Delivery.newBuilder(nodeId)
+                .setStorageFactory(storageFactory)
                 .setStrategy(UniformAcrossAllShards.forNumber(42))
                 .build();
         var environment = ServerEnvironment.newBuilder()

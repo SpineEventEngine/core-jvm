@@ -152,9 +152,10 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
     @DisplayName("multiple shards to multiple targets in a single-threaded env " +
             "and calculate the statistics properly")
     public void calculateStats() {
-        var delivery = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
-                                    .setStrategy(UniformAcrossAllShards.forNumber(7))
-                                    .build();
+        var delivery = Delivery.newBuilder(nodeId())
+                .setStorageFactory(deliveryStorageFactory())
+                .setStrategy(UniformAcrossAllShards.forNumber(7))
+                .build();
         use(delivery);
         List<DeliveryStats> deliveryStats = synchronizedList(new ArrayList<>());
         delivery.subscribe(msg -> {
@@ -182,7 +183,8 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
         ShardedWorkRegistry registry = new InMemoryShardedWorkRegistry();
         var strategy = new FixedShardStrategy(shardCount);
         var monitor = new MonitorUnderTest();
-        var delivery = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
+        var delivery = Delivery.newBuilder(nodeId())
+                .setStorageFactory(deliveryStorageFactory())
                 .setStrategy(strategy)
                 .setWorkRegistry(registry)
                 .setMonitor(monitor)
@@ -207,7 +209,8 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
         var registry = new ThrowingWorkRegistry();
         var strategy = new FixedShardStrategy(shardCount);
         var monitor = new MonitorUnderTest();
-        var delivery = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
+        var delivery = Delivery.newBuilder(nodeId())
+                .setStorageFactory(deliveryStorageFactory())
                 .setStrategy(strategy)
                 .setWorkRegistry(registry)
                 .setMonitor(monitor)
@@ -230,7 +233,8 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
         var shardCount = 1;
         var strategy = new FixedShardStrategy(shardCount);
         var theOnlyIndex = strategy.nonEmptyShard();
-        var delivery = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
+        var delivery = Delivery.newBuilder(nodeId())
+                .setStorageFactory(deliveryStorageFactory())
                 .setStrategy(strategy)
                 .setMonitor(monitor)
                 .build();
@@ -297,7 +301,8 @@ public abstract class DeliveryTest extends AbstractDeliveryTest {
         var strategy = new FixedShardStrategy(1);
         var monitor = new MemoizingDeliveryMonitor();
         var pageSize = 20;
-        var delivery = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
+        var delivery = Delivery.newBuilder(nodeId())
+                .setStorageFactory(deliveryStorageFactory())
                 .setStrategy(strategy)
                 .setDeduplicationWindow(Durations.ZERO)
                 .setMonitor(monitor)

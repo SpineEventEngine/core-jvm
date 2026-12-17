@@ -19,12 +19,11 @@ import com.google.protobuf.Duration;
 import io.spine.server.NodeId;
 import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry;
 import io.spine.server.storage.StorageFactory;
-import io.spine.server.storage.memory.InMemoryStorageFactory;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
-import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.base.Preconditions.checkState;
 
 /**
  * A builder for {@code Delivery} instances.
@@ -45,11 +44,8 @@ public final class DeliveryBuilder {
     /** The identifier of the server node on which the built {@code Delivery} runs. */
     private final NodeId nodeId;
 
-    /**
-     * The factory of the storages which are not set,
-     * or {@code null} to use a new {@code InMemoryStorageFactory}.
-     */
-    private final @Nullable StorageFactory storageFactory;
+    /** The factory of the storages that are not set. */
+    private @MonotonicNonNull StorageFactory storageFactory;
 
     private @MonotonicNonNull InboxStorage inboxStorage;
     private @MonotonicNonNull CatchUpStorage catchUpStorage;
@@ -67,13 +63,9 @@ public final class DeliveryBuilder {
      *
      * @param nodeId
      *         the identifier of the server node on which the built {@code Delivery} runs
-     * @param storageFactory
-     *         the factory of the {@code InboxStorage} and the {@code CatchUpStorage},
-     *         if they are not set, or {@code null} to use a new {@code InMemoryStorageFactory}
      */
-    DeliveryBuilder(NodeId nodeId, @Nullable StorageFactory storageFactory) {
+    DeliveryBuilder(NodeId nodeId) {
         this.nodeId = checkNotNull(nodeId);
-        this.storageFactory = storageFactory;
     }
 
     /**
@@ -81,6 +73,25 @@ public final class DeliveryBuilder {
      */
     NodeId nodeId() {
         return nodeId;
+    }
+
+    /**
+     * Checks whether the {@code StorageFactory} has been configured.
+     *
+     * @return {@code true} if the storage factory was set, {@code false} otherwise
+     */
+    public boolean hasStorageFactory() {
+        return storageFactory != null;
+    }
+
+    /**
+     * Returns the configured {@code StorageFactory}.
+     *
+     * @return the storage factory
+     * @throws NullPointerException if the storage factory was not set
+     */
+    public StorageFactory getStorageFactory() {
+        return checkNotNull(storageFactory);
     }
 
     /**
@@ -266,12 +277,25 @@ public final class DeliveryBuilder {
     }
 
     /**
+     * Sets the factory that creates the {@code InboxStorage} and the {@code CatchUpStorage},
+     * if they are not set.
+     *
+     * <p>The factory is required unless both storages are set.
+     *
+     * <p>If the application runs on several nodes, the factory must create the storages that all
+     * the nodes share. In-memory storages are suitable only for tests and local development.
+     */
+    @CanIgnoreReturnValue
+    public DeliveryBuilder setStorageFactory(StorageFactory storageFactory) {
+        this.storageFactory = checkNotNull(storageFactory);
+        return this;
+    }
+
+    /**
      * Sets the custom {@code InboxStorage}.
      *
-     * <p>If none set, the storage is created by the {@code StorageFactory} passed to
-     * {@link Delivery#newBuilder(NodeId, StorageFactory) Delivery.newBuilder()}.
-     *
-     * <p>If no {@code StorageFactory} was passed, a new {@code InMemoryStorageFactory} is used.
+     * <p>If none set, the storage is created by the {@linkplain #setStorageFactory(StorageFactory)
+     * storage factory}.
      */
     @CanIgnoreReturnValue
     public DeliveryBuilder setInboxStorage(InboxStorage inboxStorage) {
@@ -284,10 +308,8 @@ public final class DeliveryBuilder {
      *
      * <p>The storage must be single-tenant, as the catch-ups of all tenants share it.
      *
-     * <p>If none set, the storage is created by the {@code StorageFactory} passed to
-     * {@link Delivery#newBuilder(NodeId, StorageFactory) Delivery.newBuilder()}.
-     *
-     * <p>If no {@code StorageFactory} was passed, a new {@code InMemoryStorageFactory} is used.
+     * <p>If none set, the storage is created by the {@linkplain #setStorageFactory(StorageFactory)
+     * storage factory}.
      *
      * @throws IllegalArgumentException
      *         if the passed storage is multi-tenant
@@ -337,6 +359,13 @@ public final class DeliveryBuilder {
         return this;
     }
 
+    /**
+     * Creates a new {@code Delivery} with the configured properties.
+     *
+     * @throws IllegalStateException
+     *         if the {@code InboxStorage} or the {@code CatchUpStorage} is not set,
+     *         and there is no {@code StorageFactory} to create it
+     */
     @SuppressWarnings("PMD.NPathComplexity")    // The readability of this method is fine.
     public Delivery build() {
         if (strategy == null) {
@@ -347,13 +376,12 @@ public final class DeliveryBuilder {
             deduplicationWindow = Duration.getDefaultInstance();
         }
 
-        var factory = storageFactory();
         if (this.inboxStorage == null) {
-            this.inboxStorage = factory.createInboxStorage(false);
+            this.inboxStorage = factoryOf("InboxStorage").createInboxStorage(false);
         }
 
         if (this.catchUpStorage == null) {
-            this.catchUpStorage = factory.createCatchUpStorage(false);
+            this.catchUpStorage = factoryOf("CatchUpStorage").createCatchUpStorage(false);
         }
 
         if (workRegistry == null) {
@@ -376,9 +404,19 @@ public final class DeliveryBuilder {
         return delivery;
     }
 
-    private StorageFactory storageFactory() {
-        return storageFactory != null
-               ? storageFactory
-               : InMemoryStorageFactory.newInstance();
+    /**
+     * Obtains the factory to create the storage that is not set.
+     *
+     * @param storageName
+     *         the simple name of the storage class, as it appears in the name of its setter
+     * @throws IllegalStateException
+     *         if the factory is not set
+     */
+    private StorageFactory factoryOf(String storageName) {
+        checkState(storageFactory != null,
+                   "Cannot build a `Delivery` without the `%s`." +
+                           " Please call `setStorageFactory()` or `set%s()`.",
+                   storageName, storageName);
+        return storageFactory;
     }
 }

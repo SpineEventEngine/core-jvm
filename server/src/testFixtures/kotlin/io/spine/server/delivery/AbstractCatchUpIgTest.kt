@@ -107,7 +107,8 @@ abstract class AbstractCatchUpIgTest : AbstractDeliveryTest() {
         configure: (DeliveryBuilder) -> Unit = {}
     ): Delivery {
         val watchdog = Watchdog(onePagePerRun)
-        val builder = Delivery.newBuilder(nodeId(), deliveryStorageFactory())
+        val builder = Delivery.newBuilder(nodeId())
+            .setStorageFactory(deliveryStorageFactory())
             .setStrategy(strategy)
             .setDeduplicationWindow(Durations.ZERO)
         configure(builder)

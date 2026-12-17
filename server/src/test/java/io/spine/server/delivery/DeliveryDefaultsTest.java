@@ -47,7 +47,8 @@ class DeliveryDefaultsTest {
         var nodeId = NodeId.newBuilder()
                 .setValue(Identifier.newUuid())
                 .build();
-        return Delivery.newBuilder(nodeId, InMemoryStorageFactory.newInstance())
+        return Delivery.newBuilder(nodeId)
+                .setStorageFactory(InMemoryStorageFactory.newInstance())
                 .build();
     }
 

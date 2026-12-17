@@ -17,12 +17,17 @@ package io.spine.server
 import com.google.protobuf.Message
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.spine.environment.DefaultMode
+import io.spine.environment.Environment
 import io.spine.environment.Tests
+import io.spine.server.delivery.Delivery
+import io.spine.server.given.RecordingStorageFactory
 import io.spine.server.storage.RecordSpec
 import io.spine.server.storage.RecordStorage
 import io.spine.server.storage.StorageFactory
@@ -30,7 +35,10 @@ import io.spine.server.storage.StorageGroup
 import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.server.storage.system.SystemAwareStorageFactory
 import io.spine.server.transport.memory.InMemoryTransportFactory
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 @DisplayName("`ServerEnvironment` should")
@@ -65,6 +73,45 @@ internal class ServerEnvironmentSpec {
         environment.transportFactory().shouldBeInstanceOf<InMemoryTransportFactory>()
         environment.delivery() shouldBeSameInstanceAs environment.delivery()
         environment.tracing().isPresent.shouldBeFalse()
+    }
+
+    @Test
+    fun `create the storages of the default delivery with its storage factory`() {
+        val factory = RecordingStorageFactory()
+        val environment = serverEnvironment {
+            under<Tests> { use(factory) }
+        }
+
+        environment.delivery()
+
+        factory.contexts shouldContain Delivery.contextSpec(/* multiTenant = */ false).name()
+    }
+
+    @Nested inner class
+    `in the default mode` {
+
+        private val mode = Environment.instance()
+
+        @BeforeEach
+        fun setDefaultMode() {
+            mode.setTo(DefaultMode::class.java)
+        }
+
+        @AfterEach
+        fun resetMode() {
+            mode.reset()
+        }
+
+        @Test
+        fun `not create a delivery without a storage factory`() {
+            val environment = serverEnvironment {}
+
+            val error = shouldThrow<IllegalStateException> {
+                environment.delivery()
+            }
+
+            error.message shouldContain "storage factory"
+        }
     }
 
     @Test

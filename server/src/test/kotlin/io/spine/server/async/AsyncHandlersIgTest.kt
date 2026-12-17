@@ -81,7 +81,8 @@ internal class AsyncHandlersIgTest {
     @BeforeEach
     fun openShipping() {
         storageFactory = InMemoryStorageFactory.newInstance()
-        val delivery = Delivery.newBuilder(nodeId { value = newUuid() }, storageFactory)
+        val delivery = Delivery.newBuilder(nodeId { value = newUuid() })
+            .setStorageFactory(storageFactory)
             .setStrategy(UniformAcrossAllShards.singleShard())
             .setMonitor(deliveries)
             .build()

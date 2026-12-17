@@ -16,8 +16,10 @@ package io.spine.server.delivery
 
 import com.google.protobuf.Message
 import com.google.protobuf.util.Durations.fromMinutes
-import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.server.ContextSpec
 import io.spine.server.NodeId
 import io.spine.server.delivery.memory.InMemoryShardedWorkRegistry
@@ -40,7 +42,7 @@ internal class DeliveryBuilderSpec {
 
     private val node: NodeId = nodeId { value = "DeliveryBuilderSpec" }
 
-    private fun builder(): DeliveryBuilder = Delivery.newBuilder(node, null)
+    private fun builder(): DeliveryBuilder = Delivery.newBuilder(node)
 
     @Nested
     @DisplayName("not accept `null`")
@@ -48,7 +50,12 @@ internal class DeliveryBuilderSpec {
 
         @Test
         fun `node ID`() {
-            assertNpe { Delivery.newBuilder(nullRef(), null) }
+            assertNpe { Delivery.newBuilder(nullRef()) }
+        }
+
+        @Test
+        fun `storage factory`() {
+            assertNpe { builder().setStorageFactory(nullRef()) }
         }
 
         @Test
@@ -108,34 +115,69 @@ internal class DeliveryBuilderSpec {
         fun `with the given storage factory`() {
             val factory = CountingStorageFactory()
 
-            Delivery.newBuilder(node, factory).build()
+            builder()
+                .setStorageFactory(factory)
+                .build()
 
             factory.inboxStorages shouldBe 1
             factory.catchUpStorages shouldBe 1
         }
 
         @Test
-        fun `with a new in-memory storage factory, if none is given`() {
-            val builder = Delivery.newBuilder(node, null)
-
-            builder.build()
-
-            builder.inboxStorage.shouldNotBeNull()
-            builder.catchUpStorage.shouldNotBeNull()
-        }
-
-        @Test
         fun `but not the ones that are set`() {
             val factory = CountingStorageFactory()
-            val storages = InMemoryStorageFactory.newInstance()
+            val anotherFactory = InMemoryStorageFactory.newInstance()
 
-            Delivery.newBuilder(node, factory)
-                .setInboxStorage(storages.createInboxStorage(/* multiTenant = */ false))
-                .setCatchUpStorage(storages.createCatchUpStorage(/* multiTenant = */ false))
+            builder()
+                .setStorageFactory(factory)
+                .setInboxStorage(anotherFactory.createInboxStorage(/* multiTenant = */ false))
+                .setCatchUpStorage(anotherFactory.createCatchUpStorage(/* multiTenant = */ false))
                 .build()
 
             factory.inboxStorages shouldBe 0
             factory.catchUpStorages shouldBe 0
+        }
+    }
+
+    @Nested internal inner class
+    `without a storage factory` {
+
+        private val inboxStorage = InboxStorage(
+            InMemoryStorageFactory.newInstance(), /* multiTenant = */ false
+        )
+        private val catchUpStorage = CatchUpStorage(
+            InMemoryStorageFactory.newInstance(), /* multiTenant = */ false
+        )
+
+        @Test
+        fun `fail to build a 'Delivery' if the Inbox storage is not set`() {
+            val builder = builder().setCatchUpStorage(catchUpStorage)
+
+            val error = shouldThrow<IllegalStateException> { builder.build() }
+
+            error.message shouldContain "`InboxStorage`"
+            error.message shouldContain "`setStorageFactory()` or `setInboxStorage()`"
+        }
+
+        @Test
+        fun `fail to build a 'Delivery' if the Catch-up storage is not set`() {
+            val builder = builder().setInboxStorage(inboxStorage)
+
+            val error = shouldThrow<IllegalStateException> { builder.build() }
+
+            error.message shouldContain "`CatchUpStorage`"
+            error.message shouldContain "`setStorageFactory()` or `setCatchUpStorage()`"
+        }
+
+        @Test
+        fun `build a 'Delivery' with the storages that are set`() {
+            val delivery = builder()
+                .setInboxStorage(inboxStorage)
+                .setCatchUpStorage(catchUpStorage)
+                .build()
+
+            delivery.inboxStorage() shouldBeSameInstanceAs inboxStorage
+            delivery.catchUpStorage() shouldBeSameInstanceAs catchUpStorage
         }
     }
 
@@ -148,6 +190,11 @@ internal class DeliveryBuilderSpec {
         @BeforeEach
         fun createStorageFactory() {
             factory = InMemoryStorageFactory.newInstance()
+        }
+
+        @Test
+        fun `storage factory`() {
+            builder().setStorageFactory(factory).storageFactory shouldBe factory
         }
 
         @Test
@@ -207,6 +254,14 @@ internal class DeliveryBuilderSpec {
         @BeforeEach
         fun createStorageFactory() {
             factory = InMemoryStorageFactory.newInstance()
+        }
+
+        @Test
+        fun `storage factory`() {
+            val builder = builder()
+            builder.hasStorageFactory() shouldBe false
+            builder.setStorageFactory(factory)
+            builder.hasStorageFactory() shouldBe true
         }
 
         @Test
@@ -277,6 +332,11 @@ internal class DeliveryBuilderSpec {
     @Nested
     @DisplayName("throw `NullPointerException` if attempting to get the unset value of")
     internal inner class ThrowNpe {
+
+        @Test
+        fun `storage factory`() {
+            assertNpe { builder().storageFactory }
+        }
 
         @Test
         fun `delivery strategy`() {
