@@ -322,23 +322,36 @@ The `Snapshot` and `AggregateHistory` proto messages are **retained** for journa
 compatibility (`AggregateHistory` is superseded by the plain `core.Event` journal — §9).
 Snapshot-index journal trimming (`AggregateStorage.truncateOlderThan`) is **removed**:
 it could only ever trim by snapshot positions, and the current journal contains no
-snapshots. Its replacement is **time-based truncation** on the journal owned by
-the repository:
+snapshots. Its replacement is **time-based truncation**, which the `Application` runs.
 
 ```kotlin
-// In the repository class: `eventStorage()` is `protected`.
-eventStorage().truncate(olderThan)   // drop journal events older than the time
+// Delete the journal events older than the time, for all aggregates.
+application.truncateEventHistory(olderThan)
+
+// Do the same for the aggregates of one class.
+application.truncateEventHistory(Order::class.java, olderThan)
 ```
 
 ```java
-// In the repository class: `eventStorage()` is `protected`.
-eventStorage().truncate(olderThan);   // drop journal events older than the time
+// Delete the journal events older than the time, for all aggregates.
+application.truncateEventHistory(olderThan);
+
+// Do the same for the aggregates of one class.
+application.truncateEventHistory(Order.class, olderThan);
 ```
+
+Both functions also cover process managers: the first one covers those whose repositories record
+the event history. In a multi-tenant Bounded Context, they truncate the journals of all the tenants
+from the tenant index. These functions are available since `2.0.0-SNAPSHOT.1081`. In earlier
+versions, call `eventStorage().truncate(olderThan)` from a method of the repository class.
 
 The journal is append-only on the write path, so production systems run the truncation
 as periodic maintenance. When the opt-in `DoubleDispatchGuard` is enabled (§5), never pick
 a timestamp that could cut into the guard's window of the `eventHistoryDepth` most
 recent events, so the deduplication stays intact.
+
+If a repository records the state history, truncate it with
+`application.truncateStateHistory(Order::class.java, olderThan)`.
 
 ## 8. Data caveat — `NONE`-visibility aggregates are a hard break
 
@@ -394,7 +407,7 @@ compatibility). The storage-level classes — `AggregateEventStorage`,
 snapshot-index `AggregateStorage.truncateOlderThan` trimming are **removed**: org-wide
 usage research found no production callers, and the trimming could only operate on
 pre-cutover journals. The current journal is trimmed by the time-based
-`truncate(olderThan)` instead (§7).
+`Application.truncateEventHistory(olderThan)` instead (§7).
 
 **Data caveat — pre-upgrade journals become invisible to reads.** Read this before
 upgrading a running system. The journal now stores plain `Event`s — a **record kind
@@ -422,8 +435,7 @@ The legacy records stay on disk as inert data; the current runtime does not read
 - `AggregateEventStorage`, `AggregateEventRecordColumn`,
   `StorageFactory.createAggregateEventStorage` → the entity-level journal types (§9)
 - `AggregateStorage.truncateOlderThan(int)` / `(int, Timestamp)` → the time-based
-  `EntityEventStorage.truncate(Timestamp)`, reached via
-  `AggregateRepository.eventStorage()` (§7, §9)
+  `Application.truncateEventHistory(Timestamp)` (§7, §9)
 - `AggregateStorage` itself, `StorageFactory.createAggregateStorage`, and the
   `AggregateStorageTest` fixture suite → the latest state is served by a plain
   `EntityRecordStorage` (`createEntityRecordStorage`); the repository accessor is
