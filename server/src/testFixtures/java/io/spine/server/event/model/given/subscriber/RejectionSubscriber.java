@@ -19,10 +19,12 @@ import io.spine.core.Subscribe;
 import io.spine.model.contexts.projects.command.SigCreateProject;
 import io.spine.model.contexts.projects.rejection.ProjectRejections.SigCannotCreateProject;
 import io.spine.server.event.AbstractSubscriber;
+import io.spine.server.model.DuplicateReceptorError;
 
 /**
  * A subscriber that has Rejection events subscriptions.
  */
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
 public final class RejectionSubscriber extends AbstractSubscriber {
 
     @Subscribe

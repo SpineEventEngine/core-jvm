@@ -28,6 +28,7 @@ import io.spine.model.contexts.projects.rejection.ProjectRejections;
 import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Command;
 import io.spine.server.command.DoNothing;
+import io.spine.server.model.DuplicateReceptorError;
 import io.spine.server.tuple.EitherOf3;
 import io.spine.server.tuple.Pair;
 
@@ -40,7 +41,10 @@ import java.util.Optional;
  * registered in any Bounded Context. This is done for simplicity of enumerating all possible
  * combinations of parameters.
  */
-@SuppressWarnings("MethodMayBeStatic")
+@SuppressWarnings({
+        "MethodMayBeStatic",
+        DuplicateReceptorError.SUPPRESSION_ID
+}) // Rejected at runtime.
 public final class ValidCommander extends AbstractCommander {
 
     @Command
