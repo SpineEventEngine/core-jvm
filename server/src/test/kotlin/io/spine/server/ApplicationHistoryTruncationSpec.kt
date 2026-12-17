@@ -19,9 +19,11 @@ import com.google.protobuf.util.Timestamps
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.base.CommandMessage
@@ -35,6 +37,7 @@ import io.spine.server.aggregate.given.history.HistoryReadingAggregate
 import io.spine.server.aggregate.given.history.StateHistoryTestRepository
 import io.spine.server.entity.Entity
 import io.spine.server.entity.Repository
+import io.spine.server.given.FailingIndex
 import io.spine.server.given.JournalTrackingFactory
 import io.spine.server.given.RecordingStorageFactory
 import io.spine.server.procman.given.journal.JournalTestPmRepo
@@ -43,6 +46,7 @@ import io.spine.server.projection.StateHistoryProjectionRepository
 import io.spine.server.projection.given.TestProjection
 import io.spine.server.storage.StorageFactory
 import io.spine.server.tenant.TenantAwareRunner
+import io.spine.server.tenant.TenantIndex
 import io.spine.test.aggregate.ProjectId
 import io.spine.test.aggregate.command.aggAddTask
 import io.spine.test.aggregate.command.aggCreateProject
@@ -54,14 +58,17 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import io.spine.test.procman.ProjectId as ProcessId
-import io.spine.test.projection.ProjectId as ProjectionId
+import io.spine.test.procman.projectId as processId
+import io.spine.test.projection.projectId as projectionId
 
 @DisplayName("`Application` should, for the histories of entities,")
 internal class ApplicationHistoryTruncationSpec {
 
     private val project = ProjectId.generate()
-    private val process = ProcessId.newBuilder().setId("process").build()
+    private val process = processId { id = "process" }
 
     private lateinit var application: Application
 
@@ -120,7 +127,7 @@ internal class ApplicationHistoryTruncationSpec {
             post(addTask())
             val (third, second, first) = projectEvents()
             withClue("The second event must be created later than the first one.") {
-                Timestamps.compare(second.timestamp(), first.timestamp()) shouldBe 1
+                Timestamps.compare(second.timestamp(), first.timestamp()) shouldBeGreaterThan 0
             }
 
             application.truncateEventHistory(second.timestamp())
@@ -140,6 +147,12 @@ internal class ApplicationHistoryTruncationSpec {
             application.truncateEventHistory(now())
 
             storages.hasJournalOf(JournalTestProcman::class.java) shouldBe false
+
+            application.truncateEventHistory(JournalTestProcman::class.java, now())
+
+            withClue("The function taking the class must access the journal.") {
+                storages.hasJournalOf(JournalTestProcman::class.java) shouldBe true
+            }
         }
 
         @Test
@@ -159,6 +172,24 @@ internal class ApplicationHistoryTruncationSpec {
             failure.message shouldContain "Cannot delete"
             projectEvents() shouldHaveSize 1
             processEvents().shouldBeEmpty()
+        }
+
+        @Test
+        fun `even if reading the tenants of another context fails`() {
+            start(
+                multiTenantContext("Processes") { add(JournalTestPmRepo()) },
+                singleTenantContext("Projects") { add(HistoryReadingAggregate::class.java) },
+                tenants = FailingIndex
+            )
+            post(createProject())
+            projectEvents() shouldHaveSize 1
+
+            val failure = shouldThrow<IllegalStateException> {
+                application.truncateEventHistory(now())
+            }
+
+            failure.message shouldBe FailingIndex.MESSAGE
+            projectEvents().shouldBeEmpty()
         }
 
         @Test
@@ -245,7 +276,7 @@ internal class ApplicationHistoryTruncationSpec {
             val repository = StateHistoryProjectionRepository()
             repository.enableStateHistory()
             start(singleTenantContext("Reports") { add(repository) })
-            val id = ProjectionId.newBuilder().setId("projection").build()
+            val id = projectionId { this.id = "projection" }
             repository.store(repository.create(id))
             val history = repository.history()
             history.historyBackward(id, DEPTH).asSequence().toList() shouldHaveSize 1
@@ -262,6 +293,7 @@ internal class ApplicationHistoryTruncationSpec {
             start(singleTenantContext("Projects") { add(repository) })
             post(createProject())
             val history = repository.history()
+            history.historyBackward(project, DEPTH).asSequence().toList() shouldHaveSize 1
             repository.disableStateHistory()
 
             application.truncateStateHistory(HistoryReadingAggregate::class.java, now())
@@ -296,8 +328,47 @@ internal class ApplicationHistoryTruncationSpec {
             projectEvents(second).shouldBeEmpty()
         }
 
-        private fun startWithTenants() {
-            start(multiTenantContext("Projects") { add(HistoryReadingAggregate::class.java) })
+        @Test
+        fun `truncate the state history for every tenant`() {
+            val repository = StateHistoryTestRepository()
+            repository.enableStateHistory()
+            start(multiTenantContext("Projects") { add(repository) })
+            val tenants = listOf(first, second)
+            fun states(tenant: TenantId) = TenantAwareRunner.with(tenant).evaluate {
+                repository.history().historyBackward(project, DEPTH).asSequence().toList()
+            }
+            tenants.forEach {
+                application.tenantIndex().keep(it)
+                post(createProject(), it)
+                states(it) shouldHaveSize 1
+            }
+
+            application.truncateStateHistory(HistoryReadingAggregate::class.java, now())
+
+            tenants.forEach { states(it).shouldBeEmpty() }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["first", "second"])
+        fun `truncate the histories of other tenants if it fails for one`(failing: String) {
+            val aggregate = HistoryReadingAggregate::class.java
+            val failingTenant = tenantId { value = failing }
+            startWithTenants(JournalTrackingFactory(aggregate, failingTenant = failingTenant))
+
+            shouldThrow<IllegalStateException> {
+                application.truncateEventHistory(aggregate, now())
+            }
+
+            val (failed, others) = listOf(first, second).partition { it == failingTenant }
+            failed.forEach { projectEvents(it) shouldHaveSize 1 }
+            others.forEach { projectEvents(it).shouldBeEmpty() }
+        }
+
+        private fun startWithTenants(storages: StorageFactory = JournalTrackingFactory()) {
+            start(
+                multiTenantContext("Projects") { add(HistoryReadingAggregate::class.java) },
+                storages = storages
+            )
             listOf(first, second).forEach { tenant ->
                 application.tenantIndex().keep(tenant)
                 post(createProject(), tenant)
@@ -323,7 +394,7 @@ internal class ApplicationHistoryTruncationSpec {
         contexts shouldNotContain TENANT_CONTEXT
         withClue("The storage of the default index must belong to `$TENANT_CONTEXT`.") {
             application.tenantIndex()
-            storages.contexts.map { it.value }.contains(TENANT_CONTEXT) shouldBe true
+            storages.contexts.map { it.value } shouldContain TENANT_CONTEXT
         }
     }
 
@@ -358,16 +429,19 @@ internal class ApplicationHistoryTruncationSpec {
     }
 
     /**
-     * Starts an application of the given contexts, which uses the given storages.
+     * Starts an application of the given contexts, which uses the given storages, and
+     * the given index of tenants, if any.
      */
     private fun start(
         vararg contexts: BoundedContextBuilder,
-        storages: StorageFactory = JournalTrackingFactory()
+        storages: StorageFactory = JournalTrackingFactory(),
+        tenants: TenantIndex? = null
     ) {
         application = application {
             serverEnvironment = serverEnvironment {
                 under<Tests> { use(storages) }
             }
+            tenants?.let { tenantIndex = it }
             contexts.forEach { add(it) }
         }
     }

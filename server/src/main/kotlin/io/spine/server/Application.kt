@@ -220,11 +220,11 @@ public class Application private constructor(
      *
      * The repositories of process managers that do not
      * [record][io.spine.server.procman.ProcessManagerRepository.recordEventHistory] the event
-     * history are skipped. If such a repository recorded it earlier, pass the class of
-     * the process managers to the other [truncateEventHistory] function.
+     * history are skipped. If such a repository recorded it earlier, call the function that
+     * takes the class of the process managers.
      *
      * In a multi-tenant Bounded Context, the histories of all the tenants from
-     * the [tenant index][tenantIndex] are truncated.
+     * the [tenant index][tenantIndex] are truncated. The contexts that are closed are skipped.
      *
      * The function returns when the events are deleted, which may take long for large histories.
      * If truncating one of the histories fails, the others are truncated anyway. Then the first
@@ -232,8 +232,8 @@ public class Application private constructor(
      *
      * ## Choosing the time
      *
-     * An entity that reads its event history does not find the deleted events there. Neither does
-     * the double-dispatch guard of an aggregate, if the repository
+     * An entity that reads its event history does not find the deleted events there.
+     * The double-dispatch guard of an aggregate does not find them either, if the repository
      * [uses][io.spine.server.aggregate.AggregateRepository.useDoubleDispatchGuard] the guard.
      * The guard looks for a repeated signal among a number of the latest events, however old
      * they are. All of them may be older than the given time if the aggregate is rarely used.
@@ -258,12 +258,12 @@ public class Application private constructor(
      * the histories of the others are truncated anyway. Then the first failure is thrown, with
      * the later ones suppressed.
      *
-     * Before choosing the time, see the function that truncates
-     * [all the event histories][truncateEventHistory].
+     * Before choosing the time, see the documentation of the function that truncates
+     * all the event histories.
      *
      * @param entityClass The class of the aggregates or process managers.
      * @param olderThan Only the events created strictly before this time are deleted.
-     * @throws IllegalArgumentException If no Bounded Context of the application has
+     * @throws IllegalArgumentException If no open Bounded Context of the application has
      *   the entities of the given class.
      * @throws IllegalStateException If the application is closed.
      */
@@ -292,7 +292,7 @@ public class Application private constructor(
      *
      * @param entityClass The class of the entities.
      * @param olderThan Only the states recorded strictly before this time are deleted.
-     * @throws IllegalArgumentException If no Bounded Context of the application has
+     * @throws IllegalArgumentException If no open Bounded Context of the application has
      *   the entities of the given class.
      * @throws IllegalStateException If the application is closed.
      */

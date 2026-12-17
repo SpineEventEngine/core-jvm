@@ -18,7 +18,7 @@ import io.spine.core.TenantId
 import io.spine.server.tenant.TenantIndex
 
 /**
- * The tenant index that fails to tell if it has a tenant.
+ * The tenant index that fails to tell which tenants it has.
  */
 internal object FailingIndex : TenantIndex {
 
@@ -31,7 +31,7 @@ internal object FailingIndex : TenantIndex {
 
     override fun contains(id: TenantId): Boolean = error(MESSAGE)
 
-    override fun all(): Set<TenantId> = emptySet()
+    override fun all(): Set<TenantId> = error(MESSAGE)
 
     override fun isOpen(): Boolean = true
 

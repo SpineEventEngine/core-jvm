@@ -221,8 +221,9 @@ public abstract class AbstractEntityRepository<I : Any,
      * appended while the recording was on — e.g., in the middle of a delivery
      * batch — keeps serving them from memory for the rest of its lifetime.
      *
-     * To also purge the retained records, truncate the history up to the present
-     * *before* stopping: `stateHistory().truncate(currentTime())`.
+     * To also delete the retained records, call
+     * [truncateStateHistory()][io.spine.server.Application.truncateStateHistory] of
+     * the application after stopping.
      *
      * @see recordStateHistory
      */

@@ -340,18 +340,32 @@ application.truncateEventHistory(olderThan);
 application.truncateEventHistory(Order.class, olderThan);
 ```
 
-Both functions also cover process managers: the first one covers those whose repositories record
-the event history. In a multi-tenant Bounded Context, they truncate the journals of all the tenants
-from the tenant index. These functions are available since `2.0.0-SNAPSHOT.1081`. In earlier
-versions, call `eventStorage().truncate(olderThan)` from a method of the repository class.
+The function without a class also covers process managers, but only those whose repositories
+record the event history now. The function with a class covers any process manager class, since
+the events recorded earlier may remain. In a multi-tenant Bounded Context, both functions truncate
+the journals of all the tenants from the tenant index.
+
+These functions are available since `2.0.0-SNAPSHOT.1081`. In earlier versions, call
+`eventStorage().truncate(olderThan)` from a method of the repository class.
 
 The journal is append-only on the write path, so production systems run the truncation
 as periodic maintenance. When the opt-in `DoubleDispatchGuard` is enabled (§5), never pick
 a timestamp that could cut into the guard's window of the `eventHistoryDepth` most
 recent events, so the deduplication stays intact.
 
-If a repository records the state history, truncate it with
-`application.truncateStateHistory(Order::class.java, olderThan)`.
+The state history is truncated for one entity class at a time. The class may be of any entities
+whose repository records their states, not only of aggregates:
+
+```kotlin
+application.truncateStateHistory(Order::class.java, olderThan)
+```
+
+```java
+application.truncateStateHistory(Order.class, olderThan);
+```
+
+The state that an entity had at the given time may be deleted too, if it was recorded earlier.
+So choose the time with a margin if the entities look up their past states.
 
 ## 8. Data caveat — `NONE`-visibility aggregates are a hard break
 

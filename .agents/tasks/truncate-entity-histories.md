@@ -34,7 +34,7 @@ a repository. An entity added with `add(Class)` has no repository class to add a
 7. Specs, KDoc, and section 7 of `docs/migration/aggregates-without-event-sourcing.md`.
 8. Version `2.0.0-SNAPSHOT.1081`. The change only adds API.
 
-There is no state-history function for all the classes: one time for everything could delete
+There is no state-history function for all the classes: one time for all of them could delete
 the states that the "state at a time" queries need.
 
 ## Not here

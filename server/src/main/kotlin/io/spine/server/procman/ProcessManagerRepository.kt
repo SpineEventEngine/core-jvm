@@ -83,6 +83,9 @@ protected constructor() :
      * enabled, the repository appends the emitted events to the
      * [journal][eventStorage] on each successful dispatch, and the process
      * managers may consult their recent event history.
+     *
+     * To bound the growth of the journal, an application periodically calls
+     * [truncateEventHistory()][io.spine.server.Application.truncateEventHistory].
      */
     protected fun recordEventHistory() {
         eventHistoryEnabled = true

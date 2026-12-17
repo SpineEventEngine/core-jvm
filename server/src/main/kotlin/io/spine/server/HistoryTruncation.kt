@@ -24,8 +24,7 @@ import io.spine.server.entity.SignalDispatchingEntity
 import io.spine.server.entity.SignalDispatchingRepository
 import io.spine.server.tenant.TenantAwareRunner
 import io.spine.type.sourceName
-import io.spine.util.runKeepingFailure
-import io.spine.util.throwIfAny
+import io.spine.util.runAll
 
 /**
  * Truncates the histories of the entities of the given contexts.
@@ -35,16 +34,18 @@ import io.spine.util.throwIfAny
  * A failure to truncate one history does not prevent truncating the others. Once all of them
  * are tried, the first failure is thrown, with the later ones suppressed.
  *
+ * Skips the contexts that are closed, as they have no repositories anymore.
+ *
  * @param contexts The contexts which have the repositories of the entities.
- * @param tenants Obtains the tenants of the multi-tenant contexts. Called only if the history
+ * @param loadTenants Obtains the tenants of the multi-tenant contexts. Called only if the history
  *   to truncate belongs to a multi-tenant context.
  */
 internal class HistoryTruncation(
     private val contexts: List<BoundedContext>,
-    tenants: () -> Set<TenantId>
+    loadTenants: () -> Set<TenantId>
 ) {
 
-    private val tenants: Set<TenantId> by lazy(tenants)
+    private val tenants: Set<TenantId> by lazy(loadTenants)
 
     /**
      * Deletes the events created before the given time from every event history which
@@ -56,8 +57,10 @@ internal class HistoryTruncation(
     fun truncateEvents(olderThan: Timestamp) {
         val steps = targets<SignalDispatchingRepository<*, *, *>>()
             .filter { it.repository.isEventHistoryEnabled() }
-            .flatMap { target ->
-                target.perTenant { it.truncateEventHistory(olderThan) }
+            .map { target ->
+                // The tenants are read when the step runs. So if reading them fails,
+                // the histories in the single-tenant contexts are truncated anyway.
+                Runnable { target.forEachTenant { it.truncateEventHistory(olderThan) } }
             }
         runEach(steps)
     }
@@ -66,25 +69,25 @@ internal class HistoryTruncation(
      * Deletes the events created before the given time from the event history of
      * the entities of the given class.
      *
-     * @throws IllegalArgumentException If no context has a repository of such entities.
+     * @throws IllegalArgumentException If no open context has a repository of such entities.
      */
     fun truncateEvents(
         entityClass: Class<out SignalDispatchingEntity<*, *, *>>,
         olderThan: Timestamp
     ) {
         val target = targetFor<SignalDispatchingRepository<*, *, *>>(entityClass)
-        runEach(target.perTenant { it.truncateEventHistory(olderThan) })
+        target.forEachTenant { it.truncateEventHistory(olderThan) }
     }
 
     /**
      * Deletes the states recorded before the given time from the state history of
      * the entities of the given class.
      *
-     * @throws IllegalArgumentException If no context has a repository of such entities.
+     * @throws IllegalArgumentException If no open context has a repository of such entities.
      */
     fun truncateStates(entityClass: Class<out AbstractEntity<*, *>>, olderThan: Timestamp) {
         val target = targetFor<AbstractEntityRepository<*, *, *>>(entityClass)
-        runEach(target.perTenant { it.truncateStateHistory(olderThan) })
+        target.forEachTenant { it.truncateStateHistory(olderThan) }
     }
 
     /**
@@ -105,24 +108,24 @@ internal class HistoryTruncation(
     ): Target<R> {
         val target = targets<R>().find { it.repository.entityClass() == entityClass }
         return requireNotNull(target) {
-            "No Bounded Context of the application has a repository of the entities" +
+            "No open Bounded Context of the application has a repository of the entities" +
                     " of the class `${entityClass.sourceName()}`."
         }
     }
 
     /**
-     * Creates the steps that perform the given action on the repository: one step for each
-     * tenant in a multi-tenant context, and a single step in a single-tenant one.
+     * Performs the given action on the repository: for each tenant in a multi-tenant
+     * context, and once in a single-tenant one.
      */
-    private fun <R : Repository<*, *>> Target<R>.perTenant(action: (R) -> Unit): List<Runnable> {
+    private fun <R : Repository<*, *>> Target<R>.forEachTenant(action: (R) -> Unit) {
         val step = Runnable { action(repository) }
-        return if (context.isMultiTenant) {
-            tenants.map { tenant ->
-                Runnable { TenantAwareRunner.with(tenant).run(step) }
-            }
-        } else {
-            listOf(step)
+        if (!context.isMultiTenant) {
+            step.run()
+            return
         }
+        runEach(tenants.map { tenant ->
+            Runnable { TenantAwareRunner.with(tenant).run(step) }
+        })
     }
 }
 
@@ -138,10 +141,5 @@ private class Target<R : Repository<*, *>>(
  * Runs all the steps even if some of them fail, and then throws the first failure, with
  * the later ones suppressed.
  */
-private fun runEach(steps: List<Runnable>) {
-    var failure: Throwable? = null
-    steps.forEach { step ->
-        failure = runKeepingFailure(failure, step)
-    }
-    throwIfAny(failure)
-}
+@Suppress("SpreadOperator") // The copy is cheap next to the storage operations.
+private fun runEach(steps: List<Runnable>) = runAll(*steps.toTypedArray())

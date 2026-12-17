@@ -16,6 +16,7 @@ package io.spine.server.given
 
 import com.google.protobuf.Message
 import io.spine.core.Event
+import io.spine.core.TenantId
 import io.spine.query.RecordQuery
 import io.spine.server.ContextSpec
 import io.spine.server.entity.Entity
@@ -25,6 +26,7 @@ import io.spine.server.storage.RecordStorage
 import io.spine.server.storage.StorageFactory
 import io.spine.server.storage.StorageGroup
 import io.spine.server.storage.memory.InMemoryStorageFactory
+import io.spine.server.tenant.TenantFunction
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -32,9 +34,12 @@ import java.util.concurrent.CopyOnWriteArraySet
  *
  * @param undeletable The classes of the entities the journals of which fail
  *   to delete events.
+ * @param failingTenant The only tenant for which the deletion fails, or `null` if
+ *   it fails always.
  */
 internal class JournalTrackingFactory(
-    private vararg val undeletable: Class<out Entity<*, *>>
+    private vararg val undeletable: Class<out Entity<*, *>>,
+    private val failingTenant: TenantId? = null
 ) : StorageFactory {
 
     private val delegate = InMemoryStorageFactory.newInstance()
@@ -58,7 +63,7 @@ internal class JournalTrackingFactory(
         }
         journals.add(group)
         val fails = undeletable.any { StorageGroup.of(it) == group }
-        return if (fails) Undeletable(context, storage, group) else storage
+        return if (fails) Undeletable(context, storage, group, failingTenant) else storage
     }
 
     override fun isOpen(): Boolean = delegate.isOpen
@@ -68,13 +73,26 @@ internal class JournalTrackingFactory(
 
 /**
  * A record storage that fails to delete the records matching a query.
+ *
+ * @param failingTenant The only tenant for which the deletion fails, or `null` if
+ *   it fails always.
  */
 private class Undeletable<I : Any, R : Message>(
     context: ContextSpec,
     delegate: RecordStorage<I, R>,
-    private val group: StorageGroup
+    private val group: StorageGroup,
+    private val failingTenant: TenantId?
 ) : DelegatingRecordStorage<I, R>(context, delegate) {
 
-    override fun deleteMatching(query: RecordQuery<I, R>): Unit =
-        error("Cannot delete from the journal of `${group.name}`.")
+    override fun deleteMatching(query: RecordQuery<I, R>) {
+        if (failingTenant == null || failingTenant == currentTenant()) {
+            error("Cannot delete from the journal of `${group.name}`.")
+        }
+        super.deleteMatching(query)
+    }
+
+    private fun currentTenant(): TenantId? =
+        object : TenantFunction<TenantId>(/* multiTenant = */ true) {
+            override fun apply(tenant: TenantId): TenantId = tenant
+        }.execute()
 }
