@@ -62,6 +62,10 @@ message CatchUp {
     Request request = 2 [(required) = true, (validate) = true];
 
     // During the catch-up, this field holds the timestamp of the last event already processed.
+    //
+    // Not set until the first events are read. The first read includes the events with
+    // the timestamp equal to `request.since_when`.
+    //
     google.protobuf.Timestamp when_last_read = 3 [(column) = true];
 
     // The current status of the catch-up process.

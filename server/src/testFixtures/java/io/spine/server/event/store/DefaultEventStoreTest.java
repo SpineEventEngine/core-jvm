@@ -15,6 +15,7 @@
 package io.spine.server.event.store;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.protobuf.Timestamp;
 import io.spine.core.ActorContext;
 import io.spine.core.Event;
 import io.spine.core.EventContext;
@@ -132,6 +133,16 @@ public abstract class DefaultEventStoreTest {
     @DisplayName("read events by")
     class ReadEventsBy {
 
+        /**
+         * The number of nanoseconds in a microsecond.
+         */
+        private static final int NANOS_PER_MICROSECOND = 1_000;
+
+        /**
+         * The nanos below the microsecond of the time since which the events are read.
+         */
+        private static final int SUB_MICROSECOND_NANOS = 875;
+
         @Test
         @DisplayName("time bounds")
         void timeBounds() {
@@ -161,6 +172,49 @@ public abstract class DefaultEventStoreTest {
             assertThat(resultEvents).hasSize(1);
             var event = resultEvents.iterator().next();
             assertEquals(eventInPresent, event);
+        }
+
+        @Test
+        @DisplayName("an inclusive lower time bound, with the events at this time")
+        void sinceBound() {
+            var delta = seconds(111);
+            var present = withSubMicrosecondNanos(currentTime());
+            var past = subtract(present, delta);
+            var future = add(present, delta);
+
+            var eventInPast = projectCreated(past);
+            var eventInPresent = projectCreated(present);
+            var eventInFuture = projectCreated(future);
+
+            eventStore.append(eventInPast);
+            eventStore.append(eventInPresent);
+            eventStore.append(eventInFuture);
+
+            var query = EventStreamQuery.newBuilder()
+                    .setSince(present)
+                    .build();
+            var done = new AtomicBoolean(false);
+            var observer = new ResponseObserver(done);
+            eventStore.read(query, observer);
+            Collection<Event> resultEvents = observer.getEvents();
+
+            assertDone(done);
+            assertThat(resultEvents)
+                    .containsExactly(eventInPresent, eventInFuture);
+        }
+
+        /**
+         * Returns the given time with the nanos below the microsecond set to
+         * {@link #SUB_MICROSECOND_NANOS}.
+         *
+         * <p>Some storages keep the time precise only to the microsecond. Such nanos let
+         * the test check that a storage still reads the events with exactly the given time.
+         */
+        private static Timestamp withSubMicrosecondNanos(Timestamp time) {
+            var nanos = time.getNanos();
+            return time.toBuilder()
+                       .setNanos(nanos - nanos % NANOS_PER_MICROSECOND + SUB_MICROSECOND_NANOS)
+                       .build();
         }
 
         @Test
