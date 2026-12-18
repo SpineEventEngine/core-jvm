@@ -43,8 +43,8 @@ import java.util.Optional;
  */
 @SuppressWarnings({
         "MethodMayBeStatic",
-        DuplicateReceptorError.SUPPRESSION_ID
-}) // Rejected at runtime.
+        DuplicateReceptorError.SUPPRESSION_ID /* Rejected at runtime. */
+})
 public final class ValidCommander extends AbstractCommander {
 
     @Command
