@@ -34,7 +34,7 @@ public class ModelTestEnv {
      * A commander that declares two methods substituting the same command, which is
      * forbidden by the {@linkplain io.spine.server.command.model.CommanderClass model}.
      */
-    @SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+    @SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
     public static class FaultyCommander
             extends ProcessManager<String, EmptyProcess, EmptyProcess.Builder> {
 

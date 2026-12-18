@@ -26,7 +26,7 @@ import io.spine.test.procman.event.PmProjectCreated
 /**
  * A subscriber whose receptor declares a type parameter bound by an event class.
  */
-@Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
 internal class GenericSubscriber : AbstractSubscriber() {
 
     @Subscribe
@@ -36,7 +36,7 @@ internal class GenericSubscriber : AbstractSubscriber() {
 /**
  * A reactor whose receptor declares two type parameters.
  */
-@Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
 internal class TwoTypeParametersReactor : AbstractEventReactor() {
 
     @React
@@ -48,7 +48,7 @@ internal class TwoTypeParametersReactor : AbstractEventReactor() {
 /**
  * A subscriber whose generic receptor also has a parameter of a wrong type.
  */
-@Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
 internal class GenericSubscriberWithWrongParameter : AbstractSubscriber() {
 
     @Subscribe

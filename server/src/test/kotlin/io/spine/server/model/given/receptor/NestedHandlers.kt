@@ -59,7 +59,7 @@ internal object NestedHandlers {
     /**
      * A process manager which declares a `@Subscribe` function.
      */
-    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
     class SubscribingProcess(id: ProjectId) :
         ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -71,7 +71,7 @@ internal object NestedHandlers {
      * A reactor with a static accessor and a static function, both declared in
      * its companion object and annotated with `@React`.
      */
-    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
     class StaticReactor : AbstractEventReactor() {
 
         companion object {
@@ -99,13 +99,13 @@ internal object NestedHandlers {
     /**
      * A reactor which inherits a `@React` function without overriding it.
      */
-    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
     class InheritingReactor : BaseReactor()
 
     /**
      * An abstract reactor which declares a `@React` function.
      */
-    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a superclass.
     abstract class AbstractReactor : AbstractEventReactor() {
 
         @React
@@ -115,13 +115,13 @@ internal object NestedHandlers {
     /**
      * A reactor with an abstract superclass which declares a `@React` function.
      */
-    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
     class ConcreteReactor : AbstractReactor()
 
     /**
      * A subscriber with two receptors of the same event.
      */
-    @Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
     class DuplicateSubscriber : AbstractSubscriber() {
 
         @Subscribe
@@ -134,7 +134,7 @@ internal object NestedHandlers {
     /**
      * A subscriber which filters the same event by two fields.
      */
-    @Suppress(HandlerFieldFilterClashError.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(HandlerFieldFilterClashError.SUPPRESSION_ID) // Tests check the runtime error.
     class ClashingSubscriber : AbstractSubscriber() {
 
         @Subscribe
@@ -151,7 +151,7 @@ internal object NestedHandlers {
     /**
      * An assignee which filters its command.
      */
-    @Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
     class FilteringAssignee : AbstractAssignee() {
 
         @Assign
@@ -163,7 +163,7 @@ internal object NestedHandlers {
     /**
      * A subscriber which filters an entity state.
      */
-    @Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
     class FilteringStateSubscriber : AbstractSubscriber() {
 
         @Subscribe
@@ -187,7 +187,7 @@ internal object NestedHandlers {
     /**
      * A subscriber which declares a prohibited exception.
      */
-    @Suppress(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+    @Suppress(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
     class ThrowingSubscriber : AbstractSubscriber() {
 
         @Subscribe
