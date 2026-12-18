@@ -64,8 +64,6 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.protobuf.util.Durations.fromMillis;
-import static com.google.protobuf.util.Durations.fromNanos;
-import static com.google.protobuf.util.Timestamps.subtract;
 import static io.spine.core.TypeUrlFields.typeNameIn;
 import static io.spine.server.delivery.CatchUpMessages.allShardsFinalized;
 import static io.spine.server.delivery.CatchUpMessages.catchUpCompleted;
@@ -379,10 +377,7 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
             return EitherOf2.withB(noReaction());
         }
         var request = e.getRequest();
-        var sinceWhen = request.getSinceWhen();
-        var withWindow = subtract(sinceWhen, fromNanos(1));
-        builder().setWhenLastRead(withWindow)
-                 .setRequest(request)
+        builder().setRequest(request)
                  .setStatus(STARTED)
                  .setProjectionType(projectionType().value());
         if (domainContext().isMultiTenant()) {
@@ -511,9 +506,8 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
      * Reads the event history starting from the last event read and dispatches the events to the
      * inboxes of the target projections.
      *
-     * <p>Each read operation is bounded by the {@linkplain CatchUp#getWhenLastRead()
-     * timestamp of last recalled event} and the start of the {@linkplain Turbulence
-     * turbulence period}.
+     * <p>Each read operation is bounded by the {@linkplain #readStart() start of the read}
+     * and the start of the {@linkplain Turbulence turbulence period}.
      *
      * <p>Read operations are also supplied with a query limit configured for this process. Thus,
      * several events stamped with the same time value may be caught in-between query pages. As
@@ -853,7 +847,7 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
                                  @Nullable Timestamp readBefore,
                                  @Nullable Limit limit) {
         if (readBefore != null
-                && Timestamps.compare(readBefore, builder().getWhenLastRead()) <= 0) {
+                && Timestamps.compare(readBefore, readStart()) <= 0) {
             return ImmutableList.of();
         }
         var query = toEventQuery(request, readBefore, limit);
@@ -913,20 +907,40 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         return (ProjectionRepository<Object, ?, ?>) repository;
     }
 
+    /**
+     * Returns the point in time from which the next read starts.
+     *
+     * <p>Until the first events are read, it is the time since which the catch-up is
+     * requested. The read then includes the events with exactly this time.
+     *
+     * <p>After that, it is the {@linkplain CatchUp#getWhenLastRead() time of the last event
+     * read}. The read then includes only the events with a later time.
+     */
+    private Timestamp readStart() {
+        if (builder().hasWhenLastRead()) {
+            return builder().getWhenLastRead();
+        }
+        return builder().getRequest()
+                        .getSinceWhen();
+    }
+
     private EventStreamQuery toEventQuery(CatchUp.Request request,
                                           @Nullable Timestamp readBefore,
                                           @Nullable Limit limit) {
         var filters = toFilters(request.getEventTypeList());
-        var readAfter = builder().getWhenLastRead();
-        var builder = EventStreamQuery.newBuilder()
-                .setAfter(readAfter)
+        var query = EventStreamQuery.newBuilder()
                 .addAllFilter(filters);
+        if (builder().hasWhenLastRead()) {
+            query.setAfter(builder().getWhenLastRead());
+        } else {
+            query.setSince(request.getSinceWhen());
+        }
         if (readBefore != null) {
-            builder.setBefore(readBefore);
+            query.setBefore(readBefore);
         }
         if (limit != null) {
-            builder.setLimit(limit);
+            query.setLimit(limit);
         }
-        return builder.build();
+        return query.build();
     }
 }

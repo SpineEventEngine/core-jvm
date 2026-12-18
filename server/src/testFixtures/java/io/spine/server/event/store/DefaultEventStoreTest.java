@@ -15,6 +15,7 @@
 package io.spine.server.event.store;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.protobuf.Timestamp;
 import io.spine.core.ActorContext;
 import io.spine.core.Event;
 import io.spine.core.EventContext;
@@ -161,6 +162,48 @@ public abstract class DefaultEventStoreTest {
             assertThat(resultEvents).hasSize(1);
             var event = resultEvents.iterator().next();
             assertEquals(eventInPresent, event);
+        }
+
+        @Test
+        @DisplayName("a non-strict lower time bound, including the events at this time")
+        void sinceBound() {
+            var delta = seconds(111);
+            var present = withSubMicrosecondNanos(currentTime());
+            var past = subtract(present, delta);
+            var future = add(present, delta);
+
+            var eventInPast = projectCreated(past);
+            var eventInPresent = projectCreated(present);
+            var eventInFuture = projectCreated(future);
+
+            eventStore.append(eventInPast);
+            eventStore.append(eventInPresent);
+            eventStore.append(eventInFuture);
+
+            var query = EventStreamQuery.newBuilder()
+                    .setSince(present)
+                    .build();
+            var done = new AtomicBoolean(false);
+            var observer = new ResponseObserver(done);
+            eventStore.read(query, observer);
+            Collection<Event> resultEvents = observer.getEvents();
+
+            assertDone(done);
+            assertThat(resultEvents)
+                    .containsExactly(eventInPresent, eventInFuture);
+        }
+
+        /**
+         * Returns the given time with the nanos below the microsecond set to {@code 875}.
+         *
+         * <p>Some storages keep the time precise only to the microsecond. Such nanos
+         * check that a storage still reads the events with exactly the given time.
+         */
+        private static Timestamp withSubMicrosecondNanos(Timestamp time) {
+            var nanos = time.getNanos();
+            return time.toBuilder()
+                       .setNanos(nanos - nanos % 1_000 + 875)
+                       .build();
         }
 
         @Test
