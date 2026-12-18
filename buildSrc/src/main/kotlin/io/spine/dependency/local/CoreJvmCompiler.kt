@@ -39,7 +39,7 @@ object CoreJvmCompiler {
     /**
      * The version to be used for integration tests.
      */
-    const val version = "2.0.0-SNAPSHOT.132"
+    const val version = "2.0.0-M1"
 
     /**
      * The ID of the Gradle plugin.

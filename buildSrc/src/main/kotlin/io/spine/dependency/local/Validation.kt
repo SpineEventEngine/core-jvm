@@ -27,7 +27,7 @@ object Validation {
     /**
      * The version of the Validation library artifacts.
      */
-    const val version = "2.0.0-SNAPSHOT.480"
+    const val version = "2.0.0-M1"
 
     const val group = Spine.toolsGroup
     private const val prefix = "validation"
