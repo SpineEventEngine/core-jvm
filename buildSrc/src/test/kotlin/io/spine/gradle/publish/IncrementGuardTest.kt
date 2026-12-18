@@ -21,6 +21,8 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.spine.gradle.publish.IncrementGuard.Companion.isIncrement
+import io.spine.gradle.publish.IncrementGuard.Companion.leavesSnapshotLine
 import io.spine.gradle.publish.IncrementGuard.Companion.localPublishPlanned
 import io.spine.gradle.publish.IncrementGuard.Companion.mustVerify
 import io.spine.gradle.publish.IncrementGuard.Companion.shouldCheckVersion
@@ -122,6 +124,80 @@ class IncrementGuardTest {
         fun `inside the Version Guard workflow with a base branch`() {
             shouldCompareToBase(underVersionGuard = true, baseRef = "master") shouldBe true
             shouldCompareToBase(underVersionGuard = true, baseRef = "2.x-jdk8-master") shouldBe true
+        }
+    }
+
+    @Nested inner class
+    `treat a version as an increment` {
+
+        @Test
+        fun `if it is greater than the base`() {
+            isIncrement("2.0.0-SNAPSHOT.479", "2.0.0-SNAPSHOT.478") shouldBe true
+            isIncrement("2.0.0", "2.0.0-SNAPSHOT.478") shouldBe true
+        }
+
+        @Test
+        fun `if its snapshot number is greater as a number`() {
+            isIncrement("2.0.0-SNAPSHOT.1000", "2.0.0-SNAPSHOT.999") shouldBe true
+            isIncrement("2.0.0-SNAPSHOT.1082", "2.0.0-SNAPSHOT.1081") shouldBe true
+        }
+
+        @Test
+        fun `if it is a milestone or a release candidate leaving the snapshot line`() {
+            isIncrement("2.0.0-M1", "2.0.0-SNAPSHOT.478") shouldBe true
+            isIncrement("2.0.0-RC2", "2.0.0-SNAPSHOT.478") shouldBe true
+        }
+
+        @Test
+        fun `if it is a later milestone or a release candidate after a milestone`() {
+            isIncrement("2.0.0-M2", "2.0.0-M1") shouldBe true
+            isIncrement("2.0.0-M10", "2.0.0-M9") shouldBe true
+            isIncrement("2.0.0-RC1", "2.0.0-M1") shouldBe true
+            isIncrement("2.0.0-RC1", "2.0.0-M10") shouldBe true
+        }
+
+        @Test
+        fun `if it is a snapshot returning to the line after a milestone`() {
+            isIncrement("2.0.0-SNAPSHOT.479", "2.0.0-M1") shouldBe true
+        }
+    }
+
+    @Nested inner class
+    `not treat a version as an increment` {
+
+        @Test
+        fun `if it equals or precedes the base`() {
+            isIncrement("2.0.0-SNAPSHOT.478", "2.0.0-SNAPSHOT.478") shouldBe false
+            isIncrement("2.0.0-SNAPSHOT.477", "2.0.0-SNAPSHOT.478") shouldBe false
+            isIncrement("2.0.0-M1", "2.0.0-M2") shouldBe false
+            isIncrement("2.0.0-M2", "2.0.0-RC1") shouldBe false
+            isIncrement("2.0.0-SNAPSHOT.999", "2.0.0-SNAPSHOT.1081") shouldBe false
+        }
+
+        @Test
+        fun `if it is a milestone of an earlier release`() {
+            isIncrement("1.9.0-M1", "2.0.0-SNAPSHOT.478") shouldBe false
+        }
+
+        @Test
+        fun `if its qualifier is not a numbered milestone or release candidate`() {
+            isIncrement("2.0.0-Milestone", "2.0.0-SNAPSHOT.478") shouldBe false
+            isIncrement("2.0.0-M", "2.0.0-SNAPSHOT.478") shouldBe false
+        }
+    }
+
+    @Nested inner class
+    `not take a version for leaving the snapshot line` {
+
+        @Test
+        fun `if the base is not a snapshot`() {
+            leavesSnapshotLine("2.0.0-M1", "2.0.0-RC1") shouldBe false
+            leavesSnapshotLine("2.0.0-M1", "2.0.0") shouldBe false
+        }
+
+        @Test
+        fun `if the version has no qualifier`() {
+            leavesSnapshotLine("2.0.0", "2.0.0-SNAPSHOT.478") shouldBe false
         }
     }
 
