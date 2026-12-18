@@ -63,7 +63,7 @@ public final class PackagePrivateReactors {
      * <p>A class of another package can override the {@code public} method, and so,
      * the package-private one.
      *
-     * <p>The class does not annotate the override, so the runtime rejects it on its own.
+     * <p>The class does not annotate the override, so the runtime would reject the class itself.
      */
     @SuppressWarnings(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a superclass.
     public static class WideningBase extends ReactingBase {
