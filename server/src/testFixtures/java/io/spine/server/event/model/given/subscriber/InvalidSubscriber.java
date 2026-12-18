@@ -41,7 +41,7 @@ import java.io.IOException;
  *
  * @see io.spine.server.event.model.EventSubscriberSignatureTest
  */
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class InvalidSubscriber extends AbstractSubscriber {
 
     @Subscribe

@@ -34,9 +34,9 @@ import io.spine.test.model.ModCreateProject;
 import io.spine.test.model.ModStartProject;
 
 /**
- * An invalid commander. Methods receiving commands cannot have {@link Where} filers.
+ * An invalid commander. Methods receiving commands cannot have {@link Where} filters.
  */
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
 public final class CreateProjectCommander extends AbstractCommander {
 
     @Command

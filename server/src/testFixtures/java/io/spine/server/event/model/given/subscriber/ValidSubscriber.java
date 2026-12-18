@@ -21,6 +21,7 @@ import io.spine.model.contexts.projects.command.SigCreateProject;
 import io.spine.model.contexts.projects.event.SigTaskAddedToProject;
 import io.spine.model.contexts.projects.rejection.ProjectRejections;
 import io.spine.server.event.AbstractSubscriber;
+import io.spine.server.model.DuplicateReceptorError;
 
 /**
  * A standalone event subscriber that declares valid {@link Subscribe event-subscribing
@@ -32,6 +33,7 @@ import io.spine.server.event.AbstractSubscriber;
  *
  * @see io.spine.server.event.model.EventSubscriberSignatureTest
  */
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class ValidSubscriber extends AbstractSubscriber {
 
     @Subscribe

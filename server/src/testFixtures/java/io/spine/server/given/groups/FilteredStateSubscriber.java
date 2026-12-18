@@ -25,7 +25,7 @@ import static io.spine.testing.Testing.halt;
 /**
  * This class declares invalid subscriber because filtering of states is not allowed.
  */
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
 public class FilteredStateSubscriber extends AbstractSubscriber {
 
     @Subscribe

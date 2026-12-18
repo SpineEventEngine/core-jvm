@@ -169,7 +169,7 @@ fun Project.forceSpineBase() {
 
 /**
  * Forces configurations containing `"proto"` in their names (disregarding the case) to
- * use [Spine.baseForBuildScript].
+ * use [Base.libForBuildScript].
  */
 @Suppress("unused")
 fun Project.forceBaseInProtoTasks() {

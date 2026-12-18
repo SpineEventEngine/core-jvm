@@ -57,7 +57,7 @@ import java.io.IOException;
  *
  * @see io.spine.server.event.model.EventReactorSignatureTest
  */
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class InvalidReactor extends AbstractEventReactor {
 
     @React

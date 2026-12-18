@@ -39,7 +39,7 @@ import static io.spine.testing.Testing.halt;
  * This projection class is not valid because values used in the filtering subscriber
  * annotations evaluate to the same field value (even though that the string values are different).
  */
-@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 public final class DuplicateValueSubscription
         extends Projection<String, SavedString, SavedString.Builder> {
 
