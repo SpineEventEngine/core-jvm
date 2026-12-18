@@ -30,7 +30,7 @@ import io.spine.test.procman.event.PmTaskAdded
 /**
  * An interface which declares a default `@React` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a supertype.
 internal interface ReactingMixin {
 
     @React
@@ -53,7 +53,7 @@ internal abstract class MixinBaseProcess(id: ProjectId) :
  * A process manager which inherits the `@React` method of [ReactingMixin] through
  * its superclass and [ExtendedReactingMixin], without overriding it.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class MixinInheritingProcess(id: ProjectId) : MixinBaseProcess(id) {
 
     @React
@@ -75,7 +75,7 @@ internal interface SubscribingMixin {
 /**
  * A process manager which implements [SubscribingMixin].
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribingMixinProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id), SubscribingMixin {
 
@@ -89,7 +89,7 @@ internal class SubscribingMixinProcess(id: ProjectId) :
 /**
  * An interface which declares an abstract `@React` method with a generic parameter.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a supertype.
 internal interface Reacting<E : EventMessage> {
 
     @React
@@ -99,7 +99,7 @@ internal interface Reacting<E : EventMessage> {
 /**
  * A process manager which implements [Reacting] with a `@React` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class GenericMixinProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id), Reacting<PmProjectStarted> {
 
@@ -114,7 +114,7 @@ internal class GenericMixinProcess(id: ProjectId) :
  * A process manager which implements the abstract `@React` method of [ReactingJavaMixin]
  * with a `@React` method, and inherits its `default` `@React` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class JavaMixinProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id), ReactingJavaMixin {
 

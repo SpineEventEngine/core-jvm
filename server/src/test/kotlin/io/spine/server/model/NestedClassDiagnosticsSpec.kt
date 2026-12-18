@@ -227,7 +227,7 @@ internal class NestedClassDiagnosticsSpec {
 
     @Test
     fun `and keep the name of a local class, which has no other full name`() {
-        @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+        @Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
         class LocalReactor : AbstractEventReactor() {
 
             @Subscribe

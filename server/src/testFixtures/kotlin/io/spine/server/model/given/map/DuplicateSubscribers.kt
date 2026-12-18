@@ -31,7 +31,7 @@ import io.spine.test.model.filter.ModProjectTasks
 /**
  * Declares three subscribers to the same event, none of which filters it.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class DuplicateEventSubscribers {
 
     @Subscribe
@@ -50,7 +50,7 @@ class DuplicateEventSubscribers {
  * The subscribers to `ProjectStarted` come first when sorted by their methods,
  * though the event comes after `ProjectCreated` when sorted by its name.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class TwoEventsWithDuplicateSubscribers {
 
     @Subscribe
@@ -72,7 +72,7 @@ class TwoEventsWithDuplicateSubscribers {
  * Both groups of subscribers have `on(ProjectCreated)` as the first method,
  * so only the fully qualified names of the events tell the groups apart.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class SameNamedEventsWithDuplicateSubscribers {
 
     @Subscribe
@@ -91,7 +91,7 @@ class SameNamedEventsWithDuplicateSubscribers {
 /**
  * Declares two subscribers to the same entity state.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class DuplicateStateSubscribers {
 
     @Subscribe
@@ -104,7 +104,7 @@ class DuplicateStateSubscribers {
 /**
  * Declares two subscribers to the same rejection, which do not take the rejected command.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class DuplicateRejectionSubscribers {
 
     @Subscribe
@@ -117,7 +117,7 @@ class DuplicateRejectionSubscribers {
 /**
  * Declares two subscribers to the same rejection, which take the same rejected command.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class DuplicateRejectionCommandSubscribers {
 
     @Subscribe
@@ -131,7 +131,7 @@ class DuplicateRejectionCommandSubscribers {
  * Declares two subscribers to the same rejection, which filter it by the same value
  * and do not take the rejected command.
  */
-@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(DuplicateReceptorError.SUPPRESSION_ID) // Tests check the runtime error.
 class DuplicateFilteredRejectionSubscribers {
 
     @Subscribe

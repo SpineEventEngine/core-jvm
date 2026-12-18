@@ -26,7 +26,7 @@ import io.spine.test.procman.event.PmProjectStarted;
  *
  * <p>The interface is in Java to declare a Java {@code default} method.
  */
-@SuppressWarnings(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a supertype.
 public interface ReactingJavaMixin {
 
     @React

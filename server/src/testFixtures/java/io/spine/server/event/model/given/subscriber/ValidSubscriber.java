@@ -33,7 +33,7 @@ import io.spine.server.model.DuplicateReceptorError;
  *
  * @see io.spine.server.event.model.EventSubscriberSignatureTest
  */
-@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class ValidSubscriber extends AbstractSubscriber {
 
     @Subscribe

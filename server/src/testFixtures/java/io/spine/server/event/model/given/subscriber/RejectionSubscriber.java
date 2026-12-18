@@ -24,7 +24,7 @@ import io.spine.server.model.DuplicateReceptorError;
 /**
  * A subscriber that has Rejection events subscriptions.
  */
-@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class RejectionSubscriber extends AbstractSubscriber {
 
     @Subscribe

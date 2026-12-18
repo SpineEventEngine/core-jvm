@@ -59,7 +59,7 @@ internal class AssigningAggregate(id: AggProjectId) :
 /**
  * An aggregate which declares a `@Subscribe` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribingAggregate(id: AggProjectId) :
     Aggregate<AggProjectId, AggProject, AggProject.Builder>(id) {
 
@@ -70,7 +70,7 @@ internal class SubscribingAggregate(id: AggProjectId) :
 /**
  * A projection which declares a `@React` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class ReactingProjection(id: ProjectViewId) :
     Projection<ProjectViewId, ProjectView, ProjectView.Builder>(id) {
 
@@ -82,7 +82,7 @@ internal class ReactingProjection(id: ProjectViewId) :
 /**
  * An event reactor which declares an `@Assign` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class AssigningReactor : AbstractEventReactor() {
 
     @Assign
@@ -93,7 +93,7 @@ internal class AssigningReactor : AbstractEventReactor() {
 /**
  * An event subscriber which declares a `@Command` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class CommandingSubscriber : AbstractSubscriber() {
 
     @Command
@@ -106,7 +106,7 @@ internal class CommandingSubscriber : AbstractSubscriber() {
 /**
  * A command assignee which declares a `@Subscribe` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribingAssignee : AbstractAssignee() {
 
     @Subscribe
@@ -116,7 +116,7 @@ internal class SubscribingAssignee : AbstractAssignee() {
 /**
  * A commander which declares a `@React` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class ReactingCommander : AbstractCommander() {
 
     @React
@@ -127,7 +127,7 @@ internal class ReactingCommander : AbstractCommander() {
 /**
  * A commander which declares an `@Assign` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class AssigningCommander : AbstractCommander() {
 
     @Assign
@@ -138,7 +138,7 @@ internal class AssigningCommander : AbstractCommander() {
 /**
  * An abstract command assignee which declares a contract marked with `@Assign` too.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a superclass.
 internal abstract class AssigneeContract : AbstractAssignee() {
 
     @Assign
@@ -150,7 +150,7 @@ internal abstract class AssigneeContract : AbstractAssignee() {
  * A command assignee which overrides the contract of its superclass, marked with
  * `@Assign` too, with an `@Assign` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class AnnotatedContractAssignee : AssigneeContract() {
 
     @Assign
@@ -204,7 +204,7 @@ private fun projectCreated(id: ProjectId): PmProjectCreated =
  *
  * The setter takes one event and returns nothing, as a subscriber does.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribingSetterProjection(id: ProjectViewId) :
     Projection<ProjectViewId, ProjectView, ProjectView.Builder>(id) {
 
@@ -216,7 +216,7 @@ internal class SubscribingSetterProjection(id: ProjectViewId) :
  * An event reactor declared as an object, whose `@React` function is annotated
  * with [JvmStatic], and so is compiled to a `static` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal object StaticReactor : AbstractEventReactor() {
 
     @JvmStatic
@@ -231,7 +231,7 @@ internal object StaticReactor : AbstractEventReactor() {
  *
  * The getter is compiled to a `static` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal object StaticGetterReactor : AbstractEventReactor() {
 
     @JvmStatic

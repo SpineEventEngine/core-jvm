@@ -46,7 +46,7 @@ internal class ReactingProcess(id: ProjectId) :
 /**
  * A process manager which declares a `@Subscribe` method next to a `@React` one.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribingProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -72,7 +72,7 @@ internal class SubscribingProcessRepository :
  * A process manager which declares only `@Subscribe` methods, an `internal` and
  * a `private` one.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribersOnlyProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -92,7 +92,7 @@ internal class SubscribersOnlyProcess(id: ProjectId) :
 /**
  * An abstract process manager which declares a `@Subscribe` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a superclass.
 internal abstract class SubscribingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -108,7 +108,7 @@ internal abstract class SubscribingBaseProcess(id: ProjectId) :
 /**
  * A process manager which inherits a `@Subscribe` method from its superclass.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscriberInheritingProcess(id: ProjectId) : SubscribingBaseProcess(id) {
 
     @React
@@ -140,7 +140,7 @@ internal open class ReactingBaseProcess(id: ProjectId) :
 /**
  * A process manager which inherits a `@React` method without overriding it.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class ReactorInheritingProcess(id: ProjectId) : ReactingBaseProcess(id) {
 
     @React
@@ -179,7 +179,7 @@ internal class ReactorWideningProcess(id: ProjectId) : ReactingBaseProcess(id) {
  *
  * The method does not override the inherited one, so the latter is never called.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class DollarNamedReactorProcess(id: ProjectId) : ReactingBaseProcess(id) {
 
     @React
@@ -244,7 +244,7 @@ internal class GenericReactorOverridingProcess(id: ProjectId) :
  * An abstract process manager which declares `@React` methods: an abstract one,
  * an `open` one, and a `final` one.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal abstract class AbstractReactingBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -268,7 +268,7 @@ internal abstract class AbstractReactingBaseProcess(id: ProjectId) :
  * A process manager which overrides the abstract and the `open` `@React` methods
  * of its abstract superclass with `@React` methods.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class AbstractReactorOverridingProcess(id: ProjectId) :
     AbstractReactingBaseProcess(id) {
 
@@ -286,7 +286,7 @@ internal class AbstractReactorOverridingProcess(id: ProjectId) :
  * A process manager which implements the abstract `@React` method of its abstract
  * superclass, and inherits the `open` and the `final` ones without overriding them.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class AbstractReactorInheritingProcess(id: ProjectId) :
     AbstractReactingBaseProcess(id) {
 
@@ -303,7 +303,7 @@ internal class AbstractReactorInheritingProcess(id: ProjectId) :
  * The Kotlin compiler marks a method annotated with [JvmSynthetic] as synthetic, as it
  * marks the methods it generates.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SyntheticSubscribingProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -345,7 +345,7 @@ internal class SyntheticReactorOverridingProcess(id: ProjectId) : ReactingBasePr
  *
  * The method does not override the package-private one, so the latter is never called.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class CrossPackageReactingProcess(id: ProjectId) :
     PackagePrivateReactors.ReactingBase(id) {
 
@@ -388,7 +388,7 @@ internal open class PrivateReactorBaseProcess(id: ProjectId) :
  * A process manager which declares a `@React` method with the same signature as
  * the `private` one of its superclass.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class PrivateReactorShadowingProcess(id: ProjectId) : PrivateReactorBaseProcess(id) {
 
     @React
@@ -415,7 +415,7 @@ internal open class BroadReactingBaseProcess(id: ProjectId) :
  * A process manager which overloads the `@React` method of its superclass
  * with a narrower parameter, rather than overriding it.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class NarrowReactingProcess(id: ProjectId) : BroadReactingBaseProcess(id) {
 
     @React
@@ -432,7 +432,7 @@ internal class NarrowReactingProcess(id: ProjectId) : BroadReactingBaseProcess(i
  * The function is compiled to a `static` method of the process manager class too,
  * which carries the same annotations.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class StaticReactingProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -450,7 +450,7 @@ internal class StaticReactingProcess(id: ProjectId) :
  *
  * The getter returns a reaction, as a reactor does.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class ReactingGetterProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -465,7 +465,7 @@ internal class ReactingGetterProcess(id: ProjectId) :
  *
  * Process managers support both annotations.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SeveralReceptorsGetterProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -480,7 +480,7 @@ internal class SeveralReceptorsGetterProcess(id: ProjectId) :
  *
  * Process managers do not support this annotation.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SubscribingSetterProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -499,7 +499,7 @@ internal class SubscribingSetterProcess(id: ProjectId) :
  * Apart from being static, the getter has two receptor annotations, and process managers
  * do not support `@Subscribe`. The setter has only `@React`.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class StaticAccessorsProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -525,7 +525,7 @@ internal class StaticAccessorsProcess(id: ProjectId) :
  * The functions are not the accessors: one takes a parameter, which a getter does not,
  * and the other returns a value, which a setter does not.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class AccessorNamedReactorsProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -556,7 +556,7 @@ internal class AccessorNamedReactorsProcess(id: ProjectId) :
  * Apart from having two receptor annotations, the function is static, and process managers
  * do not support `@Subscribe`.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class StaticSubscribingProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -574,7 +574,7 @@ internal class StaticSubscribingProcess(id: ProjectId) :
  * A process manager which declares a method with two receptor annotations, both supported
  * by process managers, next to a `@Subscribe` method.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SeveralReceptorsProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -594,7 +594,7 @@ internal class SeveralReceptorsProcess(id: ProjectId) :
 /**
  * An abstract process manager which declares a method with two receptor annotations.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Used only as a superclass.
 internal abstract class SeveralReceptorsBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
@@ -610,7 +610,7 @@ internal abstract class SeveralReceptorsBaseProcess(id: ProjectId) :
  * A process manager which overrides a method with two receptor annotations,
  * repeating only `@React`.
  */
-@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Rejected at runtime.
+@Suppress(MisplacedReceptorAnnotationError.SUPPRESSION_ID) // Tests check the runtime error.
 internal class SeveralReceptorsInheritingProcess(id: ProjectId) :
     SeveralReceptorsBaseProcess(id) {
 

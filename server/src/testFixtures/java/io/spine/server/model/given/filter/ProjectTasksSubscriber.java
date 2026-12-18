@@ -21,9 +21,9 @@ import io.spine.server.model.ReceptorRules;
 import io.spine.test.model.filter.ModProjectTasks;
 
 /**
- * An invalid subscriber. State subscriber methods cannot have {@link Where} filers.
+ * An invalid subscriber. State subscriber methods cannot have {@link Where} filters.
  */
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the runtime error.
 public final class ProjectTasksSubscriber extends AbstractSubscriber {
 
     @Subscribe

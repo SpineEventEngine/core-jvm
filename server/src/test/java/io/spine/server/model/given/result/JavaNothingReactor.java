@@ -24,10 +24,10 @@ import io.spine.test.procman.event.PmProjectCreated;
  *
  * <p>The class is in Java, so that the error calls the receptor a method.
  */
-@SuppressWarnings("deprecation") // Rejected at runtime, as the tests show.
+@SuppressWarnings("deprecation") // Tests check the runtime error.
 public final class JavaNothingReactor extends AbstractEventReactor {
 
-    @SuppressWarnings(DeprecatedResultError.SUPPRESSION_ID) // Rejected at runtime.
+    @SuppressWarnings(DeprecatedResultError.SUPPRESSION_ID) // Tests check the runtime error.
     @React
     io.spine.server.model.Nothing on(PmProjectCreated event) {
         return io.spine.server.model.Nothing.getDefaultInstance();

@@ -39,7 +39,7 @@ import static io.spine.testing.Testing.halt;
  * This is invalid projection class because it uses different fields for
  * filtering event subscribers.
  */
-@SuppressWarnings(HandlerFieldFilterClashError.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(HandlerFieldFilterClashError.SUPPRESSION_ID) // Tests check the runtime error.
 public final class DifferentFieldSubscription
         extends Projection<String, SavedString, SavedString.Builder> {
 

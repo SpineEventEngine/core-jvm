@@ -30,7 +30,7 @@ import io.spine.core.Subscribe;
 import io.spine.model.contexts.projects.event.SigProjectCreated;
 import io.spine.server.model.ReceptorRules;
 
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check its receptors one by one.
 public class MismatchedProtectedSubscriber extends TestContractReactor {
 
     /**

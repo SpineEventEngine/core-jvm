@@ -37,7 +37,7 @@ import java.io.IOException;
  * for the same events. Again, this seems to be the simplest way to test invalid signatures
  * by enumerating different invalid options.
  */
-@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class InvalidCommander extends AbstractCommander {
 
     @Command
