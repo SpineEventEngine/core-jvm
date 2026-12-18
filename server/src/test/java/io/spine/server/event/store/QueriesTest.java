@@ -86,7 +86,7 @@ class QueriesTest extends UtilityClassTest<Queries> {
     }
 
     @Test
-    @DisplayName("convert the non-strict lower time bound to the corresponding `RecordQuery`")
+    @DisplayName("convert the inclusive lower time bound to the corresponding `RecordQuery`")
     void convertSinceQuery() {
         var since = currentTime();
         var query = EventStreamQuery.newBuilder()

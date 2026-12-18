@@ -42,11 +42,11 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Tests that a catch-up reads the events with exactly the time since which it is requested.
+ * Tests that a catch-up reads the events stamped exactly at the requested `since_when`.
  *
  * The event store of the test compares the time of events to the microsecond, as Datastore
  * does, and the events are stamped with nanos below the microsecond. Such a store cannot
- * tell a time from the time one nanosecond earlier.
+ * tell a time from one nanosecond earlier.
  */
 @SlowTest
 @DisplayName("Catch-up, with an event store that compares the time to the microsecond, should")
@@ -56,7 +56,7 @@ internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
 
     @BeforeEach
     fun stampWithSubMicrosecondNanos() {
-        Time.setProvider(WithSubMicrosecondNanos())
+        Time.setProvider(SubMicrosecondTimeProvider())
     }
 
     @AfterEach
@@ -65,12 +65,14 @@ internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
     }
 
     @Test
-    fun `read the event with exactly the time since which it is requested`() {
+    fun `read the event stamped exactly at the requested start time`() {
         useDelivery(UniformAcrossAllShards.forNumber(1))
         val application = newApplication(BoundedContextBuilder.assumingTests().add(repository))
         val eventStore = application.contexts().single().eventBus().eventStore()
         BlackBox.from(application).use { box ->
-            emitHistory(box, EVENTS, TARGET)
+            // The returned time precedes the events by a minute. The test needs the exact
+            // time of the first event instead.
+            emitHistory(box, eventsPerTarget = EVENTS, TARGET)
             val since = timeOfFirstEvent(eventStore)
             repository.catchUpAll(since)
 
@@ -83,16 +85,16 @@ internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
     }
 
     /**
-     * Returns the time of the first event received by the projection.
+     * Returns the time of the earliest `NumberAdded` event in the given store.
      */
     private fun timeOfFirstEvent(store: EventStore): Timestamp {
         val observer = memoizingObserver<Event>()
         store.read(EventStreamQuery.getDefaultInstance(), observer)
         val numberAdded = TypeName.of(NumberAdded::class.java)
-        return observer.responses()
-            .filter { TypeName.ofEnclosed(it.message) == numberAdded }
-            .map { it.timestamp() }
-            .minWith(Timestamps.comparator())
+        val earliest = observer.responses()
+            .filter { it.enclosedTypeName() == numberAdded }
+            .minOfWithOrNull(Timestamps.comparator()) { it.timestamp() }
+        return checkNotNull(earliest) { "No `NumberAdded` events in the store." }
     }
 
     private companion object {
@@ -104,23 +106,32 @@ internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
 /**
  * The number of nanoseconds in a microsecond.
  */
-private const val NANOS_PER_MICROSECOND = 1_000
+private const val NANOS_PER_MICROSECOND = 1_000L
 
 /**
- * Returns the given time rounded down to the microsecond.
+ * The nanos below the microsecond with which [SubMicrosecondTimeProvider] stamps the time.
  */
-private fun Timestamp.toMicros(): Timestamp =
+private const val SUB_MICROSECOND_NANOS = 875L
+
+/**
+ * Returns this time rounded down to the microsecond.
+ */
+private fun Timestamp.truncatedToMicros(): Timestamp =
     Timestamps.fromMicros(Timestamps.toMicros(this))
 
 /**
- * A provider of the current time with the nanos below the microsecond equal to `875`.
+ * A provider of the current time with the nanos below the microsecond equal to
+ * [SUB_MICROSECOND_NANOS].
  *
- * The microseconds come from [Time.systemTime], so the values stay distinct and ordered.
+ * The microseconds come from [Time.systemTime], so the values follow the system clock.
  */
-private class WithSubMicrosecondNanos : Time.Provider {
+private class SubMicrosecondTimeProvider : Time.Provider {
 
     override fun currentTime(): Timestamp =
-        Timestamps.add(Time.systemTime().toMicros(), Durations.fromNanos(875))
+        Timestamps.add(
+            Time.systemTime().truncatedToMicros(),
+            Durations.fromNanos(SUB_MICROSECOND_NANOS)
+        )
 }
 
 /**
@@ -137,9 +148,9 @@ private class MicrosecondStorageFactory(
 /**
  * An event store that compares the time of events to the microsecond, as Datastore does.
  *
- * Passes each query to the given store, which compares the time exactly. Before that,
- * changes the time bounds of the query, so that the given store selects the same events
- * as a store comparing their time rounded down to the microsecond.
+ * Passes each query to the given store, which compares the time exactly, after changing
+ * the time bounds so that the store selects the same events as one that rounds the time
+ * down to the microsecond.
  */
 private class MicrosecondEventStore(
     private val delegate: EventStore
@@ -147,18 +158,19 @@ private class MicrosecondEventStore(
 
     override fun read(request: EventStreamQuery, responseObserver: StreamObserver<Event>) {
         val query = request.copy {
-            // A time is later in microseconds if it is in a later microsecond.
             if (request.hasAfter()) {
+                // Moves `after` to the last nanosecond of its microsecond,
+                // so only the events in a later microsecond match.
                 after = Timestamps.add(
-                    request.after.toMicros(),
-                    Durations.fromNanos((NANOS_PER_MICROSECOND - 1).toLong())
+                    request.after.truncatedToMicros(),
+                    Durations.fromNanos(NANOS_PER_MICROSECOND - 1)
                 )
             }
             if (request.hasSince()) {
-                since = request.since.toMicros()
+                since = request.since.truncatedToMicros()
             }
             if (request.hasBefore()) {
-                before = request.before.toMicros()
+                before = request.before.truncatedToMicros()
             }
         }
         delegate.read(query, responseObserver)

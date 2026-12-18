@@ -133,6 +133,16 @@ public abstract class DefaultEventStoreTest {
     @DisplayName("read events by")
     class ReadEventsBy {
 
+        /**
+         * The number of nanoseconds in a microsecond.
+         */
+        private static final int NANOS_PER_MICROSECOND = 1_000;
+
+        /**
+         * The nanos below the microsecond of the time since which the events are read.
+         */
+        private static final int SUB_MICROSECOND_NANOS = 875;
+
         @Test
         @DisplayName("time bounds")
         void timeBounds() {
@@ -165,7 +175,7 @@ public abstract class DefaultEventStoreTest {
         }
 
         @Test
-        @DisplayName("a non-strict lower time bound, including the events at this time")
+        @DisplayName("an inclusive lower time bound, with the events at this time")
         void sinceBound() {
             var delta = seconds(111);
             var present = withSubMicrosecondNanos(currentTime());
@@ -194,15 +204,16 @@ public abstract class DefaultEventStoreTest {
         }
 
         /**
-         * Returns the given time with the nanos below the microsecond set to {@code 875}.
+         * Returns the given time with the nanos below the microsecond set to
+         * {@link #SUB_MICROSECOND_NANOS}.
          *
-         * <p>Some storages keep the time precise only to the microsecond. Such nanos
-         * check that a storage still reads the events with exactly the given time.
+         * <p>Some storages keep the time precise only to the microsecond. Such nanos let
+         * the test check that a storage still reads the events with exactly the given time.
          */
         private static Timestamp withSubMicrosecondNanos(Timestamp time) {
             var nanos = time.getNanos();
             return time.toBuilder()
-                       .setNanos(nanos - nanos % 1_000 + 875)
+                       .setNanos(nanos - nanos % NANOS_PER_MICROSECOND + SUB_MICROSECOND_NANOS)
                        .build();
         }
 

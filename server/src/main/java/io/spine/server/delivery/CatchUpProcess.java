@@ -353,11 +353,10 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
      * Moves the process from {@code Not Started} to {@code STARTED} state and emits
      * the {@link CatchUpStarted} event, which this process handles next.
      *
-     * <p>The reading timestamp of the process is set to the one specified in the request.
-     * However, people are used to saying "I want to catch-up since 1 PM" meaning "counting
-     * the events that happened at 1 PM sharp". Therefore, the process always subtracts
-     * a single nanosecond from the specified catch-up start time and then treats this
-     * interval as exclusive.
+     * <p>The time of the last read stays unset. So the first read starts at the time specified
+     * in the request and includes the events with exactly this time: people are used to saying
+     * "I want to catch up since 1 PM" meaning "counting the events that happened at 1 PM sharp".
+     * See {@link #readStart()}.
      *
      * <p>The process copies the projection type from its ID into its state, where the type
      * is a column. So the storage of the jobs can find the jobs of a projection type.
@@ -910,11 +909,11 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
     /**
      * Returns the point in time from which the next read starts.
      *
-     * <p>Until the first events are read, it is the time since which the catch-up is
-     * requested. The read then includes the events with exactly this time.
+     * <p>Until events are read, it is the time since which the catch-up is requested.
+     * The next read then includes the events with exactly this time.
      *
      * <p>After that, it is the {@linkplain CatchUp#getWhenLastRead() time of the last event
-     * read}. The read then includes only the events with a later time.
+     * read}. The next read then includes only the events with a later time.
      */
     private Timestamp readStart() {
         if (builder().hasWhenLastRead()) {

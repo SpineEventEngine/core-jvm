@@ -56,11 +56,10 @@ message EventStreamQuery {
     // Unlike `after`, this bound includes the events with exactly this timestamp.
     // If both `since` and `after` are specified, the events must match both of them.
     //
-    // Use this bound rather than `after` with a value slightly earlier than the one needed.
-    // A storage may keep the timestamps less precise than `Timestamp` does, and compare them
-    // with this precision. For example, Datastore keeps them to the microsecond. Such
-    // a storage cannot tell the slightly earlier value from the needed one, and so would
-    // skip the events with exactly the needed timestamp.
+    // Prefer this bound to `after` with a value a nanosecond earlier. A storage may keep
+    // timestamps less precisely than `Timestamp` does, and compare them at that precision.
+    // Datastore, for example, keeps them to the microsecond. Such a storage treats the earlier
+    // value like the original one, so `after` would skip the events stamped exactly at it.
     //
     google.protobuf.Timestamp since = 5;
 
