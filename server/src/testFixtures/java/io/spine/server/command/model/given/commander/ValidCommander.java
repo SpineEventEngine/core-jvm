@@ -56,7 +56,7 @@ import static io.spine.server.command.model.given.commander.TestCommandMessage.s
  * registered in any Bounded Context. This is done for simplicity of enumerating all possible
  * combinations of parameters.
  */
-@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Rejected at runtime.
+@SuppressWarnings(DuplicateReceptorError.SUPPRESSION_ID) // Tests check its receptors one by one.
 public final class ValidCommander extends AbstractCommander {
 
     @Command
