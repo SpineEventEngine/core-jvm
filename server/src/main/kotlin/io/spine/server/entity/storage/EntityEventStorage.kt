@@ -99,16 +99,14 @@ public class EntityEventStorage<I : Any>(
 }
 
 /**
- * Composes a specification on how to store the events emitted by the entities
- * of the given class.
+ * The specification on how to store the events emitted by entities.
  *
- * The state class of the entity becomes the source type of the specification;
- * paired with the record type, [Event], it is the identity by which storage
- * vendors allocate the physical storage.
+ * The specification is the same for all entity classes: the [StorageGroup] of
+ * a journal tells it apart from the journals of other entity classes.
  */
 private val recordSpec: RecordSpec<EventId, Event> = RecordSpec(
-    Event::class.java,
     EventId::class.java,
     Event::class.java,
+    { event -> event.id },
     EntityEventColumns.definitions()
-) { event -> event.id }
+)

@@ -1,27 +1,15 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage;
@@ -82,11 +70,9 @@ public final class RecordSpec<I, R extends Message> {
      *
      * <p>If this {@code RecordSpec} describes a storage configuration
      * of {@code EntityRecord}, this field is a type of corresponding Entity state.
-     *
-     * <p>The specifications of the per-entity histories also set this field to
-     * the state class of the entity they serve — the event journal pairs it
-     * with {@code recordType} of {@code Event} (see
-     * {@link io.spine.server.entity.storage.HistoryStorage HistoryStorage}).
+     * The same holds for the state history of entities (see
+     * {@link io.spine.server.entity.storage.EntityStateHistoryStorage
+     * EntityStateHistoryStorage}).
      *
      * <p>In all other cases, this value equals {@code recordType}.
      */
@@ -130,8 +116,9 @@ public final class RecordSpec<I, R extends Message> {
      *         specifications whose source type differs from the record type:
      *         the Entity states stored as {@code EntityRecord}s (see
      *         {@link io.spine.server.entity.storage.SpecScanner SpecScanner}), and the
-     *         per-entity histories (see
-     *         {@link io.spine.server.entity.storage.HistoryStorage HistoryStorage}).
+     *         state history of entities (see
+     *         {@link io.spine.server.entity.storage.EntityStateHistoryStorage
+     *         EntityStateHistoryStorage}).
      */
     @Internal
     public RecordSpec(Class<? extends Message> sourceType,
@@ -201,11 +188,9 @@ public final class RecordSpec<I, R extends Message> {
      *
      * <p>In case if {@code recordType()} is {@code EntityRecord},
      * this method returns the type of Entity state.
-     *
-     * <p>For the specifications composed by the per-entity histories, returns
-     * the type identifying the origin of the history — the class of the
-     * entity state (see {@link io.spine.server.entity.storage.HistoryStorage
-     * HistoryStorage}).
+     * The same holds for the state history of entities (see
+     * {@link io.spine.server.entity.storage.EntityStateHistoryStorage
+     * EntityStateHistoryStorage}).
      */
     public Class<? extends Message> sourceType() {
         return sourceType;
