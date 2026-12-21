@@ -33,31 +33,26 @@ import io.spine.server.event.copy
 import io.spine.server.storage.StorageFactory
 import io.spine.server.storage.memory.InMemoryStorageFactory
 import io.spine.test.delivery.NumberAdded
+import io.spine.test.delivery.numberAdded
 import io.spine.testing.SlowTest
 import io.spine.testing.server.blackbox.BlackBox
 import io.spine.type.TypeName
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Tests that a catch-up reads the events stamped exactly at the requested `since_when`.
+ * Tests a catch-up with an event store that compares the time of events to the microsecond,
+ * as Datastore does.
  *
- * The event store of the test compares the time of events to the microsecond, as Datastore
- * does, and the events are stamped with nanos below the microsecond. Such a store cannot
- * tell a time from one nanosecond earlier.
+ * The events are stamped with nanos below the microsecond. Such a store cannot tell a time
+ * from one nanosecond earlier, nor the events of one microsecond from one another.
  */
 @SlowTest
 @DisplayName("Catch-up, with an event store that compares the time to the microsecond, should")
-internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
+internal class CatchUpOnMicrosecondStoreIgTest : AbstractCatchUpIgTest() {
 
     override fun newStorageFactory(): StorageFactory = MicrosecondStorageFactory()
-
-    @BeforeEach
-    fun stampWithSubMicrosecondNanos() {
-        Time.setProvider(SubMicrosecondTimeProvider())
-    }
 
     @AfterEach
     fun resetTime() {
@@ -66,6 +61,7 @@ internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
 
     @Test
     fun `read the event stamped exactly at the requested start time`() {
+        Time.setProvider(SubMicrosecondTimeProvider())
         useDelivery(UniformAcrossAllShards.forNumber(1))
         val application = newApplication(BoundedContextBuilder.assumingTests().add(repository))
         val eventStore = application.contexts().single().eventBus().eventStore()
@@ -80,6 +76,60 @@ internal class CatchUpStartIgTest : AbstractCatchUpIgTest() {
                 failures.shouldBeEmpty()
                 jobStatuses() shouldBe listOf(COMPLETED)
                 totals(TARGET) shouldBe mapOf(TARGET to EVENTS)
+            }
+        }
+    }
+
+    @Test
+    fun `read the events of one microsecond split between pages`() {
+        // Each page starts at a microsecond and holds all its 3 events, plus 2 events of
+        // the next microsecond. So a page ends in the middle of a microsecond, with more
+        // than one event of this microsecond on the page.
+        assertCatchesUpPageByPage(pageSize = 5, microseconds = 4, eventsPerMicrosecond = 3)
+    }
+
+    @Test
+    fun `read the events of one microsecond that do not fit a page`() {
+        assertCatchesUpPageByPage(pageSize = 5, microseconds = 2, eventsPerMicrosecond = 7)
+    }
+
+    /**
+     * Asserts that a catch-up reads all the events stamped with several microseconds,
+     * reading them page by page.
+     *
+     * @param pageSize The size of a page read by the catch-up.
+     * @param microseconds The number of microseconds that stamp the events.
+     * @param eventsPerMicrosecond The number of events stamped with each microsecond.
+     */
+    private fun assertCatchesUpPageByPage(
+        pageSize: Int,
+        microseconds: Int,
+        eventsPerMicrosecond: Int
+    ) {
+        useDelivery(UniformAcrossAllShards.forNumber(1)) { builder ->
+            builder.setCatchUpPageSize(pageSize)
+        }
+        val application = newApplication(BoundedContextBuilder.assumingTests().add(repository))
+        BlackBox.from(application).use { box ->
+            val since = Timestamps.subtract(Time.systemTime(), Durations.fromMinutes(1))
+            val clock = SameMicrosecondClock(since)
+            Time.setProvider(clock)
+            repeat(microseconds) {
+                clock.nextMicrosecond()
+                repeat(eventsPerMicrosecond) {
+                    box.receivesEvent(numberAdded { calculatorId = TARGET })
+                }
+            }
+            // Back to the system clock, for which the events are a minute old. So the catch-up
+            // reads them page by page while `IN_PROGRESS`, not all at once after
+            // the turbulence period.
+            Time.resetProvider()
+            repository.catchUpAll(since)
+
+            assertSoftly {
+                failures.shouldBeEmpty()
+                jobStatuses() shouldBe listOf(COMPLETED)
+                totals(TARGET) shouldBe mapOf(TARGET to microseconds * eventsPerMicrosecond)
             }
         }
     }
@@ -132,6 +182,47 @@ private class SubMicrosecondTimeProvider : Time.Provider {
             Time.systemTime().truncatedToMicros(),
             Durations.fromNanos(SUB_MICROSECOND_NANOS)
         )
+}
+
+/**
+ * A provider of the current time within a microsecond chosen by the test.
+ *
+ * Within a microsecond, each value is one nanosecond later than the previous one,
+ * so the values are distinct and ordered, like those of several nodes whose clocks stamp
+ * the same microsecond. [nextMicrosecond] moves the clock to the next microsecond.
+ *
+ * The provider is thread-safe, as the delivery may ask for the time from other threads.
+ *
+ * @param start The time to start from. The values begin with the microsecond after it.
+ */
+private class SameMicrosecondClock(start: Timestamp) : Time.Provider {
+
+    private var micros = Timestamps.toMicros(start)
+
+    /**
+     * The nanos of the next value. Starts past the microsecond,
+     * so that [nextMicrosecond] is called before the first value.
+     */
+    private var nanos = NANOS_PER_MICROSECOND
+
+    /**
+     * Moves the clock to the start of the next microsecond.
+     */
+    @Synchronized
+    fun nextMicrosecond() {
+        micros++
+        nanos = 0
+    }
+
+    @Synchronized
+    override fun currentTime(): Timestamp {
+        check(nanos < NANOS_PER_MICROSECOND) {
+            "The clock is past microsecond `$micros`. Call `nextMicrosecond()` first."
+        }
+        val time = Timestamps.add(Timestamps.fromMicros(micros), Durations.fromNanos(nanos))
+        nanos++
+        return time
+    }
 }
 
 /**

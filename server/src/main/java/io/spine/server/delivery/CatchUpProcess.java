@@ -509,13 +509,16 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
      * and the start of the {@linkplain Turbulence turbulence period}.
      *
      * <p>Read operations are also supplied with a query limit configured for this process. Thus,
-     * several events stamped with the same time value may be caught in-between query pages. As
-     * long as their order is not defined, some of them could have been lost. To deal with this
-     * issue, this method strips the events with the most recent time from the query result and
-     * aims to read all of them in the next read round.
+     * the events of the same microsecond may be split between query pages. A storage may keep
+     * the time of events only to the microsecond, as Datastore does. Such a storage cannot tell
+     * the events of one microsecond apart, so the next page, which starts after the last event
+     * read, would skip the rest of its microsecond. To deal with this issue, this method strips
+     * the events of the most recent microsecond from the query result and reads all of them
+     * in the next read round. If all the events of a full page belong to one microsecond,
+     * the method reads all the events of this microsecond at once, with no limit.
      *
-     * <p>After reading, the time of the last event is recorded to the process state and is used
-     * as a starting point for the next read round.
+     * <p>After reading, the time of the last dispatched event is recorded to the process state
+     * and is used as a starting point for the next read round.
      *
      * <p>If there were no events read, the history is considered fully recalled. The process
      * will still have to deal with the event potentially emitted during the turbulence.
@@ -527,9 +530,14 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         var id = builder().getId();
         var request = builder().getRequest();
 
-        var readInThisRound = readMore(request, TURBULENCE.whenStarts(), queryLimit());
+        var readBefore = TURBULENCE.whenStarts();
+        var limit = queryLimit();
+        var readInThisRound = readMore(request, readBefore, limit);
         if (!readInThisRound.isEmpty()) {
-            var stripped = stripLastTimestamp(readInThisRound);
+            var stripped = stripLastMicrosecond(readInThisRound);
+            if (stripped.size() == limit.getValue()) {
+                stripped = readWholeMicrosecond(request, stripped, readBefore);
+            }
 
             var lastEvent = stripped.get(stripped.size() - 1);
             var lastEventTimestamp = lastEvent.getContext().getTimestamp();
@@ -724,15 +732,44 @@ public final class CatchUpProcess extends ProcessManager<CatchUpId, CatchUp, Cat
         return result;
     }
 
-    private static List<Event> stripLastTimestamp(List<Event> events) {
+    /**
+     * Reads all the events of the microsecond to which the given full page belongs.
+     *
+     * <p>The events are read with no limit, from the start of the current read until
+     * the end of the microsecond, or until the given time, whichever is earlier.
+     * There are no events between the start of the read and this microsecond, since
+     * the page holds the earliest of them.
+     *
+     * @param request
+     *         the catch-up request
+     * @param page
+     *         a full page of the events, all of which belong to the same microsecond
+     * @param readBefore
+     *         the time before which the page was read
+     */
+    private List<Event> readWholeMicrosecond(CatchUp.Request request,
+                                             List<Event> page,
+                                             Timestamp readBefore) {
+        var micros = Timestamps.toMicros(page.get(0).timestamp());
+        var nextMicrosecond = Timestamps.fromMicros(micros + 1);
+        var before = Timestamps.compare(nextMicrosecond, readBefore) < 0
+                     ? nextMicrosecond
+                     : readBefore;
+        return readMore(request, before, null);
+    }
+
+    /**
+     * Strips the events of the most recent microsecond from the given chronologically
+     * sorted events.
+     *
+     * <p>If all the events belong to the same microsecond, returns them all.
+     */
+    private static List<Event> stripLastMicrosecond(List<Event> events) {
         var lastIndex = events.size() - 1;
-        var lastEvent = events.get(lastIndex);
-        var lastTimestamp = lastEvent.getContext()
-                                     .getTimestamp();
+        var lastMicros = Timestamps.toMicros(events.get(lastIndex).timestamp());
         for (var index = lastIndex; index >= 0; index--) {
-            var event = events.get(index);
-            var timestamp = event.getContext().getTimestamp();
-            if (!timestamp.equals(lastTimestamp)) {
+            var micros = Timestamps.toMicros(events.get(index).timestamp());
+            if (micros != lastMicros) {
                 var result = events.subList(0, index + 1);
                 return result;
             }
