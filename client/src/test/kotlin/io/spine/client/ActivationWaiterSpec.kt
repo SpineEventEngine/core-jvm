@@ -23,6 +23,7 @@ import io.grpc.stub.StreamObserver
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.client.grpc.SubscriptionServiceGrpc
@@ -37,7 +38,7 @@ internal class ActivationWaiterSpec {
 
     private val name = InProcessServerBuilder.generateName()
     private val errors = CopyOnWriteArrayList<Throwable>()
-    private var updates: StreamObserver<SubscriptionUpdate>? = null
+    private lateinit var updates: StreamObserver<SubscriptionUpdate>
 
     /**
      * A server that does not confirm the activation until it sends an update.
@@ -69,7 +70,7 @@ internal class ActivationWaiterSpec {
     fun `take the first response of the server for a confirmation`() {
         val waiter = activate()
 
-        updates!!.onNext(SubscriptionUpdate.getDefaultInstance())
+        updates.onNext(SubscriptionUpdate.getDefaultInstance())
 
         waiter.await() shouldBe true
         errors.shouldBeEmpty()
@@ -79,7 +80,7 @@ internal class ActivationWaiterSpec {
     fun `tell that the subscription is not active if the call fails`() {
         val waiter = activate()
 
-        updates!!.onError(Status.UNAVAILABLE.asRuntimeException())
+        updates.onError(Status.UNAVAILABLE.asRuntimeException())
 
         waiter.await() shouldBe false
         errors.map { Status.fromThrowable(it).code } shouldBe listOf(Status.Code.UNAVAILABLE)
@@ -93,7 +94,8 @@ internal class ActivationWaiterSpec {
 
         errors shouldHaveSize 1
         errors.first().message shouldContain "did not confirm the activation"
-        Status.fromThrowable(errors.first().cause!!).code shouldBe Status.Code.DEADLINE_EXCEEDED
+        val cause = errors.first().cause.shouldNotBeNull()
+        Status.fromThrowable(cause).code shouldBe Status.Code.DEADLINE_EXCEEDED
     }
 
     @Test
