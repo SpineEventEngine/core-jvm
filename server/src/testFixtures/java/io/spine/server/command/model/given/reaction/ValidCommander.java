@@ -29,6 +29,7 @@ import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Command;
 import io.spine.server.command.DoNothing;
 import io.spine.server.model.DuplicateReceptorError;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.tuple.EitherOf3;
 import io.spine.server.tuple.Pair;
 
@@ -96,16 +97,23 @@ public final class ValidCommander extends AbstractCommander {
     }
 
     @Command
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     private SigStartTask privateHandler(SigTaskAddedToProject event) {
         return EventMessages.startTask();
     }
 
     @Command
-    private SigStartTask protectedHandler(SigTaskAddedToProject event) {
+    @SuppressWarnings({
+            "ProtectedMemberInFinalClass" /* The ID used by IDEA. */,
+            "ProtectedMembersInFinalClass" /* The ID used by Error Prone. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
+    protected SigStartTask protectedHandler(SigTaskAddedToProject event) {
         return EventMessages.startTask();
     }
 
     @Command
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     public SigStartTask publicHandler(SigTaskAddedToProject event) {
         return EventMessages.startTask();
     }

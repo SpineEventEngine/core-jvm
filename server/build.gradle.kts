@@ -93,7 +93,9 @@ fun Project.testFixturesSpineCompilerDebug(enabled: Boolean = false) {
     val tasks = tasks.withType<LaunchSpineCompiler>()
     tasks.configureEach {
         if (this.name == taskName) {
-            println("Configuring `$taskName` with the remote debug: $enabled.")
+            if (enabled) {
+                println("Configuring `$taskName` with remote debugging enabled.")
+            }
             this.remoteDebug(enabled)
         }
     }

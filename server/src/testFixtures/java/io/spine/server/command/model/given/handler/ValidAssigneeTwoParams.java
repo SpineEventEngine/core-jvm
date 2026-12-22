@@ -14,7 +14,6 @@
 
 package io.spine.server.command.model.given.handler;
 
-import io.spine.annotation.VisibleForTesting;
 import io.spine.core.CommandContext;
 import io.spine.server.command.Assign;
 import io.spine.test.reflect.command.RefCreateProject;
@@ -28,8 +27,7 @@ import static io.spine.server.model.given.Given.EventMessage.projectCreated;
 public class ValidAssigneeTwoParams extends TestCommandAssignee {
 
     @Assign
-    @VisibleForTesting
-    public RefProjectCreated handleTest(RefCreateProject cmd, CommandContext context) {
+    RefProjectCreated handleTest(RefCreateProject cmd, CommandContext context) {
         addHandledCommand(cmd);
         return projectCreated(cmd.getProjectId());
     }

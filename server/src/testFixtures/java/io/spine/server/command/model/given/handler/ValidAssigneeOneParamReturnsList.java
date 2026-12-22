@@ -14,7 +14,6 @@
 
 package io.spine.server.command.model.given.handler;
 
-import io.spine.annotation.VisibleForTesting;
 import io.spine.base.EventMessage;
 import io.spine.server.command.Assign;
 import io.spine.test.reflect.command.RefCreateProject;
@@ -30,8 +29,7 @@ import static io.spine.server.model.given.Given.EventMessage.projectCreated;
 public final class ValidAssigneeOneParamReturnsList extends TestCommandAssignee {
 
     @Assign
-    @VisibleForTesting
-    public List<EventMessage> handleTest(RefCreateProject cmd) {
+    List<EventMessage> handleTest(RefCreateProject cmd) {
         addHandledCommand(cmd);
         List<EventMessage> result = newLinkedList();
         result.add(projectCreated(cmd.getProjectId()));

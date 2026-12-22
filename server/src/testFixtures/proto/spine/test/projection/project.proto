@@ -53,8 +53,7 @@ message Project {
 // rejecting queries for internal types.
 message BankAccount {
     option (entity).kind = ENTITY;
-    option (entity).visibility = FULL;
-    option (internal_type) = true; // This should prevail over the visibility.
+    option (internal_type) = true;
 
     string id = 1 [(required) = true];
 }

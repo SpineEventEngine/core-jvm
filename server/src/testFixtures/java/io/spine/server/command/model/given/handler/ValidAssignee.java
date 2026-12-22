@@ -29,6 +29,7 @@ import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.command.AbstractAssignee;
 import io.spine.server.command.Assign;
 import io.spine.server.model.DuplicateReceptorError;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.model.given.SignatureTestEvent;
 import io.spine.server.tuple.EitherOf2;
 import io.spine.server.tuple.Pair;
@@ -115,20 +116,26 @@ public final class ValidAssignee extends AbstractAssignee {
     }
 
     @Assign
-    @SuppressWarnings("MethodMayBeStatic")
-    // It is a use-case-under-test.
+    @SuppressWarnings({
+            "MethodMayBeStatic" /* Tests need an instance method. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
     private SigTaskPaused privateHandler(SigPauseTask command) {
         return EventMessages.taskPaused();
     }
 
     @Assign
-    @SuppressWarnings({"ProtectedMemberInFinalClass", "ProtectedMembersInFinalClass"})
-    // testing the visibility level. IDEA's warning is singular, ErrorProne's is plural.
+    @SuppressWarnings({
+            "ProtectedMemberInFinalClass" /* The ID used by IDEA. */,
+            "ProtectedMembersInFinalClass" /* The ID used by Error Prone. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
     protected SigTaskPaused protectedHandler(SigPauseTask command) {
         return EventMessages.taskPaused();
     }
 
     @Assign
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     public SigTaskPaused publicHandler(@SuppressWarnings("unused") SigPauseTask command) {
         return EventMessages.taskPaused();
     }

@@ -25,7 +25,7 @@ package io.spine.dependency.local
 )
 object Base {
     const val version = "2.0.0-M1"
-    const val versionForBuildScript = "2.0.0-SNAPSHOT.477"
+    const val versionForBuildScript = "2.0.0-M1"
     const val group = Spine.group
     private const val prefix = "spine"
     const val libModule = "$prefix-base"

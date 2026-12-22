@@ -70,11 +70,9 @@ public final class RecordSpec<I, R extends Message> {
      *
      * <p>If this {@code RecordSpec} describes a storage configuration
      * of {@code EntityRecord}, this field is a type of corresponding Entity state.
-     *
-     * <p>The specifications of the per-entity histories also set this field to
-     * the state class of the entity they serve — the event journal pairs it
-     * with {@code recordType} of {@code Event} (see
-     * {@link io.spine.server.entity.storage.HistoryStorage HistoryStorage}).
+     * The same holds for the state history of entities (see
+     * {@link io.spine.server.entity.storage.EntityStateHistoryStorage
+     * EntityStateHistoryStorage}).
      *
      * <p>In all other cases, this value equals {@code recordType}.
      */
@@ -118,8 +116,9 @@ public final class RecordSpec<I, R extends Message> {
      *         specifications whose source type differs from the record type:
      *         the Entity states stored as {@code EntityRecord}s (see
      *         {@link io.spine.server.entity.storage.SpecScanner SpecScanner}), and the
-     *         per-entity histories (see
-     *         {@link io.spine.server.entity.storage.HistoryStorage HistoryStorage}).
+     *         state history of entities (see
+     *         {@link io.spine.server.entity.storage.EntityStateHistoryStorage
+     *         EntityStateHistoryStorage}).
      */
     @Internal
     public RecordSpec(Class<? extends Message> sourceType,
@@ -189,11 +188,9 @@ public final class RecordSpec<I, R extends Message> {
      *
      * <p>In case if {@code recordType()} is {@code EntityRecord},
      * this method returns the type of Entity state.
-     *
-     * <p>For the specifications composed by the per-entity histories, returns
-     * the type identifying the origin of the history — the class of the
-     * entity state (see {@link io.spine.server.entity.storage.HistoryStorage
-     * HistoryStorage}).
+     * The same holds for the state history of entities (see
+     * {@link io.spine.server.entity.storage.EntityStateHistoryStorage
+     * EntityStateHistoryStorage}).
      */
     public Class<? extends Message> sourceType() {
         return sourceType;

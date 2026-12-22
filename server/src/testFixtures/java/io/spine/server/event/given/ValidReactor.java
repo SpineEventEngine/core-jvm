@@ -30,6 +30,7 @@ import io.spine.server.event.AbstractEventReactor;
 import io.spine.server.event.NoReaction;
 import io.spine.server.event.React;
 import io.spine.server.model.DuplicateReceptorError;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.tuple.EitherOf3;
 import io.spine.server.tuple.Pair;
 
@@ -111,19 +112,26 @@ public final class ValidReactor extends AbstractEventReactor {
     }
 
     @React
-    @SuppressWarnings("MethodMayBeStatic")
+    @SuppressWarnings({
+            "MethodMayBeStatic" /* Tests need an instance method. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
     private SigTaskStarted privateHandler(SigTaskAddedToProject event) {
         return taskStarted();
     }
 
     @React
-    @SuppressWarnings({"ProtectedMemberInFinalClass", "ProtectedMembersInFinalClass"})
-    // It is a use-case-under-test. IDEA's warning is singular, ErrorProne's is plural.
+    @SuppressWarnings({
+            "ProtectedMemberInFinalClass" /* The ID used by IDEA. */,
+            "ProtectedMembersInFinalClass" /* The ID used by Error Prone. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
     protected SigTaskStarted protectedHandler(SigTaskAddedToProject event) {
         return taskStarted();
     }
 
     @React
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     public SigTaskStarted publicHandler(SigTaskAddedToProject event) {
         return taskStarted();
     }

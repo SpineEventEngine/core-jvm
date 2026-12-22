@@ -30,6 +30,7 @@ import io.spine.model.contexts.projects.rejection.SigCannotCreateProject;
 import io.spine.server.command.AbstractCommander;
 import io.spine.server.command.Command;
 import io.spine.server.model.DuplicateReceptorError;
+import io.spine.server.model.ReceptorRules;
 import io.spine.server.tuple.EitherOf2;
 import io.spine.server.tuple.Pair;
 
@@ -108,20 +109,26 @@ public final class ValidCommander extends AbstractCommander {
     }
 
     @Command
-    @SuppressWarnings("MethodMayBeStatic")
-    // It is a use-case-under-test.
+    @SuppressWarnings({
+            "MethodMayBeStatic" /* Tests need an instance method. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
     private SigStartTask privateHandler(SigAssignTask command) {
         return startTask();
     }
 
     @Command
-    @SuppressWarnings({"ProtectedMemberInFinalClass", "ProtectedMembersInFinalClass"})
-    // testing the visibility level. IDEA's warning is singular, ErrorProne's is plural.
+    @SuppressWarnings({
+            "ProtectedMemberInFinalClass" /* The ID used by IDEA. */,
+            "ProtectedMembersInFinalClass" /* The ID used by Error Prone. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
     protected SigStartTask protectedHandler(SigAssignTask command) {
         return startTask();
     }
 
     @Command
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     public SigStartTask publicHandler(SigAssignTask command) {
         return startTask();
     }

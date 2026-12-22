@@ -26,7 +26,7 @@ import "spine/test/entity/groups/group.proto";
 
 message HiddenParticipant {
     option (entity).kind = AGGREGATE;
-    option (entity).visibility = NONE;
+    option (internal_type) = true;
 
     string name = 1;
 

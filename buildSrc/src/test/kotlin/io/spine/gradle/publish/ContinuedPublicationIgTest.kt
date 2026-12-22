@@ -140,6 +140,16 @@ internal class ContinuedPublicationIgTest {
         project.resolve(portalUpload).shouldNotExist()
     }
 
+    @Test
+    fun `upload nothing when a plugin has a tag the Gradle Plugin Portal rejects`() {
+        val output = publish("-P$pluginTag=gradle").output
+
+        output shouldContain "Execution failed for task ':api:${CheckPluginTags.taskName}'"
+        output shouldContain "`io.spine.sample.api`: `gradle`"
+        uploaded().shouldBeEmpty()
+        project.resolve(portalUpload).shouldNotExist()
+    }
+
     /**
      * Runs the publication, which is expected to fail, as the workflow does.
      */
@@ -183,6 +193,10 @@ internal class ContinuedPublicationIgTest {
      * The `publishPlugins` task stands in for the one uploading to the Gradle Plugin
      * Portal, and `dokkaGeneratePublicationJavadoc` for the Dokka one that `javadocJar`
      * of `spinePublishing` depends on.
+     *
+     * Given the [pluginTag] property, `api` declares a Gradle plugin with that tag.
+     * The module keeps the publication that `spinePublishing` gives it, rather than
+     * the ones `java-gradle-plugin` would add.
      */
     private fun buildScript(): String =
         """
@@ -218,6 +232,17 @@ internal class ContinuedPublicationIgTest {
                 doLast { upload.writeText("uploaded") }
             }
             tasks.named("publish") { dependsOn(publishPlugins) }
+            findProperty("$pluginTag")?.let { tag ->
+                apply(plugin = "java-gradle-plugin")
+                configure<GradlePluginDevelopmentExtension> {
+                    isAutomatedPublishing = false
+                    plugins.create("sample") {
+                        id = "io.spine.sample.api"
+                        implementationClass = "sample.api.Stub"
+                        tags.set(listOf("sample", tag.toString()))
+                    }
+                }
+            }
         }
 
         fun destination(name: String, path: String, credentials: Credentials?) = Repository(
@@ -284,6 +309,9 @@ internal class ContinuedPublicationIgTest {
 
         /** The project property that leaves GitHub Packages without credentials. */
         const val withoutCredentials = "withoutCredentials"
+
+        /** The project property with a tag for a Gradle plugin that `api` then declares. */
+        const val pluginTag = "pluginTag"
     }
 }
 

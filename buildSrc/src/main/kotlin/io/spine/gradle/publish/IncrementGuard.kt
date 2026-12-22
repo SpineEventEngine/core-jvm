@@ -107,8 +107,9 @@ class IncrementGuard : Plugin<Project> {
 
         /**
          * Tells whether the [version] is a numbered milestone or release candidate of
-         * the release whose snapshot line the [baseVersion] belongs to, e.g. `2.0.0-M1`
-         * or `2.0.0-RC1` over `2.0.0-SNAPSHOT.478`.
+         * the release whose snapshot line the [baseVersion] belongs to, or a numbered
+         * snapshot of such a pre-release. For example, `2.0.0-M1`, `2.0.0-RC1`,
+         * or `2.0.0-M1-SNAPSHOT.001` over `2.0.0-SNAPSHOT.478`.
          *
          * Such a version follows every snapshot of its release. The [VersionComparator]
          * ranks it lower, because it orders `SNAPSHOT` as plain text, after `M` and `RC`.
@@ -123,9 +124,10 @@ class IncrementGuard : Plugin<Project> {
         }
 
         /**
-         * The qualifier of a numbered milestone or release candidate.
+         * The qualifier of a numbered milestone or release candidate, or of its numbered
+         * snapshot, such as `M2-SNAPSHOT.001` or `M2-SNAPSHOT-001`.
          */
-        private val preRelease = Regex("(M|RC)\\d+")
+        private val preRelease = Regex("(M|RC)\\d+(-SNAPSHOT[.-]\\d+)?")
 
         /**
          * Tells whether [tasks] contains a Maven Local publishing task that

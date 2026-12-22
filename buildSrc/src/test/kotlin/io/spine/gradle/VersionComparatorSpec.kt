@@ -82,6 +82,40 @@ internal class VersionComparatorSpec {
     }
 
     @Test
+    fun `order the snapshots of a pre-release between the previous one and itself`() {
+        val ascending = listOf(
+            "2.0.0-M1",
+            "2.0.0-M2-SNAPSHOT.001",
+            "2.0.0-M2-SNAPSHOT.002",
+            "2.0.0-M2-SNAPSHOT.010",
+            "2.0.0-M2",
+            "2.0.0-M10-SNAPSHOT.001",
+            "2.0.0-M10",
+            "2.0.0-RC1-SNAPSHOT.001",
+            "2.0.0-RC1",
+            "2.0.0",
+        )
+        ascending.forEachIndexed { index, older ->
+            ascending.drop(index + 1).forEach { newer -> assertNewer(newer, older) }
+        }
+    }
+
+    @Test
+    fun `ignore the separator and the case in a snapshot of a pre-release`() {
+        VersionComparator.compare("2.0.0-M2-SNAPSHOT-001", "2.0.0-M2-SNAPSHOT.001") shouldBe 0
+        assertNewer("2.0.0-M2", "2.0.0-M2-SNAPSHOT-001")
+        assertNewer("2.0.0-M2", "2.0.0-M2-snapshot.001")
+        assertNewer("2.0.0-M2", "2.0.0-M2SNAPSHOT.001")
+    }
+
+    @Test
+    fun `order a snapshot of a pre-release below any other version derived from it`() {
+        assertNewer("2.0.0-M2-alpha", "2.0.0-M2-SNAPSHOT.001")
+        assertNewer("2.0.0-M2-alpha", "2.0.0-M2")
+        assertNewer("2.0.0-M2.1", "2.0.0-M2-SNAPSHOT.001")
+    }
+
+    @Test
     fun `treat a longer version as newer when the common segments are equal`() {
         assertNewer("1.0.1", "1.0")
         assertNewer("1.0.0-RC.1", "1.0.0-RC")

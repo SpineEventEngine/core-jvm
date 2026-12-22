@@ -22,6 +22,7 @@ import io.spine.model.contexts.projects.event.SigTaskAddedToProject;
 import io.spine.model.contexts.projects.rejection.ProjectRejections;
 import io.spine.server.event.AbstractSubscriber;
 import io.spine.server.model.DuplicateReceptorError;
+import io.spine.server.model.ReceptorRules;
 
 /**
  * A standalone event subscriber that declares valid {@link Subscribe event-subscribing
@@ -70,16 +71,23 @@ public final class ValidSubscriber extends AbstractSubscriber {
     }
 
     @Subscribe
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     private void privateHandler(SigTaskAddedToProject event) {
         // do nothing.
     }
 
     @Subscribe
-    private void protectedHandler(SigTaskAddedToProject event) {
+    @SuppressWarnings({
+            "ProtectedMemberInFinalClass" /* The ID used by IDEA. */,
+            "ProtectedMembersInFinalClass" /* The ID used by Error Prone. */,
+            ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    })
+    protected void protectedHandler(SigTaskAddedToProject event) {
         // do nothing.
     }
 
     @Subscribe
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     public void publicHandler(SigTaskAddedToProject event) {
         // do nothing.
     }

@@ -157,6 +157,23 @@ class IncrementGuardTest {
         }
 
         @Test
+        fun `if it is a snapshot of a pre-release leaving the snapshot line`() {
+            isIncrement("2.0.0-M1-SNAPSHOT.001", "2.0.0-SNAPSHOT.478") shouldBe true
+            isIncrement("2.0.0-M1-SNAPSHOT-001", "2.0.0-SNAPSHOT.478") shouldBe true
+            isIncrement("2.0.0-RC1-SNAPSHOT.001", "2.0.0-SNAPSHOT.478") shouldBe true
+        }
+
+        @Test
+        fun `if it moves through the snapshots between milestones`() {
+            isIncrement("2.0.0-M2-SNAPSHOT.001", "2.0.0-M1") shouldBe true
+            isIncrement("2.0.0-M2-SNAPSHOT.002", "2.0.0-M2-SNAPSHOT.001") shouldBe true
+            isIncrement("2.0.0-M2-SNAPSHOT-002", "2.0.0-M2-SNAPSHOT-001") shouldBe true
+            isIncrement("2.0.0-M2", "2.0.0-M2-SNAPSHOT.002") shouldBe true
+            isIncrement("2.0.0-RC1-SNAPSHOT.001", "2.0.0-M2") shouldBe true
+            isIncrement("2.0.0", "2.0.0-RC1-SNAPSHOT.001") shouldBe true
+        }
+
+        @Test
         fun `if it is a snapshot returning to the line after a milestone`() {
             isIncrement("2.0.0-SNAPSHOT.479", "2.0.0-M1") shouldBe true
         }
@@ -175,14 +192,23 @@ class IncrementGuardTest {
         }
 
         @Test
+        fun `if it is a snapshot of a milestone already reached`() {
+            isIncrement("2.0.0-M2-SNAPSHOT.003", "2.0.0-M2") shouldBe false
+            isIncrement("2.0.0-M2-SNAPSHOT.001", "2.0.0-M2-SNAPSHOT-001") shouldBe false
+            isIncrement("2.0.0-M2-SNAPSHOT.003", "2.0.0-RC1") shouldBe false
+        }
+
+        @Test
         fun `if it is a milestone of an earlier release`() {
             isIncrement("1.9.0-M1", "2.0.0-SNAPSHOT.478") shouldBe false
+            isIncrement("1.9.0-M1-SNAPSHOT.001", "2.0.0-SNAPSHOT.478") shouldBe false
         }
 
         @Test
         fun `if its qualifier is not a numbered milestone or release candidate`() {
             isIncrement("2.0.0-Milestone", "2.0.0-SNAPSHOT.478") shouldBe false
             isIncrement("2.0.0-M", "2.0.0-SNAPSHOT.478") shouldBe false
+            isIncrement("2.0.0-M1-SNAPSHOT", "2.0.0-SNAPSHOT.478") shouldBe false
         }
     }
 

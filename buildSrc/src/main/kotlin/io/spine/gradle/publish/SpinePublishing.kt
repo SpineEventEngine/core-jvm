@@ -329,6 +329,7 @@ open class SpinePublishing(private val project: Project) {
             project.setUpPublishing(jarFlags)
         }
         PublicationChecksums.registerTasks(project, projectsToPublish)
+        PluginPortal.registerTasks(project, projectsToPublish)
         PublicationSbom.registerTasks(project, projectsToPublish)
         // After `PublicationSbom`: its `projectsEvaluated` callback adds the SBOM artifacts
         // that the one of `PublicationState` collects.

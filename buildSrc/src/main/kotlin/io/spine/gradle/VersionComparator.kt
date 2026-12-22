@@ -34,11 +34,17 @@ package io.spine.gradle
  *     than `1.0`, and `1.0.0-RC.1` is newer than `1.0.0-RC`.
  *  4. When the release parts are equal, a version without a qualifier is newer than
  *     a version with one: `2.0.0` is newer than `2.0.0-SNAPSHOT.100`.
+ *  5. As an exception to the rules 2 and 3, a `SNAPSHOT` segment following another one
+ *     is older than anything else in its place, including no segment. So the snapshots
+ *     of a pre-release lead to it, as those of a release do: `2.0.0-M2-SNAPSHOT.001`
+ *     is newer than `2.0.0-M1`, but older than `2.0.0-M2`. Gradle and Maven order
+ *     such versions the same way.
  *
- * Unlike full Maven semantics, qualifiers carry almost no special meaning: `SNAPSHOT`,
- * `alpha`, and the like are ordered as plain text. The one exception is the ranking of
- * milestones and release candidates: a release candidate is closer to its release than
- * a milestone, so `2.0.0-RC1` is newer than `2.0.0-M10`.
+ * Unlike full Maven semantics, qualifiers carry almost no special meaning: `alpha`, `jre`,
+ * and a leading `SNAPSHOT` are ordered as plain text. Besides the snapshots of
+ * a pre-release, the one exception is the ranking of milestones and release candidates:
+ * a release candidate is closer to its release than a milestone, so `2.0.0-RC1` is newer
+ * than `2.0.0-M10`.
  *
  * Keeping the rules so few makes the order simple and predictable, both for the
  * reports, where only the relative recency of the versions of the same artifact matters,
@@ -75,15 +81,36 @@ internal object VersionComparator : Comparator<String> {
 
     private fun compareSegments(left: List<String>, right: List<String>): Int {
         for (index in 0 until maxOf(left.size, right.size)) {
-            val bySegment = compareSegment(
-                left.getOrElse(index) { "" },
-                right.getOrElse(index) { "" }
-            )
+            val leftSegment = left.getOrElse(index) { "" }
+            val rightSegment = right.getOrElse(index) { "" }
+            val bySegment = if (index == 0) {
+                compareSegment(leftSegment, rightSegment)
+            } else {
+                compareFollowingSegment(leftSegment, rightSegment)
+            }
             if (bySegment != 0) {
                 return bySegment
             }
         }
         return 0
+    }
+
+    /**
+     * Compares segments that follow other, equal ones, ordering `SNAPSHOT` below
+     * anything else in its place, including an absent segment.
+     *
+     * Ranking `SNAPSHOT` below an absent segment only would make the order non-transitive:
+     * `M2` < `M2-alpha` < `M2-SNAPSHOT` < `M2`.
+     */
+    private fun compareFollowingSegment(left: String, right: String): Int {
+        val leftSnapshot = left.equals(SNAPSHOT, ignoreCase = true)
+        val rightSnapshot = right.equals(SNAPSHOT, ignoreCase = true)
+        return when {
+            leftSnapshot && rightSnapshot -> 0
+            leftSnapshot -> -1
+            rightSnapshot -> 1
+            else -> compareSegment(left, right)
+        }
     }
 
     /**
@@ -125,6 +152,11 @@ internal object VersionComparator : Comparator<String> {
         }
         return left.compareTo(right, ignoreCase = true)
     }
+
+    /**
+     * The qualifier of a snapshot version.
+     */
+    private const val SNAPSHOT = "SNAPSHOT"
 
     /**
      * The qualifiers ranked explicitly against each other, from the farthest from

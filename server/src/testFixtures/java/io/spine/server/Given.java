@@ -224,11 +224,11 @@ public class Given {
         }
     }
 
-    private static class ProjectAggregate
+    static class ProjectAggregate
             extends Aggregate<ProjectId, AggProject, AggProject.Builder> {
 
         // an aggregate constructor must be public because it is used via reflection
-        @SuppressWarnings({"PublicConstructorInNonPublicClass", "EffectivelyPrivate"})
+        @SuppressWarnings("PublicConstructorInNonPublicClass")
         public ProjectAggregate(ProjectId id) {
             super(id);
         }

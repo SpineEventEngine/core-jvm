@@ -130,9 +130,10 @@ internal class LegacyCommandsCommander : AbstractCommander() {
 internal class TypeVariableNothingReactor : AbstractEventReactor() {
 
     @Suppress(
-        DeprecatedResultError.SUPPRESSION_ID,
-        ReceptorRules.SUPPRESSION_ID
-    ) // Tests check the runtime error.
+        DeprecatedResultError.SUPPRESSION_ID /* Tests check the runtime error. */,
+        ReceptorRules.SUPPRESSION_ID /* Tests check the runtime error. */,
+        "FINAL_UPPER_BOUND" /* Tests need a type parameter. */
+    )
     @React
     internal fun <T : Nothing> on(event: PmProjectCreated): T =
         error("The receptor is rejected before it is called.")
@@ -145,9 +146,10 @@ internal class TypeVariableNothingReactor : AbstractEventReactor() {
 internal class OptionalTypeVariableNothingReactor : AbstractEventReactor() {
 
     @Suppress(
-        DeprecatedResultError.SUPPRESSION_ID,
-        ReceptorRules.SUPPRESSION_ID
-    ) // Tests check the runtime error.
+        DeprecatedResultError.SUPPRESSION_ID /* Tests check the runtime error. */,
+        ReceptorRules.SUPPRESSION_ID /* Tests check the runtime error. */,
+        "FINAL_UPPER_BOUND" /* Tests need a type parameter. */
+    )
     @React
     internal fun <T : Nothing> on(event: PmProjectCreated): Optional<T> = Optional.empty()
 }
