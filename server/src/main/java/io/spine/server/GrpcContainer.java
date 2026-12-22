@@ -463,7 +463,7 @@ public final class GrpcContainer {
          */
         @CanIgnoreReturnValue
         public Builder addService(BindableService service) {
-            services.add(service.bindService());
+            services.add(ActivationConfirmation.bind(service));
             return this;
         }
 

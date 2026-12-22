@@ -17,6 +17,7 @@ package io.spine.client;
 import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.grpc.ManagedChannel;
+import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import io.spine.annotation.VisibleForTesting;
 import io.spine.base.Identifier;
@@ -28,6 +29,7 @@ import io.spine.logging.Logger;
 import io.spine.logging.WithLogging;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +38,7 @@ import java.util.Set;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static io.spine.grpc.StreamObservers.errorCaseOf;
+import static io.spine.grpc.StreamObservers.noOpObserver;
 import static io.spine.type.ProtoTexts.shortDebugString;
 import static java.lang.String.format;
 import static java.util.Collections.synchronizedSet;
@@ -68,6 +71,11 @@ import static java.util.Collections.synchronizedSet;
  * @see CommandRequest#post()
  */
 public final class Subscriptions implements WithLogging {
+
+    /**
+     * How long to wait for the server to confirm that a subscription is active.
+     */
+    private static final Duration ACTIVATION_TIMEOUT = Duration.ofSeconds(10);
 
     private final SubscriptionServiceStub service;
     private final SubscriptionServiceBlockingStub blockingServiceStub;
@@ -130,9 +138,12 @@ public final class Subscriptions implements WithLogging {
     }
 
     /**
-     * Subscribes to a topic of the given targets, and activates the subscription.
+     * Subscribes to a topic of the given targets, and waits until the subscription is active.
      *
      * <p>The updates of the subscription go to the consumers of the targets that they match.
+     *
+     * <p>If the activation fails, or the server does not confirm it in time, the error goes to
+     * the handler of streaming errors. The returned subscription then brings no updates.
      *
      * @param topics
      *         the factory of the topic
@@ -141,23 +152,85 @@ public final class Subscriptions implements WithLogging {
      * @param streamingErrorHandler
      *         the handler of an error of the stream of updates, or {@code null} to log
      *         such an error
-     * @return the activated subscription
+     * @return the subscription
      * @throws io.grpc.StatusRuntimeException
-     *         if the server refuses the subscription
+     *         if the server refuses the subscription, or the current thread is interrupted
      * @see #cancel(Subscription)
      */
     Subscription subscribeTo(TopicFactory topics,
                              List<TargetObserver> targets,
                              @Nullable ErrorHandler streamingErrorHandler) {
+        var subscription = create(topics, targets);
+        activate(subscription, targets, streamingErrorHandler);
+        return subscription;
+    }
+
+    /**
+     * Subscribes to a topic of the given targets as
+     * {@link #subscribeTo(TopicFactory, List, ErrorHandler) subscribeTo()} does, but keeps
+     * the subscription only if it is active.
+     *
+     * @return the active subscription, or {@code null} if the activation failed
+     * @throws io.grpc.StatusRuntimeException
+     *         if the server refuses the subscription, or the current thread is interrupted
+     */
+    @Nullable Subscription subscribeOrDiscard(TopicFactory topics,
+                                              List<TargetObserver> targets,
+                                              @Nullable ErrorHandler streamingErrorHandler) {
+        var subscription = create(topics, targets);
+        if (activate(subscription, targets, streamingErrorHandler)) {
+            return subscription;
+        }
+        discard(subscription);
+        return null;
+    }
+
+    /**
+     * Creates a subscription to a topic of the given targets, without activating it.
+     */
+    private Subscription create(TopicFactory topics, List<TargetObserver> targets) {
         var topic = topics.forTargets(
                 targets.stream()
                        .map(TargetObserver::getTarget)
                        .collect(toImmutableList())
         );
-        var subscription = blockingServiceStub.subscribe(topic);
-        service.activate(subscription, new RoutingObserver(targets, streamingErrorHandler));
+        return blockingServiceStub.subscribe(topic);
+    }
+
+    /**
+     * Activates the subscription, and waits until the server confirms that.
+     *
+     * <p>Remembers the subscription first, because its updates may come before this
+     * method returns.
+     *
+     * @return {@code true} if the subscription is active
+     * @throws io.grpc.StatusRuntimeException
+     *         if the current thread is interrupted; the subscription is then discarded, because
+     *         the caller does not get it
+     */
+    private boolean activate(Subscription subscription,
+                             List<TargetObserver> targets,
+                             @Nullable ErrorHandler streamingErrorHandler) {
         add(subscription);
-        return subscription;
+        var waiter = new ActivationWaiter(ACTIVATION_TIMEOUT);
+        service.withInterceptors(waiter)
+               .activate(subscription, new RoutingObserver(targets, streamingErrorHandler));
+        try {
+            return waiter.await();
+        } catch (StatusRuntimeException e) {
+            discard(subscription);
+            throw e;
+        }
+    }
+
+    /**
+     * Forgets the subscription that was not activated, and asks the server to cancel it.
+     *
+     * <p>The server may have cancelled the subscription already, so its answer is ignored.
+     */
+    private void discard(Subscription subscription) {
+        items.remove(subscription);
+        service.cancel(subscription, noOpObserver());
     }
 
     /** Remembers the passed subscription for future use. */

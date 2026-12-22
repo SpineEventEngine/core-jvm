@@ -146,7 +146,13 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
     }
 
     /**
-     * Subscribes to the targets of the request.
+     * Subscribes to the targets of the request, and waits until the server activates
+     * the subscription. Once it is active, the subscription gets the updates caused by any
+     * command posted after this method returns.
+     *
+     * If the activation fails or is not confirmed in 10 seconds, the error goes to
+     * the [streaming error handler][onStreamingError], and the returned subscription brings
+     * no updates.
      *
      * The subscription should be [cancelled][Subscriptions.cancel] when the client
      * no longer needs its updates.
@@ -155,7 +161,8 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
      * @throws IllegalStateException If the request has no targets, or a target has
      *   no consumers.
      * @throws IllegalArgumentException If the filters of a target are invalid.
-     * @throws io.grpc.StatusRuntimeException If the server refuses the subscription.
+     * @throws io.grpc.StatusRuntimeException If the server refuses the subscription, or
+     *   the current thread is interrupted.
      */
     public fun post(): Subscription {
         check(targets.isNotEmpty()) {

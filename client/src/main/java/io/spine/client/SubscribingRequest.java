@@ -108,7 +108,20 @@ SubscribingRequest<M extends Message,
     }
 
     /**
-     * Creates and posts the subscription request to the server.
+     * Creates and posts the subscription request to the server, and waits until the server
+     * activates the subscription.
+     *
+     * <p>Once it is active, the subscription gets the updates caused by any command posted after
+     * this method returns.
+     *
+     * <p>If the activation fails or is not confirmed in 10 seconds, the error goes to
+     * the {@linkplain #onStreamingError(ErrorHandler) streaming error handler}, and the returned
+     * subscription brings no updates.
+     *
+     * @return the subscription, which should be {@linkplain Subscriptions#cancel(Subscription)
+     *         cancelled} when its updates are no longer needed
+     * @throws io.grpc.StatusRuntimeException
+     *         if the server refuses the subscription, or the current thread is interrupted
      */
     public Subscription post() {
         var observer = toObserver(consumingErrorHandler);

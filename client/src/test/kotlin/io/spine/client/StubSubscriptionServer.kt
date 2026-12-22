@@ -14,6 +14,14 @@
 
 package io.spine.client
 
+import io.grpc.BindableService
+import io.grpc.ForwardingServerCall.SimpleForwardingServerCall
+import io.grpc.Metadata
+import io.grpc.ServerCall
+import io.grpc.ServerCallHandler
+import io.grpc.ServerInterceptor
+import io.grpc.ServerInterceptors
+import io.grpc.ServerServiceDefinition
 import io.grpc.Status
 import io.grpc.inprocess.InProcessServerBuilder
 import io.grpc.stub.StreamObserver
@@ -41,6 +49,8 @@ import java.util.concurrent.TimeUnit.SECONDS
  *   command service.
  * @param subscriptionError The error with which the stub answers every subscription,
  *   or `null` to accept them.
+ * @param confirmsActivation If `true`, the stub confirms the activation of each subscription
+ *   before calling [activation], as a Spine server does.
  * @param configureClient Configures the builder of the [client], for example, with
  *   error handlers.
  * @param activation Starts the stream of updates of each subscription.
@@ -48,6 +58,7 @@ import java.util.concurrent.TimeUnit.SECONDS
 internal class StubSubscriptionServer(
     commandAck: Ack? = null,
     subscriptionError: Status? = null,
+    confirmsActivation: Boolean = true,
     configureClient: Client.Builder.() -> Unit = {},
     activation: (StreamObserver<SubscriptionUpdate>) -> Unit
 ) : AutoCloseable {
@@ -71,7 +82,7 @@ internal class StubSubscriptionServer(
 
     private val server = InProcessServerBuilder.forName(name)
         .directExecutor()
-        .addService(SubscriptionStub(subscriptionError, activation))
+        .addService(bind(SubscriptionStub(subscriptionError, activation), confirmsActivation))
         .apply { commandAck?.let { addService(CommandStub(it)) } }
         .build()
         .start()
@@ -126,5 +137,36 @@ internal class StubSubscriptionServer(
             responseObserver.onNext(ack)
             responseObserver.onCompleted()
         }
+    }
+}
+
+/**
+ * Binds the stub, making it confirm the activation of subscriptions if requested.
+ */
+private fun bind(stub: BindableService, confirmsActivation: Boolean): ServerServiceDefinition =
+    if (confirmsActivation) {
+        ServerInterceptors.intercept(stub, ConfirmingActivation)
+    } else {
+        stub.bindService()
+    }
+
+/**
+ * Sends the headers of the response as soon as the call that activates a subscription starts.
+ */
+private object ConfirmingActivation : ServerInterceptor {
+
+    override fun <I : Any, O : Any> interceptCall(
+        call: ServerCall<I, O>,
+        headers: Metadata,
+        next: ServerCallHandler<I, O>
+    ): ServerCall.Listener<I> {
+        if (call.methodDescriptor != SubscriptionServiceGrpc.getActivateMethod()) {
+            return next.startCall(call, headers)
+        }
+        call.sendHeaders(Metadata())
+        val confirmed = object : SimpleForwardingServerCall<I, O>(call) {
+            override fun sendHeaders(headers: Metadata) = Unit // Already sent.
+        }
+        return next.startCall(confirmed, headers)
     }
 }

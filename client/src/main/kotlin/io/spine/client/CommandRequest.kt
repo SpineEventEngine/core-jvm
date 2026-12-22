@@ -206,18 +206,28 @@ public class CommandRequest internal constructor(
     }
 
     /**
-     * Subscribes the consumers to the outcome of the command, and then sends the command
-     * to the server.
+     * Subscribes the consumers to the outcome of the command, waits until the server activates
+     * the subscription, and then sends the command to the server.
      *
      * The method makes one subscription to all the [observed][observe] events and
      * entity states. The returned subscription should be [cancelled][Subscriptions.cancel]
      * after the requesting code receives the expected outcome, or after a reasonable timeout.
+     *
+     * The consumers may be called before this method returns, and in another thread. So they
+     * should not rely on the returned subscription. Since the subscription serves all
+     * the consumers, the code that waits for the whole outcome should cancel it, rather than
+     * one of them.
      *
      * If the server refuses the subscription with an error case, the method reports the error
      * case to the [server error handler][onServerError], does not post the command, and
      * returns `null`. If the subscription fails without an error case, for example, because
      * the server cannot be reached, the method does not post the command, and rethrows
      * the error.
+     *
+     * If the server accepts the subscription, but its activation fails or is not confirmed in
+     * 10 seconds, the error goes to the [streaming error handler][onStreamingError]. The method
+     * then does not post the command, and returns `null`. It does the same, but without an error,
+     * if the subscription is cancelled while it is being activated.
      *
      * The server may also refuse the command, for example, because of a validation error.
      * Then the method cancels the subscription, reports the error case to the server error
@@ -233,11 +243,12 @@ public class CommandRequest internal constructor(
      * no longer needs it.
      *
      * @return The subscription to the outcome of the command if the command was posted,
-     *   or `null` if the server refused the subscription or the command with an error case.
+     *   or `null` if the server refused the subscription or the command with an error case,
+     *   or if the subscription could not be activated.
      * @throws IllegalStateException If nothing was requested to observe, or if a target of
      *   entity states has no consumers.
      * @throws io.grpc.StatusRuntimeException If the subscription fails without an error case,
-     *   or the command cannot be sent.
+     *   the command cannot be sent, or the current thread is interrupted.
      * @see postAndForget
      */
     public fun post(): Subscription? = PostOperation().perform()
@@ -282,17 +293,8 @@ public class CommandRequest internal constructor(
                         " before `post()`. Or, if you subscribe to events or entity states" +
                         " elsewhere, please use `postAndForget()`."
             }
-            val outcome = EventsAfterCommand(
-                command = command,
-                events = events.values,
-                states = states,
-                consumingErrors = consumingErrors
-            )
-            try {
-                subscription = outcome.subscribe(client(), streamingErrorHandler())
-            } catch (e: StatusRuntimeException) {
-                val errorCase = errorCaseOf(e).orElseThrow { e }
-                report(errorCase)
+            subscription = subscribe()
+            if (subscription == null) {
                 return null
             }
             val ack = try {
@@ -302,6 +304,37 @@ public class CommandRequest internal constructor(
                 throw e
             }
             return handle(ack.status)
+        }
+
+        /**
+         * Subscribes to the outcome of the command.
+         *
+         * @return The active subscription, or `null` if the server refused the subscription with
+         *   an error case, or did not activate it.
+         */
+        private fun subscribe(): Subscription? {
+            val outcome = EventsAfterCommand(
+                command = command,
+                events = events.values,
+                states = states,
+                consumingErrors = consumingErrors
+            )
+            return try {
+                outcome.subscribe(client(), streamingErrorHandler()).also {
+                    if (it == null) {
+                        warnNotActivated()
+                    }
+                }
+            } catch (e: StatusRuntimeException) {
+                val errorCase = errorCaseOf(e).orElseThrow { e }
+                report(errorCase)
+                null
+            }
+        }
+
+        private fun warnNotActivated() = atWarning.log {
+            "The command `${command.shortDebugString()}` is not posted because" +
+                    " the subscription to its outcome could not be activated."
         }
 
         fun performWithoutSubscription() {

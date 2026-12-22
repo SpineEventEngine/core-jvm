@@ -30,6 +30,7 @@ import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
 import io.spine.core.Response
 import io.spine.core.Responses.errorWith
 import io.spine.core.response
+import io.spine.server.ActivationConfirmation
 import io.spine.server.BoundedContextBuilder
 import io.spine.test.client.ClientTestContext
 import io.spine.test.client.users.event.UserLoggedIn
@@ -149,7 +150,7 @@ internal class SubscriptionCancellationErrorCaseSpec : AbstractClientTest() {
         val serverName = InProcessServerBuilder.generateName()
         val server = InProcessServerBuilder.forName(serverName)
             .directExecutor()
-            .addService(AnsweringCancellation(answer))
+            .addService(ActivationConfirmation.bind(AnsweringCancellation(answer)))
             .build()
             .start()
         val client = withErrorHandlers(
@@ -189,12 +190,12 @@ private class AnsweringCancellation(
     }
 
     /**
-     * Keeps the stream of updates open, sending nothing.
+     * Confirms the activation, and keeps the stream of updates open, sending nothing.
      */
     override fun activate(
         request: Subscription,
         responseObserver: StreamObserver<SubscriptionUpdate>
-    ) = Unit
+    ) = ActivationConfirmation.send()
 
     override fun cancel(request: Subscription, responseObserver: StreamObserver<Response>) {
         answer(responseObserver)

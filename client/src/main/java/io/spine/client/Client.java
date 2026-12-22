@@ -128,6 +128,11 @@ public final class Client implements AutoCloseable {
      * <p>Use this method when a channel with custom configuration is needed for your client
      * application.
      *
+     * <p>A request that makes a subscription blocks the calling thread until the subscription is
+     * active. If the channel has a custom executor, do not make such requests in its only thread,
+     * for example, in a consumer of events. The confirmation of the server waits for the same
+     * thread, so the activation would fail.
+     *
      * @see #connectTo(String, int)
      * @see #inProcess(String)
      * @see ManagedChannel

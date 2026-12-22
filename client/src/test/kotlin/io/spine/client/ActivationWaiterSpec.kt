@@ -1,0 +1,129 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.client
+
+import io.grpc.ManagedChannel
+import io.grpc.Status
+import io.grpc.StatusRuntimeException
+import io.grpc.inprocess.InProcessChannelBuilder
+import io.grpc.inprocess.InProcessServerBuilder
+import io.grpc.stub.StreamObserver
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.spine.client.grpc.SubscriptionServiceGrpc
+import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+
+@DisplayName("`ActivationWaiter` should")
+internal class ActivationWaiterSpec {
+
+    private val name = InProcessServerBuilder.generateName()
+    private val errors = CopyOnWriteArrayList<Throwable>()
+    private var updates: StreamObserver<SubscriptionUpdate>? = null
+
+    /**
+     * A server that does not confirm the activation until it sends an update.
+     */
+    private val server = InProcessServerBuilder.forName(name)
+        .directExecutor()
+        .addService(object : SubscriptionServiceGrpc.SubscriptionServiceImplBase() {
+            override fun activate(
+                request: Subscription,
+                responseObserver: StreamObserver<SubscriptionUpdate>
+            ) {
+                updates = responseObserver
+            }
+        })
+        .build()
+        .start()
+
+    private val channel: ManagedChannel = InProcessChannelBuilder.forName(name)
+        .directExecutor()
+        .build()
+
+    @AfterEach
+    fun disconnect() {
+        channel.shutdownNow()
+        server.shutdownNow()
+    }
+
+    @Test
+    fun `take the first response of the server for a confirmation`() {
+        val waiter = activate()
+
+        updates!!.onNext(SubscriptionUpdate.getDefaultInstance())
+
+        waiter.await() shouldBe true
+        errors.shouldBeEmpty()
+    }
+
+    @Test
+    fun `tell that the subscription is not active if the call fails`() {
+        val waiter = activate()
+
+        updates!!.onError(Status.UNAVAILABLE.asRuntimeException())
+
+        waiter.await() shouldBe false
+        errors.map { Status.fromThrowable(it).code } shouldBe listOf(Status.Code.UNAVAILABLE)
+    }
+
+    @Test
+    fun `cancel the call that is not confirmed in time`() {
+        val waiter = activate(Duration.ofMillis(1))
+
+        waiter.await() shouldBe false
+
+        errors shouldHaveSize 1
+        errors.first().message shouldContain "did not confirm the activation"
+        Status.fromThrowable(errors.first().cause!!).code shouldBe Status.Code.DEADLINE_EXCEEDED
+    }
+
+    @Test
+    fun `cancel the call if the waiting thread is interrupted`() {
+        val waiter = activate()
+        Thread.currentThread().interrupt()
+
+        val failure = shouldThrow<StatusRuntimeException> { waiter.await() }
+
+        Thread.interrupted() shouldBe true // Also clears the flag for other tests.
+        failure.status.code shouldBe Status.Code.CANCELLED
+        errors shouldHaveSize 1
+    }
+
+    private fun activate(timeout: Duration = Duration.ofSeconds(5)): ActivationWaiter {
+        val waiter = ActivationWaiter(timeout)
+        SubscriptionServiceGrpc.newStub(channel)
+            .withInterceptors(waiter)
+            .activate(Subscription.getDefaultInstance(), ErrorRecorder())
+        return waiter
+    }
+
+    private inner class ErrorRecorder : StreamObserver<SubscriptionUpdate> {
+
+        override fun onNext(value: SubscriptionUpdate) = Unit
+
+        override fun onError(t: Throwable) {
+            errors += t
+        }
+
+        override fun onCompleted() = Unit
+    }
+}

@@ -47,14 +47,14 @@ internal class EventsAfterCommand(
      * @param client The client to subscribe with.
      * @param streamingErrors The handler of an error of the stream of updates,
      *   or `null` to log such an error.
-     * @return The subscription to all the targets.
+     * @return The active subscription to all the targets, or `null` if its activation failed.
      * @throws io.grpc.StatusRuntimeException If the server refuses the subscription.
      */
-    fun subscribe(client: Client, streamingErrors: ErrorHandler?): Subscription {
+    fun subscribe(client: Client, streamingErrors: ErrorHandler?): Subscription? {
         val topics = client.requestOf(command.actor()).topic()
         val origin = EventFilter.eq(EventContext.Field.pastMessage(), command.asMessageOrigin())
         val observers = events.map { observerOf(it, origin) } + states.map { observerOf(it) }
-        return client.subscriptions().subscribeTo(topics, observers, streamingErrors)
+        return client.subscriptions().subscribeOrDiscard(topics, observers, streamingErrors)
     }
 
     /**

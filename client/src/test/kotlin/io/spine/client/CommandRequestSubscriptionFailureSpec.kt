@@ -18,6 +18,7 @@ import io.grpc.Status
 import io.grpc.StatusRuntimeException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.spine.core.Ack
 import io.spine.core.ErrorCase
@@ -55,6 +56,28 @@ internal class CommandRequestSubscriptionFailureSpec {
             server.client.subscriptions().isEmpty shouldBe true
         }
         serverErrors.shouldBeEmpty()
+    }
+
+    @Test
+    fun `cannot be activated, passing the error to the streaming error handler`() {
+        val streamingErrors = CopyOnWriteArrayList<Throwable>()
+
+        StubSubscriptionServer(commandAck = okAck(), confirmsActivation = false) { updates ->
+            updates.onError(Status.UNAVAILABLE.asRuntimeException())
+        }.use { server ->
+            val subscription = server.client.asGuest()
+                .command(cmdCreateProject { id = "failed-activation" })
+                .observe(ClProjectCreated::class.java) { }
+                .onStreamingError { streamingErrors += it }
+                .post()
+
+            subscription shouldBe null
+            server.posted.shouldBeEmpty()
+            server.cancelled shouldContainExactly server.subscribed
+            server.client.subscriptions().isEmpty shouldBe true
+        }
+        streamingErrors.map { Status.fromThrowable(it).code } shouldContainExactly
+                listOf(Status.Code.UNAVAILABLE)
     }
 
     private fun okAck(): @NonValidated Ack = Ack.newBuilder().setStatus(statusOk()).buildPartial()

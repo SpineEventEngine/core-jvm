@@ -34,6 +34,8 @@ import io.spine.server.BoundedContext
 import io.spine.server.Server
 import io.spine.server.SubscriptionService
 import io.spine.test.client.ClientTestContext
+import io.spine.test.client.tasks.CTaskId
+import io.spine.test.client.tasks.command.createCTask
 import io.spine.test.client.users.NAME as USERS
 import io.spine.test.client.users.command.logInUser
 import io.spine.testing.client.TestActorRequestFactory
@@ -136,6 +138,19 @@ internal class SubscriptionServer : AutoCloseable {
      */
     fun logIn() {
         post(users, logInUser { user = GivenUserId.generated() })
+    }
+
+    /**
+     * Makes the context of tasks emit
+     * a [CTaskCreated][io.spine.test.client.tasks.event.CTaskCreated] event.
+     */
+    fun createTask() {
+        val command = createCTask {
+            id = CTaskId.generate()
+            name = "A task of `SubscriptionServer`"
+            author = GivenUserId.generated()
+        }
+        post(tasks, command)
     }
 
     private fun post(context: BoundedContext, message: CommandMessage) {
