@@ -23,6 +23,7 @@ import io.grpc.ForwardingClientCall.SimpleForwardingClientCall
 import io.grpc.ForwardingClientCallListener.SimpleForwardingClientCallListener
 import io.grpc.Metadata
 import io.grpc.MethodDescriptor
+import io.grpc.stub.StreamObserver
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -75,29 +76,51 @@ internal class ActivationConfirmationSpec {
         headers.count shouldBe 0
     }
 
-    /**
-     * The contexts activate the subscription in the order of their names: tasks, then users.
-     * The context of users tells the callback that was activated before about the new one. This
-     * callback makes the context of tasks emit an event, when users are not activated yet.
-     */
     @Test
     fun `only when it is active in every context, holding the earlier updates`() {
         val subscription = server.subscribe(CTaskCreated::class.java, UserLoggedIn::class.java)
         var confirmedEarly: Boolean? = null
-        val displaced = object : SubscriptionCallback {
-            override fun accept(update: SubscriptionUpdate) = Unit
-            override fun onCancelled() {
-                server.createTask()
-                confirmedEarly = headers.count > 0
-            }
-        }
-        server.users.stand().activate(subscription, displaced, noOpObserver())
+        emitDuringActivation(subscription) { confirmedEarly = headers.count > 0 }
 
         val stream = activate(subscription)
 
         confirmedEarly shouldBe false
         headers.count shouldBe 1
         stream.updates shouldHaveSize 1
+    }
+
+    @Test
+    fun `and cancel it in every context if a held update cannot be sent`() {
+        val subscription = server.subscribe(CTaskCreated::class.java, UserLoggedIn::class.java)
+        emitDuringActivation(subscription)
+        val observer = FailingObserver()
+
+        server.directService.activate(subscription, observer)
+
+        observer.attempts shouldBe 1
+        observer.errors shouldHaveSize 1
+        server.holds(subscription) shouldBe false
+    }
+
+    /**
+     * Makes the context of tasks emit an event when the subscription is activated there, but not
+     * in the context of users yet.
+     *
+     * The contexts activate a subscription in the order of their names: tasks, then users.
+     * The context of users tells the callback that was activated before about the new one, and
+     * this callback causes the event.
+     *
+     * @param afterEvent Called after the event is emitted.
+     */
+    private fun emitDuringActivation(subscription: Subscription, afterEvent: () -> Unit = {}) {
+        val displaced = object : SubscriptionCallback {
+            override fun accept(update: SubscriptionUpdate) = Unit
+            override fun onCancelled() {
+                server.createTask()
+                afterEvent()
+            }
+        }
+        server.users.stand().activate(subscription, displaced, noOpObserver())
     }
 
     private fun activate(subscription: Subscription): UpdateStream {
@@ -131,4 +154,25 @@ private class HeadersCounter : ClientInterceptor {
                     }
                 }, headers)
         }
+}
+
+/**
+ * Fails to accept any update, and records the errors that end the stream.
+ */
+private class FailingObserver : StreamObserver<SubscriptionUpdate> {
+
+    var attempts = 0
+        private set
+    val errors = mutableListOf<Throwable>()
+
+    override fun onNext(value: SubscriptionUpdate) {
+        attempts++
+        error("The update cannot be sent.")
+    }
+
+    override fun onError(t: Throwable) {
+        errors += t
+    }
+
+    override fun onCompleted() = Unit
 }

@@ -16,7 +16,6 @@ package io.spine.client
 
 import io.grpc.Status
 import io.grpc.StatusRuntimeException
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -55,18 +54,16 @@ internal class RequestStreamingErrorSpec {
     }
 
     @Test
-    fun `when observing the outcome of a command, cancelling it if the command is not sent`() {
+    fun `when observing the outcome of a command, not sending the command`() {
         val command = cmdCreateProject { id = "streaming-error-spec" }
 
-        val failure = shouldThrow<StatusRuntimeException> {
-            server.client.asGuest()
-                .command(command)
-                .observe(ClProjectCreated::class.java) { }
-                .onStreamingError { streamingError.complete(it) }
-                .post()
-        }
+        val subscription = server.client.asGuest()
+            .command(command)
+            .observe(ClProjectCreated::class.java) { }
+            .onStreamingError { streamingError.complete(it) }
+            .post()
 
-        failure.status.code shouldBe Status.Code.UNIMPLEMENTED
+        subscription shouldBe null
         streamingError.shouldBeUnavailable()
         server.subscribed shouldHaveSize 1
         server.cancelled shouldContainExactly server.subscribed

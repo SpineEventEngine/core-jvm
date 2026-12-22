@@ -32,7 +32,7 @@ import java.util.concurrent.TimeoutException
  * Waits until the server activates a subscription.
  *
  * The server confirms the activation by sending the headers of the response. The updates come
- * after them. If the call ends before the headers come, the subscription is not active.
+ * after them. If the call has ended, with or without the headers, the subscription is not active.
  *
  * An instance serves one call, which must be made before calling [await].
  *
@@ -42,6 +42,12 @@ internal class ActivationWaiter(private val timeout: Duration) : ClientIntercept
 
     private val activated = CompletableFuture<Boolean>()
     private lateinit var activation: ClientCall<*, *>
+
+    /**
+     * Tells if the call has ended, even if the server confirmed the activation before that.
+     */
+    @Volatile
+    private var closed = false
 
     override fun <I : Any, O : Any> interceptCall(
         method: MethodDescriptor<I, O>,
@@ -66,7 +72,7 @@ internal class ActivationWaiter(private val timeout: Duration) : ClientIntercept
      * @throws io.grpc.StatusRuntimeException If the current thread is interrupted.
      */
     fun await(): Boolean = try {
-        activated.get(timeout.toMillis(), MILLISECONDS)
+        activated.get(timeout.toMillis(), MILLISECONDS) && !closed
     } catch (_: TimeoutException) {
         // The confirmation may come right after the timeout. Then it wins.
         if (activated.complete(false)) {
@@ -75,7 +81,7 @@ internal class ActivationWaiter(private val timeout: Duration) : ClientIntercept
             val cause = Status.DEADLINE_EXCEEDED.withDescription(message).asRuntimeException()
             activation.cancel(message, cause)
         }
-        activated.join()
+        activated.join() && !closed
     } catch (e: InterruptedException) {
         Thread.currentThread().interrupt()
         val message = "Interrupted while waiting for the activation of the subscription."
@@ -100,10 +106,13 @@ internal class ActivationWaiter(private val timeout: Duration) : ClientIntercept
         /**
          * If the server ends the call, lets the observer handle that before [await] returns.
          */
-        override fun onClose(status: Status, trailers: Metadata) = try {
-            super.onClose(status, trailers)
-        } finally {
-            activated.complete(false)
+        override fun onClose(status: Status, trailers: Metadata) {
+            closed = true
+            try {
+                super.onClose(status, trailers)
+            } finally {
+                activated.complete(false)
+            }
         }
     }
 }

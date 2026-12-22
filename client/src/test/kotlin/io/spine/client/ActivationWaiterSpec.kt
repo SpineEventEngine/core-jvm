@@ -87,6 +87,17 @@ internal class ActivationWaiterSpec {
     }
 
     @Test
+    fun `tell that the subscription is not active if the call fails after the confirmation`() {
+        val waiter = activate()
+
+        updates.onNext(SubscriptionUpdate.getDefaultInstance())
+        updates.onError(Status.UNAVAILABLE.asRuntimeException())
+
+        waiter.await() shouldBe false
+        errors shouldHaveSize 1
+    }
+
+    @Test
     fun `cancel the call that is not confirmed in time`() {
         val waiter = activate(Duration.ofMillis(1))
 
