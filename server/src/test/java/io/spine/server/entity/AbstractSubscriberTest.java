@@ -143,7 +143,7 @@ class AbstractSubscriberTest {
     @Test
     @DisplayName("fail to join a context that does not serve the internal state it subscribes to")
     void failOnInternalStateOfAnotherContext() {
-        // `HiddenParticipant` declares the deprecated `NONE` visibility, which makes it internal.
+        // `HiddenParticipant` is internal: it sets the `(internal_type)` option.
         var builder = BoundedContextBuilder.assumingTests()
                 .addEventDispatcher(new HiddenEntitySubscriber());
         assertThrows(InsufficientVisibilityError.class, builder::build);

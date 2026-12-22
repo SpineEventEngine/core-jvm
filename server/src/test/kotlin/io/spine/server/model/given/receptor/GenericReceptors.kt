@@ -30,7 +30,11 @@ import io.spine.test.procman.event.PmProjectCreated
 internal class GenericSubscriber : AbstractSubscriber() {
 
     @Subscribe
-    fun <E : PmProjectCreated> on(@Suppress("UNUSED_PARAMETER") event: E) = Unit
+    @Suppress(
+        "UNUSED_PARAMETER",
+        "FINAL_UPPER_BOUND" /* Tests need a type parameter. */
+    )
+    fun <E : PmProjectCreated> on(event: E) = Unit
 }
 
 /**
@@ -40,7 +44,10 @@ internal class GenericSubscriber : AbstractSubscriber() {
 internal class TwoTypeParametersReactor : AbstractEventReactor() {
 
     @React
-    @Suppress("UNUSED_PARAMETER")
+    @Suppress(
+        "UNUSED_PARAMETER",
+        "FINAL_UPPER_BOUND" /* Tests need a type parameter. */
+    )
     fun <E : PmProjectCreated, C : EventContext> on(event: E, context: C): NoReaction =
         NoReaction.getDefaultInstance()
 }
@@ -52,7 +59,10 @@ internal class TwoTypeParametersReactor : AbstractEventReactor() {
 internal class GenericSubscriberWithWrongParameter : AbstractSubscriber() {
 
     @Subscribe
-    @Suppress("UNUSED_PARAMETER")
+    @Suppress(
+        "UNUSED_PARAMETER",
+        "FINAL_UPPER_BOUND" /* Tests need a type parameter. */
+    )
     fun <E : PmProjectCreated> on(event: E, note: String) = Unit
 }
 

@@ -17,6 +17,7 @@ package io.spine.server.model.handler.given;
 import io.spine.core.Subscribe;
 import io.spine.model.contexts.projects.event.SigProjectCreated;
 import io.spine.server.event.AbstractSubscriber;
+import io.spine.server.model.ReceptorRules;
 
 public class RougeProtectedSubscriber extends AbstractSubscriber {
 
@@ -24,6 +25,7 @@ public class RougeProtectedSubscriber extends AbstractSubscriber {
      * This subscriber method is invalid because it is {@code protected}.
      */
     @Subscribe
+    @SuppressWarnings(ReceptorRules.SUPPRESSION_ID) // Tests check the access modifier.
     protected void justForTheLols(SigProjectCreated e) {
         // Do nothing.
     }

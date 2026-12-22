@@ -24,14 +24,14 @@ option java_outer_classname = "VisibilityGuardShouldProto";
 
 
 message FullAccessAggregate {
-    option (entity) = {kind: AGGREGATE visibility: FULL};
+    option (entity).kind = AGGREGATE;
 
     uint64 id = 1;
     string name = 2;
 }
 
 message SubscribableAggregate {
-    option (entity) = {kind: AGGREGATE visibility: SUBSCRIBE};
+    option (entity).kind = AGGREGATE;
 
     uint64 id = 1;
     string description = 2;
