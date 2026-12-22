@@ -71,6 +71,8 @@ buildscript {
                     io.spine.dependency.local.Reflect.lib,
                     // The Compiler plugin and the CoreJvm Compiler plugin request
                     // different ToolBase versions; `failOnVersionConflict()` rejects that.
+                    // Besides, Gradle treats the `2.0.0-SNAPSHOT.x` versions they request
+                    // as newer than `2.0.0-M1`.
                     toolBase.archive,
                     toolBase.code,
                     toolBase.fs,
@@ -82,6 +84,10 @@ buildscript {
                     toolBase.rootGradlePlugins,
                     toolBase.jvmTools,
                     toolBase.protobufSetupPlugins,
+                    toolBase.intellijPlatform,
+                    toolBase.intellijPlatformJava,
+                    toolBase.psi,
+                    toolBase.psiJava,
                     logging.lib,
                     logging.libJvm,
                     logging.grpcContext,

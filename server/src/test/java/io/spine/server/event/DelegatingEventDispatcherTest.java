@@ -67,6 +67,7 @@ class DelegatingEventDispatcherTest {
 
     @Test
     @DisplayName("let its delegate tell its identity and whether it dispatches events")
+    @SuppressWarnings("ObjectToString") // The default string form is the expected identity.
     void delegateIdentity() {
         var delegate = new TeamCreatedDelegate();
 

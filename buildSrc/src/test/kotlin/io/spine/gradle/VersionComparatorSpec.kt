@@ -45,9 +45,74 @@ internal class VersionComparatorSpec {
     }
 
     @Test
+    fun `compare the number of a milestone or a release candidate as a number`() {
+        assertNewer("2.0.0-M10", "2.0.0-M9")
+        assertNewer("2.0.0-RC10", "2.0.0-RC9")
+    }
+
+    @Test
+    fun `compare any number within a qualifier segment as a number`() {
+        assertNewer("2.0.0-jdk11", "2.0.0-jdk8")
+        assertNewer("1.0.0-beta10", "1.0.0-beta2")
+        assertNewer("8.0-rc-2", "8.0-rc-1")
+    }
+
+    @Test
+    fun `ignore the separator between a qualifier and its number`() {
+        assertNewer("2.0.0-M10", "2.0.0-M.9")
+        assertNewer("2.0.0-RC10", "2.0.0-RC.9")
+        assertNewer("1.0.0-beta10", "1.0.0-beta.2")
+        VersionComparator.compare("2.0.0-M.9", "2.0.0-M9") shouldBe 0
+        VersionComparator.compare("2.0.0-M-9", "2.0.0-M9") shouldBe 0
+    }
+
+    @Test
+    fun `rank a release candidate above a milestone`() {
+        assertNewer("2.0.0-RC1", "2.0.0-M1")
+        assertNewer("2.0.0-RC1", "2.0.0-M10")
+        assertNewer("2.0.0-RC.1", "2.0.0-M.2")
+        assertNewer("2.0.0-rc1", "2.0.0-M2")
+    }
+
+    @Test
     fun `treat a release as newer than its pre-release`() {
         assertNewer("2.0.0", "2.0.0-SNAPSHOT.100")
         assertNewer("1.0.0", "1.0.0-RC.2")
+        assertNewer("2.0.0", "2.0.0-RC10")
+    }
+
+    @Test
+    fun `order the snapshots of a pre-release between the previous one and itself`() {
+        val ascending = listOf(
+            "2.0.0-M1",
+            "2.0.0-M2-SNAPSHOT.001",
+            "2.0.0-M2-SNAPSHOT.002",
+            "2.0.0-M2-SNAPSHOT.010",
+            "2.0.0-M2",
+            "2.0.0-M10-SNAPSHOT.001",
+            "2.0.0-M10",
+            "2.0.0-RC1-SNAPSHOT.001",
+            "2.0.0-RC1",
+            "2.0.0",
+        )
+        ascending.forEachIndexed { index, older ->
+            ascending.drop(index + 1).forEach { newer -> assertNewer(newer, older) }
+        }
+    }
+
+    @Test
+    fun `ignore the separator and the case in a snapshot of a pre-release`() {
+        VersionComparator.compare("2.0.0-M2-SNAPSHOT-001", "2.0.0-M2-SNAPSHOT.001") shouldBe 0
+        assertNewer("2.0.0-M2", "2.0.0-M2-SNAPSHOT-001")
+        assertNewer("2.0.0-M2", "2.0.0-M2-snapshot.001")
+        assertNewer("2.0.0-M2", "2.0.0-M2SNAPSHOT.001")
+    }
+
+    @Test
+    fun `order a snapshot of a pre-release below any other version derived from it`() {
+        assertNewer("2.0.0-M2-alpha", "2.0.0-M2-SNAPSHOT.001")
+        assertNewer("2.0.0-M2-alpha", "2.0.0-M2")
+        assertNewer("2.0.0-M2.1", "2.0.0-M2-SNAPSHOT.001")
     }
 
     @Test
@@ -71,5 +136,12 @@ internal class VersionComparatorSpec {
     fun `treat equal versions as equal`() {
         VersionComparator.compare("2.0.0-SNAPSHOT.070", "2.0.0-SNAPSHOT.070") shouldBe 0
         VersionComparator.compare("31.1-jre", "31.1-jre") shouldBe 0
+    }
+
+    @Test
+    fun `treat numbers differing only in leading zeros as equal`() {
+        VersionComparator.compare("2.0.0-M09", "2.0.0-M9") shouldBe 0
+        VersionComparator.compare("2.0.0-RC09", "2.0.0-RC9") shouldBe 0
+        VersionComparator.compare("2.0.0-SNAPSHOT.070", "2.0.0-SNAPSHOT.70") shouldBe 0
     }
 }

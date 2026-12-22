@@ -107,7 +107,11 @@ internal class TfInternalSubscriber : AbstractSubscriber() {
 internal class TfInternalWithPrivate : AbstractSubscriber() {
 
     @Subscribe
-    @Suppress("UnusedPrivateMember", "UNUSED_PARAMETER")
+    @Suppress(
+        "UnusedPrivateMember",
+        "UNUSED_PARAMETER",
+        ReceptorRules.SUPPRESSION_ID /* Tests check the access modifier. */
+    )
     private fun on(ignored: CoinTossed) {
         // Do nothing.
     }

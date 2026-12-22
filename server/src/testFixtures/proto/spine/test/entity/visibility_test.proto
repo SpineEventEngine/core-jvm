@@ -24,7 +24,6 @@ option java_outer_classname = "VisibilityTestProto";
 
 import "spine/core/user_id.proto";
 import "spine/net/url.proto";
-import "spine/time/time.proto";
 
 // An aggregate that declares no visibility, so it is not internal.
 message Password {
@@ -37,44 +36,15 @@ message Password {
     sint64 hash = 3;
 }
 
-// An aggregate that declares the deprecated `QUERY` visibility.
+// An aggregate that declares no visibility, so it is not internal.
 message AccountDetails {
-    option (entity) = {kind: AGGREGATE visibility: QUERY};
+    option (entity).kind = AGGREGATE;
 
     core.UserId user_id = 1;
 
     string display_name = 2;
 
     net.Url avatar_url = 3;
-}
-
-// An aggregate that declares the deprecated `SUBSCRIBE` visibility.
-message UserActivity {
-    option (entity) = {kind: AGGREGATE visibility: SUBSCRIBE};
-
-    core.UserId user_id = 1;
-
-    repeated net.Url post_url = 2;
-}
-
-// An aggregate that declares the deprecated `FULL` visibility.
-message LastSeen {
-    option (entity) = {kind: AGGREGATE visibility: FULL};
-
-    core.UserId user_id = 1;
-
-    time.ZonedDateTime when = 2;
-}
-
-// A process manager that declares the deprecated `NONE` visibility.
-message UserSignIn {
-    option (entity) = {kind: PROCESS_MANAGER visibility: NONE};
-
-    core.UserId user_id = 1;
-
-    string password = 2;
-
-    uint32 attempts = 3;
 }
 
 // A projection that declares no visibility, so it is not internal.

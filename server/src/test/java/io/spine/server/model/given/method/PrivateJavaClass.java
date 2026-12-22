@@ -39,7 +39,10 @@ public final class PrivateJavaClass {
      */
     private static final class Nested {
 
-        @SuppressWarnings("unused") // Accessed via reflection.
+        @SuppressWarnings({
+                "unused" /* Accessed via reflection. */,
+                "EffectivelyPrivate" /* Tests need a `public` method of a `private` class. */
+        })
         public void plain(String value) {
             // Do nothing.
         }

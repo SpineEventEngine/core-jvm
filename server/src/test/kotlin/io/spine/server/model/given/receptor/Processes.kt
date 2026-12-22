@@ -375,8 +375,10 @@ internal class WidenedPackageReactorProcess(id: ProjectId) :
 internal open class PrivateReactorBaseProcess(id: ProjectId) :
     ProcessManager<ProjectId, Project, Project.Builder>(id) {
 
-    // The process manager never calls it, as the tests show.
-    @Suppress("unused")
+    @Suppress(
+        "unused" /* The process manager never calls it, as the tests show. */,
+        ReceptorRules.SUPPRESSION_ID /* Tests check a `private` receptor. */
+    )
     @React
     private fun on(event: PmProjectStarted): NoReaction {
         alter { id = event.projectId }
