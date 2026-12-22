@@ -26,7 +26,7 @@ can be verified before the merge.
 honors `ReceptorRules.SUPPRESSION_ID` (`"ReceptorSignature"`) for warnings, not only for errors.
 So nothing changes in `core-jvm-compiler`.
 
-## Changes (all under `server/src`)
+## Changes (all in `:server`)
 
 ### 1. Drop the deprecated visibility (8)
 
@@ -75,10 +75,10 @@ Base already tests every rule of the deprecated option (`DescriptorExtsSpec` in
 
 ## Not included
 
-- Gradle's "Deprecated features" note. One cause is `build.gradle.kts:142`
-  (`Configuration.setVisible`, attributed to our `allprojects` block), the others are
-  `Project.getProperties` and `ReportingExtension.file`. No direct call to these is in our
-  build scripts or `buildSrc`, so they seem to come from applied plugins.
+- Gradle's "Deprecated features" note. One cause is reported at the call of
+  `KoverConfig.applyTo(rootProject)` in `build.gradle.kts` (`Configuration.setVisible`),
+  the others are `Project.getProperties` and `ReportingExtension.file`. Our build scripts
+  have no direct calls to these, so they seem to come from applied plugins.
 - Warnings logged at runtime by tests in CI. The publishing build does not run tests.
 
 ## Verification
@@ -88,8 +88,8 @@ Base already tests every rule of the deprecated option (`DescriptorExtsSpec` in
 2. `./gradlew check dokkaGenerate`: all tests pass; compare the number of `:server` tests.
 3. Reviews by `spine-code-review` and `kotlin-engineer`.
 
-## Delivery
+## Added on 2026-12-22: local dependencies
 
-Copy this plan to `.agents/tasks/silence-test-fixture-warnings.md`. Accepting the plan also covers:
-bump the version to `2.0.0-SNAPSHOT.1084`, commit on the current branch, push it, and open a PR
-to `master`.
+The local Spine dependencies move to the latest versions, `2.0.0-M1` where it is published.
+Gradle treats `2.0.0-SNAPSHOT.x` as newer than `2.0.0-M1`, so `build.gradle.kts` and
+`module.gradle.kts` force all the ToolBase artifacts which the Compiler plugins request.
