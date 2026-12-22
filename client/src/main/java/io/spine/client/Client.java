@@ -35,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static io.spine.util.Exceptions.illegalStateWithCauseOf;
 import static io.spine.util.Preconditions2.checkNotDefaultArg;
@@ -76,6 +77,14 @@ public final class Client implements AutoCloseable {
 
     /** The default amount of time to wait when {@linkplain #close() closing} the client. */
     public static final Timeout DEFAULT_SHUTDOWN_TIMEOUT = Timeout.of(5, SECONDS);
+
+    /**
+     * The default amount of time to wait for the server to confirm that a subscription is active,
+     * which is 10 seconds.
+     *
+     * @see Builder#activationTimeout(long, TimeUnit)
+     */
+    public static final Timeout DEFAULT_ACTIVATION_TIMEOUT = Timeout.of(10, SECONDS);
 
     /** Default ID for a guest user. */
     public static final UserId DEFAULT_GUEST_ID = user("guest");
@@ -169,7 +178,9 @@ public final class Client implements AutoCloseable {
         this.queryService = QueryServiceGrpc.newBlockingStub(channel);
         this.streamingErrorHandler = builder.streamingErrorHandler;
         this.serverErrorHandler = builder.serverErrorHandler;
-        this.subscriptions = new Subscriptions(channel, streamingErrorHandler, serverErrorHandler);
+        this.subscriptions = new Subscriptions(
+                channel, builder.activationTimeout, streamingErrorHandler, serverErrorHandler
+        );
     }
 
     /**
@@ -340,6 +351,9 @@ public final class Client implements AutoCloseable {
         private int port;
         private @MonotonicNonNull Timeout shutdownTimeout;
 
+        /** How long to wait for the server to confirm that a subscription is active. */
+        private Timeout activationTimeout = DEFAULT_ACTIVATION_TIMEOUT;
+
         /**
          * The ID of the tenant in a multi-tenant application.
          *
@@ -431,6 +445,26 @@ public final class Client implements AutoCloseable {
         public Builder shutdownTimeout(long timeout, TimeUnit timeUnit) {
             checkNotNull(timeUnit);
             this.shutdownTimeout = Timeout.of(timeout, timeUnit);
+            return this;
+        }
+
+        /**
+         * Sets how long the client waits for the server to confirm that a subscription is active.
+         *
+         * <p>The requests that make subscriptions block the calling thread for this time at most.
+         * If there is no confirmation in time, the activation of the subscription fails.
+         *
+         * <p>If not specified directly, {@link Client#DEFAULT_ACTIVATION_TIMEOUT} will be used.
+         *
+         * @throws IllegalArgumentException
+         *         if the timeout is not positive
+         */
+        @CanIgnoreReturnValue
+        public Builder activationTimeout(long timeout, TimeUnit timeUnit) {
+            checkNotNull(timeUnit);
+            checkArgument(timeout > 0,
+                          "The activation timeout must be positive. Encountered: `%s`.", timeout);
+            this.activationTimeout = Timeout.of(timeout, timeUnit);
             return this;
         }
 

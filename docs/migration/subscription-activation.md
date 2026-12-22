@@ -19,13 +19,30 @@ the subscription is active.
 | `command(…).observe(…).post()` | may send the command before the subscription is active | sends the command when the subscription is active |
 | `post()` of `subscribeToEvent()`, `subscribeTo()`, and `subscribe()` | may return before the subscription is active | returns when the subscription is active |
 | The activation fails | the streaming error handler gets the error, and the command is sent | the streaming error handler gets the error, the command is not sent, and `CommandRequest.post()` returns `null` |
-| The server does not confirm the activation in 10 seconds | not noticed | the same as a failed activation |
+| The server does not confirm the activation in time | not noticed | the same as a failed activation |
+
+The default wait is 10 seconds. To change it for all the subscriptions of a client, for example, if
+the connection is slow, set the timeout when building the client. In Kotlin:
+
+```kotlin
+val client = Client.connectTo(host, port)
+    .activationTimeout(30, TimeUnit.SECONDS)
+    .build()
+```
+
+In Java:
+
+```java
+var client = Client.connectTo(host, port)
+        .activationTimeout(30, TimeUnit.SECONDS)
+        .build();
+```
 
 ## 1. Upgrade the servers together with the clients
 
 A server of an earlier version does not confirm the activation. A client of the new version waits
-for 10 seconds, and then handles the subscription as failed. Clients of earlier versions work with
-a new server as before.
+until the timeout, and then handles the subscription as failed. Clients of earlier versions work
+with a new server as before.
 
 Serve `SubscriptionService` with a `Server` or a `GrpcContainer`. If you add it to a gRPC
 `ServerBuilder` directly, the service does not confirm the activation.
@@ -43,7 +60,7 @@ with the first update.
 A request that makes a subscription now blocks the calling thread until the subscription is active.
 If you pass a channel with a single-threaded executor to `Client.usingChannel()`, do not make such
 requests in that thread, for example, in a consumer of events. The confirmation of the server waits
-for the same thread, so the activation fails after 10 seconds. The default executor of gRPC has
+for the same thread, so the activation fails after the timeout. The default executor of gRPC has
 no such problem.
 
 ## 4. Cancel the subscription outside of its consumers

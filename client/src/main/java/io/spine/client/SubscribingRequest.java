@@ -114,7 +114,9 @@ SubscribingRequest<M extends Message,
      * <p>Once it is active, the subscription gets the updates caused by any command posted after
      * this method returns.
      *
-     * <p>If the activation fails or is not confirmed in 10 seconds, the error goes to
+     * <p>If the activation fails or is not confirmed
+     * {@linkplain Client.Builder#activationTimeout(long, java.util.concurrent.TimeUnit) in time},
+     * the error goes to
      * the {@linkplain #onStreamingError(ErrorHandler) streaming error handler}, and the returned
      * subscription brings no updates.
      *

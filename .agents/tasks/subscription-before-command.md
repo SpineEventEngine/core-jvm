@@ -9,8 +9,8 @@ started: 2026-12-22
 ## Goal
 
 A client that posts a command and observes its outcome does not lose the outcome because
-the command overtakes the activation of the subscription. The signatures of the client API
-do not change.
+the command overtakes the activation of the subscription. The existing signatures of the client
+API do not change.
 
 ## Context
 
@@ -26,7 +26,8 @@ Alternatives that were turned down: passing the subscription to the consumers, a
 ## Design
 
 The server sends the headers of the `Activate` response when the subscription is active
-(`ActivationConfirmation`). The client waits for them for up to 10 seconds (`ActivationWaiter`).
+(`ActivationConfirmation`). The client waits for them (`ActivationWaiter`)
+for 10 seconds, or as `Client.Builder.activationTimeout()` sets.
 If the activation fails, the streaming error handler gets the error, and the command is not sent.
 
 ## Plan

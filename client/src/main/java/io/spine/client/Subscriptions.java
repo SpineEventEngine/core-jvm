@@ -29,7 +29,6 @@ import io.spine.logging.Logger;
 import io.spine.logging.WithLogging;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -72,22 +71,22 @@ import static java.util.Collections.synchronizedSet;
  */
 public final class Subscriptions implements WithLogging {
 
-    /**
-     * How long to wait for the server to confirm that a subscription is active.
-     */
-    private static final Duration ACTIVATION_TIMEOUT = Duration.ofSeconds(10);
-
     private final SubscriptionServiceStub service;
     private final SubscriptionServiceBlockingStub blockingServiceStub;
     private final Set<Subscription> items;
+
+    /** How long to wait for the server to confirm that a subscription is active. */
+    private final Timeout activationTimeout;
     private final @Nullable ErrorHandler streamingErrorHandler;
     private final @Nullable ServerErrorHandler serverErrorHandler;
 
     Subscriptions(ManagedChannel channel,
+                  Timeout activationTimeout,
                   @Nullable ErrorHandler streamingErrorHandler,
                   @Nullable ServerErrorHandler serverErrorHandler) {
         this.service = SubscriptionServiceGrpc.newStub(channel);
         this.blockingServiceStub = SubscriptionServiceGrpc.newBlockingStub(channel);
+        this.activationTimeout = activationTimeout;
         this.streamingErrorHandler = streamingErrorHandler;
         this.serverErrorHandler = serverErrorHandler;
         this.items = synchronizedSet(new HashSet<>());
@@ -212,7 +211,7 @@ public final class Subscriptions implements WithLogging {
                              List<TargetObserver> targets,
                              @Nullable ErrorHandler streamingErrorHandler) {
         add(subscription);
-        var waiter = new ActivationWaiter(ACTIVATION_TIMEOUT);
+        var waiter = new ActivationWaiter(activationTimeout);
         service.withInterceptors(waiter)
                .activate(subscription, new RoutingObserver(targets, streamingErrorHandler));
         try {

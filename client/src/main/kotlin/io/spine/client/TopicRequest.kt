@@ -150,7 +150,8 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
      * the subscription. Once it is active, the subscription gets the updates caused by any
      * command posted after this method returns.
      *
-     * If the activation fails or is not confirmed in 10 seconds, the error goes to
+     * If the activation fails or is not confirmed
+     * [in time][Client.Builder.activationTimeout], the error goes to
      * the [streaming error handler][onStreamingError], and the returned subscription brings
      * no updates.
      *

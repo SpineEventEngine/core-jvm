@@ -27,8 +27,9 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.client.grpc.SubscriptionServiceGrpc
-import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit.MILLISECONDS
+import java.util.concurrent.TimeUnit.SECONDS
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -99,7 +100,7 @@ internal class ActivationWaiterSpec {
 
     @Test
     fun `cancel the call that is not confirmed in time`() {
-        val waiter = activate(Duration.ofMillis(1))
+        val waiter = activate(Timeout.of(1, MILLISECONDS))
 
         waiter.await() shouldBe false
 
@@ -121,7 +122,7 @@ internal class ActivationWaiterSpec {
         errors shouldHaveSize 1
     }
 
-    private fun activate(timeout: Duration = Duration.ofSeconds(5)): ActivationWaiter {
+    private fun activate(timeout: Timeout = Timeout.of(5, SECONDS)): ActivationWaiter {
         val waiter = ActivationWaiter(timeout)
         SubscriptionServiceGrpc.newStub(channel)
             .withInterceptors(waiter)

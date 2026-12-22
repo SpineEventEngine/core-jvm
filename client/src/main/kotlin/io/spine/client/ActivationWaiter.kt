@@ -23,9 +23,7 @@ import io.grpc.ForwardingClientCallListener.SimpleForwardingClientCallListener
 import io.grpc.Metadata
 import io.grpc.MethodDescriptor
 import io.grpc.Status
-import java.time.Duration
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit.MILLISECONDS
 import java.util.concurrent.TimeoutException
 
 /**
@@ -38,7 +36,7 @@ import java.util.concurrent.TimeoutException
  *
  * @param timeout How long to wait for the confirmation.
  */
-internal class ActivationWaiter(private val timeout: Duration) : ClientInterceptor {
+internal class ActivationWaiter(private val timeout: Timeout) : ClientInterceptor {
 
     private val activated = CompletableFuture<Boolean>()
     private lateinit var activation: ClientCall<*, *>
@@ -72,12 +70,12 @@ internal class ActivationWaiter(private val timeout: Duration) : ClientIntercept
      * @throws io.grpc.StatusRuntimeException If the current thread is interrupted.
      */
     fun await(): Boolean = try {
-        activated.get(timeout.toMillis(), MILLISECONDS) && !closed
+        activated.get(timeout.value(), timeout.unit()) && !closed
     } catch (_: TimeoutException) {
         // The confirmation may come right after the timeout. Then it wins.
         if (activated.complete(false)) {
             val message = "The server did not confirm the activation" +
-                    " of the subscription in ${timeout.toMillis()} ms."
+                    " of the subscription in time: `$timeout`."
             val cause = Status.DEADLINE_EXCEEDED.withDescription(message).asRuntimeException()
             activation.cancel(message, cause)
         }
