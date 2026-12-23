@@ -16,7 +16,6 @@ package io.spine.client;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.spine.base.EntityState;
-import io.spine.core.EmptyContext;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -31,7 +30,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  *         the type of entity state to subscribe
  */
 public final class SubscriptionRequest<S extends EntityState<?>>
-        extends SubscribingRequest<S, EmptyContext, S, SubscriptionRequest<S>> {
+        extends SubscribingRequest<S, SubscriptionRequest<S>> {
 
     /**
      * The target of the request, which collects the consumers of entity states.
@@ -58,6 +57,16 @@ public final class SubscriptionRequest<S extends EntityState<?>>
     @CanIgnoreReturnValue
     public SubscriptionRequest<S> where(CompositeEntityStateFilter... filter) {
         target.where(filter);
+        return self();
+    }
+
+    /**
+     * Subscribes the passed consumer to receive the entity states.
+     */
+    @CanIgnoreReturnValue
+    public SubscriptionRequest<S> observe(StateConsumer<S> consumer) {
+        checkNotNull(consumer);
+        target.observe(consumer);
         return self();
     }
 
@@ -100,11 +109,6 @@ public final class SubscriptionRequest<S extends EntityState<?>>
         checkNotNull(consumer);
         target.whenNoLongerMatching(idType, consumer);
         return self();
-    }
-
-    @Override
-    void addConsumer(Consumer<S> consumer) {
-        target.observe(consumer);
     }
 
     @Override

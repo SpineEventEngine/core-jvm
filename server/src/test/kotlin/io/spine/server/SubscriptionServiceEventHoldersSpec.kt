@@ -19,6 +19,7 @@ import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.spine.base.EventMessage
 import io.spine.base.Identifier.newUuid
 import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
@@ -112,7 +113,7 @@ internal class SubscriptionServiceEventHoldersSpec {
 
             updates.error shouldBe null
             updates.isCompleted shouldBe false
-            updates.events() shouldContainExactly listOf(event)
+            updates.events() shouldContainExactly listOf(event.enclosedMessage())
         }
 
         @Test
@@ -155,7 +156,7 @@ internal class SubscriptionServiceEventHoldersSpec {
 
             updates.error shouldBe null
             updates.isCompleted shouldBe false
-            updates.events() shouldContainExactly listOf(event)
+            updates.events() shouldContainExactly listOf(event.enclosedMessage())
         }
 
         @Test
@@ -243,8 +244,8 @@ internal class SubscriptionServiceEventHoldersSpec {
     }
 
     /**
-     * Obtains the events delivered to the subscriber.
+     * Obtains the messages of the events delivered to the subscriber.
      */
-    private fun MemoizingObserver<SubscriptionUpdate>.events(): List<Event> =
-        responses().flatMap { it.eventUpdates.eventList }
+    private fun MemoizingObserver<SubscriptionUpdate>.events(): List<EventMessage> =
+        responses().flatMap { it.eventMessages() }
 }

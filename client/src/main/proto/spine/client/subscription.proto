@@ -28,7 +28,6 @@ import "google/protobuf/field_mask.proto";
 import "spine/core/user_id.proto";
 import "spine/core/tenant_id.proto";
 import "spine/core/actor_context.proto";
-import "spine/core/event.proto";
 import "spine/core/response.proto";
 import "spine/client/filters.proto";
 
@@ -157,11 +156,18 @@ message EntityStateUpdate {
     }
 }
 
-// The new events of the observed type that occurred in the system.
+// The messages of the new events of the observed type that occurred in the system.
 message EventUpdates {
 
-    // The event list.
-    repeated core.Event event = 1 [(validate) = true];
+    // Deleted field `event`.
+    //
+    // Use the new `message` field instead.
+    //
+    reserved 1;
+    reserved "event";
+
+    // The messages of the events.
+    repeated google.protobuf.Any message = 2 [(validate) = true];
 }
 
 // Subscription identifier.

@@ -40,7 +40,7 @@ import java.util.function.Consumer
  * ```kotlin
  * val subscription = client.onBehalfOf(user).command(assignTask) {
  *     observe<TaskAssigned> { e -> show(e) }
- *     observe<TaskAlreadyAssigned> { rejection, context -> report(rejection, context) }
+ *     observe<TaskAlreadyAssigned> { rejection -> report(rejection) }
  *     observe<Task> { it.byId(taskId).observe { task -> render(task) } }
  * }
  * ```
@@ -50,8 +50,8 @@ import java.util.function.Consumer
  * Subscription subscription = client.onBehalfOf(user)
  *         .command(assignTask)
  *         .observe(TaskAssigned.class, e -> show(e))
- *         .observe(TaskAlreadyAssigned.class, (rejection, context) -> report(rejection, context))
- *         .observeState(Task.class, t -> t.byId(taskId).observe(this::render))
+ *         .observe(TaskAlreadyAssigned.class, rejection -> report(rejection))
+ *         .observe(Task.class, t -> t.byId(taskId).observe(this::render))
  *         .post();
  * ```
  *
@@ -63,7 +63,7 @@ import java.util.function.Consumer
  * A consumer can cancel the subscription if it accepts the subscription as the last parameter.
  * In Kotlin, inside the block of `command()`:
  * ```kotlin
- * observe<TaskAssigned> { e, _, subscription ->
+ * observe<TaskAssigned> { e, subscription ->
  *     show(e)
  *     subscription.cancel()
  * }
@@ -71,7 +71,7 @@ import java.util.function.Consumer
  *
  * In Java:
  * ```java
- * .observe(TaskAssigned.class, (e, context, subscription) -> {
+ * .observe(TaskAssigned.class, (e, subscription) -> {
  *     show(e);
  *     client.subscriptions().cancel(subscription);
  * })
@@ -122,25 +122,6 @@ public class CommandRequest internal constructor(
      *   the published language.
      */
     @CanIgnoreReturnValue
-    public fun <E : EventMessage> observe(type: Class<E>, consumer: Consumer<E>): CommandRequest {
-        eventTarget(type).observe(consumer)
-        return this
-    }
-
-    /**
-     * Adds the passed event consumer to the subscribers of the event of the passed type.
-     *
-     * The consumers of one event type share the delivery of these events, so each event
-     * comes to each consumer once.
-     *
-     * @param E The type of the event.
-     * @param type The class of the event messages to be received by the consumer.
-     * @param consumer The consumer of the event message and its context.
-     * @return This request, for call chaining.
-     * @throws io.spine.type.UnpublishedLanguageException If the event type is not a part of
-     *   the published language.
-     */
-    @CanIgnoreReturnValue
     public fun <E : EventMessage> observe(
         type: Class<E>,
         consumer: EventConsumer<E>
@@ -160,7 +141,7 @@ public class CommandRequest internal constructor(
      *
      * @param E The type of the event.
      * @param type The class of the event messages to be received by the consumer.
-     * @param consumer The consumer of the event message, its context, and the subscription.
+     * @param consumer The consumer of the event message and the subscription.
      * @return This request, for call chaining.
      * @throws io.spine.type.UnpublishedLanguageException If the event type is not a part of
      *   the published language.
@@ -182,8 +163,6 @@ public class CommandRequest internal constructor(
      * the entities of this type. To observe the entities that the command changes,
      * name their IDs.
      *
-     * In Java, this method is called `observeState()`.
-     *
      * @param S The type of the entity states.
      * @param type The class of the entity states.
      * @param configure Configures the target: the entities that match it, and the consumers
@@ -192,7 +171,6 @@ public class CommandRequest internal constructor(
      * @throws io.spine.type.UnpublishedLanguageException If the type is not a part of
      *   the published language.
      */
-    @JvmName("observeState")
     @CanIgnoreReturnValue
     public fun <S : EntityState<*>> observe(
         type: Class<S>,

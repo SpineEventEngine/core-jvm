@@ -38,7 +38,7 @@ import static java.lang.String.format;
  * the specified {@code Subscription}.
  *
  * <p>Compares the event data to the filtering criteria of the target and
- * notifies the {@linkplain #setCallback(SubscriptionCallback) callback} with
+ * notifies the {@linkplain #setCallback(FilteringCallback) callback} with
  * the detected {@linkplain SubscriptionUpdate subscription updates}.
  */
 abstract class UpdateHandler implements WithLogging {
@@ -70,7 +70,7 @@ abstract class UpdateHandler implements WithLogging {
     /**
      * An action that accepts the update and notifies the read-side accordingly.
      */
-    private @MonotonicNonNull SubscriptionCallback callback = null;
+    private @MonotonicNonNull FilteringCallback callback = null;
 
     /**
      * Creates an update handler acting according to the criteria of the given target of
@@ -120,7 +120,7 @@ abstract class UpdateHandler implements WithLogging {
      */
     void handle(EventEnvelope event) {
         checkActive(event);
-        matchingUpdate(event).ifPresent(this::deliverUpdate);
+        matchingUpdate(event).ifPresent(update -> deliverUpdate(update, event));
     }
 
     /**
@@ -159,9 +159,9 @@ abstract class UpdateHandler implements WithLogging {
         }
     }
 
-    private void deliverUpdate(SubscriptionUpdate update) {
+    private void deliverUpdate(SubscriptionUpdate update, EventEnvelope event) {
         try {
-            callback.accept(update);
+            callback.accept(update, event);
         } catch (Throwable t) {
             logger().atError().withCause(t).log(() -> format(
                     "Unable to deliver an update of the subscription `%s` to its callback.",
@@ -251,7 +251,7 @@ abstract class UpdateHandler implements WithLogging {
     /**
      * Activates this handler with a given callback.
      */
-    void setCallback(SubscriptionCallback callback) {
+    void setCallback(FilteringCallback callback) {
         this.callback = callback;
     }
 

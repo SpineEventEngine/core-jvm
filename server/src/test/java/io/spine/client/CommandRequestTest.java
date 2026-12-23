@@ -107,10 +107,10 @@ class CommandRequestTest extends AbstractClientTest {
         }
 
         @Test
-        @DisplayName("an event and its context to a consumer")
-        void eventAndContextConsumer() {
-            commandRequest.observe(UserLoggedIn.class, (e, c) -> counter.add(e))
-                          .observe(UserAccountCreated.class, (e, c) -> counter.add(e))
+        @DisplayName("an event and the subscription to a consumer")
+        void eventAndSubscriptionConsumer() {
+            commandRequest.observe(UserLoggedIn.class, (e, s) -> counter.add(e))
+                          .observe(UserAccountCreated.class, (e, s) -> counter.add(e))
                           .post();
             assertDelivered(UserLoggedIn.class, UserAccountCreated.class);
         }

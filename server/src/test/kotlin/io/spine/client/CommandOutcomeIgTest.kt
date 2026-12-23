@@ -113,7 +113,7 @@ internal class CommandOutcomeIgTest {
                     subscription.cancel()
                 }
             }
-            observe<CTaskCreated> { _, _, subscription -> accept(subscription) }
+            observe<CTaskCreated> { _, subscription -> accept(subscription) }
             observe<CTask> {
                 it.byId(command.id).observe { _, subscription -> accept(subscription) }
             }

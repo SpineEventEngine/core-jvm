@@ -38,6 +38,7 @@ import io.spine.test.unpublished.Locomotive
 import io.spine.testing.core.given.GivenUserId
 import io.spine.testing.logging.mute.MuteLogging
 import io.spine.type.UnpublishedLanguageException
+import java.util.function.Consumer
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -135,6 +136,33 @@ internal class CommandRequestSpec : AbstractClientTest() {
         second.map { it.id } shouldContainExactly listOf(command.id)
         subscription.shouldNotBeNull()
         subscription.topic.targetCount shouldBe 1
+    }
+
+    @Test
+    fun `deliver an event once to an 'EventConsumer' added twice`() {
+        val created = mutableListOf<CTaskCreated>()
+        val consumer = EventConsumer<CTaskCreated> { e -> created += e }
+        val command = createTask()
+
+        client().asGuest().command(command) {
+            observe<CTaskCreated>(consumer)
+            observe<CTaskCreated>(consumer)
+        }
+
+        created.map { it.id } shouldContainExactly listOf(command.id)
+    }
+
+    @Test
+    fun `pass the failed 'EventConsumer' itself to the handler of consuming errors`() {
+        val failed = mutableListOf<Consumer<*>>()
+        val consumer = EventConsumer<CTaskCreated> { error("The consumer fails on purpose.") }
+
+        client().asGuest().command(createTask()) {
+            observe<CTaskCreated>(consumer)
+            onConsumingError { c, _ -> failed += c }
+        }
+
+        failed shouldContainExactly listOf(consumer)
     }
 
     @Test

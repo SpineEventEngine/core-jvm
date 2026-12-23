@@ -18,10 +18,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.errorprone.annotations.OverridingMethodsMustInvokeSuper;
 import com.google.protobuf.Message;
-import io.spine.base.MessageContext;
 import org.jspecify.annotations.Nullable;
-
-import java.util.function.Consumer;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 
@@ -30,21 +27,11 @@ import static com.google.common.base.Preconditions.checkNotNull;
  *
  * @param <M>
  *         the type of the subscribed messages
- * @param <C>
- *         the type of the context of messages or {@link io.spine.core.EmptyContext} if
- *         messages do not have a context
- * @param <W>
- *         the type of the message that wraps a message and its context
- *         (e.g. {@link io.spine.core.Event}); if subscribed message type does not have a context,
- *         this parameter is likely to be the same as {@code M}
  * @param <B>
  *         the type of this request, for returning type covariance
  */
 public abstract class
-SubscribingRequest<M extends Message,
-        C extends MessageContext,
-        W extends Message,
-        B extends SubscribingRequest<M, C, W, B>>
+SubscribingRequest<M extends Message, B extends SubscribingRequest<M, B>>
         extends FilteringRequest<M, Topic, TopicBuilder, B> {
 
     private @Nullable ConsumerErrorHandler<M> consumingErrorHandler;
@@ -54,26 +41,12 @@ SubscribingRequest<M extends Message,
     }
 
     /**
-     * Adds the passed consumer of the subscribed messages to the target of the request.
-     */
-    abstract void addConsumer(Consumer<M> consumer);
-
-    /**
      * Builds the target of the request, with the consumers of its messages.
      *
      * @param consumingErrorHandler
      *         the handler of errors thrown by the consumers, or {@code null} to log such errors
      */
     abstract ObservedTarget toObserved(@Nullable ConsumerErrorHandler<M> consumingErrorHandler);
-
-    /**
-     * Subscribes the passed consumer to receive messages of the subscribed type.
-     */
-    @CanIgnoreReturnValue
-    public B observe(Consumer<M> consumer) {
-        addConsumer(checkNotNull(consumer));
-        return self();
-    }
 
     /**
      * Assigns a handler for the error reported to

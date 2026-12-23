@@ -205,7 +205,8 @@ internal class AppQueryExecutor(
     private fun answerWith(response: Message, request: AppQuery): AppQueryOutcome =
         try {
             val operation = ReadSideOperation.AppQueryExecution(request)
-            val filtered = application.readSideFilters.applyTo(response, operation)
+            val filtered = application.readSideFilters
+                .applyTo(response, operation, eventContext = null)
             val answer = AppQueryResponse.newBuilder()
                 .setResponse(Responses.ok())
             if (filtered != null) {

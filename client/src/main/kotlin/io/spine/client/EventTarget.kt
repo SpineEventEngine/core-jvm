@@ -19,7 +19,6 @@ import com.google.protobuf.Message
 import io.spine.base.EventMessage
 import io.spine.client.Filters.extractFilters
 import io.spine.type.requirePublished
-import java.util.function.Consumer
 
 /**
  * Configures one target of events in a subscription: the events that match it,
@@ -31,7 +30,6 @@ import java.util.function.Consumer
  * @param E The type of the events.
  * @see TopicRequest.event
  */
-@Suppress("TooManyFunctions") // Most of them are overloads for the types of IDs and consumers.
 public class EventTarget<E : EventMessage> internal constructor(
     private val type: Class<E>,
     private val builder: TopicBuilder
@@ -113,13 +111,6 @@ public class EventTarget<E : EventMessage> internal constructor(
      * Adds a consumer of the messages of the events that match the target.
      */
     @CanIgnoreReturnValue
-    public fun observe(consumer: Consumer<E>): EventTarget<E> =
-        observe(EventConsumer.from(consumer))
-
-    /**
-     * Adds a consumer of the messages and the contexts of the events that match the target.
-     */
-    @CanIgnoreReturnValue
     public fun observe(consumer: EventConsumer<E>): EventTarget<E> = apply {
         consumers.add { consumer }
     }
@@ -150,10 +141,14 @@ public class EventTarget<E : EventMessage> internal constructor(
         target.checkValid()
         val added = consumers.toList()
         return ObservedTarget(target) { subscription ->
-            val bound = EventConsumers.newBuilder<E>()
+            val bound = Consumers.newBuilder(type)
             added.forEach { bound.add(it(subscription)) }
             consumingErrors?.let { bound.onConsumingError(it) }
-            EventTargetObserver(target, bound.build().toObserver())
+            EventTargetObserver(
+                target = target,
+                type = type,
+                observer = bound.build().toObserver()
+            )
         }
     }
 }

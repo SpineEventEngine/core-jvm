@@ -172,8 +172,8 @@ final class SubscriptionRecord implements WithLogging {
      * the subscription no more, and is {@linkplain SubscriptionCallback#onCancelled() told}
      * about it.
      *
-     * <p>If the record has read-side filters, the handlers deliver the updates through
-     * them. The record still remembers the given callback, which is the one that
+     * <p>The handlers deliver the updates through the read-side filters of the record.
+     * The record still remembers the given callback, which is the one that
      * the registry looks the record up by.
      *
      * @param callback
@@ -186,9 +186,9 @@ final class SubscriptionRecord implements WithLogging {
             return false;
         }
         var displaced = this.callback;
-        var delivery = filters.isEmpty() ? callback : new FilteringCallback(callback, filters);
+        var filtering = new FilteringCallback(callback, filters);
         for (var handler : handlers()) {
-            handler.setCallback(delivery);
+            handler.setCallback(filtering);
         }
         this.callback = callback;
         if (displaced != null && displaced != callback) {

@@ -19,19 +19,22 @@ import io.spine.client.SubscriptionUpdate
 import io.spine.client.SubscriptionUpdate.UpdateCase.ENTITY_UPDATES
 import io.spine.client.SubscriptionUpdate.UpdateCase.EVENT_UPDATES
 import io.spine.client.SubscriptionUpdate.UpdateCase.UPDATE_NOT_SET
-import io.spine.core.Event
+import io.spine.core.EventContext
+import io.spine.server.type.EventEnvelope
 import io.spine.validation.NonValidated
-import com.google.protobuf.Any as AnyProto
 
 /**
- * A [SubscriptionCallback] that applies [read-side filters][ReadSideFilter] to the updates
- * of a subscription, and passes what is left of them to another callback.
+ * Applies [read-side filters][ReadSideFilter] to the updates of a subscription, and passes
+ * what is left of them to a [SubscriptionCallback].
+ *
+ * It accepts an update together with the event that brings it, because an update has only
+ * the message of the event, and a filter may need the [context][ReadSideContext.eventContext]
+ * of the event too.
  *
  * An entity state that a filter removes turns into the update telling that the entity
  * matches the subscription no more, so that a subscriber who has an earlier state drops it.
- * An event whose message a filter removes is left out, and an update with no events left
- * is not passed. The context of an event that stays is filtered too, as a message that
- * the event holds.
+ * An event message that a filter removes is left out, and an update with no messages left
+ * is not passed.
  *
  * If a filter throws, [accept] throws, and the update is not passed.
  *
@@ -41,22 +44,28 @@ import com.google.protobuf.Any as AnyProto
 internal class FilteringCallback(
     private val delegate: SubscriptionCallback,
     private val filters: ReadSideFilters
-) : SubscriptionCallback {
+) {
 
-    override fun accept(update: SubscriptionUpdate) {
+    /**
+     * Filters the given update, and passes the result to the callback.
+     *
+     * @param update The update to filter.
+     * @param event The event that brings the update.
+     */
+    fun accept(update: SubscriptionUpdate, event: EventEnvelope) {
+        if (filters.isEmpty) {
+            delegate.accept(update)
+            return
+        }
         val operation = ReadSideOperation.SubscriptionDelivery(update.subscription)
         val filtered = when (update.updateCase) {
             ENTITY_UPDATES -> withEntityUpdates(update, operation)
-            EVENT_UPDATES -> withEventUpdates(update, operation)
+            EVENT_UPDATES -> withEventUpdates(update, operation, event.context())
             UPDATE_NOT_SET -> update
         }
         if (filtered != null) {
             delegate.accept(filtered)
         }
-    }
-
-    override fun onCancelled() {
-        delegate.onCancelled()
     }
 
     /**
@@ -98,7 +107,7 @@ internal class FilteringCallback(
             return update
         }
         val state = update.state
-        val result = filters.applyToPacked(state, operation)
+        val result = filters.applyToPacked(state, operation, eventContext = null)
         return when {
             result === state -> update
             result == null -> update.toBuilder()
@@ -111,76 +120,30 @@ internal class FilteringCallback(
     }
 
     /**
-     * Filters the messages of the events of the given update.
+     * Filters the event messages of the given update.
      *
-     * @return The given update if the filters changed nothing, its copy with the events
-     *   that are left, or `null` if no events are left.
+     * @return The given update if the filters changed nothing, its copy with the messages
+     *   that are left, or `null` if no messages are left.
      */
     private fun withEventUpdates(
         update: SubscriptionUpdate,
-        operation: ReadSideOperation
+        operation: ReadSideOperation,
+        eventContext: EventContext
     ): @NonValidated SubscriptionUpdate? {
-        val events = update.eventUpdates.eventList
-        val kept = events.mapNotNull { filtered(it, operation) }
+        val messages = update.eventUpdates.messageList
+        val kept = messages.mapNotNull { filters.applyToPacked(it, operation, eventContext) }
         return when {
-            kept.sameAs(events) -> update
+            kept.sameAs(messages) -> update
             kept.isEmpty() -> null
             else -> {
                 val eventUpdates = update.eventUpdates.toBuilder()
-                    .clearEvent()
-                    .addAllEvent(kept)
+                    .clearMessage()
+                    .addAllMessage(kept)
                     .buildPartial()
                 update.toBuilder()
                     .setEventUpdates(eventUpdates)
                     .buildPartial()
             }
         }
-    }
-
-    /**
-     * Filters the given event: its message, and then its context.
-     *
-     * The message goes to the filters as the message that the subscription returns.
-     *
-     * @return The given event if the filters changed nothing, its copy with what
-     *   the filters changed, or `null` if a filter removed the message.
-     */
-    private fun filtered(event: Event, operation: ReadSideOperation): @NonValidated Event? =
-        filters.applyToPacked(event.message, operation)
-            ?.let { message -> withContextFiltered(event, message, operation) }
-
-    /**
-     * Filters the context of the given event, whose message is already filtered.
-     *
-     * The context goes to the filters that handle held messages, as a message that
-     * the event holds. So do the messages that the context holds, such as the command
-     * that a rejection is about.
-     *
-     * @param message The message of the event as the filters left it.
-     * @return The given event if the filters changed nothing in it, or its copy with
-     *   the given message and the filtered context.
-     */
-    private fun withContextFiltered(
-        event: Event,
-        message: AnyProto,
-        operation: ReadSideOperation
-    ): @NonValidated Event {
-        val context = event.context
-        val kept = filters.applyToHeld(context, event, contextField, operation)
-        if (message === event.message && kept === context) {
-            return event
-        }
-        val builder = event.toBuilder()
-            .setMessage(message)
-        if (kept == null) builder.clearContext() else builder.setContext(kept)
-        return builder.buildPartial()
-    }
-
-    private companion object {
-
-        /**
-         * The place of the context in an event.
-         */
-        val contextField = ReadSideField("context")
     }
 }

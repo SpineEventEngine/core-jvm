@@ -48,7 +48,8 @@ internal class UpdateHandlerSpec : LoggingTest(EventUpdateHandler::class.java, L
 
     @Test
     fun `log the failure of the callback, naming the subscription`() {
-        handler.setCallback { error("The callback fails on purpose.") }
+        val failing = SubscriptionCallback { error("The callback fails on purpose.") }
+        handler.setCallback(FilteringCallback(failing, ReadSideFilters.none()))
 
         handler.handle(projectCreatedEnvelope(eventId))
 

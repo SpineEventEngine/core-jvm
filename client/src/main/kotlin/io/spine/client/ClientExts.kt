@@ -91,7 +91,7 @@ public fun ClientRequest.subscribe(
  * can cancel its subscription:
  * ```kotlin
  * client.onBehalfOf(user).command(assignTask) {
- *     observe<TaskAssigned> { event, _, subscription ->
+ *     observe<TaskAssigned> { event, subscription ->
  *         show(event)
  *         subscription.cancel()
  *     }
@@ -115,33 +115,18 @@ public fun Subscription.cancel(): Boolean = client.subscriptions().cancel(this)
  * @see CommandRequest.observe
  */
 @JvmSynthetic
-@JvmName("observeEvent")
-@CanIgnoreReturnValue
-public inline fun <reified E : EventMessage> CommandRequest.observe(
-    consumer: Consumer<E>
-): CommandRequest = observe(E::class.java, consumer)
-
-/**
- * Adds the passed consumer of event messages and their contexts to the subscribers of
- * the events of the type [E].
- *
- * @see CommandRequest.observe
- */
-@JvmSynthetic
-@JvmName("observeEventWithContext")
 @CanIgnoreReturnValue
 public inline fun <reified E : EventMessage> CommandRequest.observe(
     consumer: EventConsumer<E>
 ): CommandRequest = observe(E::class.java, consumer)
 
 /**
- * Adds the passed consumer of event messages, their contexts, and the subscription to
- * the subscribers of the events of the type [E].
+ * Adds the passed consumer of event messages and the subscription to the subscribers of
+ * the events of the type [E].
  *
  * @see CommandRequest.observe
  */
 @JvmSynthetic
-@JvmName("observeEventWithSubscription")
 @CanIgnoreReturnValue
 public inline fun <reified E : EventMessage> CommandRequest.observe(
     consumer: SubscribedEventConsumer<E>
@@ -153,7 +138,6 @@ public inline fun <reified E : EventMessage> CommandRequest.observe(
  * @see CommandRequest.observe
  */
 @JvmSynthetic
-@JvmName("observeState")
 @CanIgnoreReturnValue
 public inline fun <reified S : EntityState<*>> CommandRequest.observe(
     configure: Consumer<StateTarget<S>>

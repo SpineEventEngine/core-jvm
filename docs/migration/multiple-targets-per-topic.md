@@ -34,7 +34,7 @@ Each update names the target that it matches.
 | A topic in JSON | `"target": { … }` | `"target": [ { … } ]` |
 | Several targets in one client request | — | **`.800`**: `ClientRequest.subscribe()` returns a `TopicRequest` |
 | `CommandRequest.post()` | `ImmutableSet<Subscription>`, one for each event type | **`.800`**: one `Subscription`, or `null` on a refusal |
-| Entity states in the outcome of a command | — | **`.800`**: `observe(Class, Consumer<StateTarget>)`; in Java, `observeState()` |
+| Entity states in the outcome of a command | — | **`.800`**: `observe(Class, Consumer<StateTarget>)`; in Java, `observeState()` until `.1100` |
 | `CommandRequest.onConsumingError()` | `ConsumerErrorHandler<EventMessage>` | **`.800`**: `ConsumerErrorHandler<Message>` |
 
 In `2.0.0-SNAPSHOT.790`, the client requests of `Client`, such as `subscribeTo()`,
@@ -232,7 +232,8 @@ if (subscription != null) {
 
 Java calls the method for entity states `observeState()`, because the versions of
 `observe(Class, Consumer)` for events and for entity states would have the same signature
-after type erasure.
+after type erasure. Since `2.0.0-SNAPSHOT.1100`, it is `observe()` in Java too. See
+[Client applications get events without their contexts](event-updates-without-context.md).
 
 An entity state does not refer to the command that changed it. A target of states without IDs
 or filters gets every change of the entities of its type, so name the IDs of the entities that

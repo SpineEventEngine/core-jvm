@@ -14,10 +14,12 @@
 
 package io.spine.server.stand
 
+import com.google.protobuf.Message
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.spine.base.EventMessage
 import io.spine.base.Identifier
 import io.spine.client.EntityId
 import io.spine.client.EntityStateUpdate
@@ -28,9 +30,7 @@ import io.spine.client.SubscriptionUpdate
 import io.spine.client.Targets.allOf
 import io.spine.client.Targets.composeTarget
 import io.spine.core.Command
-import io.spine.core.Event
 import io.spine.core.EventContext
-import io.spine.core.RejectionEventContext
 import io.spine.core.copy
 import io.spine.core.event
 import io.spine.core.eventId
@@ -48,11 +48,11 @@ import io.spine.server.type.given.GivenEvent
 import io.spine.test.aggregate.AggProject
 import io.spine.test.aggregate.command.AggStartProject
 import io.spine.test.aggregate.command.aggStartProject
-import io.spine.test.aggregate.command.copy
 import io.spine.test.aggregate.copy
 import io.spine.test.aggregate.rejection.Rejections.AggCannotStartArchivedProject
 import io.spine.test.aggregate.rejection.aggCannotStartArchivedProject
 import io.spine.test.event.ProjectCreated
+import io.spine.test.event.ProjectId
 import io.spine.test.event.copy
 import io.spine.test.event.projectCreated
 import io.spine.testing.client.TestActorRequestFactory
@@ -150,6 +150,20 @@ internal class SubscriptionRecordFilteringSpec {
         }
 
         @Test
+        fun `give the filters no event context`() {
+            val contexts = mutableListOf<EventContext?>()
+            val recording = readSideFilter<AggProject> { project, context ->
+                contexts += context.eventContext
+                project
+            }
+            val record = activeRecord(subscription, recording)
+
+            record.update(changedTo(projectWithName("Public")))
+
+            contexts shouldContainExactly listOf(null)
+        }
+
+        @Test
         @MuteLogging
         fun `withhold the update if a filter fails, and deliver the next ones`() {
             val failing = readSideFilter<AggProject> { project, _ ->
@@ -194,101 +208,73 @@ internal class SubscriptionRecordFilteringSpec {
 
             record.update(projectCreatedEnvelope(eventId, original))
 
-            val event = callback.updates.single().eventUpdates.eventList.single()
-            event.id shouldBe eventId
-            AnyPacker.unpack(event.message) shouldBe original.copy { projectId = masked }
-        }
-    }
-
-    @Nested inner class
-    `for the context of an event, which here tells about a rejected command,` {
-
-        private val subscription = subscription(allOf(AggCannotStartArchivedProject::class.java))
-        private val command = aggStartProject { projectId = projectId("archived") }
-        private val masked = command.copy { projectId = projectId("masked") }
-
-        @Test
-        @Suppress("DEPRECATION") // The deprecated field of the context may have the command.
-        fun `filter the command in both fields that have it`() {
-            val masking = readSideFilter<AggStartProject>(nested = true) { _, _ -> masked }
-            val record = activeRecord(subscription, masking)
-
-            record.update(rejectionOf(command))
-
-            val rejection = callback.singleEvent().context.rejection
-            AnyPacker.unpack(rejection.command.message) shouldBe masked
-            AnyPacker.unpack(rejection.commandMessage) shouldBe masked
+            callback.singleEvent() shouldBe original.copy { projectId = masked }
         }
 
         @Test
-        fun `not give the command to a filter that handles only returned messages`() {
-            val forReturned = readSideFilter<AggStartProject> { _, _ -> masked }
-            val record = activeRecord(subscription, forReturned)
-            val rejection = rejectionOf(command)
-
-            record.update(rejection)
-
-            callback.singleEvent() shouldBe rejection.outerObject()
-        }
-
-        @Test
-        fun `tell a filter which message holds the command, and in which field`() {
-            val calls = mutableListOf<ReadSideContext>()
-            val recording = readSideFilter<AggStartProject>(nested = true) { command, context ->
-                calls.add(context)
-                command
+        fun `give the filters the context of the event`() {
+            val contexts = mutableListOf<EventContext?>()
+            val recording = readSideFilter<ProjectCreated> { event, context ->
+                contexts += context.eventContext
+                event
             }
             val record = activeRecord(subscription, recording)
+            val event = projectCreatedEnvelope(eventId)
 
-            record.update(rejectionOf(command))
+            record.update(event)
 
-            calls.map { it.field } shouldContainExactly listOf(
-                ReadSideField("command_message"),
-                ReadSideField("message")
-            )
-            calls[0].parent.shouldBeInstanceOf<RejectionEventContext>()
-            calls[1].parent.shouldBeInstanceOf<Command>()
+            contexts shouldContainExactly listOf(event.context())
         }
 
         @Test
-        fun `give the context to a filter as a message that the event holds`() {
-            val calls = mutableListOf<ReadSideContext>()
-            val recording = readSideFilter<EventContext>(nested = true) { context, call ->
-                calls.add(call)
+        fun `give the context of the event to the filters of the messages that it holds`() {
+            val contexts = mutableListOf<EventContext?>()
+            val recording = readSideFilter<ProjectId>(nested = true) { id, context ->
+                contexts += context.eventContext
+                id
+            }
+            val record = activeRecord(subscription, recording)
+            val event = projectCreatedEnvelope(eventId)
+
+            record.update(event)
+
+            contexts shouldContainExactly listOf(event.context())
+        }
+
+        @Test
+        fun `let a filter remove the event by its context`() {
+            val event = projectCreatedEnvelope(eventId)
+            val causedBy = event.context().actorContext().actor
+            val removing = readSideFilter<ProjectCreated> { message, context ->
+                val actor = context.eventContext?.actorContext()?.actor
+                if (actor == causedBy) null else message
+            }
+            val record = activeRecord(subscription, removing)
+
+            record.update(event)
+
+            callback.updates.shouldBeEmpty()
+        }
+
+        @Test
+        fun `not filter the context of the event as a message`() {
+            val calls = mutableListOf<Message>()
+            val ofContexts = readSideFilter<EventContext>(nested = true) { context, _ ->
+                calls += context
                 context
             }
-            val record = activeRecord(subscription, recording)
-            val rejection = rejectionOf(command)
+            val ofCommands = readSideFilter<Command>(nested = true) { command, _ ->
+                calls += command
+                command
+            }
+            val rejections = subscription(allOf(AggCannotStartArchivedProject::class.java))
+            val record = activeRecord(rejections, ofContexts, ofCommands)
+            val rejection = rejectionOf(aggStartProject { projectId = projectId("archived") })
 
             record.update(rejection)
 
-            val call = calls.first()
-            call.parent shouldBe rejection.outerObject()
-            call.field shouldBe ReadSideField("context")
-        }
-
-        @Test
-        fun `take a message that a filter removes out of the context`() {
-            val removing = readSideFilter<Command>(nested = true) { _, _ -> null }
-            val record = activeRecord(subscription, removing)
-
-            record.update(rejectionOf(command))
-
-            val event = callback.singleEvent()
-            event.context.rejection.hasCommand() shouldBe false
-            event.hasMessage() shouldBe true
-        }
-
-        @Test
-        fun `take the context that a filter removes out of the event`() {
-            val removing = readSideFilter<EventContext>(nested = true) { _, _ -> null }
-            val record = activeRecord(subscription, removing)
-
-            record.update(rejectionOf(command))
-
-            val event = callback.singleEvent()
-            event.hasContext() shouldBe false
-            event.hasMessage() shouldBe true
+            callback.singleEvent() shouldBe rejection.message()
+            calls.shouldBeEmpty()
         }
     }
 
@@ -349,17 +335,12 @@ private fun changedTo(state: AggProject): EventEnvelope =
 /**
  * Creates the event telling that the given command is rejected.
  *
- * The context of the event has the command in both fields that may have it: in the current
- * one, and in the deprecated one.
+ * The context of the event has the command.
  */
-@Suppress("DEPRECATION") // The deprecated field is filled on purpose.
 private fun rejectionOf(message: AggStartProject): EventEnvelope {
     val rejected = TestActorRequestFactory(SubscriptionRecordFilteringSpec::class.java)
         .createCommand(message)
-    val rejectionContext = rejectionEventContext {
-        command = rejected
-        commandMessage = rejected.message
-    }
+    val rejectionContext = rejectionEventContext { command = rejected }
     val occurred = event {
         id = GivenEvent.someId()
         this.message = AnyPacker.pack(
@@ -400,8 +381,8 @@ private class UpdateCollector : SubscriptionCallback {
         received.last().entityUpdates.updateList.single()
 
     /**
-     * Obtains the only event of the last received update.
+     * Obtains the message of the only event of the last received update.
      */
-    fun singleEvent(): Event =
-        received.last().eventUpdates.eventList.single()
+    fun singleEvent(): EventMessage =
+        received.last().eventMessages().single()
 }

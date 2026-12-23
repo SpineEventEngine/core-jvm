@@ -54,7 +54,7 @@ internal fun <S : EntityState<*>> SubscribedStateConsumer<S>.of(
  * Passes entity states to the [delegate] together with the [subscription].
  *
  * This is a data class because [Consumers] tells the consumers apart by equality. So a consumer
- * added twice gets each message once, as other consumers do.
+ * added twice gets each message once.
  */
 private data class BoundStateConsumer<S : EntityState<*>>(
     private val delegate: SubscribedStateConsumer<S>,

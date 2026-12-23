@@ -66,10 +66,6 @@ import com.google.protobuf.Any as AnyProto
  * packed as `Any`. The [context][ReadSideContext] tells which message holds the filtered
  * one, and in which field.
  *
- * A subscriber to an event type gets each event with its context, and the context holds
- * messages too. For example, the context of a rejection has the command that was rejected.
- * These messages also go to a filter created with [nested] set to `true`.
- *
  * ## Where a filter is added
  *
  * A filter [added to a Bounded Context][io.spine.server.BoundedContextBuilder.addReadSideFilter]
@@ -94,6 +90,24 @@ import com.google.protobuf.Any as AnyProto
  * each read of its handler, it is the actor of the Application Query.
  * The [context][ReadSideContext.enclosingAppQuery] of a call tells if the read is made by
  * such a handler.
+ *
+ * ## Who caused the event
+ *
+ * A filter of an event message may also need to know about the event itself. If the message
+ * goes to a subscriber, the [event context][ReadSideContext.eventContext] of a call is
+ * the context of this event. For example, a filter can show an event only to the user who
+ * caused it:
+ * ```
+ * class OwnEventsOnly : ReadSideFilter<TaskAssigned>() {
+ *
+ *     override fun filter(message: TaskAssigned, context: ReadSideContext): TaskAssigned? {
+ *         val causedBy = context.eventContext?.actorContext()?.actor
+ *         return if (causedBy == context.actorContext.actor) message else null
+ *     }
+ * }
+ * ```
+ *
+ * ## The order of filters
  *
  * The filters of one message type run in the order of adding. Each of them gets the message
  * that the previous filter returned, and the first filter that returns `null` removes
