@@ -153,7 +153,7 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
      * If the activation fails or is not confirmed
      * [in time][Client.Builder.activationTimeout], the error goes to
      * the [streaming error handler][onStreamingError], and the returned subscription brings
-     * no updates.
+     * no updates. There is no need to cancel it.
      *
      * The subscription should be [cancelled][Subscriptions.cancel] when the client
      * no longer needs its updates.

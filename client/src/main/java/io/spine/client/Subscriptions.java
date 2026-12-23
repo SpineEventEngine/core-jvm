@@ -17,7 +17,6 @@ package io.spine.client;
 import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.grpc.ManagedChannel;
-import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import io.spine.annotation.VisibleForTesting;
 import io.spine.base.Identifier;
@@ -29,10 +28,10 @@ import io.spine.logging.Logger;
 import io.spine.logging.WithLogging;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.collect.ImmutableList.toImmutableList;
@@ -40,7 +39,6 @@ import static io.spine.grpc.StreamObservers.errorCaseOf;
 import static io.spine.grpc.StreamObservers.noOpObserver;
 import static io.spine.type.ProtoTexts.shortDebugString;
 import static java.lang.String.format;
-import static java.util.Collections.synchronizedSet;
 
 /**
  * Maintains the list of the <strong>active</strong> subscriptions created by the {@link Client}.
@@ -73,10 +71,14 @@ public final class Subscriptions implements WithLogging {
 
     private final SubscriptionServiceStub service;
     private final SubscriptionServiceBlockingStub blockingServiceStub;
-    private final Set<Subscription> items;
 
-    /** The subscriptions whose cancellation was requested, but not answered by the server yet. */
-    private final Set<Subscription> cancelling;
+    /**
+     * The subscriptions of the client with their states.
+     *
+     * <p>Each change of a state is one atomic operation of the map, so only one of
+     * the concurrent attempts to cancel a subscription sends the request.
+     */
+    private final ConcurrentMap<Subscription, State> items;
 
     /** How long to wait for the server to confirm that a subscription is active. */
     private final Timeout activationTimeout;
@@ -92,8 +94,7 @@ public final class Subscriptions implements WithLogging {
         this.activationTimeout = activationTimeout;
         this.streamingErrorHandler = streamingErrorHandler;
         this.serverErrorHandler = serverErrorHandler;
-        this.items = synchronizedSet(new HashSet<>());
-        this.cancelling = synchronizedSet(new HashSet<>());
+        this.items = new ConcurrentHashMap<>();
     }
 
     /**
@@ -146,7 +147,8 @@ public final class Subscriptions implements WithLogging {
      * <p>The updates of the subscription go to the consumers of the targets that they match.
      *
      * <p>If the activation fails, or the server does not confirm it in time, the error goes to
-     * the handler of streaming errors. The returned subscription then brings no updates.
+     * the handler of streaming errors. The returned subscription then brings no updates, and
+     * there is no need to cancel it.
      *
      * @param topics
      *         the factory of the topic
@@ -181,11 +183,8 @@ public final class Subscriptions implements WithLogging {
                                               List<ObservedTarget> targets,
                                               @Nullable ErrorHandler streamingErrorHandler) {
         var subscription = create(topics, targets);
-        if (activate(subscription, targets, streamingErrorHandler)) {
-            return subscription;
-        }
-        discard(subscription);
-        return null;
+        var active = activate(subscription, targets, streamingErrorHandler);
+        return active ? subscription : null;
     }
 
     /**
@@ -204,12 +203,11 @@ public final class Subscriptions implements WithLogging {
      * Activates the subscription, and waits until the server confirms that.
      *
      * <p>Remembers the subscription first, because its updates may come before this
-     * method returns.
+     * method returns. If the activation fails, discards the subscription.
      *
      * @return {@code true} if the subscription is active
      * @throws io.grpc.StatusRuntimeException
-     *         if the current thread is interrupted; the subscription is then discarded, because
-     *         the caller does not get it
+     *         if the current thread is interrupted
      */
     private boolean activate(Subscription subscription,
                              List<ObservedTarget> targets,
@@ -221,27 +219,33 @@ public final class Subscriptions implements WithLogging {
         var observer = new RoutingObserver(observers, streamingErrorHandler);
         var waiter = new ActivationWaiter(observer, activationTimeout);
         service.activate(subscription, waiter);
+        var active = false;
         try {
-            return waiter.await();
-        } catch (StatusRuntimeException e) {
-            discard(subscription);
-            throw e;
+            active = waiter.await();
+        } finally {
+            if (!active) {
+                discard(subscription);
+            }
         }
+        return active;
     }
 
     /**
-     * Forgets the subscription that was not activated, and asks the server to cancel it.
+     * Forgets the subscription that was not activated, and asks the server to cancel it,
+     * unless that is already requested.
      *
      * <p>The server may have cancelled the subscription already, so its answer is ignored.
      */
     private void discard(Subscription subscription) {
-        items.remove(subscription);
-        service.cancel(subscription, noOpObserver());
+        var previous = items.remove(subscription);
+        if (previous == State.KNOWN) {
+            service.cancel(subscription, noOpObserver());
+        }
     }
 
     /** Remembers the passed subscription for future use. */
     private void add(Subscription s) {
-        items.add(checkNotNull(s));
+        items.put(checkNotNull(s), State.KNOWN);
     }
 
     /**
@@ -262,17 +266,11 @@ public final class Subscriptions implements WithLogging {
     @CanIgnoreReturnValue
     public boolean cancel(Subscription s) {
         checkNotNull(s);
-        if (!cancelling.add(s)) {
-            return false;
+        var requested = items.replace(s, State.KNOWN, State.CANCELLING);
+        if (requested) {
+            service.cancel(s, new CancellationObserver(s));
         }
-        // Check this only after the mark is set. Otherwise, the server may confirm the previous
-        // cancellation between the two checks, and the client would send another request.
-        if (!items.contains(s)) {
-            cancelling.remove(s);
-            return false;
-        }
-        service.cancel(s, new CancellationObserver(s));
-        return true;
+        return requested;
     }
 
     /**
@@ -280,13 +278,13 @@ public final class Subscriptions implements WithLogging {
      */
     public void cancelAll() {
         // Create the copy for iterating to avoid `ConcurrentModificationException` on removal.
-        ImmutableSet.copyOf(items)
+        ImmutableSet.copyOf(items.keySet())
                     .forEach(this::cancel);
     }
 
     @VisibleForTesting
     boolean contains(Subscription s) {
-        return items.contains(s);
+        return items.containsKey(s);
     }
 
     /**
@@ -294,6 +292,18 @@ public final class Subscriptions implements WithLogging {
      */
     public boolean isEmpty() {
         return items.isEmpty();
+    }
+
+    /**
+     * The state of a subscription that the client remembers.
+     */
+    private enum State {
+
+        /** The subscription is made, and its cancellation is not requested. */
+        KNOWN,
+
+        /** The cancellation is requested, but the server has not answered yet. */
+        CANCELLING
     }
 
     /**
@@ -328,7 +338,8 @@ public final class Subscriptions implements WithLogging {
 
         @Override
         public void onError(Throwable t) {
-            cancelling.remove(subscription);
+            // Allow another attempt.
+            items.replace(subscription, State.CANCELLING, State.KNOWN);
             errorCaseOf(t).ifPresentOrElse(
                     errorCase -> serverErrorHandler().accept(subscription, errorCase),
                     () -> streamingErrorHandler().accept(t)
@@ -337,9 +348,7 @@ public final class Subscriptions implements WithLogging {
 
         @Override
         public void onCompleted() {
-            // The order matters: `cancel()` checks `items` after it sets the mark in `cancelling`.
             items.remove(subscription);
-            cancelling.remove(subscription);
         }
 
         private ErrorHandler streamingErrorHandler() {

@@ -107,7 +107,8 @@ message SubscriptionUpdate {
     // Each subscription update delivers either entity state updates or events that occurred in the
     // system.
     //
-    // If not set, the message confirms that the subscription is active.
+    // If not set, and the `response` is `OK`, the message confirms that the subscription is active.
+    // If not set, and the `response` is not `OK`, the subscription is not active.
     //
     oneof update {
 
