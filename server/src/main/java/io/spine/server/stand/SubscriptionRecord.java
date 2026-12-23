@@ -172,7 +172,7 @@ final class SubscriptionRecord implements WithLogging {
      * the subscription no more, and is {@linkplain SubscriptionCallback#onCancelled() told}
      * about it.
      *
-     * <p>The handlers deliver the updates through the read-side filters of the record.
+     * <p>The handlers pass the updates through the read-side filters of the record.
      * The record still remembers the given callback, which is the one that
      * the registry looks the record up by.
      *

@@ -68,8 +68,7 @@ type gives the client the event messages and nothing else. The server side, the 
     only the events that originate from the command.
   - Rewrite the specs that read `Event` from an update: `SubscriptionRecordTest`,
     `SubscriptionService*Spec`, `StandFilterFailureSpec`, `SubscriptionRecordMultiTargetSpec`,
-    `ThirdPartyContextSubscriptionSpec`, `StandTestEnv`, `ActivationWaiterSpec`,
-    `RoutingObserverSpec`.
+    `ThirdPartyContextSubscriptionSpec`, `StandTestEnv`, `RoutingObserverSpec`.
   - `SubscriptionRecordFilteringSpec`: replace the cases about filtering the context of
     an event with the cases about `ReadSideContext.eventContext`.
   - `SubscribedConsumerSpec`, `CommandOutcomeIgTest`: consumers without the context.
@@ -89,10 +88,6 @@ the decision of the owner (2026-12-23).
 
 - `spine-ts` makes the same change in its own Protobuf copies and client, in a session of
   its own. The server and its clients upgrade together.
-
-## Open
-
-- The name of the new field of `EventUpdates`: `message` is proposed.
 
 ## Log
 

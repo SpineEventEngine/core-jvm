@@ -230,9 +230,9 @@ if (subscription != null) {
 }
 ```
 
-Java calls the method for entity states `observeState()`, because the versions of
-`observe(Class, Consumer)` for events and for entity states would have the same signature
-after type erasure. Since `2.0.0-SNAPSHOT.1100`, it is `observe()` in Java too. See
+Before `2.0.0-SNAPSHOT.1100`, Java calls the method for entity states `observeState()`, because
+the versions of `observe(Class, Consumer)` for events and for entity states have the same
+signature after type erasure. Since `2.0.0-SNAPSHOT.1100`, it is `observe()` in Java too. See
 [Client applications get events without their contexts](event-updates-without-context.md).
 
 An entity state does not refer to the command that changed it. A target of states without IDs

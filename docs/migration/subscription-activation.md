@@ -83,9 +83,8 @@ no such problem.
 
 ## 4. Cancel the subscription in a consumer that accepts it
 
-The examples in this section are for `2.0.0-SNAPSHOT.1090`. Since `2.0.0-SNAPSHOT.1100`, a consumer
-of events gets no context, so a consumer that accepts the subscription takes
-`(event, subscription)`. See
+This section describes `2.0.0-SNAPSHOT.1090`. Since `2.0.0-SNAPSHOT.1100`, a consumer of events
+gets no context, so a consumer that accepts the subscription takes `(event, subscription)`. See
 [Client applications get events without their contexts](event-updates-without-context.md).
 
 The consumers may be called before `post()` returns, so they should not use the returned

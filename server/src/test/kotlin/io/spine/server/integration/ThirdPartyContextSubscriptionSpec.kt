@@ -193,7 +193,7 @@ internal class ThirdPartyContextSubscriptionSpec {
             }
 
         /**
-         * Obtains the messages of the events of the given type delivered to the subscriber.
+         * Obtains the messages of the events of the given type that the subscriber got.
          */
         inline fun <reified E : EventMessage> MemoizingObserver<SubscriptionUpdate>.events() =
             responses()

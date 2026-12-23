@@ -103,8 +103,8 @@ message SubscriptionUpdate {
     //
     reserved 11;
 
-    // Each subscription update delivers either entity state updates or events that occurred in the
-    // system.
+    // Each subscription update has either entity state updates or the messages of the events
+    // that occurred in the system.
     //
     // If not set, and the `response` is `OK`, the message confirms that the subscription is active.
     // If not set, and the `response` is not `OK`, the subscription is not active.
@@ -114,7 +114,7 @@ message SubscriptionUpdate {
         // The entity state updates if it's an entity subscription.
         EntityUpdates entity_updates = 12;
 
-        // The new events that occurred in the system if it's an event subscription.
+        // The messages of the new events that occurred in the system if it's an event subscription.
         EventUpdates event_updates = 13;
     }
 }

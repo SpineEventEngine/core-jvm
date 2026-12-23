@@ -2,7 +2,8 @@
 
 This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.1100`. Upgrade the servers
 together with their clients. Change the client code that reads `EventContext` in a consumer of
-events, or passes a `Consumer` variable to `observe()`. Check the read-side filters that handle
+events, passes a `Consumer` variable to `observe()`, or uses an API that
+[the table below](#at-a-glance) lists as removed. Check the read-side filters that handle
 the context of an event.
 
 ## What changed, in one paragraph
@@ -37,6 +38,10 @@ contexts. On the server side, only the read-side filters see a difference: see
 
 The field with the events has a new number and a new type. A client and a server of different
 versions do not fail, but the client gets no events.
+
+Recompile the client code, and the libraries that call `CommandRequest.observe()`. In the compiled
+code, `observe(Class, Consumer)` was the method for events, and now it is the method for entity
+states. So code that is not recompiled may call the wrong method.
 
 ## 2. Update the consumers
 
@@ -133,7 +138,8 @@ client.onBehalfOf(user)
       .post();
 ```
 
-`CommandRequest` also delivers only the events that originate from its command, as before.
+The consumers added to a `CommandRequest` also get only the events that originate from its command,
+as before.
 
 ## 5. Read the context of an event in a read-side filter
 

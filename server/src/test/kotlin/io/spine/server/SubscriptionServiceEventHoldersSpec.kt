@@ -244,7 +244,7 @@ internal class SubscriptionServiceEventHoldersSpec {
     }
 
     /**
-     * Obtains the messages of the events delivered to the subscriber.
+     * Obtains the messages of the events that the subscriber got.
      */
     private fun MemoizingObserver<SubscriptionUpdate>.events(): List<EventMessage> =
         responses().flatMap { it.eventMessages() }

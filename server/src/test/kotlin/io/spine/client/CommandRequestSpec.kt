@@ -139,7 +139,7 @@ internal class CommandRequestSpec : AbstractClientTest() {
     }
 
     @Test
-    fun `deliver an event once to an 'EventConsumer' added twice`() {
+    fun `pass an event once to an 'EventConsumer' added twice`() {
         val created = mutableListOf<CTaskCreated>()
         val consumer = EventConsumer<CTaskCreated> { e -> created += e }
         val command = createTask()

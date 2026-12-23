@@ -80,7 +80,9 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
         eventContext: EventContext?
     ): @NonValidated Message? =
         stages.fold<FilterStage, Message?>(message) { current, stage ->
-            current?.let { stage.applyTo(it, operation, eventContext) }
+            current?.let {
+                stage.applyTo(message = it, operation = operation, eventContext = eventContext)
+            }
         }
 
     /**
@@ -107,7 +109,7 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
             return packed
         }
         val message = AnyPacker.unpack(packed)
-        val result = applyTo(message, operation, eventContext)
+        val result = applyTo(message = message, operation = operation, eventContext = eventContext)
         return when {
             result == null -> null
             result === message -> packed
@@ -158,7 +160,7 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
         operation: ReadSideOperation
     ): @NonValidated EntityStateWithVersion? {
         val packed = state.state
-        val result = applyToPacked(packed, operation, eventContext = null)
+        val result = applyToPacked(packed = packed, operation = operation, eventContext = null)
         return when {
             result == null -> null
             result === packed -> state

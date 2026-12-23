@@ -42,8 +42,8 @@ internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Le
     private val second = RecordingObserver<ClProjectCreated>()
     private val observer = RoutingObserver(
         targets = listOf(
-            EventTargetObserver(target(), ClProjectCreated::class.java, first),
-            EventTargetObserver(target(), ClProjectCreated::class.java, second)
+            observerOf(first),
+            observerOf(second)
         ),
         streamingErrors = null
     )
@@ -88,8 +88,8 @@ internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Le
         val errors = mutableListOf<Throwable>()
         val withHandler = RoutingObserver(
             targets = listOf(
-                EventTargetObserver(target(), ClProjectCreated::class.java, first),
-                EventTargetObserver(target(), ClProjectCreated::class.java, second)
+                observerOf(first),
+                observerOf(second)
             ),
             streamingErrors = ErrorHandler { errors += it }
         )
@@ -131,6 +131,14 @@ internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Le
         record.isError()
         record.hasMessageThat().contains("Error receiving the updates of the subscription")
     }
+
+    private fun observerOf(
+        events: RecordingObserver<ClProjectCreated>
+    ): EventTargetObserver<ClProjectCreated> = EventTargetObserver(
+        target = target(),
+        type = ClProjectCreated::class.java,
+        observer = events
+    )
 
     private fun target(): @NonValidated Target =
         Target.newBuilder()

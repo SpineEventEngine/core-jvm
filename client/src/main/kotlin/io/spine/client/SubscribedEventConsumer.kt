@@ -17,7 +17,7 @@ package io.spine.client
 import io.spine.base.EventMessage
 
 /**
- * Accepts an event message and the subscription that delivers the event.
+ * Accepts an event message and the subscription that brings the event.
  *
  * The consumer may cancel the subscription when it needs no more messages:
  * ```java
@@ -27,7 +27,7 @@ import io.spine.base.EventMessage
  * }
  * ```
  *
- * The cancellation ends the delivery to all the consumers of the subscription.
+ * The cancellation stops the updates for all the consumers of the subscription.
  *
  * @param E The type of the event message.
  * @see Subscriptions.cancel
@@ -38,7 +38,7 @@ public fun interface SubscribedEventConsumer<E : EventMessage> {
      * Accepts the event.
      *
      * @param event The event message.
-     * @param subscription The subscription that delivers the event.
+     * @param subscription The subscription that brings the event.
      */
     public fun accept(event: E, subscription: Subscription)
 }
