@@ -42,7 +42,8 @@ public fun actorRequestFactory(actor: UserId): ActorRequestFactory =
  * @param message The command to post.
  * @param configure Configures the request: what to observe, and the error handlers.
  * @return The subscription to the outcome of the command, or `null` if the server
- *   refused the subscription or the command with an error case.
+ *   refused the subscription or the command with an error case, or if the subscription
+ *   could not be activated.
  * @throws IllegalStateException If the block requests nothing to observe.
  * @throws io.grpc.StatusRuntimeException If the subscription fails without an error case,
  *   or the command cannot be sent.
@@ -51,8 +52,12 @@ public fun actorRequestFactory(actor: UserId): ActorRequestFactory =
 @JvmSynthetic
 public fun ClientRequest.command(
     message: CommandMessage,
-    configure: CommandRequest.() -> Unit
-): Subscription? = command(message).apply(configure).post()
+    configure: context(Client) CommandRequest.() -> Unit
+): Subscription? {
+    val request = command(message)
+    configure(client(), request)
+    return request.post()
+}
 
 /**
  * Subscribes to the targets that the [configure] block adds.
@@ -71,8 +76,38 @@ public fun ClientRequest.command(
  * @see TopicRequest.post
  */
 @JvmSynthetic
-public fun ClientRequest.subscribe(configure: TopicRequest.() -> Unit): Subscription =
-    subscribe().apply(configure).post()
+public fun ClientRequest.subscribe(
+    configure: context(Client) TopicRequest.() -> Unit
+): Subscription {
+    val request = subscribe()
+    configure(client(), request)
+    return request.post()
+}
+
+/**
+ * Requests the cancellation of this subscription made by the client in the context.
+ *
+ * The blocks of [command] and [subscribe] have the client in the context, so a consumer
+ * can cancel its subscription:
+ * ```kotlin
+ * client.onBehalfOf(user).command(assignTask) {
+ *     observe<TaskAssigned> { event, _, subscription ->
+ *         show(event)
+ *         subscription.cancel()
+ *     }
+ * }
+ * ```
+ *
+ * Elsewhere, provide the client with `context(client) { subscription.cancel() }`.
+ *
+ * @return `true` if the cancellation was requested, `false` if the subscription is unknown,
+ *   already cancelled, or being cancelled.
+ * @see Subscriptions.cancel
+ */
+context(client: Client)
+@JvmSynthetic
+@CanIgnoreReturnValue
+public fun Subscription.cancel(): Boolean = client.subscriptions().cancel(this)
 
 /**
  * Adds the passed consumer to the subscribers of the events of the type [E].
@@ -97,6 +132,19 @@ public inline fun <reified E : EventMessage> CommandRequest.observe(
 @CanIgnoreReturnValue
 public inline fun <reified E : EventMessage> CommandRequest.observe(
     consumer: EventConsumer<E>
+): CommandRequest = observe(E::class.java, consumer)
+
+/**
+ * Adds the passed consumer of event messages, their contexts, and the subscription to
+ * the subscribers of the events of the type [E].
+ *
+ * @see CommandRequest.observe
+ */
+@JvmSynthetic
+@JvmName("observeEventWithSubscription")
+@CanIgnoreReturnValue
+public inline fun <reified E : EventMessage> CommandRequest.observe(
+    consumer: SubscribedEventConsumer<E>
 ): CommandRequest = observe(E::class.java, consumer)
 
 /**

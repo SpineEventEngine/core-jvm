@@ -104,6 +104,10 @@ import kotlin.jvm.optionals.getOrNull
  * [read-side filters][io.spine.server.stand.ReadSideFilter] of the Bounded Context
  * that delivers the update, and then the filters of the application.
  *
+ * Once a subscription is active in all these contexts, the service confirms that to the client
+ * with a [SubscriptionUpdate] that carries neither entity states nor events. The client knows
+ * that it misses no updates from now on.
+ *
  * The stream of updates of a subscription completes when the subscription is cancelled.
  * If the gRPC call that activated the subscription is cancelled instead, for example, because
  * its client is gone, the service cancels the subscription.
@@ -165,8 +169,19 @@ public class SubscriptionService private constructor(
             releaseOnCancel(observer, subscription, callback)
             val responseObserver = forwardErrorsOnly<Response>(safeObserver)
             activation.serve(subscription, responseObserver, callback)
+            // If the activation failed, the stream has ended, and the guard skips this message.
+            safeObserver.onNext(confirmationOf(subscription))
         }
     }
+
+    /**
+     * Creates the message telling the client that the subscription is active.
+     */
+    private fun confirmationOf(subscription: Subscription): SubscriptionUpdate =
+        SubscriptionUpdate.newBuilder()
+            .setSubscription(subscription)
+            .setResponse(ok())
+            .build()
 
     /**
      * Makes the cancellation of the gRPC call that activates the subscription cancel

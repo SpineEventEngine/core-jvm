@@ -34,6 +34,7 @@ import io.spine.server.BoundedContextBuilder
 import io.spine.server.SubscriptionService
 import io.spine.server.application
 import io.spine.server.given.errorCase
+import io.spine.server.given.updates
 import io.spine.server.integration.given.DocumentRepository
 import io.spine.server.multiTenantContext
 import io.spine.server.serverEnvironment
@@ -81,7 +82,7 @@ internal class ThirdPartyContextSubscriptionSpec {
 
         documents.find(event.id).shouldBePresent()
         updates.error.shouldBeNull()
-        updates.responses().shouldBeEmpty()
+        updates.updates().shouldBeEmpty()
     }
 
     @Test
@@ -93,7 +94,7 @@ internal class ThirdPartyContextSubscriptionSpec {
         imports.emittedEvent(uploaded(), user)
 
         updates.error.shouldBeNull()
-        updates.responses().shouldBeEmpty()
+        updates.updates().shouldBeEmpty()
     }
 
     @Test

@@ -32,6 +32,7 @@ import io.spine.server.given.ProjectFilterProbe
 import io.spine.server.given.addingToName
 import io.spine.server.given.failingOnProject
 import io.spine.server.given.hidingProject
+import io.spine.server.given.updates
 import io.spine.server.stand.ReadSideFilter
 import io.spine.server.stand.ReadSideOperation
 import io.spine.server.stand.given.readSideFilter
@@ -108,7 +109,7 @@ internal class SubscriptionServiceReadSideFilterSpec {
             val updates = subscribeTo(AggProject::class.java)
 
             create(hidden)
-            updates.responses().shouldBeEmpty()
+            updates.updates().shouldBeEmpty()
 
             create(shown)
             updates.stateUpdates().single().project().id shouldBe shown

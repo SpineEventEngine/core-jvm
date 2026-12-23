@@ -17,9 +17,22 @@ package io.spine.server.given
 import io.grpc.stub.ServerCallStreamObserver
 import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
+import io.spine.client.SubscriptionUpdate.UpdateCase.UPDATE_NOT_SET
 import io.spine.grpc.MemoizingObserver
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.server.BoundedContext
+
+/**
+ * Drops the messages that only confirm that the subscription is active.
+ */
+internal fun List<SubscriptionUpdate>.withoutConfirmations(): List<SubscriptionUpdate> =
+    filter { it.updateCase != UPDATE_NOT_SET }
+
+/**
+ * Obtains the received updates, in the order of receiving, without the confirmations.
+ */
+internal fun MemoizingObserver<SubscriptionUpdate>.updates(): List<SubscriptionUpdate> =
+    responses().withoutConfirmations()
 
 /**
  * A server call whose cancellation handler cannot be set, as gRPC refuses it once
@@ -33,9 +46,10 @@ internal class FrozenCall : ServerCallStreamObserver<SubscriptionUpdate>() {
     private val received = mutableListOf<SubscriptionUpdate>()
 
     /**
-     * The received updates, in the order of receiving.
+     * The received updates, in the order of receiving, without the confirmations.
      */
-    val updates: List<SubscriptionUpdate> = received
+    val updates: List<SubscriptionUpdate>
+        get() = received.withoutConfirmations()
 
     override fun setOnCancelHandler(onCancelHandler: Runnable) {
         error("The call is frozen.")
