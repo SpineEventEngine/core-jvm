@@ -17,6 +17,7 @@
 package io.spine.client
 
 import com.google.protobuf.Message
+import io.spine.core.Responses
 import io.spine.protobuf.pack
 import io.spine.validation.NonValidated
 
@@ -27,6 +28,15 @@ import io.spine.validation.NonValidated
 internal fun entityUpdatesOf(vararg updates: EntityStateUpdate): @NonValidated SubscriptionUpdate =
     SubscriptionUpdate.newBuilder()
         .setEntityUpdates(entityUpdates(updates.asList()))
+        .buildPartial()
+
+/**
+ * Creates the message with which a server confirms the activation of the given subscription.
+ */
+internal fun confirmationOf(subscription: Subscription): @NonValidated SubscriptionUpdate =
+    SubscriptionUpdate.newBuilder()
+        .setSubscription(subscription)
+        .setResponse(Responses.ok())
         .buildPartial()
 
 /**

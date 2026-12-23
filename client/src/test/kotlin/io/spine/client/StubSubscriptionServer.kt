@@ -114,7 +114,7 @@ internal class StubSubscriptionServer(
             responseObserver: StreamObserver<SubscriptionUpdate>
         ) {
             if (confirmsActivation) {
-                responseObserver.onNext(SubscriptionUpdate.getDefaultInstance())
+                responseObserver.onNext(confirmationOf(request))
             }
             activation(responseObserver)
         }

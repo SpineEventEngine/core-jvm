@@ -20,6 +20,7 @@ the subscription is active.
 | `post()` of `subscribeToEvent()`, `subscribeTo()`, and `subscribe()` | may return before the subscription is active | returns when the subscription is active |
 | The activation fails | the streaming error handler gets the error, and the command is sent | the streaming error handler gets the error, the command is not sent, and `CommandRequest.post()` returns `null` |
 | The server does not confirm the activation in time | not noticed | the same as a failed activation |
+| The subscription is cancelled, or the server ends the stream, during the activation | not noticed | the same as a failed activation |
 
 The default wait is 10 seconds. To change it for all the subscriptions of a client, for example, if
 the connection is slow, set the timeout when building the client. In Kotlin:
@@ -45,7 +46,8 @@ until the timeout, and then handles the subscription as failed. A client of an e
 fails with a new server: it does not expect the confirmation, and ends the stream with an error.
 
 The confirmation is a `SubscriptionUpdate` that has the `OK` response, and carries neither entity
-states nor events.
+states nor events. If such a message has another response, the client handles it as a failed
+activation.
 
 ## 2. Update the stubs of `SubscriptionService`
 

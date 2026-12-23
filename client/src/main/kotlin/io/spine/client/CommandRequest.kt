@@ -224,11 +224,14 @@ public class CommandRequest internal constructor(
      * the server cannot be reached, the method does not post the command, and rethrows
      * the error.
      *
-     * If the server accepts the subscription, but its activation fails or is not confirmed
-     * [in time][Client.Builder.activationTimeout], the error goes to
+     * If the server accepts the subscription, but its activation fails, is cancelled, or is not
+     * confirmed [in time][Client.Builder.activationTimeout], the error goes to
      * the [streaming error handler][onStreamingError]. The method then does not post
-     * the command, and returns `null`. It does the same, but without an error, if
-     * the subscription is cancelled while it is being activated.
+     * the command, and returns `null`.
+     *
+     * The method does not check the subscription again after its activation. If the subscription
+     * fails later, for example, because the connection is lost, the error also goes to
+     * the streaming error handler, but the command may still be posted.
      *
      * The server may also refuse the command, for example, because of a validation error.
      * Then the method cancels the subscription, reports the error case to the server error

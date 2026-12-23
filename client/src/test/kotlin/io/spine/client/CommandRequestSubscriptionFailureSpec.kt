@@ -80,5 +80,25 @@ internal class CommandRequestSubscriptionFailureSpec {
                 listOf(Status.Code.UNAVAILABLE)
     }
 
+    @Test
+    fun `is ended by the server during the activation, reporting an error`() {
+        val streamingErrors = CopyOnWriteArrayList<Throwable>()
+
+        StubSubscriptionServer(commandAck = okAck()) { updates ->
+            updates.onCompleted()
+        }.use { server ->
+            val subscription = server.client.asGuest()
+                .command(cmdCreateProject { id = "ended-activation" })
+                .observe(ClProjectCreated::class.java) { }
+                .onStreamingError { streamingErrors += it }
+                .post()
+
+            subscription shouldBe null
+            server.posted.shouldBeEmpty()
+        }
+        streamingErrors.map { Status.fromThrowable(it).code } shouldContainExactly
+                listOf(Status.Code.CANCELLED)
+    }
+
     private fun okAck(): @NonValidated Ack = Ack.newBuilder().setStatus(statusOk()).buildPartial()
 }

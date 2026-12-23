@@ -28,6 +28,7 @@ import io.spine.core.ErrorCase
 import io.spine.core.ErrorCase.REQUEST_DENIED
 import io.spine.core.ErrorCase.UNSUPPORTED_REQUEST
 import io.spine.core.Response
+import io.spine.core.Responses
 import io.spine.core.Responses.errorWith
 import io.spine.core.response
 import io.spine.server.BoundedContextBuilder
@@ -194,7 +195,13 @@ private class AnsweringCancellation(
     override fun activate(
         request: Subscription,
         responseObserver: StreamObserver<SubscriptionUpdate>
-    ) = responseObserver.onNext(SubscriptionUpdate.getDefaultInstance())
+    ) {
+        val confirmation = subscriptionUpdate {
+            subscription = request
+            response = Responses.ok()
+        }
+        responseObserver.onNext(confirmation)
+    }
 
     override fun cancel(request: Subscription, responseObserver: StreamObserver<Response>) {
         answer(responseObserver)

@@ -15,17 +15,28 @@
 package io.spine.client
 
 import io.grpc.Status
+import io.grpc.StatusRuntimeException
 import io.grpc.stub.ClientCallStreamObserver
 import io.grpc.stub.ClientResponseObserver
 import io.grpc.stub.StreamObserver
+import io.spine.client.ActivationWaiter.Phase.CONFIRMED
+import io.spine.client.ActivationWaiter.Phase.ENDED
+import io.spine.client.ActivationWaiter.Phase.IN_USE
+import io.spine.client.ActivationWaiter.Phase.WAITING
 import io.spine.client.SubscriptionUpdate.UpdateCase.UPDATE_NOT_SET
+import io.spine.core.Response
+import io.spine.type.shortDebugString
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Observes the updates of a subscription, and waits until the server activates it.
  *
- * The server confirms the activation with a [SubscriptionUpdate] that carries neither entity
- * states nor events. Everything else goes to the [delegate].
+ * The server confirms the activation with a [SubscriptionUpdate] that has the `OK` response, and
+ * carries neither entity states nor events. The entity states and events go to the [delegate].
+ *
+ * If the stream of updates ends before [await] tells that the subscription is active,
+ * the [delegate] receives an error, even if the server ended the stream normally.
  *
  * An instance serves one call, which must be made before calling [await].
  *
@@ -44,8 +55,7 @@ internal class ActivationWaiter(
      */
     private val settled = CountDownLatch(1)
 
-    @Volatile
-    private var active = false
+    private val phase = AtomicReference(WAITING)
 
     override fun beforeStart(requestStream: ClientCallStreamObserver<Subscription>) {
         call = requestStream
@@ -76,31 +86,81 @@ internal class ActivationWaiter(
                     " of the subscription in time: `$timeout`."
             call.cancel(message, null)
         }
-        return inTime && active
+        return inTime && phase.compareAndSet(CONFIRMED, IN_USE)
     }
 
     override fun onNext(update: SubscriptionUpdate) {
-        if (update.updateCase == UPDATE_NOT_SET) {
-            active = true
+        if (update.updateCase != UPDATE_NOT_SET) {
+            delegate.onNext(update)
+            return
+        }
+        if (update.response.isOk) {
+            phase.compareAndSet(WAITING, CONFIRMED)
             settled.countDown()
         } else {
-            delegate.onNext(update)
+            refuse(update.response)
         }
     }
 
-    override fun onError(t: Throwable) = end { delegate.onError(t) }
+    /**
+     * Cancels the call because the server answered with something other than `OK`.
+     *
+     * The [delegate] then receives the error.
+     */
+    private fun refuse(response: Response) {
+        phase.set(ENDED)
+        val message = "The server did not acknowledge the subscription." +
+                " The response: `${response.shortDebugString()}`."
+        call.cancel(message, null)
+    }
 
-    override fun onCompleted() = end { delegate.onCompleted() }
+    override fun onError(t: Throwable) {
+        phase.set(ENDED)
+        settleAfter { delegate.onError(t) }
+    }
+
+    override fun onCompleted() {
+        val previous = phase.getAndSet(ENDED)
+        settleAfter {
+            if (previous == IN_USE) {
+                delegate.onCompleted()
+            } else {
+                delegate.onError(endedEarly())
+            }
+        }
+    }
 
     /**
      * Lets the delegate handle the end of the stream before [await] returns.
      */
-    private fun end(handle: () -> Unit) {
-        active = false
+    private fun settleAfter(handle: () -> Unit) {
         try {
             handle()
         } finally {
             settled.countDown()
         }
+    }
+
+    private fun endedEarly(): StatusRuntimeException =
+        Status.CANCELLED
+            .withDescription("The stream of updates ended during the activation.")
+            .asRuntimeException()
+
+    /**
+     * The phases of the subscription, as the client sees them.
+     */
+    private enum class Phase {
+
+        /** The server has not confirmed the activation yet. */
+        WAITING,
+
+        /** The server confirmed the activation, but [await] has not returned yet. */
+        CONFIRMED,
+
+        /** The caller of [await] knows that the subscription is active. */
+        IN_USE,
+
+        /** The stream of updates ended. */
+        ENDED
     }
 }
