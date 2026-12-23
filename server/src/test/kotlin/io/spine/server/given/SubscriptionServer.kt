@@ -188,9 +188,16 @@ internal class UpdateStream : ClientResponseObserver<Subscription, SubscriptionU
     private val received = CopyOnWriteArrayList<SubscriptionUpdate>()
 
     /**
-     * The received updates, in the order of receiving.
+     * The received updates, in the order of receiving, without the confirmations.
      */
-    val updates: List<SubscriptionUpdate> = received
+    val updates: List<SubscriptionUpdate>
+        get() = received.withoutConfirmations()
+
+    /**
+     * The number of times the server confirmed that the subscription is active.
+     */
+    val confirmations: Int
+        get() = received.size - updates.size
 
     /**
      * Tells whether the server completed the stream.

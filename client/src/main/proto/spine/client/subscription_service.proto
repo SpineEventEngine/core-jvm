@@ -55,9 +55,9 @@ service SubscriptionService {
     // a target of the topic changes and 2) the filtering conditions of that target are met.
     // See `spine.client.Target`.
     //
-    // The server sends the headers of the response as soon as the subscription is active,
-    // without waiting for the first update. A client that needs the updates caused by its
-    // command should wait for the headers before posting the command.
+    // Once the subscription is active, the server confirms that with a `SubscriptionUpdate` that
+    // has the `OK` response, and carries neither entity states nor events. A client that needs
+    // the updates caused by its command should wait for this message before posting the command.
     //
     // The stream carries the updates of all the targets of the topic. The updates of one
     // target are not ordered with respect to the updates of another.

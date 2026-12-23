@@ -211,9 +211,9 @@ public final class Subscriptions implements WithLogging {
                              List<TargetObserver> targets,
                              @Nullable ErrorHandler streamingErrorHandler) {
         add(subscription);
-        var waiter = new ActivationWaiter(activationTimeout);
-        service.withInterceptors(waiter)
-               .activate(subscription, new RoutingObserver(targets, streamingErrorHandler));
+        var observer = new RoutingObserver(targets, streamingErrorHandler);
+        var waiter = new ActivationWaiter(observer, activationTimeout);
+        service.activate(subscription, waiter);
         try {
             return waiter.await();
         } catch (StatusRuntimeException e) {

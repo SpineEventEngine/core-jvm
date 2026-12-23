@@ -14,103 +14,93 @@
 
 package io.spine.client
 
-import io.grpc.CallOptions
-import io.grpc.Channel
-import io.grpc.ClientCall
-import io.grpc.ClientInterceptor
-import io.grpc.ForwardingClientCall.SimpleForwardingClientCall
-import io.grpc.ForwardingClientCallListener.SimpleForwardingClientCallListener
-import io.grpc.Metadata
-import io.grpc.MethodDescriptor
 import io.grpc.Status
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeoutException
+import io.grpc.stub.ClientCallStreamObserver
+import io.grpc.stub.ClientResponseObserver
+import io.grpc.stub.StreamObserver
+import io.spine.client.SubscriptionUpdate.UpdateCase.UPDATE_NOT_SET
+import java.util.concurrent.CountDownLatch
 
 /**
- * Waits until the server activates a subscription.
+ * Observes the updates of a subscription, and waits until the server activates it.
  *
- * The server confirms the activation by sending the headers of the response. The updates come
- * after them. If the call has ended, with or without the headers, the subscription is not active.
+ * The server confirms the activation with a [SubscriptionUpdate] that carries neither entity
+ * states nor events. Everything else goes to the [delegate].
  *
  * An instance serves one call, which must be made before calling [await].
  *
+ * @param delegate The observer of the updates.
  * @param timeout How long to wait for the confirmation.
  */
-internal class ActivationWaiter(private val timeout: Timeout) : ClientInterceptor {
+internal class ActivationWaiter(
+    private val delegate: StreamObserver<SubscriptionUpdate>,
+    private val timeout: Timeout
+) : ClientResponseObserver<Subscription, SubscriptionUpdate> {
 
-    private val activated = CompletableFuture<Boolean>()
-    private lateinit var activation: ClientCall<*, *>
+    private lateinit var call: ClientCallStreamObserver<Subscription>
 
     /**
-     * Tells if the call has ended, even if the server confirmed the activation before that.
+     * Opens when the server confirms the activation, or the stream of updates ends.
      */
-    @Volatile
-    private var closed = false
+    private val settled = CountDownLatch(1)
 
-    override fun <I : Any, O : Any> interceptCall(
-        method: MethodDescriptor<I, O>,
-        options: CallOptions,
-        next: Channel
-    ): ClientCall<I, O> {
-        val call = object : SimpleForwardingClientCall<I, O>(next.newCall(method, options)) {
-            override fun start(listener: Listener<O>, headers: Metadata) =
-                super.start(OutcomeListener(listener), headers)
-        }
-        activation = call
-        return call
+    @Volatile
+    private var active = false
+
+    override fun beforeStart(requestStream: ClientCallStreamObserver<Subscription>) {
+        call = requestStream
     }
 
     /**
-     * Blocks the current thread until the subscription is active, or the call ends.
+     * Blocks the current thread until the subscription is active, or the stream ends.
      *
      * If the server does not confirm the activation in time, or the current thread is
-     * interrupted, cancels the call. The observer of the call then receives the error.
+     * interrupted, cancels the call. The [delegate] then receives the error.
      *
      * @return `true` if the subscription is active.
      * @throws io.grpc.StatusRuntimeException If the current thread is interrupted.
      */
-    fun await(): Boolean = try {
-        activated.get(timeout.value(), timeout.unit()) && !closed
-    } catch (_: TimeoutException) {
-        // The confirmation may come right after the timeout. Then it wins.
-        if (activated.complete(false)) {
+    fun await(): Boolean {
+        val inTime = try {
+            settled.await(timeout.value(), timeout.unit())
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            val message = "Interrupted while waiting for the activation of the subscription."
+            call.cancel(message, e)
+            throw Status.CANCELLED.withDescription(message)
+                .withCause(e)
+                .asRuntimeException()
+        }
+        if (!inTime) {
             val message = "The server did not confirm the activation" +
                     " of the subscription in time: `$timeout`."
-            val cause = Status.DEADLINE_EXCEEDED.withDescription(message).asRuntimeException()
-            activation.cancel(message, cause)
+            call.cancel(message, null)
         }
-        activated.join() && !closed
-    } catch (e: InterruptedException) {
-        Thread.currentThread().interrupt()
-        val message = "Interrupted while waiting for the activation of the subscription."
-        activation.cancel(message, e)
-        throw Status.CANCELLED.withDescription(message)
-            .withCause(e)
-            .asRuntimeException()
+        return inTime && active
     }
 
-    /**
-     * Learns the outcome of the activation, passing everything to the given listener.
-     */
-    private inner class OutcomeListener<O : Any>(
-        listener: ClientCall.Listener<O>
-    ) : SimpleForwardingClientCallListener<O>(listener) {
-
-        override fun onHeaders(headers: Metadata) {
-            activated.complete(true)
-            super.onHeaders(headers)
+    override fun onNext(update: SubscriptionUpdate) {
+        if (update.updateCase == UPDATE_NOT_SET) {
+            active = true
+            settled.countDown()
+        } else {
+            delegate.onNext(update)
         }
+    }
 
-        /**
-         * If the server ends the call, lets the observer handle that before [await] returns.
-         */
-        override fun onClose(status: Status, trailers: Metadata) {
-            closed = true
-            try {
-                super.onClose(status, trailers)
-            } finally {
-                activated.complete(false)
-            }
+    override fun onError(t: Throwable) = end { delegate.onError(t) }
+
+    override fun onCompleted() = end { delegate.onCompleted() }
+
+    /**
+     * Lets the delegate handle the end of the stream before [await] returns.
+     */
+    private fun end(handle: () -> Unit) {
+        active = false
+        try {
+            handle()
+        } finally {
+            settled.countDown()
         }
     }
 }

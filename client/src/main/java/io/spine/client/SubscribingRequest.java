@@ -116,9 +116,8 @@ SubscribingRequest<M extends Message,
      *
      * <p>If the activation fails or is not confirmed
      * {@linkplain Client.Builder#activationTimeout(long, java.util.concurrent.TimeUnit) in time},
-     * the error goes to
-     * the {@linkplain #onStreamingError(ErrorHandler) streaming error handler}, and the returned
-     * subscription brings no updates.
+     * the error goes to the {@linkplain #onStreamingError(ErrorHandler) streaming error
+     * handler}, and the returned subscription brings no updates.
      *
      * @return the subscription, which should be {@linkplain Subscriptions#cancel(Subscription)
      *         cancelled} when its updates are no longer needed

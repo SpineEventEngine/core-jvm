@@ -106,6 +106,9 @@ message SubscriptionUpdate {
 
     // Each subscription update delivers either entity state updates or events that occurred in the
     // system.
+    //
+    // If not set, the message confirms that the subscription is active.
+    //
     oneof update {
 
         // The entity state updates if it's an entity subscription.

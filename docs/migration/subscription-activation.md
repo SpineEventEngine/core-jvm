@@ -41,19 +41,33 @@ var client = Client.connectTo(host, port)
 ## 1. Upgrade the servers together with the clients
 
 A server of an earlier version does not confirm the activation. A client of the new version waits
-until the timeout, and then handles the subscription as failed. Clients of earlier versions work
-with a new server as before.
+until the timeout, and then handles the subscription as failed. A client of an earlier version
+fails with a new server: it does not expect the confirmation, and ends the stream with an error.
 
-Serve `SubscriptionService` with a `Server` or a `GrpcContainer`. If you add it to a gRPC
-`ServerBuilder` directly, the service does not confirm the activation.
+The confirmation is a `SubscriptionUpdate` that has the `OK` response, and carries neither entity
+states nor events.
 
 ## 2. Update the stubs of `SubscriptionService`
 
-The confirmation is the headers of the response to the `Activate` call. gRPC sends them with
-the first update. If a stub in your tests sends no update before the command is posted, make it
-send the headers with a `ServerInterceptor` that calls `ServerCall.sendHeaders()`. If the stub sends
-updates later, the interceptor must also ignore the second call of `sendHeaders()`, which gRPC makes
-with the first update.
+A stub that serves the `Activate` call must now confirm the activation. Otherwise, the client waits
+until the timeout, and does not post the command. Send the confirmation before the updates:
+
+```kotlin
+override fun activate(
+    request: Subscription,
+    responseObserver: StreamObserver<SubscriptionUpdate>
+) {
+    val confirmation = SubscriptionUpdate.newBuilder()
+        .setSubscription(request)
+        .setResponse(Responses.ok())
+        .build()
+    responseObserver.onNext(confirmation)
+    // Send the updates.
+}
+```
+
+If your code calls `SubscriptionService.activate()` directly, or reads the stream of updates without
+`Client`, make it skip the messages for which `getUpdateCase()` is `UPDATE_NOT_SET`.
 
 ## 3. Check the custom executors of the channels
 

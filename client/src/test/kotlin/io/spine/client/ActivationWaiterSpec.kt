@@ -22,8 +22,8 @@ import io.grpc.inprocess.InProcessServerBuilder
 import io.grpc.stub.StreamObserver
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.spine.client.grpc.SubscriptionServiceGrpc
@@ -38,11 +38,12 @@ import org.junit.jupiter.api.Test
 internal class ActivationWaiterSpec {
 
     private val name = InProcessServerBuilder.generateName()
+    private val received = CopyOnWriteArrayList<SubscriptionUpdate>()
     private val errors = CopyOnWriteArrayList<Throwable>()
     private lateinit var updates: StreamObserver<SubscriptionUpdate>
 
     /**
-     * A server that does not confirm the activation until it sends an update.
+     * A server that sends nothing on its own.
      */
     private val server = InProcessServerBuilder.forName(name)
         .directExecutor()
@@ -68,12 +69,37 @@ internal class ActivationWaiterSpec {
     }
 
     @Test
-    fun `take the first response of the server for a confirmation`() {
+    fun `tell that the subscription is active if the server confirms it`() {
         val waiter = activate()
 
         updates.onNext(SubscriptionUpdate.getDefaultInstance())
 
         waiter.await() shouldBe true
+        received.shouldBeEmpty()
+        errors.shouldBeEmpty()
+    }
+
+    @Test
+    fun `pass the updates on, not taking them for a confirmation`() {
+        val waiter = activate(Timeout.of(1, MILLISECONDS))
+        val update = SubscriptionUpdate.newBuilder()
+            .setEventUpdates(EventUpdates.getDefaultInstance())
+            .buildPartial()
+
+        updates.onNext(update)
+
+        received shouldContainExactly listOf(update)
+        waiter.await() shouldBe false
+    }
+
+    @Test
+    fun `tell that the subscription is not active if the server completes the stream`() {
+        val waiter = activate()
+
+        updates.onNext(SubscriptionUpdate.getDefaultInstance())
+        updates.onCompleted()
+
+        waiter.await() shouldBe false
         errors.shouldBeEmpty()
     }
 
@@ -106,8 +132,6 @@ internal class ActivationWaiterSpec {
 
         errors shouldHaveSize 1
         errors.first().message shouldContain "did not confirm the activation"
-        val cause = errors.first().cause.shouldNotBeNull()
-        Status.fromThrowable(cause).code shouldBe Status.Code.DEADLINE_EXCEEDED
     }
 
     @Test
@@ -123,16 +147,17 @@ internal class ActivationWaiterSpec {
     }
 
     private fun activate(timeout: Timeout = Timeout.of(5, SECONDS)): ActivationWaiter {
-        val waiter = ActivationWaiter(timeout)
+        val waiter = ActivationWaiter(Recorder(), timeout)
         SubscriptionServiceGrpc.newStub(channel)
-            .withInterceptors(waiter)
-            .activate(Subscription.getDefaultInstance(), ErrorRecorder())
+            .activate(Subscription.getDefaultInstance(), waiter)
         return waiter
     }
 
-    private inner class ErrorRecorder : StreamObserver<SubscriptionUpdate> {
+    private inner class Recorder : StreamObserver<SubscriptionUpdate> {
 
-        override fun onNext(value: SubscriptionUpdate) = Unit
+        override fun onNext(value: SubscriptionUpdate) {
+            received += value
+        }
 
         override fun onError(t: Throwable) {
             errors += t

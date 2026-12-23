@@ -104,10 +104,9 @@ import kotlin.jvm.optionals.getOrNull
  * [read-side filters][io.spine.server.stand.ReadSideFilter] of the Bounded Context
  * that delivers the update, and then the filters of the application.
  *
- * Once a subscription is active, the service sends the headers of the response to the call that
- * activates it, before any update. This way the client knows that it misses no updates from now on.
- * The headers are sent early only if the service is added to a [GrpcContainer] or a [Server].
- * Otherwise, they come with the first update.
+ * Once a subscription is active in all these contexts, the service confirms that to the client
+ * with a [SubscriptionUpdate] that carries neither entity states nor events. The client knows
+ * that it misses no updates from now on.
  *
  * The stream of updates of a subscription completes when the subscription is cancelled.
  * If the gRPC call that activated the subscription is cancelled instead, for example, because
@@ -166,12 +165,23 @@ public class SubscriptionService private constructor(
             GuardedObserver(observer),
             "Error activating the subscription."
         ) { safeObserver ->
-            val callback = HoldingCallback(forwardingTo(safeObserver))
+            val callback = forwardingTo(safeObserver)
             releaseOnCancel(observer, subscription, callback)
             val responseObserver = forwardErrorsOnly<Response>(safeObserver)
             activation.serve(subscription, responseObserver, callback)
+            // If the activation failed, the stream has ended, and the guard skips this message.
+            safeObserver.onNext(confirmationOf(subscription))
         }
     }
+
+    /**
+     * Creates the message telling the client that the subscription is active.
+     */
+    private fun confirmationOf(subscription: Subscription): SubscriptionUpdate =
+        SubscriptionUpdate.newBuilder()
+            .setSubscription(subscription)
+            .setResponse(ok())
+            .build()
 
     /**
      * Makes the cancellation of the gRPC call that activates the subscription cancel
@@ -678,19 +688,16 @@ public class SubscriptionService private constructor(
         override fun servesOnlyComplete(): Boolean = true
 
         /**
-         * Activates the subscription in each of the given Bounded Contexts, and then
-         * [confirms][ActivationConfirmation.send] the activation to the client.
-         *
-         * The updates that come before that are [held][HoldingCallback] until the confirmation.
+         * Activates the subscription in each of the given Bounded Contexts.
          *
          * A context loses the subscription while it is activated if a concurrent request
          * cancels it. The activation then ends as the cancellation does: the contexts that
          * activated the subscription release it, and the stream completes.
          *
-         * If a context fails to activate the subscription otherwise, or the held updates cannot
-         * be sent, the failure closes the stream, and then the subscription is cancelled in all
-         * the contexts, so that no context keeps serving it. The failure comes first, because
-         * the cancellation would complete the stream.
+         * If a context fails to activate the subscription otherwise, the failure closes
+         * the stream, and then the subscription is cancelled in all the contexts, so that no
+         * context keeps serving it. The failure comes first, because the cancellation would
+         * complete the stream.
          */
         @Suppress("TooGenericExceptionCaught") // Any failure must cancel the subscription.
         override fun serveIn(
@@ -700,25 +707,20 @@ public class SubscriptionService private constructor(
             params: Any?
         ) {
             val gatheringObserver = StreamObservers.memoizingObserver<Response>()
-            val callback = params as HoldingCallback
-            var current = holders.first()
-            try {
-                for (context in holders) {
-                    current = context
-                    serveBy(context.stand(), subscription, gatheringObserver, callback)
-                }
-                ActivationConfirmation.send()
-                callback.release()
-            } catch (ignored: UnsupportedRequestException) {
-                endCancelled(subscription, callback)
-                return
-            } catch (e: RuntimeException) {
+            for (context in holders) {
                 try {
-                    fail(current, subscription, e, observer)
-                } finally {
-                    cancelIn(holders, subscription, this)
+                    serveBy(context.stand(), subscription, gatheringObserver, params)
+                } catch (ignored: UnsupportedRequestException) {
+                    endCancelled(subscription, params as SubscriptionCallback)
+                    return
+                } catch (e: RuntimeException) {
+                    try {
+                        fail(context, subscription, e, observer)
+                    } finally {
+                        cancelIn(holders, subscription, this)
+                    }
+                    return
                 }
-                return
             }
             observer.onNext(gatheringObserver.firstResponse())
             observer.onCompleted()

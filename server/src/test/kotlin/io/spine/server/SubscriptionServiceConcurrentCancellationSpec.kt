@@ -65,6 +65,7 @@ internal class SubscriptionServiceConcurrentCancellationSpec {
 
         later.error.shouldBeNull()
         later.isCompleted shouldBe true
+        later.responses().shouldBeEmpty()
         server.holds(subscription) shouldBe false
         nothingRecorded()
     }

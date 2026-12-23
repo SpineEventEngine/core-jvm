@@ -42,6 +42,7 @@ import io.spine.protobuf.AnyPacker.unpack
 import io.spine.server.bc.given.SecretProjectRepository
 import io.spine.server.given.RequestEventMonitor
 import io.spine.server.given.errorCase
+import io.spine.server.given.updates
 import io.spine.system.server.HandlerFailedUnexpectedly
 import io.spine.system.server.event.UnknownSubscriptionActivationRequested
 import io.spine.test.aggregate.AggProject
@@ -138,7 +139,7 @@ internal class SubscriptionServiceMultiTargetSpec {
 
             updates.error.shouldBeNull()
             updates.isCompleted shouldBe false
-            updates.responses().map { it.targetIndex } shouldContainExactlyInAnyOrder listOf(0, 1)
+            updates.updates().map { it.targetIndex } shouldContainExactlyInAnyOrder listOf(0, 1)
             updates.forTarget(0).shouldBeSingleton {
                 it.eventUpdates.eventCount shouldBe 1
             }
@@ -226,7 +227,7 @@ internal class SubscriptionServiceMultiTargetSpec {
             post(customers, createCustomer())
 
             updates.error.shouldBeNull()
-            updates.responses().map { it.targetIndex } shouldContainExactlyInAnyOrder listOf(0, 1)
+            updates.updates().map { it.targetIndex } shouldContainExactlyInAnyOrder listOf(0, 1)
         }
 
         @Test
@@ -429,7 +430,7 @@ internal class SubscriptionServiceMultiTargetSpec {
     private fun MemoizingObserver<SubscriptionUpdate>.forTarget(
         index: Int
     ): List<SubscriptionUpdate> =
-        responses().filter { it.targetIndex == index }
+        updates().filter { it.targetIndex == index }
 
     private companion object {
 
