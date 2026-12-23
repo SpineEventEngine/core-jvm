@@ -1,8 +1,10 @@
 # Requests wait until the subscription is active
 
-This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.1090`. The signatures of
-the client API stay the same, so your code compiles as before. Upgrade the servers together with
-their clients, and check the tests that use a stub of `SubscriptionService`.
+This guide tells you what changes when you upgrade to `2.0.0-SNAPSHOT.1090`. Upgrade the servers
+together with their clients, and check the tests that use a stub of `SubscriptionService`. Most code
+that uses the client API compiles as before.
+[Section 4](#4-cancel-the-subscription-in-a-consumer-that-accepts-it)
+lists the exceptions.
 
 ## What changed, in one paragraph
 
@@ -79,22 +81,57 @@ requests in that thread, for example, in a consumer of events. The confirmation 
 for the same thread, so the activation fails after the timeout. The default executor of gRPC has
 no such problem.
 
-## 4. Cancel the subscription outside of its consumers
+## 4. Cancel the subscription in a consumer that accepts it
 
-This is not a change, but a rule that the documentation now states. The consumers may be called
-before `post()` returns, so they should not use the returned subscription. One subscription serves
-all the consumers of the request, so a consumer that cancels it stops the others too. Cancel
-the subscription in the code that waits for the whole outcome:
+The consumers may be called before `post()` returns, so they should not use the returned
+subscription. A consumer that cancels the subscription can now accept it as the last parameter:
 
 ```java
-subscription = client.asGuest()
-        .command(assignTask)
-        .observe(TaskAssigned.class, this::show)
-        .observe(ReviewerNotified.class, this::show)
-        .post();
-// ... when both events have come:
-client.subscriptions().cancel(subscription);
+client.asGuest()
+      .command(assignTask)
+      .observe(TaskAssigned.class, (event, context, subscription) -> {
+          show(event);
+          client.subscriptions().cancel(subscription);
+      })
+      .post();
 ```
 
-If the subscription could not be activated, or the server refused the subscription or the command,
-`post()` returns `null`, and there is nothing to cancel.
+A consumer of entity states accepts `(state, subscription)`. The consumers with fewer parameters
+work as before.
+
+In Kotlin, the blocks of `command()` and `subscribe()` let a consumer call `cancel()` of
+the subscription:
+
+```kotlin
+client.asGuest().command(assignTask) {
+    observe<TaskAssigned> { event, _, subscription ->
+        show(event)
+        subscription.cancel()
+    }
+}
+```
+
+Outside of such a block, call `context(client) { subscription.cancel() }`.
+
+Some code needs a change:
+
+- **Kotlin code that calls `command()` or `subscribe()` with a block.** The blocks use context
+  parameters, so this code needs Kotlin 2.4, or the `-Xcontext-parameters` compiler option in
+  the earlier versions that support it. Recompile this code.
+- **Kotlin code that keeps such a block in a variable or a parameter.** Change its type from
+  `CommandRequest.() -> Unit` to `context(Client) CommandRequest.() -> Unit`. The same goes for
+  `TopicRequest`.
+- **Java code that passes an overloaded method to `observe()`.** For example, `observe(tasks::add)`
+  is ambiguous for entity states, because `List.add()` may have one or two parameters. Use a lambda
+  instead: `observe(task -> tasks.add(task))`.
+
+One subscription serves all the consumers of the request, so a consumer that cancels it stops
+the others too. If you expect several messages, cancel the subscription when the last of them has
+come.
+
+If the outcome does not come, or is no longer needed, cancel the subscription that `post()` returns.
+`CommandRequest.post()` returns `null` if the subscription could not be activated, or the server
+refused the subscription or the command. Then there is nothing to cancel.
+
+You can cancel a subscription several times. `Subscriptions.cancel()` now returns `false`
+if the cancellation is already requested, and does not send another request.

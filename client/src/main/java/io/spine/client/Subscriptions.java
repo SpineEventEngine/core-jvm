@@ -75,6 +75,9 @@ public final class Subscriptions implements WithLogging {
     private final SubscriptionServiceBlockingStub blockingServiceStub;
     private final Set<Subscription> items;
 
+    /** The subscriptions whose cancellation was requested, but not answered by the server yet. */
+    private final Set<Subscription> cancelling;
+
     /** How long to wait for the server to confirm that a subscription is active. */
     private final Timeout activationTimeout;
     private final @Nullable ErrorHandler streamingErrorHandler;
@@ -90,6 +93,7 @@ public final class Subscriptions implements WithLogging {
         this.streamingErrorHandler = streamingErrorHandler;
         this.serverErrorHandler = serverErrorHandler;
         this.items = synchronizedSet(new HashSet<>());
+        this.cancelling = synchronizedSet(new HashSet<>());
     }
 
     /**
@@ -157,7 +161,7 @@ public final class Subscriptions implements WithLogging {
      * @see #cancel(Subscription)
      */
     Subscription subscribeTo(TopicFactory topics,
-                             List<TargetObserver> targets,
+                             List<ObservedTarget> targets,
                              @Nullable ErrorHandler streamingErrorHandler) {
         var subscription = create(topics, targets);
         activate(subscription, targets, streamingErrorHandler);
@@ -174,7 +178,7 @@ public final class Subscriptions implements WithLogging {
      *         if the server refuses the subscription, or the current thread is interrupted
      */
     @Nullable Subscription subscribeOrDiscard(TopicFactory topics,
-                                              List<TargetObserver> targets,
+                                              List<ObservedTarget> targets,
                                               @Nullable ErrorHandler streamingErrorHandler) {
         var subscription = create(topics, targets);
         if (activate(subscription, targets, streamingErrorHandler)) {
@@ -187,10 +191,10 @@ public final class Subscriptions implements WithLogging {
     /**
      * Creates a subscription to a topic of the given targets, without activating it.
      */
-    private Subscription create(TopicFactory topics, List<TargetObserver> targets) {
+    private Subscription create(TopicFactory topics, List<ObservedTarget> targets) {
         var topic = topics.forTargets(
                 targets.stream()
-                       .map(TargetObserver::getTarget)
+                       .map(ObservedTarget::getTarget)
                        .collect(toImmutableList())
         );
         return blockingServiceStub.subscribe(topic);
@@ -208,10 +212,13 @@ public final class Subscriptions implements WithLogging {
      *         the caller does not get it
      */
     private boolean activate(Subscription subscription,
-                             List<TargetObserver> targets,
+                             List<ObservedTarget> targets,
                              @Nullable ErrorHandler streamingErrorHandler) {
         add(subscription);
-        var observer = new RoutingObserver(targets, streamingErrorHandler);
+        var observers = targets.stream()
+                .map(target -> target.observerFor(subscription))
+                .collect(toImmutableList());
+        var observer = new RoutingObserver(observers, streamingErrorHandler);
         var waiter = new ActivationWaiter(observer, activationTimeout);
         service.activate(subscription, waiter);
         try {
@@ -245,20 +252,27 @@ public final class Subscriptions implements WithLogging {
      * <p>If the server cannot cancel the subscription, the {@link ServerErrorHandler} of
      * the client receives the subscription and the error case.
      *
-     * @return {@code true} if the subscription was previously made
+     * <p>It is safe to cancel a subscription several times, for example, both in its consumer
+     * and in the code that made the subscription. While the server handles a request, the method
+     * does not send another one.
+     *
+     * @return {@code true} if the cancellation was requested, {@code false} if the subscription
+     *         is unknown, already cancelled, or being cancelled
      */
     @CanIgnoreReturnValue
     public boolean cancel(Subscription s) {
         checkNotNull(s);
-        var isActive = items.contains(s);
-        if (isActive) {
-            requestCancellation(s);
+        if (!cancelling.add(s)) {
+            return false;
         }
-        return isActive;
-    }
-
-    private void requestCancellation(Subscription s) {
+        // Check this only after the mark is set. Otherwise, the server may confirm the previous
+        // cancellation between the two checks, and the client would send another request.
+        if (!items.contains(s)) {
+            cancelling.remove(s);
+            return false;
+        }
         service.cancel(s, new CancellationObserver(s));
+        return true;
     }
 
     /**
@@ -267,7 +281,7 @@ public final class Subscriptions implements WithLogging {
     public void cancelAll() {
         // Create the copy for iterating to avoid `ConcurrentModificationException` on removal.
         ImmutableSet.copyOf(items)
-                    .forEach(this::requestCancellation);
+                    .forEach(this::cancel);
     }
 
     @VisibleForTesting
@@ -314,6 +328,7 @@ public final class Subscriptions implements WithLogging {
 
         @Override
         public void onError(Throwable t) {
+            cancelling.remove(subscription);
             errorCaseOf(t).ifPresentOrElse(
                     errorCase -> serverErrorHandler().accept(subscription, errorCase),
                     () -> streamingErrorHandler().accept(t)
@@ -322,7 +337,9 @@ public final class Subscriptions implements WithLogging {
 
         @Override
         public void onCompleted() {
+            // The order matters: `cancel()` checks `items` after it sets the mark in `cancelling`.
             items.remove(subscription);
+            cancelling.remove(subscription);
         }
 
         private ErrorHandler streamingErrorHandler() {

@@ -31,13 +31,17 @@ import java.util.function.Consumer
  * @param E The type of the events.
  * @see TopicRequest.event
  */
+@Suppress("TooManyFunctions") // Most of them are overloads for the types of IDs and consumers.
 public class EventTarget<E : EventMessage> internal constructor(
     private val type: Class<E>,
     private val builder: TopicBuilder
 ) {
 
-    private val consumers = EventConsumers.newBuilder<E>()
-    private var observed = false
+    /**
+     * The functions that create a consumer for the given subscription, in the order of
+     * the `observe()` calls.
+     */
+    private val consumers = mutableListOf<(Subscription) -> EventConsumer<E>>()
 
     init {
         requirePublished(type)
@@ -117,28 +121,39 @@ public class EventTarget<E : EventMessage> internal constructor(
      */
     @CanIgnoreReturnValue
     public fun observe(consumer: EventConsumer<E>): EventTarget<E> = apply {
-        consumers.add(consumer)
-        observed = true
+        consumers.add { consumer }
     }
 
     /**
-     * Builds the observer of the target: the target of the topic, with the consumers
-     * of its events.
+     * Adds a consumer that also gets the subscription, so that it can cancel the subscription.
+     */
+    @CanIgnoreReturnValue
+    public fun observe(consumer: SubscribedEventConsumer<E>): EventTarget<E> = apply {
+        consumers.add { subscription -> consumer.of(subscription) }
+    }
+
+    /**
+     * Builds the target of the topic, with the consumers of its events.
      *
      * @param consumingErrors The handler of errors thrown by the consumers,
      *   or `null` to log such errors.
      * @throws IllegalStateException If no consumer was added.
      * @throws IllegalArgumentException If the filters of the target are invalid.
      */
-    @JvmName("toObserver")
-    internal fun toObserver(consumingErrors: ConsumerErrorHandler<E>?): TargetObserver {
-        check(observed) {
+    @JvmName("toObserved")
+    internal fun toObserved(consumingErrors: ConsumerErrorHandler<E>?): ObservedTarget {
+        check(consumers.isNotEmpty()) {
             "The target of the type `${type.name}` has no consumers." +
                     " Please call `observe()` for the target."
         }
-        consumingErrors?.let { consumers.onConsumingError(it) }
         val target = builder.buildTarget()
         target.checkValid()
-        return EventTargetObserver(target, consumers.build().toObserver())
+        val added = consumers.toList()
+        return ObservedTarget(target) { subscription ->
+            val bound = EventConsumers.newBuilder<E>()
+            added.forEach { bound.add(it(subscription)) }
+            consumingErrors?.let { bound.onConsumingError(it) }
+            EventTargetObserver(target, bound.build().toObserver())
+        }
     }
 }

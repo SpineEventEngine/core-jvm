@@ -32,14 +32,18 @@ import java.util.function.Consumer
  * @param S The type of the entity states.
  * @see TopicRequest.state
  */
+@Suppress("TooManyFunctions") // Most of them are overloads for the types of IDs and consumers.
 public class StateTarget<S : EntityState<*>> internal constructor(
     private val type: Class<S>,
     private val builder: TopicBuilder
 ) {
 
-    private val consumers = StateConsumers.newBuilder<S>()
+    /**
+     * The functions that create a consumer for the given subscription, in the order of
+     * the `observe()` calls.
+     */
+    private val consumers = mutableListOf<(Subscription) -> StateConsumer<S>>()
     private val noLongerMatching = mutableListOf<NoLongerMatchingConsumer<*>>()
-    private var observed = false
 
     init {
         requirePublished(type)
@@ -108,8 +112,16 @@ public class StateTarget<S : EntityState<*>> internal constructor(
      */
     @CanIgnoreReturnValue
     public fun observe(consumer: Consumer<S>): StateTarget<S> = apply {
-        consumers.add(StateConsumer.from(consumer))
-        observed = true
+        val stateConsumer = StateConsumer.from(consumer)
+        consumers.add { stateConsumer }
+    }
+
+    /**
+     * Adds a consumer that also gets the subscription, so that it can cancel the subscription.
+     */
+    @CanIgnoreReturnValue
+    public fun observe(consumer: SubscribedStateConsumer<S>): StateTarget<S> = apply {
+        consumers.add { subscription -> consumer.of(subscription) }
     }
 
     /**
@@ -139,28 +151,33 @@ public class StateTarget<S : EntityState<*>> internal constructor(
     }
 
     /**
-     * Builds the observer of the target: the target of the topic, with the consumers
-     * of its states.
+     * Builds the target of the topic, with the consumers of its states.
      *
      * @param consumingErrors The handler of errors thrown by the consumers of states,
      *   or `null` to log such errors.
      * @throws IllegalStateException If no consumer of states was added.
      * @throws IllegalArgumentException If the filters of the target are invalid.
      */
-    @JvmName("toObserver")
-    internal fun toObserver(consumingErrors: ConsumerErrorHandler<S>?): TargetObserver {
-        check(observed) {
+    @JvmName("toObserved")
+    internal fun toObserved(consumingErrors: ConsumerErrorHandler<S>?): ObservedTarget {
+        check(consumers.isNotEmpty()) {
             "The target of the type `${type.name}` has no consumers of states." +
                     " Please call `observe()` for the target."
         }
-        consumingErrors?.let { consumers.onConsumingError(it) }
         val target = builder.buildTarget()
         target.checkValid()
-        return StateTargetObserver(
-            target = target,
-            type = type,
-            observer = consumers.build().toObserver(),
-            noLongerMatching = noLongerMatching.toList()
-        )
+        val added = consumers.toList()
+        val stoppedMatching = noLongerMatching.toList()
+        return ObservedTarget(target) { subscription ->
+            val bound = StateConsumers.newBuilder<S>()
+            added.forEach { bound.add(it(subscription)) }
+            consumingErrors?.let { bound.onConsumingError(it) }
+            StateTargetObserver(
+                target = target,
+                type = type,
+                observer = bound.build().toObserver(),
+                noLongerMatching = stoppedMatching
+            )
+        }
     }
 }

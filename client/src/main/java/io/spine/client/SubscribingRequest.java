@@ -59,13 +59,12 @@ SubscribingRequest<M extends Message,
     abstract void addConsumer(Consumer<M> consumer);
 
     /**
-     * Builds the observer of the target of the request: the target, with the consumers
-     * of its messages.
+     * Builds the target of the request, with the consumers of its messages.
      *
      * @param consumingErrorHandler
      *         the handler of errors thrown by the consumers, or {@code null} to log such errors
      */
-    abstract TargetObserver toObserver(@Nullable ConsumerErrorHandler<M> consumingErrorHandler);
+    abstract ObservedTarget toObserved(@Nullable ConsumerErrorHandler<M> consumingErrorHandler);
 
     /**
      * Subscribes the passed consumer to receive messages of the subscribed type.
@@ -125,12 +124,12 @@ SubscribingRequest<M extends Message,
      *         if the server refuses the subscription, or the current thread is interrupted
      */
     public Subscription post() {
-        var observer = toObserver(consumingErrorHandler);
+        var target = toObserved(consumingErrorHandler);
         var topics = client().requestOf(user())
                              .topic();
         var subscription =
                 client().subscriptions()
-                        .subscribeTo(topics, ImmutableList.of(observer), streamingErrorHandler());
+                        .subscribeTo(topics, ImmutableList.of(target), streamingErrorHandler());
         return subscription;
     }
 }

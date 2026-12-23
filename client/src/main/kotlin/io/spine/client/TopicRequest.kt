@@ -64,9 +64,9 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
     private val topics: TopicFactory = client().requestOf(user()).topic()
 
     /**
-     * Builds the observers of the targets, in the order of the targets.
+     * The functions that build the targets with their consumers, in the order of the targets.
      */
-    private val targets = mutableListOf<() -> TargetObserver>()
+    private val targets = mutableListOf<() -> ObservedTarget>()
 
     /**
      * The handler of errors thrown by the consumers of all the targets.
@@ -90,7 +90,7 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
         configure: Consumer<EventTarget<E>>
     ): TopicRequest {
         val target = EventTarget(type, topics.select(type))
-        add(target, configure) { target.toObserver(consumingErrors?.narrow()) }
+        add(target, configure) { target.toObserved(consumingErrors?.narrow()) }
         return this
     }
 
@@ -111,7 +111,7 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
         configure: Consumer<StateTarget<S>>
     ): TopicRequest {
         val target = StateTarget(type, topics.select(type))
-        add(target, configure) { target.toObserver(consumingErrors?.narrow()) }
+        add(target, configure) { target.toObserved(consumingErrors?.narrow()) }
         return this
     }
 
@@ -169,14 +169,13 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
         check(targets.isNotEmpty()) {
             "The subscription has no targets. Please call `event()` or `state()` before `post()`."
         }
-        val observers = targets.map { it() }
+        val observed = targets.map { it() }
         return client().subscriptions()
-            .subscribeTo(topics, observers, streamingErrorHandler())
+            .subscribeTo(topics, observed, streamingErrorHandler())
     }
 
     /**
-     * Configures the given target, and then adds the builder of its [observer] to
-     * the [targets].
+     * Configures the given target, and then adds its builder to the [targets].
      *
      * The [configure] block may add targets as well, for example, when the Kotlin block of
      * a target calls `state()` of this request. The configured target goes before them,
@@ -184,10 +183,10 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
      *
      * If the block throws, the target is not added.
      */
-    private fun <T> add(target: T, configure: Consumer<T>, observer: () -> TargetObserver) {
+    private fun <T> add(target: T, configure: Consumer<T>, build: () -> ObservedTarget) {
         val position = targets.size
         configure.accept(target)
-        targets.add(position, observer)
+        targets.add(position, build)
     }
 }
 

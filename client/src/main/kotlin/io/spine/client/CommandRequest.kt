@@ -55,10 +55,27 @@ import java.util.function.Consumer
  *         .post();
  * ```
  *
- * The request makes one subscription for the whole outcome. The subscription obtained from
- * [post] should be [cancelled][Subscriptions.cancel] to preserve both client-side and
- * server-side resources. The moment of cancelling the subscription depends on the nature of
- * the posted command and the outcome expected by the client application.
+ * The request makes one subscription for the whole outcome. It should be
+ * [cancelled][Subscriptions.cancel] to preserve both client-side and server-side resources.
+ * The moment of cancelling depends on the nature of the posted command and the outcome
+ * expected by the client application.
+ *
+ * A consumer can cancel the subscription if it accepts the subscription as the last parameter.
+ * In Kotlin, inside the block of `command()`:
+ * ```kotlin
+ * observe<TaskAssigned> { e, _, subscription ->
+ *     show(e)
+ *     subscription.cancel()
+ * }
+ * ```
+ *
+ * In Java:
+ * ```java
+ * .observe(TaskAssigned.class, (e, context, subscription) -> {
+ *     show(e);
+ *     client.subscriptions().cancel(subscription);
+ * })
+ * ```
  */
 public class CommandRequest internal constructor(
     parent: ClientRequest,
@@ -127,6 +144,31 @@ public class CommandRequest internal constructor(
     public fun <E : EventMessage> observe(
         type: Class<E>,
         consumer: EventConsumer<E>
+    ): CommandRequest {
+        eventTarget(type).observe(consumer)
+        return this
+    }
+
+    /**
+     * Adds the passed consumer to the subscribers of the event of the passed type.
+     *
+     * The consumer also gets the subscription to the outcome of the command, so that it can
+     * [cancel][Subscriptions.cancel] the subscription when the whole outcome has come.
+     *
+     * The consumers of one event type share the delivery of these events, so each event
+     * comes to each consumer once.
+     *
+     * @param E The type of the event.
+     * @param type The class of the event messages to be received by the consumer.
+     * @param consumer The consumer of the event message, its context, and the subscription.
+     * @return This request, for call chaining.
+     * @throws io.spine.type.UnpublishedLanguageException If the event type is not a part of
+     *   the published language.
+     */
+    @CanIgnoreReturnValue
+    public fun <E : EventMessage> observe(
+        type: Class<E>,
+        consumer: SubscribedEventConsumer<E>
     ): CommandRequest {
         eventTarget(type).observe(consumer)
         return this
@@ -210,13 +252,14 @@ public class CommandRequest internal constructor(
      * the subscription, and then sends the command to the server.
      *
      * The method makes one subscription to all the [observed][observe] events and
-     * entity states. The returned subscription should be [cancelled][Subscriptions.cancel]
-     * after the requesting code receives the expected outcome, or after a reasonable timeout.
+     * entity states. The subscription should be [cancelled][Subscriptions.cancel] after
+     * the requesting code receives the expected outcome, or after a reasonable timeout.
      *
-     * The consumers may be called before this method returns, and in another thread. So they
-     * should not rely on the returned subscription. Since the subscription serves all
-     * the consumers, the code that waits for the whole outcome should cancel it, rather than
-     * one of them.
+     * The consumers may be called before this method returns, and in another thread. So
+     * a consumer that cancels the subscription should accept it as a parameter, rather than
+     * use the returned one. Since the subscription serves all the consumers, a consumer should
+     * cancel it only when the whole outcome has come. Use the returned subscription to cancel
+     * it if the outcome does not come, or is no longer needed.
      *
      * If the server refuses the subscription with an error case, the method reports the error
      * case to the [server error handler][onServerError], does not post the command, and
@@ -280,7 +323,8 @@ public class CommandRequest internal constructor(
     /**
      * Tells if events or entity states were requested to observe.
      */
-    private fun observesOutcome(): Boolean = events.isNotEmpty() || states.isNotEmpty()
+    private val observesOutcome: Boolean
+        get() = events.isNotEmpty() || states.isNotEmpty()
 
     /**
      * Method object for posting a command.
@@ -291,7 +335,7 @@ public class CommandRequest internal constructor(
         private var subscription: Subscription? = null
 
         fun perform(): Subscription? {
-            check(observesOutcome()) {
+            check(observesOutcome) {
                 "Nothing to observe was requested prior to calling `post()`." +
                         " To receive the outcome of the command, please call `observe()`" +
                         " before `post()`. Or, if you subscribe to events or entity states" +
@@ -342,7 +386,7 @@ public class CommandRequest internal constructor(
         }
 
         fun performWithoutSubscription() {
-            check(!observesOutcome()) {
+            check(!observesOutcome) {
                 "Subscriptions to the outcome of the command were requested." +
                         " Please call `post()` instead."
             }

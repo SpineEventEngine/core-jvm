@@ -58,4 +58,21 @@ class CommandRequestJavaSpec extends AbstractClientTest {
         assertThat(subscription).isNotNull();
         assertThat(subscription.getTopic().getTargetCount()).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("pass the subscription to the consumers of events and entity states")
+    void passSubscription() {
+        List<Subscription> received = new ArrayList<>();
+        var createTask = createCTask("Java task with a subscription");
+
+        var subscription =
+                client().asGuest()
+                        .command(createTask)
+                        .observe(CTaskCreated.class, (e, context, s) -> received.add(s))
+                        .observeState(CTask.class, t -> t.byId(createTask.getId())
+                                                         .observe((task, s) -> received.add(s)))
+                        .post();
+
+        assertThat(received).containsExactly(subscription, subscription);
+    }
 }

@@ -40,6 +40,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit.MILLISECONDS
 import java.util.concurrent.TimeUnit.SECONDS
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -96,6 +97,30 @@ internal class CommandOutcomeIgTest {
 
         subscription.shouldNotBeNull()
         client.subscriptions().cancel(subscription) shouldBe true
+        waitFor("the cancellation") { client.subscriptions().isEmpty }
+    }
+
+    @Test
+    fun `let the last of the consumers cancel the subscription`() {
+        val received = LinkedBlockingQueue<Subscription>()
+        val remaining = AtomicInteger(2)
+        val command = createTask()
+
+        val subscription = client.asGuest().command(command) {
+            fun accept(subscription: Subscription) {
+                received += subscription
+                if (remaining.decrementAndGet() == 0) {
+                    subscription.cancel()
+                }
+            }
+            observe<CTaskCreated> { _, _, subscription -> accept(subscription) }
+            observe<CTask> {
+                it.byId(command.id).observe { _, subscription -> accept(subscription) }
+            }
+        }
+
+        received.poll(TIMEOUT, SECONDS) shouldBe subscription
+        received.poll(TIMEOUT, SECONDS) shouldBe subscription
         waitFor("the cancellation") { client.subscriptions().isEmpty }
     }
 
