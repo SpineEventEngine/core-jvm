@@ -60,11 +60,7 @@ internal class FilteringCallback(
         val operation = ReadSideOperation.SubscriptionDelivery(update.subscription)
         val filtered = when (update.updateCase) {
             ENTITY_UPDATES -> withEntityUpdates(update, operation)
-            EVENT_UPDATES -> withEventUpdates(
-                update = update,
-                operation = operation,
-                eventContext = event.context()
-            )
+            EVENT_UPDATES -> withEventUpdates(update, operation, event.context())
             UPDATE_NOT_SET -> update
         }
         if (filtered != null) {
@@ -111,11 +107,7 @@ internal class FilteringCallback(
             return update
         }
         val state = update.state
-        val result = filters.applyToPacked(
-            packed = state,
-            operation = operation,
-            eventContext = null
-        )
+        val result = filters.applyToPacked(state, operation, eventContext = null)
         return when {
             result === state -> update
             result == null -> update.toBuilder()
@@ -139,9 +131,7 @@ internal class FilteringCallback(
         eventContext: EventContext
     ): @NonValidated SubscriptionUpdate? {
         val messages = update.eventUpdates.messageList
-        val kept = messages.mapNotNull {
-            filters.applyToPacked(packed = it, operation = operation, eventContext = eventContext)
-        }
+        val kept = messages.mapNotNull { filters.applyToPacked(it, operation, eventContext) }
         return when {
             kept.sameAs(messages) -> update
             kept.isEmpty() -> null

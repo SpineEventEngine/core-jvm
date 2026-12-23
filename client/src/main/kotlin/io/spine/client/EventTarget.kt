@@ -144,11 +144,7 @@ public class EventTarget<E : EventMessage> internal constructor(
             val bound = Consumers.newBuilder(type)
             added.forEach { bound.add(it(subscription)) }
             consumingErrors?.let { bound.onConsumingError(it) }
-            EventTargetObserver(
-                target = target,
-                type = type,
-                observer = bound.build().toObserver()
-            )
+            EventTargetObserver(target, type, bound.build().toObserver())
         }
     }
 }

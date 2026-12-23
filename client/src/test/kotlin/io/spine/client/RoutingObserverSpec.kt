@@ -134,11 +134,8 @@ internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Le
 
     private fun observerOf(
         events: RecordingObserver<ClProjectCreated>
-    ): EventTargetObserver<ClProjectCreated> = EventTargetObserver(
-        target = target(),
-        type = ClProjectCreated::class.java,
-        observer = events
-    )
+    ): EventTargetObserver<ClProjectCreated> =
+        EventTargetObserver(target(), ClProjectCreated::class.java, events)
 
     private fun target(): @NonValidated Target =
         Target.newBuilder()

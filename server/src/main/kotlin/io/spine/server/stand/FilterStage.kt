@@ -72,13 +72,8 @@ internal class FilterStage private constructor(
         operation: ReadSideOperation,
         eventContext: EventContext?
     ): @NonValidated Message? =
-        FilterPass(
-            filters = filters,
-            hasNested = hasNested,
-            producingContext = producingContext,
-            operation = operation,
-            eventContext = eventContext
-        ).returned(message)
+        FilterPass(filters, hasNested, producingContext, operation, eventContext)
+            .returned(message)
 
     companion object {
 
@@ -177,13 +172,7 @@ private class FilterPass(
         if (eligible.isEmpty()) {
             return message
         }
-        val context = FilterContext(
-            operation = operation,
-            producingContext = producingContext,
-            eventContext = eventContext,
-            parent = parent,
-            field = field
-        )
+        val context = FilterContext(operation, producingContext, eventContext, parent, field)
         return eligible.fold<ReadSideFilter<*>, Message?>(message) { current, filter ->
             current?.let { call(filter, it, context) }
         }
