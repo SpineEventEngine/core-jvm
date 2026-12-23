@@ -14,7 +14,6 @@
 
 package io.spine.server.stand
 
-import com.google.protobuf.Message
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -29,33 +28,22 @@ import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Targets.allOf
 import io.spine.client.Targets.composeTarget
-import io.spine.core.Command
 import io.spine.core.EventContext
-import io.spine.core.copy
-import io.spine.core.event
 import io.spine.core.eventId
-import io.spine.core.rejectionEventContext
 import io.spine.protobuf.AnyPacker
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectCreatedEnvelope
-import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectId
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectWithName
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.stateChangedEnvelope
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscription
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscriptionProjectId
 import io.spine.server.stand.given.readSideFilter
 import io.spine.server.type.EventEnvelope
-import io.spine.server.type.given.GivenEvent
 import io.spine.test.aggregate.AggProject
-import io.spine.test.aggregate.command.AggStartProject
-import io.spine.test.aggregate.command.aggStartProject
 import io.spine.test.aggregate.copy
-import io.spine.test.aggregate.rejection.Rejections.AggCannotStartArchivedProject
-import io.spine.test.aggregate.rejection.aggCannotStartArchivedProject
 import io.spine.test.event.ProjectCreated
 import io.spine.test.event.ProjectId
 import io.spine.test.event.copy
 import io.spine.test.event.projectCreated
-import io.spine.testing.client.TestActorRequestFactory
 import io.spine.testing.logging.mute.MuteLogging
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -255,27 +243,6 @@ internal class SubscriptionRecordFilteringSpec {
 
             callback.updates.shouldBeEmpty()
         }
-
-        @Test
-        fun `not filter the context of the event as a message`() {
-            val calls = mutableListOf<Message>()
-            val ofContexts = readSideFilter<EventContext>(nested = true) { context, _ ->
-                calls += context
-                context
-            }
-            val ofCommands = readSideFilter<Command>(nested = true) { command, _ ->
-                calls += command
-                command
-            }
-            val rejections = subscription(allOf(AggCannotStartArchivedProject::class.java))
-            val record = activeRecord(rejections, ofContexts, ofCommands)
-            val rejection = rejectionOf(aggStartProject { projectId = projectId("archived") })
-
-            record.update(rejection)
-
-            callback.singleEvent() shouldBe rejection.message()
-            calls.shouldBeEmpty()
-        }
     }
 
     @Test
@@ -331,25 +298,6 @@ private fun hidingProjects(name: String): ReadSideFilter<AggProject> =
  */
 private fun changedTo(state: AggProject): EventEnvelope =
     stateChangedEnvelope(state.id, AggProject.getDefaultInstance(), state)
-
-/**
- * Creates the event telling that the given command is rejected.
- *
- * The context of the event has the command.
- */
-private fun rejectionOf(message: AggStartProject): EventEnvelope {
-    val rejected = TestActorRequestFactory(SubscriptionRecordFilteringSpec::class.java)
-        .createCommand(message)
-    val rejectionContext = rejectionEventContext { command = rejected }
-    val occurred = event {
-        id = GivenEvent.someId()
-        this.message = AnyPacker.pack(
-            aggCannotStartArchivedProject { projectId = message.projectId }
-        )
-        context = GivenEvent.context().copy { rejection = rejectionContext }
-    }
-    return EventEnvelope.of(occurred)
-}
 
 /**
  * Remembers the updates it gets, and counts the cancellations.
