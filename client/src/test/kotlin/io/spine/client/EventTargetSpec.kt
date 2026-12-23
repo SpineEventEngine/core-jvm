@@ -59,7 +59,7 @@ internal class EventTargetSpec {
     @Test
     fun `refuse to build a target without consumers`() {
         val error = shouldThrow<IllegalStateException> {
-            newTarget().toObserver(consumingErrors = null)
+            newTarget().toObserved(consumingErrors = null)
         }
         error.message shouldContain "has no consumers"
     }
@@ -69,7 +69,7 @@ internal class EventTargetSpec {
 
     private fun built(target: EventTarget<ClProjectCreated>): Target =
         target.observe { }
-            .toObserver(consumingErrors = null)
+            .toObserved(consumingErrors = null)
             .target
 
     private fun idsOf(target: EventTarget<ClProjectCreated>): List<Any> =

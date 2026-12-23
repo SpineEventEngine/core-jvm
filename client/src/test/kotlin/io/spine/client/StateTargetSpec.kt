@@ -69,14 +69,15 @@ internal class StateTargetSpec {
             .observe { otherStates += it }
             .whenNoLongerMatching(TestEntityId::class.java) { stoppedMatching += it }
             .whenNoLongerMatching(TestEntityId::class.java) { otherStoppedMatching += it }
-            .toObserver(consumingErrors = null)
+            .toObserved(consumingErrors = null)
         val id = testEntityId { value = 1 }
         val state = testEntity {
             this.id = id
             firstField = "a"
         }
 
-        observer.onUpdate(entityUpdatesOf(stateChanged(id, state), noLongerMatching(id)))
+        observer.observerFor(Subscription.getDefaultInstance())
+                .onUpdate(entityUpdatesOf(stateChanged(id, state), noLongerMatching(id)))
 
         states shouldContainExactly listOf(state)
         otherStates shouldContainExactly listOf(state)
@@ -89,7 +90,7 @@ internal class StateTargetSpec {
         val error = shouldThrow<IllegalStateException> {
             newTarget()
                 .whenNoLongerMatching(TestEntityId::class.java) { }
-                .toObserver(consumingErrors = null)
+                .toObserved(consumingErrors = null)
         }
         error.message shouldContain "has no consumers of states"
     }
@@ -99,7 +100,7 @@ internal class StateTargetSpec {
 
     private fun built(target: StateTarget<TestEntity>): Target =
         target.observe { }
-            .toObserver(consumingErrors = null)
+            .toObserved(consumingErrors = null)
             .target
 
     private fun idsOf(target: StateTarget<TestEntity>): List<Any> =

@@ -62,6 +62,17 @@ public final class SubscriptionRequest<S extends EntityState<?>>
     }
 
     /**
+     * Subscribes the passed consumer to receive the entity states and the subscription, so that
+     * the consumer can cancel the subscription.
+     */
+    @CanIgnoreReturnValue
+    public SubscriptionRequest<S> observe(SubscribedStateConsumer<S> consumer) {
+        checkNotNull(consumer);
+        target.observe(consumer);
+        return self();
+    }
+
+    /**
      * Adds a consumer observing the entities that previously matched the subscription criteria,
      * but stopped to do so.
      *
@@ -97,8 +108,8 @@ public final class SubscriptionRequest<S extends EntityState<?>>
     }
 
     @Override
-    TargetObserver toObserver(@Nullable ConsumerErrorHandler<S> consumingErrorHandler) {
-        return target.toObserver(consumingErrorHandler);
+    ObservedTarget toObserved(@Nullable ConsumerErrorHandler<S> consumingErrorHandler) {
+        return target.toObserved(consumingErrorHandler);
     }
 
     @Override

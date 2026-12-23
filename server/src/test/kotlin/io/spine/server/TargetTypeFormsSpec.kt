@@ -26,6 +26,7 @@ import io.spine.grpc.StreamObservers.memoizingObserver
 import io.spine.grpc.StreamObservers.noOpObserver
 import io.spine.server.Given.CommandMessage.createProject
 import io.spine.server.Given.ProjectAggregateRepository
+import io.spine.server.given.updates
 import io.spine.test.aggregate.AggProject
 import io.spine.test.aggregate.ProjectId
 import io.spine.testing.client.TestActorRequestFactory
@@ -104,7 +105,7 @@ internal class TargetTypeFormsSpec {
         postCreateProject()
 
         updates.error.shouldBeNull()
-        updates.responses() shouldHaveSize 1
+        updates.updates() shouldHaveSize 1
     }
 
     private fun postCreateProject() {

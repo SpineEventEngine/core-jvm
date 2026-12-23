@@ -47,28 +47,27 @@ internal class EventsAfterCommand(
      * @param client The client to subscribe with.
      * @param streamingErrors The handler of an error of the stream of updates,
      *   or `null` to log such an error.
-     * @return The subscription to all the targets.
+     * @return The active subscription to all the targets, or `null` if its activation failed.
      * @throws io.grpc.StatusRuntimeException If the server refuses the subscription.
      */
-    fun subscribe(client: Client, streamingErrors: ErrorHandler?): Subscription {
+    fun subscribe(client: Client, streamingErrors: ErrorHandler?): Subscription? {
         val topics = client.requestOf(command.actor()).topic()
         val origin = EventFilter.eq(EventContext.Field.pastMessage(), command.asMessageOrigin())
-        val observers = events.map { observerOf(it, origin) } + states.map { observerOf(it) }
-        return client.subscriptions().subscribeTo(topics, observers, streamingErrors)
+        val targets = events.map { observed(it, origin) } + states.map { observed(it) }
+        return client.subscriptions().subscribeOrDiscard(topics, targets, streamingErrors)
     }
 
     /**
-     * Builds the observer of the events that match the given target and originate from
-     * the command.
+     * Builds the target of the events that match the given one and originate from the command.
      */
-    private fun <E : EventMessage> observerOf(
+    private fun <E : EventMessage> observed(
         target: EventTarget<E>,
         origin: EventFilter
-    ): TargetObserver = target.where(origin).toObserver(consumingErrors?.narrow())
+    ): ObservedTarget = target.where(origin).toObserved(consumingErrors?.narrow())
 
     /**
-     * Builds the observer of the entity states that match the given target.
+     * Builds the target of the entity states.
      */
-    private fun <S : EntityState<*>> observerOf(target: StateTarget<S>): TargetObserver =
-        target.toObserver(consumingErrors?.narrow())
+    private fun <S : EntityState<*>> observed(target: StateTarget<S>): ObservedTarget =
+        target.toObserved(consumingErrors?.narrow())
 }

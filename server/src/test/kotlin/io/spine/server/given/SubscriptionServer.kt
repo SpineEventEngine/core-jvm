@@ -34,6 +34,8 @@ import io.spine.server.BoundedContext
 import io.spine.server.Server
 import io.spine.server.SubscriptionService
 import io.spine.test.client.ClientTestContext
+import io.spine.test.client.tasks.CTaskId
+import io.spine.test.client.tasks.command.createCTask
 import io.spine.test.client.users.NAME as USERS
 import io.spine.test.client.users.command.logInUser
 import io.spine.testing.client.TestActorRequestFactory
@@ -138,6 +140,19 @@ internal class SubscriptionServer : AutoCloseable {
         post(users, logInUser { user = GivenUserId.generated() })
     }
 
+    /**
+     * Makes the context of tasks emit
+     * a [CTaskCreated][io.spine.test.client.tasks.event.CTaskCreated] event.
+     */
+    fun createTask() {
+        val command = createCTask {
+            id = CTaskId.generate()
+            name = "A task of `SubscriptionServer`"
+            author = GivenUserId.generated()
+        }
+        post(tasks, command)
+    }
+
     private fun post(context: BoundedContext, message: CommandMessage) {
         val ack = memoizingObserver<Ack>()
         context.commandBus().post(requests.createCommand(message), ack)
@@ -173,9 +188,16 @@ internal class UpdateStream : ClientResponseObserver<Subscription, SubscriptionU
     private val received = CopyOnWriteArrayList<SubscriptionUpdate>()
 
     /**
-     * The received updates, in the order of receiving.
+     * The received updates, in the order of receiving, without the confirmations.
      */
-    val updates: List<SubscriptionUpdate> = received
+    val updates: List<SubscriptionUpdate>
+        get() = received.withoutConfirmations()
+
+    /**
+     * The number of times the server confirmed that the subscription is active.
+     */
+    val confirmations: Int
+        get() = received.size - updates.size
 
     /**
      * Tells whether the server completed the stream.

@@ -51,6 +51,7 @@ import io.spine.server.Given.ProjectAggregateRepository
 import io.spine.server.Given.ReportSender
 import io.spine.server.app.DefaultLog
 import io.spine.server.given.LogRecorder
+import io.spine.server.given.updates
 import io.spine.test.aggregate.AggProject
 import io.spine.test.aggregate.ProjectId
 import io.spine.test.aggregate.event.AggOwnerNotified
@@ -157,7 +158,7 @@ internal class SubscriptionServiceSpec {
             context.commandBus()
                 .post(command, noOpObserver())
 
-            val events = observer.firstResponse().eventUpdates
+            val events = observer.updates().first().eventUpdates
             events.eventList shouldHaveSize 1
             events.getEvent(0).enclosedMessage().shouldBeInstanceOf<AggOwnerNotified>()
         }
@@ -173,7 +174,7 @@ internal class SubscriptionServiceSpec {
             context.commandBus()
                 .post(command, noOpObserver())
 
-            val events = observer.firstResponse().eventUpdates
+            val events = observer.updates().first().eventUpdates
             events.eventList shouldHaveSize 1
             events.getEvent(0).enclosedMessage().shouldBeInstanceOf<ReportSent>()
         }
@@ -286,7 +287,7 @@ internal class SubscriptionServiceSpec {
         updateEntity()
 
         // The update must not be handled by the observer, whose stream the cancellation completes.
-        activationObserver.responses().shouldBeEmpty()
+        activationObserver.updates().shouldBeEmpty()
         activationObserver.isCompleted.shouldBeTrue()
     }
 
@@ -402,7 +403,7 @@ internal class SubscriptionServiceSpec {
         inline fun <reified T : EntityState<*>> memoizedEntity(
             observer: MemoizingObserver<SubscriptionUpdate>
         ): T {
-            val entityUpdates = observer.firstResponse().entityUpdates
+            val entityUpdates = observer.updates().first().entityUpdates
             entityUpdates.updateCount shouldBe 1
             return entityUpdates.getUpdate(0).state.unpack<T>()
         }

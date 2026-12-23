@@ -97,14 +97,25 @@ public final class EventSubscriptionRequest<E extends EventMessage>
         return self();
     }
 
+    /**
+     * Subscribes the passed consumer to receive the event messages, their contexts, and
+     * the subscription, so that the consumer can cancel the subscription.
+     */
+    @CanIgnoreReturnValue
+    public EventSubscriptionRequest<E> observe(SubscribedEventConsumer<E> consumer) {
+        checkNotNull(consumer);
+        target.observe(consumer);
+        return self();
+    }
+
     @Override
     void addConsumer(Consumer<E> consumer) {
         target.observe(consumer);
     }
 
     @Override
-    TargetObserver toObserver(@Nullable ConsumerErrorHandler<E> consumingErrorHandler) {
-        return target.toObserver(consumingErrorHandler);
+    ObservedTarget toObserved(@Nullable ConsumerErrorHandler<E> consumingErrorHandler) {
+        return target.toObserved(consumingErrorHandler);
     }
 
     @Override

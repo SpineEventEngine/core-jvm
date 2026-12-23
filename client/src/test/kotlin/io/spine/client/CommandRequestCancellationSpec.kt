@@ -14,6 +14,8 @@
 
 package io.spine.client
 
+import io.grpc.Status
+import io.grpc.StatusRuntimeException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
@@ -43,6 +45,24 @@ internal class CommandRequestCancellationSpec {
                 }
 
                 error.message shouldContain "`STATUS_NOT_SET`"
+                server.subscribed shouldHaveSize 1
+                server.cancelled shouldContainExactly server.subscribed
+                server.client.subscriptions().isEmpty shouldBe true
+            }
+    }
+
+    @Test
+    fun `the command cannot be sent`() {
+        StubSubscriptionServer(commandAck = null) { /* Keep the stream open. */ }
+            .use { server ->
+                val failure = shouldThrow<StatusRuntimeException> {
+                    server.client.asGuest()
+                        .command(cmdCreateProject { id = "unsent-command" })
+                        .observe(ClProjectCreated::class.java) { }
+                        .post()
+                }
+
+                failure.status.code shouldBe Status.Code.UNIMPLEMENTED
                 server.subscribed shouldHaveSize 1
                 server.cancelled shouldContainExactly server.subscribed
                 server.client.subscriptions().isEmpty shouldBe true

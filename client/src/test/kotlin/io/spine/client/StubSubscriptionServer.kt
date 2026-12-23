@@ -31,7 +31,8 @@ import java.util.concurrent.TimeUnit.SECONDS
  * connected to it.
  *
  * Unless there is a [subscriptionError], the stub accepts every subscription, and starts its
- * stream of updates with the given [activation]. It answers every cancellation with `OK`.
+ * stream of updates with the given [activation]. By default, it answers
+ * every cancellation with `OK`.
  *
  * If there is a [commandAck], a stub of the command service answers every command with it.
  * Otherwise, the server has no command service, and posting a command fails with
@@ -41,6 +42,9 @@ import java.util.concurrent.TimeUnit.SECONDS
  *   command service.
  * @param subscriptionError The error with which the stub answers every subscription,
  *   or `null` to accept them.
+ * @param confirmsActivation If `true`, the stub confirms the activation of each subscription
+ *   before calling [activation], as a Spine server does.
+ * @param answerCancellation Answers each request to cancel a subscription.
  * @param configureClient Configures the builder of the [client], for example, with
  *   error handlers.
  * @param activation Starts the stream of updates of each subscription.
@@ -48,6 +52,8 @@ import java.util.concurrent.TimeUnit.SECONDS
 internal class StubSubscriptionServer(
     commandAck: Ack? = null,
     subscriptionError: Status? = null,
+    confirmsActivation: Boolean = true,
+    answerCancellation: (StreamObserver<Response>) -> Unit = ::confirmCancellation,
     configureClient: Client.Builder.() -> Unit = {},
     activation: (StreamObserver<SubscriptionUpdate>) -> Unit
 ) : AutoCloseable {
@@ -71,7 +77,9 @@ internal class StubSubscriptionServer(
 
     private val server = InProcessServerBuilder.forName(name)
         .directExecutor()
-        .addService(SubscriptionStub(subscriptionError, activation))
+        .addService(
+            SubscriptionStub(subscriptionError, confirmsActivation, answerCancellation, activation)
+        )
         .apply { commandAck?.let { addService(CommandStub(it)) } }
         .build()
         .start()
@@ -91,6 +99,8 @@ internal class StubSubscriptionServer(
 
     private inner class SubscriptionStub(
         private val error: Status?,
+        private val confirmsActivation: Boolean,
+        private val answerCancellation: (StreamObserver<Response>) -> Unit,
         private val activation: (StreamObserver<SubscriptionUpdate>) -> Unit
     ) : SubscriptionServiceGrpc.SubscriptionServiceImplBase() {
 
@@ -108,12 +118,16 @@ internal class StubSubscriptionServer(
         override fun activate(
             request: Subscription,
             responseObserver: StreamObserver<SubscriptionUpdate>
-        ) = activation(responseObserver)
+        ) {
+            if (confirmsActivation) {
+                responseObserver.onNext(confirmationOf(request))
+            }
+            activation(responseObserver)
+        }
 
         override fun cancel(request: Subscription, responseObserver: StreamObserver<Response>) {
             cancelled += request
-            responseObserver.onNext(Responses.ok())
-            responseObserver.onCompleted()
+            answerCancellation(responseObserver)
         }
     }
 
@@ -127,4 +141,12 @@ internal class StubSubscriptionServer(
             responseObserver.onCompleted()
         }
     }
+}
+
+/**
+ * Tells the client that its subscription is cancelled.
+ */
+internal fun confirmCancellation(observer: StreamObserver<Response>) {
+    observer.onNext(Responses.ok())
+    observer.onCompleted()
 }
