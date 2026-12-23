@@ -91,6 +91,21 @@ import org.gradle.kotlin.dsl.findByType
  *    describe what its SBOM lists by calling [sbom] on the publication: the configuration holding
  *    the dependencies its POM declares, and what the artifact bundles.
  *
+ * ### Publishing a module to Maven Local only
+ *
+ * A module needed only by the integration tests of its project is published to Maven Local,
+ * but not to remote repositories. Disable the uploads in the build file of such a module:
+ *
+ * ```kotlin
+ * tasks.withType<PublishToMavenRepository>().configureEach {
+ *     enabled = false
+ * }
+ * ```
+ *
+ * Do not use `onlyIf { false }` for this. The outcome of the condition is not known until
+ * a task is about to run, so [PublicationState] would report the module as missing from
+ * the repositories, and [PublicationChecksums] would list its files for attestation.
+ *
  * ## Using in a single-module project
  *
  * When used with a single-module project, the extension should be opened in a project's build file.
