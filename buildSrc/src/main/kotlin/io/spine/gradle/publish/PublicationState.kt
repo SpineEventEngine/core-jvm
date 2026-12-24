@@ -72,6 +72,11 @@ import org.gradle.api.tasks.UntrackedTask
  * a publication has it. It is required only to be in all destinations of a publication,
  * or in none.
  *
+ * A destination is not expected to have a publication if the module disables the task
+ * uploading it there with `enabled = false`. A publication with all its uploads disabled,
+ * such as one meant for Maven Local only, is not looked up. A task switched off with `onlyIf`
+ * counts as enabled, since the condition is not known until the task is about to run.
+ *
  * Repositories not served over HTTP(S), such as a directory on disk, are not searched:
  * a CI build starts with them empty, so they never hold a version published before.
  * GitHub Packages is read with a token (see [gitHubPackages]); any other repository is
@@ -153,7 +158,7 @@ abstract class PublicationState : DefaultTask() {
         val versions = publications.get()
         if (versions.isEmpty()) {
             logger.warn(
-                "No project publishes to a remote repository," +
+                "No project uploads to a remote repository," +
                         " so there is no publication to look up."
             )
         }
@@ -505,6 +510,9 @@ abstract class PublicationState : DefaultTask() {
         /**
          * Adds the publications of the given [project] to the inputs of this task, if
          * the project publishes to a remote repository.
+         *
+         * Leaves out the repositories to which the project [disables][disabledUploads]
+         * uploading a publication. A publication with no repository left is not added.
          */
         private fun PublicationState.collect(project: Project) {
             val repositories = project.remoteRepositories()
@@ -512,16 +520,20 @@ abstract class PublicationState : DefaultTask() {
                 return
             }
             project.mavenPublications().forEach { publication ->
-                val path = publication.repositoryPath
-                publications.put(path, publication.version)
-                files.put(path, publication.fileNames())
-                destinations.put(path, repositories.map { it.location() })
+                val disabled = project.disabledUploads(publication).map { it.repository }
+                val expected = repositories - disabled.toSet()
+                if (expected.isNotEmpty()) {
+                    val path = publication.repositoryPath
+                    publications.put(path, publication.version)
+                    files.put(path, publication.fileNames())
+                    destinations.put(path, expected.map { it.location() })
+                    gitHubPackages.addAll(
+                        expected
+                            .filter { GitHubPackages.isRepository(it) && it.carriesTokenSafely() }
+                            .map { it.location() }
+                    )
+                }
             }
-            gitHubPackages.addAll(
-                repositories
-                    .filter { GitHubPackages.isRepository(it) && it.carriesTokenSafely() }
-                    .map { it.location() }
-            )
         }
     }
 }

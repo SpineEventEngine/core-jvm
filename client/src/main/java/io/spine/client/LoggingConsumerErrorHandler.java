@@ -17,7 +17,8 @@ package io.spine.client;
 import com.google.protobuf.Message;
 import io.spine.logging.Logger;
 
-import static io.spine.client.DelegatingConsumer.toRealConsumer;
+import java.util.function.Consumer;
+
 import static java.lang.String.format;
 
 /**
@@ -48,8 +49,7 @@ final class LoggingConsumerErrorHandler<M extends Message>
     }
 
     @Override
-    public void accept(MessageConsumer<M, ?> consumer, Throwable throwable) {
-        var consumerToReport = toRealConsumer(consumer);
-        error(throwable).log(() -> format(messageFormat(), consumerToReport, typeName()));
+    public void accept(Consumer<M> consumer, Throwable throwable) {
+        error(throwable).log(() -> format(messageFormat(), consumer, typeName()));
     }
 }

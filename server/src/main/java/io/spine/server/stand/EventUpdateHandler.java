@@ -20,7 +20,6 @@ import io.spine.client.EventUpdates;
 import io.spine.client.Filters;
 import io.spine.client.Subscription;
 import io.spine.client.SubscriptionUpdate;
-import io.spine.core.Event;
 import io.spine.server.type.EventEnvelope;
 
 import java.util.Optional;
@@ -66,7 +65,7 @@ final class EventUpdateHandler extends UpdateHandler {
     }
 
     /**
-     * Creates a subscription update with a single {@link Event} obtained from the envelope.
+     * Creates a subscription update with the message of the given event.
      */
     private SubscriptionUpdate createSubscriptionUpdate(EventEnvelope event) {
         var updates = extractEventUpdates(event);
@@ -77,15 +76,18 @@ final class EventUpdateHandler extends UpdateHandler {
     }
 
     private static EventUpdates extractEventUpdates(EventEnvelope event) {
-        var eventObject = event.outerObject();
+        var message = event.outerObject()
+                           .getMessage();
         var result = EventUpdates.newBuilder()
-                .addEvent(eventObject)
+                .addMessage(message)
                 .build();
         return result;
     }
 
     /**
-     * Checks if the event message matches the subscription filters.
+     * Checks if the event matches the subscription filters.
+     *
+     * <p>The filters may refer to the fields of the event message and of the event context.
      */
     private boolean eventMatches(EventEnvelope event) {
         var filters = target().getFilters();

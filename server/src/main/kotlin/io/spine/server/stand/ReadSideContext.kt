@@ -18,6 +18,7 @@ import com.google.protobuf.Message
 import io.spine.client.AppQuery
 import io.spine.core.ActorContext
 import io.spine.core.BoundedContextName
+import io.spine.core.EventContext
 
 /**
  * Tells a [ReadSideFilter] about the read that returns the filtered message, and about
@@ -55,6 +56,18 @@ public interface ReadSideContext {
      * read from several contexts.
      */
     public val producingContext: BoundedContextName?
+
+    /**
+     * The context of the event whose event message goes to a subscriber, or `null` if
+     * the read does not return an event message.
+     *
+     * If the filtered message is held by an event message, the property is the context of
+     * the same event. The property is `null` for the state of an entity, and for the response
+     * of an Application Query.
+     *
+     * The subscriber gets only the event message, not this context.
+     */
+    public val eventContext: EventContext?
 
     /**
      * The message that holds the filtered one, or `null` if the read returns the filtered

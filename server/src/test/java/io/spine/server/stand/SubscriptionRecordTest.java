@@ -14,15 +14,14 @@
 
 package io.spine.server.stand;
 
+import io.spine.base.EventMessage;
 import io.spine.client.EntityStateUpdate;
 import io.spine.client.Filter;
 import io.spine.client.Filters;
 import io.spine.client.SubscriptionUpdate;
 import io.spine.client.Subscriptions;
-import io.spine.core.Event;
 import io.spine.core.EventId;
 import io.spine.protobuf.AnyPacker;
-import io.spine.server.type.EventEnvelope;
 import io.spine.test.aggregate.AggProject;
 import io.spine.test.aggregate.ProjectId;
 import io.spine.test.event.EvTeamId;
@@ -156,9 +155,7 @@ class SubscriptionRecordTest {
             var updates = record.detectUpdates(envelope);
             assertThat(updates).hasSize(1);
 
-            var event = firstEventUpdate(updates);
-            var message = EventEnvelope.of(event).message();
-            assertEquals(matching, message);
+            assertEquals(matching, firstEventMessage(updates));
 
             var otherTeamId = EvTeamId.newBuilder()
                     .setId("some-other-team-ID")
@@ -232,11 +229,11 @@ class SubscriptionRecordTest {
         return updateList.get(0);
     }
 
-    private static Event firstEventUpdate(List<SubscriptionUpdate> updates) {
+    private static EventMessage firstEventMessage(List<SubscriptionUpdate> updates) {
         var update = updates.get(0);
-        var updateList = update.getEventUpdates().getEventList();
-        assertEquals(1, updateList.size());
+        var messages = update.eventMessages();
+        assertEquals(1, messages.size());
 
-        return updateList.get(0);
+        return messages.get(0);
     }
 }

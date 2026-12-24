@@ -15,11 +15,8 @@
 package io.spine.client;
 
 import io.spine.base.EntityState;
-import io.spine.core.EmptyContext;
 
 import java.util.function.Consumer;
-
-import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
  * Represents an operation that accepts a state of an entity.
@@ -28,16 +25,5 @@ import static com.google.common.base.Preconditions.checkNotNull;
  *         the type of the entity state
  */
 @FunctionalInterface
-public interface StateConsumer<S extends EntityState<?>>
-        extends Consumer<S>, MessageConsumer<S, EmptyContext> {
-
-    static <S extends EntityState<?>> StateConsumer<S> from(Consumer<S> consumer) {
-        checkNotNull(consumer);
-        return DelegatingConsumer.ofState(consumer);
-    }
-
-    @Override
-    default void accept(S s, EmptyContext ignored) {
-        accept(s);
-    }
+public interface StateConsumer<S extends EntityState<?>> extends Consumer<S> {
 }

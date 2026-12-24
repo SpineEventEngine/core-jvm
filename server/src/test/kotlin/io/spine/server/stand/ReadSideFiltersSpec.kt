@@ -14,6 +14,7 @@
 
 package io.spine.server.stand
 
+import com.google.protobuf.Message
 import com.google.protobuf.any
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -49,6 +50,7 @@ import io.spine.test.stand.boardSection
 import io.spine.test.stand.copy
 import io.spine.testing.client.TestActorRequestFactory
 import io.spine.type.UnknownTypeException
+import io.spine.validation.NonValidated
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -404,64 +406,6 @@ internal class ReadSideFiltersSpec {
         }
     }
 
-    @Nested inner class
-    `for a message that the reader gets beside the returned one` {
-
-        private val holder = boardPage { title = "Holder" }
-        private val place = ReadSideField("section")
-
-        @Test
-        fun `call only the filters that handle held messages`() {
-            val forReturned = NoteRecorder()
-            val forHeld = NoteRecorder(nested = true)
-            val note = noteOf("beside")
-
-            filtersOf(forReturned, forHeld).applyToHeld(note, holder, place, operation)
-
-            forReturned.notes.shouldBeEmpty()
-            forHeld.notes shouldContainExactly listOf(note)
-        }
-
-        @Test
-        fun `filter the messages that it holds`() {
-            val section = boardSection {
-                notes.add(noteOf("secret"))
-                notes.add(noteOf("kept"))
-            }
-
-            val result = filtersOf(removingNotes("secret"))
-                .applyToHeld(section, holder, place, operation)
-
-            result.shouldNotBeNull().notesList shouldContainExactly listOf(noteOf("kept"))
-        }
-
-        @Test
-        fun `give 'null' if a filter removes it`() {
-            filtersOf(removingNotes("secret"))
-                .applyToHeld(noteOf("secret"), holder, place, operation)
-                .shouldBeNull()
-        }
-
-        @Test
-        fun `give the same message if no filter handles held messages`() {
-            val note = noteOf("beside")
-
-            filtersOf(removingNotes("beside", nested = false))
-                .applyToHeld(note, holder, place, operation) shouldBeSameInstanceAs note
-        }
-
-        @Test
-        fun `tell the given parent and the given place`() {
-            val recorder = NoteRecorder(nested = true)
-
-            filtersOf(recorder).applyToHeld(noteOf("beside"), holder, place, operation)
-
-            val context = recorder.contexts.single()
-            context.parent shouldBeSameInstanceAs holder
-            context.field shouldBe place
-        }
-    }
-
     @Test
     fun `not validate the message that a filter returns`() {
         val withoutText = readSideFilter<Note>(nested = true) { note, _ -> note.withoutText() }
@@ -536,15 +480,14 @@ internal class ReadSideFiltersSpec {
         }
 
         @Test
-        fun `pass a message beside the returned one through the filters of both places`() {
+        fun `pass a held message through the filters of both places`() {
             val ofApplication = NoteRecorder(nested = true)
-            val holder = boardPage { title = "Holder" }
 
             filtersOf(hidingAuthors())
                 .then(filtersOf(ofApplication))
-                .applyToHeld(noteOf("beside"), holder, ReadSideField("featured"), operation)
+                .applyTo(pageOf(noteOf("held")), operation)
 
-            ofApplication.notes shouldContainExactly listOf(noteOf("beside").withoutAuthor())
+            ofApplication.notes shouldContainExactly listOf(noteOf("held").withoutAuthor())
         }
 
         @Test
@@ -697,3 +640,19 @@ private fun fullPage(): BoardPage = boardPage {
  */
 private fun packedUnknown(): AnyProto =
     any { typeUrl = "type.spine.io/spine.test.stand.NoSuchType" }
+
+/**
+ * Applies these filters to a message that is not the message of an event.
+ */
+private fun ReadSideFilters.applyTo(
+    message: Message,
+    operation: ReadSideOperation
+): @NonValidated Message? = applyTo(message, operation, eventContext = null)
+
+/**
+ * Applies these filters to a packed message that is not the message of an event.
+ */
+private fun ReadSideFilters.applyToPacked(
+    packed: AnyProto,
+    operation: ReadSideOperation
+): AnyProto? = applyToPacked(packed, operation, eventContext = null)

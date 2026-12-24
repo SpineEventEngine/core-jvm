@@ -18,6 +18,7 @@ import com.google.protobuf.Message;
 import io.spine.logging.Logger;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Functional interface for handlers of errors caused by consumers of messages.
@@ -28,7 +29,7 @@ import java.util.function.BiConsumer;
  */
 @FunctionalInterface
 public interface ConsumerErrorHandler<M extends Message>
-        extends BiConsumer<MessageConsumer<M, ?>, Throwable> {
+        extends BiConsumer<Consumer<M>, Throwable> {
 
     /**
      * Obtains the handler that logs the fact of the error using

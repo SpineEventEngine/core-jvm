@@ -120,7 +120,7 @@ internal class TopicRequestSpec : AbstractClientTest() {
 
         client().asGuest()
             .subscribe()
-            .event(CTaskCreated::class.java) { it.observe { e, _ -> created += e } }
+            .event(CTaskCreated::class.java) { it.observe { e -> created += e } }
             .state(CTask::class.java) { it.observe { task -> tasks += task } }
             .post()
         val createTask = createTask("Alpha", author)

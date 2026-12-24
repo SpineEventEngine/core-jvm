@@ -17,7 +17,7 @@ package io.spine.client
 import io.spine.base.EntityState
 
 /**
- * Accepts a state of an entity, and the subscription that delivers the state.
+ * Accepts a state of an entity, and the subscription that brings the state.
  *
  * The consumer may cancel the subscription when it needs no more messages:
  * ```java
@@ -27,7 +27,7 @@ import io.spine.base.EntityState
  * }
  * ```
  *
- * The cancellation ends the delivery to all the consumers of the subscription.
+ * The cancellation stops the updates for all the consumers of the subscription.
  *
  * @param S The type of the entity state.
  * @see Subscriptions.cancel
@@ -38,7 +38,7 @@ public fun interface SubscribedStateConsumer<S : EntityState<*>> {
      * Accepts the entity state.
      *
      * @param state The state of the entity.
-     * @param subscription The subscription that delivers the state.
+     * @param subscription The subscription that brings the state.
      */
     public fun accept(state: S, subscription: Subscription)
 }
@@ -54,7 +54,7 @@ internal fun <S : EntityState<*>> SubscribedStateConsumer<S>.of(
  * Passes entity states to the [delegate] together with the [subscription].
  *
  * This is a data class because [Consumers] tells the consumers apart by equality. So a consumer
- * added twice gets each message once, as other consumers do.
+ * added twice gets each message once.
  */
 private data class BoundStateConsumer<S : EntityState<*>>(
     private val delegate: SubscribedStateConsumer<S>,

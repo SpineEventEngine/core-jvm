@@ -18,7 +18,6 @@ import com.google.common.collect.ImmutableList;
 import io.spine.annotation.GeneratedMixin;
 import io.spine.base.EntityState;
 import io.spine.base.EventMessage;
-import io.spine.core.Event;
 import io.spine.protobuf.AnyPacker;
 
 import java.util.List;
@@ -63,31 +62,11 @@ interface SubscriptionUpdateMixin {
     }
 
     /**
-     * Obtains the event at the given index.
-     *
-     * @throws IndexOutOfBoundsException
-     *         if the index is out of the range of events returned by this update
-     */
-    default Event event(int index) {
-        var result = getEventUpdates().getEvent(index);
-        return result;
-    }
-
-    /**
-     * Obtains an immutable list of stored events.
-     */
-    default List<Event> events() {
-        var events = getEventUpdates().getEventList();
-        var result = ImmutableList.copyOf(events);
-        return result;
-    }
-
-    /**
      * Obtains an immutable list of stored event messages.
      */
     default List<EventMessage> eventMessages() {
-        var result = events().stream()
-                .map(Event::getMessage)
+        var messages = getEventUpdates().getMessageList();
+        var result = messages.stream()
                 .map(AnyPacker::unpack)
                 .map(EventMessage.class::cast)
                 .collect(toImmutableList());

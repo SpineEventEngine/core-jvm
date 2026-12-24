@@ -26,6 +26,7 @@ import com.google.protobuf.Message;
 import com.google.protobuf.Timestamp;
 import com.google.protobuf.util.Timestamps;
 import io.grpc.stub.StreamObserver;
+import io.spine.base.EventMessage;
 import io.spine.base.Identifier;
 import io.spine.client.ActorRequestFactory;
 import io.spine.client.EntityStateWithVersion;
@@ -35,7 +36,6 @@ import io.spine.client.Subscription;
 import io.spine.client.SubscriptionUpdate;
 import io.spine.client.Subscriptions;
 import io.spine.client.Topic;
-import io.spine.core.Event;
 import io.spine.core.Responses;
 import io.spine.core.TenantId;
 import io.spine.people.PersonName;
@@ -394,7 +394,7 @@ public final class StandTestEnv {
 
         private final List<SubscriptionUpdate> acceptedUpdates = new ArrayList<>();
         private @Nullable Any newEntityState = null;
-        private @Nullable Event newEvent = null;
+        private @Nullable EventMessage newEvent = null;
 
         /**
          * {@inheritDoc}
@@ -412,8 +412,7 @@ public final class StandTestEnv {
                                                   .get(0);
                     newEntityState = entityStateUpdate.getState();
                 }
-                case EVENT_UPDATES -> newEvent = update.getEventUpdates()
-                                                       .getEventList()
+                case EVENT_UPDATES -> newEvent = update.eventMessages()
                                                        .get(0);
                 default -> {
                     // Do nothing.
@@ -425,7 +424,7 @@ public final class StandTestEnv {
             return newEntityState;
         }
 
-        public @Nullable Event newEvent() {
+        public @Nullable EventMessage newEvent() {
             return newEvent;
         }
 

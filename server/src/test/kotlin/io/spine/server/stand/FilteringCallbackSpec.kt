@@ -14,9 +14,10 @@
 
 package io.spine.server.stand
 
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.client.SubscriptionUpdate
+import io.spine.core.eventId
+import io.spine.server.stand.given.SubscriptionRecordTestEnv.projectCreatedEnvelope
 import io.spine.server.stand.given.SubscriptionRecordTestEnv.subscription
 import io.spine.server.stand.given.readSideFilter
 import io.spine.test.aggregate.AggProject
@@ -33,28 +34,11 @@ import org.junit.jupiter.api.Test
 internal class FilteringCallbackSpec {
 
     private val received = mutableListOf<SubscriptionUpdate>()
-    private var cancellations = 0
-
-    private val wrapped = object : SubscriptionCallback {
-
-        override fun accept(update: SubscriptionUpdate) {
-            received.add(update)
-        }
-
-        override fun onCancelled() {
-            cancellations++
-        }
-    }
-
     private val removingProjects = readSideFilter<AggProject> { _, _ -> null }
-    private val callback = FilteringCallback(wrapped, ReadSideFilters.of(listOf(removingProjects)))
-
-    @Test
-    fun `tell the callback it wraps about the cancellation`() {
-        callback.onCancelled()
-
-        cancellations shouldBe 1
-    }
+    private val callback = FilteringCallback(
+        { received.add(it) },
+        ReadSideFilters.of(listOf(removingProjects))
+    )
 
     @Test
     fun `pass an update that has neither entity states nor events as it is`() {
@@ -62,7 +46,7 @@ internal class FilteringCallbackSpec {
             .setSubscription(subscription())
             .buildPartial()
 
-        callback.accept(update)
+        callback.accept(update, projectCreatedEnvelope(eventId { value = "no-updates" }))
 
         received.single() shouldBeSameInstanceAs update
     }

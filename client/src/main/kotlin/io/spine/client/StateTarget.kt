@@ -111,9 +111,8 @@ public class StateTarget<S : EntityState<*>> internal constructor(
      * Adds a consumer of the entity states that match the target.
      */
     @CanIgnoreReturnValue
-    public fun observe(consumer: Consumer<S>): StateTarget<S> = apply {
-        val stateConsumer = StateConsumer.from(consumer)
-        consumers.add { stateConsumer }
+    public fun observe(consumer: StateConsumer<S>): StateTarget<S> = apply {
+        consumers.add { consumer }
     }
 
     /**
@@ -169,7 +168,7 @@ public class StateTarget<S : EntityState<*>> internal constructor(
         val added = consumers.toList()
         val stoppedMatching = noLongerMatching.toList()
         return ObservedTarget(target) { subscription ->
-            val bound = StateConsumers.newBuilder<S>()
+            val bound = Consumers.newBuilder(type)
             added.forEach { bound.add(it(subscription)) }
             consumingErrors?.let { bound.onConsumingError(it) }
             StateTargetObserver(

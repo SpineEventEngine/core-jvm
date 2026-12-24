@@ -28,7 +28,6 @@ import io.spine.core.ErrorCase.TENANT_ERROR
 import io.spine.core.tenantId
 import io.spine.grpc.MemoizingObserver
 import io.spine.grpc.StreamObservers.memoizingObserver
-import io.spine.protobuf.AnyPacker.unpack
 import io.spine.server.Application
 import io.spine.server.BoundedContextBuilder
 import io.spine.server.SubscriptionService
@@ -194,11 +193,11 @@ internal class ThirdPartyContextSubscriptionSpec {
             }
 
         /**
-         * Obtains the events of the given type delivered to the subscriber.
+         * Obtains the messages of the events of the given type that the subscriber got.
          */
         inline fun <reified E : EventMessage> MemoizingObserver<SubscriptionUpdate>.events() =
             responses()
-                .flatMap { it.eventUpdates.eventList }
-                .map { unpack(it.message, E::class.java) }
+                .flatMap { it.eventMessages() }
+                .map { it as E }
     }
 }

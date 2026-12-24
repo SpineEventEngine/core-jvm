@@ -16,11 +16,8 @@ package io.spine.client;
 
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import io.spine.base.EventMessage;
-import io.spine.core.Event;
-import io.spine.core.EventContext;
 import org.jspecify.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static com.google.common.base.Preconditions.checkNotNull;
@@ -33,7 +30,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * <pre>{@code
  * clientRequest.subscribeToEvent(MyEventMessage.class)
  *              .where(eq(MyEventMessage.Field.myProtoField(), fieldValue))
- *              .observe((event, context) -> {...})
+ *              .observe(event -> {...})
  *              .post();
  * }</pre>
  *
@@ -43,7 +40,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * <pre>{@code
  * clientRequest.subscribeToEvent(MyEventMessage.class)
  *              .where(eq(EventContext.Field.pastMessage().actorContext().actor(), userId))
- *              .observe((event, context) -> {...})
+ *              .observe(event -> {...})
  *              .post();
  * }</pre>
  *
@@ -51,7 +48,7 @@ import static com.google.common.base.Preconditions.checkNotNull;
  *         the type of the event messages
  */
 public final class EventSubscriptionRequest<E extends EventMessage>
-        extends SubscribingRequest<E, EventContext, Event, EventSubscriptionRequest<E>> {
+        extends SubscribingRequest<E, EventSubscriptionRequest<E>> {
 
     /**
      * The target of the request, which collects the consumers of events.
@@ -88,7 +85,7 @@ public final class EventSubscriptionRequest<E extends EventMessage>
     }
 
     /**
-     * Subscribes the passed consumer to receive the event messages and their contexts.
+     * Subscribes the passed consumer to receive the event messages.
      */
     @CanIgnoreReturnValue
     public EventSubscriptionRequest<E> observe(EventConsumer<E> consumer) {
@@ -98,19 +95,14 @@ public final class EventSubscriptionRequest<E extends EventMessage>
     }
 
     /**
-     * Subscribes the passed consumer to receive the event messages, their contexts, and
-     * the subscription, so that the consumer can cancel the subscription.
+     * Subscribes the passed consumer to receive the event messages and the subscription,
+     * so that the consumer can cancel the subscription.
      */
     @CanIgnoreReturnValue
     public EventSubscriptionRequest<E> observe(SubscribedEventConsumer<E> consumer) {
         checkNotNull(consumer);
         target.observe(consumer);
         return self();
-    }
-
-    @Override
-    void addConsumer(Consumer<E> consumer) {
-        target.observe(consumer);
     }
 
     @Override

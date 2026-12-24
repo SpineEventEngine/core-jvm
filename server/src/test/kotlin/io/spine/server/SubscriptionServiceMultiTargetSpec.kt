@@ -141,7 +141,7 @@ internal class SubscriptionServiceMultiTargetSpec {
             updates.isCompleted shouldBe false
             updates.updates().map { it.targetIndex } shouldContainExactlyInAnyOrder listOf(0, 1)
             updates.forTarget(0).shouldBeSingleton {
-                it.eventUpdates.eventCount shouldBe 1
+                it.eventUpdates.messageCount shouldBe 1
             }
             updates.forTarget(1).shouldBeSingleton {
                 val state = it.entityUpdates.getUpdate(0).state

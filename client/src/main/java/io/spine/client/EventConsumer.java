@@ -15,24 +15,15 @@
 package io.spine.client;
 
 import io.spine.base.EventMessage;
-import io.spine.core.EventContext;
 
 import java.util.function.Consumer;
 
-import static com.google.common.base.Preconditions.checkNotNull;
-
 /**
- * Represents an operation that accepts an event message and its context.
+ * Represents an operation that accepts an event message.
  *
  * @param <E>
  *         the type of the event message
  */
 @FunctionalInterface
-public interface EventConsumer<E extends EventMessage> extends MessageConsumer<E, EventContext> {
-
-    /** Converts the passed consumer of the event message to {@code EventConsumer}. */
-    static <E extends EventMessage> EventConsumer<E> from(Consumer<E> consumer) {
-        checkNotNull(consumer);
-        return DelegatingConsumer.ofEvent(consumer);
-    }
+public interface EventConsumer<E extends EventMessage> extends Consumer<E> {
 }

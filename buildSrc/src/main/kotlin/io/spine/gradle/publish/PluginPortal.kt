@@ -18,6 +18,7 @@ import io.spine.gradle.SpineTaskGroup
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.Task
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
@@ -88,6 +89,12 @@ internal object PluginPortal {
         }
         PluginPortalUploads.registerOn(host.rootProject)
     }
+
+    /**
+     * Obtains the enabled tasks of the given [project] that upload to the Portal.
+     */
+    fun enabledUploads(project: Project): List<Task> =
+        project.tasks.named { it == uploadTaskName }.filter { it.enabled }
 }
 
 /**
@@ -242,14 +249,11 @@ abstract class PluginPortalUploads : DefaultTask() {
             }
             root.gradle.projectsEvaluated {
                 task.configure {
-                    uploads.set(root.allprojects.flatMap { it.enabledUploads() })
+                    uploads.set(root.allprojects.flatMap { project ->
+                        PluginPortal.enabledUploads(project).map { it.path }
+                    })
                 }
             }
         }
-
-        private fun Project.enabledUploads(): List<String> =
-            tasks.named { it == PluginPortal.uploadTaskName }
-                .filter { it.enabled }
-                .map { it.path }
     }
 }
