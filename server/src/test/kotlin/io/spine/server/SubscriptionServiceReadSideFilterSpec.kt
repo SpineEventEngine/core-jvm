@@ -25,6 +25,7 @@ import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Targets.allOf
 import io.spine.core.Ack
+import io.spine.core.UserId
 import io.spine.grpc.MemoizingObserver
 import io.spine.grpc.StreamObservers.memoizingObserver
 import io.spine.protobuf.AnyPacker
@@ -160,6 +161,21 @@ internal class SubscriptionServiceReadSideFilterSpec {
 
             updates.createdProjects() shouldContainExactly listOf(shown)
         }
+
+        @Test
+        fun `tell the filters of both places who caused the event`() {
+            val actors = mutableListOf<UserId?>()
+            serve(
+                ofContext = listOf(recordingActorsTo(actors)),
+                ofApplication = listOf(recordingActorsTo(actors))
+            )
+            val updates = subscribeTo(AggProjectCreated::class.java)
+
+            create(shown)
+
+            updates.createdProjects() shouldContainExactly listOf(shown)
+            actors shouldContainExactly listOf(requests.actor(), requests.actor())
+        }
     }
 
     /**
@@ -226,6 +242,16 @@ private fun hidingCreationOf(id: ProjectId): ReadSideFilter<AggProjectCreated> =
     readSideFilter<AggProjectCreated> { event, _ -> if (event.projectId == id) null else event }
 
 /**
+ * Creates a filter that adds the users who caused the events to the given list, and passes
+ * the events as they are.
+ */
+private fun recordingActorsTo(actors: MutableList<UserId?>): ReadSideFilter<AggProjectCreated> =
+    readSideFilter<AggProjectCreated> { event, context ->
+        actors += context.eventContext?.actorContext()?.actor
+        event
+    }
+
+/**
  * Obtains the entity state updates of all the received updates, in the order of receiving.
  */
 private fun MemoizingObserver<SubscriptionUpdate>.stateUpdates(): List<EntityStateUpdate> =
@@ -236,8 +262,8 @@ private fun MemoizingObserver<SubscriptionUpdate>.stateUpdates(): List<EntitySta
  */
 private fun MemoizingObserver<SubscriptionUpdate>.createdProjects(): List<ProjectId> =
     responses()
-        .flatMap { it.eventUpdates.eventList }
-        .map { AnyPacker.unpack(it.message, AggProjectCreated::class.java).projectId }
+        .flatMap { it.eventMessages() }
+        .map { (it as AggProjectCreated).projectId }
 
 /**
  * Obtains the state of the project that this update delivers.

@@ -194,6 +194,40 @@ internal class PublicationChecksumsIgTest {
         names shouldContainExactly publishedFileNames()
     }
 
+    @Test
+    fun `leave out a publication with no enabled upload`() {
+        file("backend/build.gradle.kts").writeText(
+            """
+            tasks.withType<PublishToMavenRepository>().configureEach { enabled = false }
+            """.trimIndent()
+        )
+
+        // Alone in the invocation, the task has to find the uploads that are not in the graph.
+        runGradle(aggregator)
+        val names = manifestEntries().map { it.name }
+        runGradle("publishAllPublicationsToStageRepository")
+
+        names shouldContain "spine-api-$version.jar"
+        names shouldContainExactly publishedFileNames()
+    }
+
+    /**
+     * The task named `publishPlugins` stands in for the one of `com.gradle.plugin-publish`.
+     */
+    @Test
+    fun `cover a publication uploaded only to the Gradle Plugin Portal`() {
+        file("backend/build.gradle.kts").writeText(
+            """
+            tasks.withType<PublishToMavenRepository>().configureEach { enabled = false }
+            tasks.register("${PluginPortal.uploadTaskName}")
+            """.trimIndent()
+        )
+
+        runGradle(aggregator)
+
+        manifestEntries().map { it.name } shouldContain "spine-backend-$version.jar"
+    }
+
     /**
      * Maven deploys a version ending in `-SNAPSHOT` under a timestamped name
      * assigned at upload time, so the names derived from the publication belong

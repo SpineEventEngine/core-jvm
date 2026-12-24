@@ -197,5 +197,5 @@ public class TopicRequest internal constructor(parent: ClientRequest) : ClientRe
 internal fun <M : Message> ConsumerErrorHandler<Message>.narrow(): ConsumerErrorHandler<M> =
     ConsumerErrorHandler { consumer, error ->
         @Suppress("UNCHECKED_CAST") // The handler accepts the consumers of any messages.
-        accept(consumer as MessageConsumer<Message, *>, error)
+        accept(consumer as Consumer<Message>, error)
     }

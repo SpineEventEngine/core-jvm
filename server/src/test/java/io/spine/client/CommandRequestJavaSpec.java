@@ -32,14 +32,17 @@ import static io.spine.test.client.ClientTestContext.tasks;
 @DisplayName("`CommandRequest` used from Java should")
 class CommandRequestJavaSpec extends AbstractClientTest {
 
+    private final List<CTaskCreated> createdTasks = new ArrayList<>();
+    private final List<CTask> taskStates = new ArrayList<>();
+
     @Override
     protected List<BoundedContextBuilder> contexts() {
         return List.of(tasks());
     }
 
     @Test
-    @DisplayName("observe events and entity states, calling `observeState()` for the states")
-    void observeState() {
+    @DisplayName("observe events and entity states")
+    void observeEventsAndStates() {
         List<CTaskCreated> created = new ArrayList<>();
         List<CTask> tasks = new ArrayList<>();
         var createTask = createCTask("Java task");
@@ -48,9 +51,9 @@ class CommandRequestJavaSpec extends AbstractClientTest {
                 client().asGuest()
                         .command(createTask)
                         .observe(CTaskCreated.class, e -> created.add(e))
-                        .observe(CTaskCreated.class, (e, context) -> created.add(e))
-                        .observeState(CTask.class, t -> t.byId(createTask.getId())
-                                                         .observe(task -> tasks.add(task)))
+                        .observe(CTaskCreated.class, (e, s) -> created.add(e))
+                        .observe(CTask.class, t -> t.byId(createTask.getId())
+                                                    .observe(task -> tasks.add(task)))
                         .post();
 
         assertThat(created).hasSize(2);
@@ -68,11 +71,34 @@ class CommandRequestJavaSpec extends AbstractClientTest {
         var subscription =
                 client().asGuest()
                         .command(createTask)
-                        .observe(CTaskCreated.class, (e, context, s) -> received.add(s))
-                        .observeState(CTask.class, t -> t.byId(createTask.getId())
-                                                         .observe((task, s) -> received.add(s)))
+                        .observe(CTaskCreated.class, (e, s) -> received.add(s))
+                        .observe(CTask.class, t -> t.byId(createTask.getId())
+                                                    .observe((task, s) -> received.add(s)))
                         .post();
 
         assertThat(received).containsExactly(subscription, subscription);
+    }
+
+    @Test
+    @DisplayName("accept method references for events and entity states")
+    void acceptMethodReferences() {
+        var createTask = createCTask("Java task with method references");
+
+        client().asGuest()
+                .command(createTask)
+                .observe(CTaskCreated.class, this::remember)
+                .observe(CTask.class, this::configure)
+                .post();
+
+        assertThat(createdTasks).hasSize(1);
+        assertThat(taskStates).hasSize(1);
+    }
+
+    private void remember(CTaskCreated event) {
+        createdTasks.add(event);
+    }
+
+    private void configure(StateTarget<CTask> target) {
+        target.observe(task -> taskStates.add(task));
     }
 }

@@ -158,9 +158,9 @@ internal class SubscriptionServiceSpec {
             context.commandBus()
                 .post(command, noOpObserver())
 
-            val events = observer.updates().first().eventUpdates
-            events.eventList shouldHaveSize 1
-            events.getEvent(0).enclosedMessage().shouldBeInstanceOf<AggOwnerNotified>()
+            val events = observer.updates().first().eventMessages()
+            events shouldHaveSize 1
+            events[0].shouldBeInstanceOf<AggOwnerNotified>()
         }
 
         @Test
@@ -174,9 +174,9 @@ internal class SubscriptionServiceSpec {
             context.commandBus()
                 .post(command, noOpObserver())
 
-            val events = observer.updates().first().eventUpdates
-            events.eventList shouldHaveSize 1
-            events.getEvent(0).enclosedMessage().shouldBeInstanceOf<ReportSent>()
+            val events = observer.updates().first().eventMessages()
+            events shouldHaveSize 1
+            events[0].shouldBeInstanceOf<ReportSent>()
         }
 
         private fun checkSubscribesTo(type: Class<out Message>): Subscription {

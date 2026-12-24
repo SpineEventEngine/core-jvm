@@ -22,6 +22,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.spine.base.CommandMessage
+import io.spine.base.EventMessage
 import io.spine.client.Subscription
 import io.spine.client.SubscriptionUpdate
 import io.spine.client.Subscriptions
@@ -135,7 +136,8 @@ internal class SubscriptionServiceEventFanOutSpec {
 
             updates.error.shouldBeNull()
             updates.isCompleted shouldBe false
-            updates.events() shouldContainExactly listOf(fromSending, fromReacting)
+            updates.events() shouldContainExactly
+                    listOf(fromSending.enclosedMessage(), fromReacting.enclosedMessage())
         }
 
         @Test
@@ -148,7 +150,7 @@ internal class SubscriptionServiceEventFanOutSpec {
             val report = unpack(event.message, ReportSent::class.java)
             external.reports shouldContainExactly listOf(report)
             updates.error.shouldBeNull()
-            updates.events() shouldContainExactly listOf(event)
+            updates.events() shouldContainExactly listOf(report)
         }
 
         @Test
@@ -198,7 +200,7 @@ internal class SubscriptionServiceEventFanOutSpec {
             multiTenant.stand().hasSubscription(subscription) shouldBe true
             singleTenant.stand().hasSubscription(subscription) shouldBe false
             updates.error.shouldBeNull()
-            updates.events() shouldContainExactly listOf(ofTenant)
+            updates.events() shouldContainExactly listOf(ofTenant.enclosedMessage())
         }
 
         @Test
@@ -213,7 +215,7 @@ internal class SubscriptionServiceEventFanOutSpec {
             multiTenant.stand().hasSubscription(subscription) shouldBe false
             singleTenant.stand().hasSubscription(subscription) shouldBe true
             updates.error.shouldBeNull()
-            updates.events() shouldContainExactly listOf(ofNoTenant)
+            updates.events() shouldContainExactly listOf(ofNoTenant.enclosedMessage())
         }
     }
 
@@ -234,7 +236,7 @@ internal class SubscriptionServiceEventFanOutSpec {
 
         updates.error.shouldBeNull()
         val rejected = updates.events()
-            .map { unpack(it.message, AggCannotStartArchivedProject::class.java).projectId }
+            .map { (it as AggCannotStartArchivedProject).projectId }
         rejected shouldContainExactlyInAnyOrder listOf(
             project, UndeclaredRejector.projectOf(report)
         )
@@ -445,10 +447,10 @@ internal class SubscriptionServiceEventFanOutSpec {
     }
 
     /**
-     * Obtains the events delivered to the subscriber.
+     * Obtains the messages of the events that the subscriber got.
      */
-    private fun MemoizingObserver<SubscriptionUpdate>.events(): List<Event> =
-        responses().flatMap { it.eventUpdates.eventList }
+    private fun MemoizingObserver<SubscriptionUpdate>.events(): List<EventMessage> =
+        responses().flatMap { it.eventMessages() }
 
     private companion object {
 

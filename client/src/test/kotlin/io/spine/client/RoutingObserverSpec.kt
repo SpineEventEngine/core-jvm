@@ -19,10 +19,11 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.string.shouldContain
-import io.spine.core.Event
-import io.spine.core.eventId
+import io.spine.protobuf.AnyPacker
+import io.spine.test.client.ClProjectCreated
 import io.spine.test.client.TestEntity
 import io.spine.test.client.TestEntityId
+import io.spine.test.client.clProjectCreated
 import io.spine.test.client.testEntityId
 import io.spine.testing.logging.LoggingTest
 import io.spine.testing.logging.mute.MuteLogging
@@ -37,12 +38,12 @@ import org.junit.jupiter.api.Test
 @DisplayName("`RoutingObserver` should")
 internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Level.ALL) {
 
-    private val first = RecordingObserver<Event>()
-    private val second = RecordingObserver<Event>()
+    private val first = RecordingObserver<ClProjectCreated>()
+    private val second = RecordingObserver<ClProjectCreated>()
     private val observer = RoutingObserver(
         targets = listOf(
-            EventTargetObserver(target(), first),
-            EventTargetObserver(target(), second)
+            observerOf(first),
+            observerOf(second)
         ),
         streamingErrors = null
     )
@@ -87,8 +88,8 @@ internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Le
         val errors = mutableListOf<Throwable>()
         val withHandler = RoutingObserver(
             targets = listOf(
-                EventTargetObserver(target(), first),
-                EventTargetObserver(target(), second)
+                observerOf(first),
+                observerOf(second)
             ),
             streamingErrors = ErrorHandler { errors += it }
         )
@@ -131,26 +132,31 @@ internal class RoutingObserverSpec : LoggingTest(RoutingObserver::class.java, Le
         record.hasMessageThat().contains("Error receiving the updates of the subscription")
     }
 
+    private fun observerOf(
+        events: RecordingObserver<ClProjectCreated>
+    ): EventTargetObserver<ClProjectCreated> =
+        EventTargetObserver(target(), ClProjectCreated::class.java, events)
+
     private fun target(): @NonValidated Target =
         Target.newBuilder()
             .setType("type.spine.io/spine.test.client.Event")
             .setIncludeAll(true)
             .buildPartial()
 
-    private fun event(id: String): @NonValidated Event =
-        Event.newBuilder()
-            .setId(eventId { value = id })
-            .buildPartial()
+    private fun event(id: String): ClProjectCreated = clProjectCreated { this.id = id }
 
-    private fun eventUpdate(targetIndex: Int, event: Event): @NonValidated SubscriptionUpdate =
+    private fun eventUpdate(
+        targetIndex: Int,
+        event: ClProjectCreated
+    ): @NonValidated SubscriptionUpdate =
         SubscriptionUpdate.newBuilder()
             .setTargetIndex(targetIndex)
             .setEventUpdates(eventUpdates(event))
             .buildPartial()
 
-    private fun eventUpdates(event: Event): @NonValidated EventUpdates =
+    private fun eventUpdates(event: ClProjectCreated): @NonValidated EventUpdates =
         EventUpdates.newBuilder()
-            .addEvent(event)
+            .addMessage(AnyPacker.pack(event))
             .buildPartial()
 }
 

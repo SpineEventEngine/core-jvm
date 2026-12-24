@@ -19,6 +19,7 @@ import com.google.protobuf.Descriptors.FieldDescriptor.JavaType.MESSAGE
 import com.google.protobuf.MapEntry
 import com.google.protobuf.Message
 import io.spine.core.BoundedContextName
+import io.spine.core.EventContext
 import io.spine.protobuf.AnyPacker
 import io.spine.type.TypeName
 import io.spine.type.sourceName
@@ -60,31 +61,19 @@ internal class FilterStage private constructor(
     /**
      * Applies the filters to the given message that the given read returns.
      *
+     * @param message The message to filter.
+     * @param operation The read that returns the message.
+     * @param eventContext The context of the event if the message is the message of an event,
+     *   `null` otherwise.
      * @return The message for the reader, or `null` if a filter removed the message.
      */
-    fun applyTo(message: Message, operation: ReadSideOperation): @NonValidated Message? =
-        FilterPass(filters, hasNested, producingContext, operation).returned(message)
-
-    /**
-     * Applies the filters that handle held messages to the given message, which the given
-     * parent holds in the given field, and then to the messages that the given one holds.
-     *
-     * The filters that handle only returned messages are not called.
-     *
-     * @return The message for the reader, or `null` if a filter removed the message.
-     */
-    fun applyToHeld(
+    fun applyTo(
         message: Message,
-        parent: Message,
-        field: ReadSideField,
-        operation: ReadSideOperation
-    ): @NonValidated Message? {
-        if (!hasNested) {
-            return message
-        }
-        val pass = FilterPass(filters, hasNested, producingContext, operation)
-        return pass.held(message, parent, field)
-    }
+        operation: ReadSideOperation,
+        eventContext: EventContext?
+    ): @NonValidated Message? =
+        FilterPass(filters, hasNested, producingContext, operation, eventContext)
+            .returned(message)
 
     companion object {
 
@@ -107,12 +96,15 @@ internal class FilterStage private constructor(
  * @param producingContext The name of the Bounded Context that supplies the message,
  *   or `null` if it is not known.
  * @param operation The read that returns the message.
+ * @param eventContext The context of the event if the message is the message of an event,
+ *   `null` otherwise.
  */
 private class FilterPass(
     private val filters: Map<String, List<ReadSideFilter<*>>>,
     private val hasNested: Boolean,
     private val producingContext: BoundedContextName?,
-    private val operation: ReadSideOperation
+    private val operation: ReadSideOperation,
+    private val eventContext: EventContext?
 ) {
 
     /**
@@ -131,7 +123,11 @@ private class FilterPass(
      *
      * A message packed as `Any` is filtered in place of the `Any`.
      */
-    fun held(message: Message, parent: Message, field: ReadSideField): @NonValidated Message? {
+    private fun held(
+        message: Message,
+        parent: Message,
+        field: ReadSideField
+    ): @NonValidated Message? {
         if (message is AnyProto) {
             return packed(message, parent, field)
         }
@@ -176,7 +172,7 @@ private class FilterPass(
         if (eligible.isEmpty()) {
             return message
         }
-        val context = FilterContext(operation, producingContext, parent, field)
+        val context = FilterContext(operation, producingContext, eventContext, parent, field)
         return eligible.fold<ReadSideFilter<*>, Message?>(message) { current, filter ->
             current?.let { call(filter, it, context) }
         }
@@ -308,6 +304,7 @@ private class FilterPass(
 private class FilterContext(
     override val operation: ReadSideOperation,
     override val producingContext: BoundedContextName?,
+    override val eventContext: EventContext?,
     override val parent: Message?,
     override val field: ReadSideField?
 ) : ReadSideContext

@@ -41,9 +41,8 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
         val command = createTask()
 
         val subscription = client().asGuest().command(command) {
-            observe<CTaskCreated> { event, context, subscription ->
+            observe<CTaskCreated> { event, subscription ->
                 event.id shouldBe command.id
-                context.pastMessage.message.asCommandId() shouldNotBe null
                 received += subscription
             }
             observe<CTask> {
@@ -66,7 +65,7 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
                     subscription.cancel()
                 }
             }
-            observe<CTaskCreated> { event, _, subscription ->
+            observe<CTaskCreated> { event, subscription ->
                 events += event
                 cancelIfDone(subscription)
             }
@@ -87,7 +86,7 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
     fun `get the subscription to several targets`() {
         val subscription = client().asGuest().subscribe {
             event<CTaskCreated> {
-                it.observe { _, _, subscription ->
+                it.observe { _, subscription ->
                     received += subscription
                     subscription.cancel()
                 }
@@ -104,7 +103,7 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
     fun `get the subscription to events`() {
         val subscription = client().asGuest()
             .subscribeToEvent(CTaskCreated::class.java)
-            .observe { _, _, subscription -> received += subscription }
+            .observe { _, subscription -> received += subscription }
             .post()
         postAndForget()
 
@@ -126,7 +125,7 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
     fun `get its own subscription for each post of one request`() {
         val request = client().asGuest()
             .subscribeToEvent(CTaskCreated::class.java)
-            .observe { _, _, subscription -> received += subscription }
+            .observe { _, subscription -> received += subscription }
         val first = request.post()
         val second = request.post()
         postAndForget()
@@ -137,13 +136,41 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
     }
 
     @Test
+    fun `get an event once if added twice`() {
+        val consumer = SubscribedEventConsumer<CTaskCreated> { _, subscription ->
+            received += subscription
+        }
+
+        client().asGuest().command(createTask()) {
+            observe<CTaskCreated>(consumer)
+            observe<CTaskCreated>(consumer)
+        }
+
+        received shouldHaveSize 1
+    }
+
+    @Test
+    fun `get an entity state once if added twice`() {
+        val consumer = SubscribedStateConsumer<CTask> { _, subscription ->
+            received += subscription
+        }
+
+        client().asGuest().subscribe {
+            state<CTask> { it.observe(consumer).observe(consumer) }
+        }
+        postAndForget()
+
+        received shouldHaveSize 1
+    }
+
+    @Test
     fun `have its errors handled as those of other consumers`() {
         val failure = IllegalStateException("The consumer failed.")
         val errors = mutableListOf<Throwable>()
 
         client().asGuest().command(createTask()) {
-            observe<CTaskCreated> { _, _, _ -> throw failure }
-            observe<CTaskCreated> { _, _, subscription -> received += subscription }
+            observe<CTaskCreated> { _, _ -> throw failure }
+            observe<CTaskCreated> { _, subscription -> received += subscription }
             onConsumingError { _, error -> errors += error }
         }
 
@@ -155,7 +182,7 @@ internal class SubscribedConsumerSpec : AbstractClientTest() {
     fun `get nothing after the caller cancels the subscription`() {
         val subscription = client().asGuest()
             .subscribeToEvent(CTaskCreated::class.java)
-            .observe { _, _, subscription -> received += subscription }
+            .observe { _, subscription -> received += subscription }
             .post()
 
         context(client()) { subscription.cancel() shouldBe true }

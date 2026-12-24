@@ -62,6 +62,38 @@ internal fun Project.mavenPublications(): Collection<MavenPublication> {
 }
 
 /**
+ * Obtains the tasks that are switched off with `enabled = false` among those uploading
+ * the given [publication] of this project to Maven repositories.
+ *
+ * A task switched off with `onlyIf` is not among them, since the condition is not known
+ * until the task is about to run.
+ *
+ * Call this function once the project is evaluated, as its build script may
+ * disable the tasks.
+ */
+internal fun Project.disabledUploads(
+    publication: MavenPublication
+): List<PublishToMavenRepository> = uploads(publication).filter { !it.enabled }
+
+/**
+ * Tells whether the given [publication] of this project has tasks uploading it to Maven
+ * repositories, all of them are [disabled][disabledUploads], and the project has no enabled
+ * upload to the Gradle Plugin Portal.
+ *
+ * The Portal gets files of the publications too. Which ones is not checked here, so no
+ * publication of a project uploading to the Portal is treated as local-only.
+ */
+internal fun Project.isLocalOnly(publication: MavenPublication): Boolean {
+    val uploads = uploads(publication)
+    return uploads.isNotEmpty() &&
+            uploads.none { it.enabled } &&
+            PluginPortal.enabledUploads(this).isEmpty()
+}
+
+private fun Project.uploads(publication: MavenPublication): List<PublishToMavenRepository> =
+    tasks.withType<PublishToMavenRepository>().filter { it.publication == publication }
+
+/**
  * Tells whether this publication is the marker of a Gradle plugin, which consists
  * of a POM pointing at the publication of the plugin.
  *

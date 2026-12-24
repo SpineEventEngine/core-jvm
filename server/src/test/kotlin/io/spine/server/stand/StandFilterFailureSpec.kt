@@ -60,7 +60,8 @@ internal class StandFilterFailureSpec {
 
         stand.eventListener().accept(EventEnvelope.of(event))
 
-        updates.flatMap { it.eventUpdates.eventList } shouldContainExactly listOf(event)
+        updates.flatMap { it.eventMessages() } shouldContainExactly
+                listOf(event.enclosedMessage())
         failingUpdates.shouldBeEmpty()
     }
 

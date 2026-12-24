@@ -37,12 +37,14 @@ import org.junit.jupiter.api.io.TempDir
 /**
  * Runs `publicationState` in a build that really publishes to a loopback registry.
  *
- * `api` and `backend` are the modules of `spinePublishing`. The [registry] has two remote
- * repositories: one like Artifact Registry, which serves anyone, and one like GitHub
- * Packages, which serves nothing without the token and redirects the downloads of files
- * to storage of its own. `api` publishes to both and to a local repository, `backend`
- * to GitHub Packages only, and `docs` to a local repository only. No local repository
- * may be searched.
+ * `api`, `backend`, and `fixtures` are the modules of `spinePublishing`. The [registry] has
+ * two remote repositories: one like Artifact Registry, which serves anyone, and one like
+ * GitHub Packages, which serves nothing without the token and redirects the downloads of
+ * files to storage of its own. `api` publishes to both and to a local repository, and `docs`
+ * to a local repository only. No local repository may be searched.
+ *
+ * `backend` and `fixtures` declare both remote repositories too, but switch uploads off:
+ * `backend` those to Artifact Registry, and `fixtures` all of them.
  *
  * The build publishes once for the whole suite, after the check of the unpublished
  * version. Each test then looks at a copy of what the build published, so that it may
@@ -130,6 +132,45 @@ internal class PublicationStateIgTest {
             output shouldNotContain docs
         } finally {
             check(aside.renameTo(local))
+        }
+    }
+
+    @Nested inner class
+    `when a module switches uploads off` {
+
+        @Test
+        fun `not expect a publication with no enabled upload`() {
+            val output = runner().build().output
+
+            stateFile.readText().trim() shouldBe "published"
+            output shouldNotContain fixtures
+        }
+
+        @Test
+        fun `still expect a publication in the destinations with enabled uploads`() {
+            registry.root.resolve("github/sample/$backend").deleteRecursively()
+
+            val output = runner().buildAndFail().output
+
+            output shouldContain "`$backend:$version`: the whole publication"
+            output shouldNotContain "ar/snapshots/$backend"
+        }
+
+        /**
+         * No public API tells the outcome of an `onlyIf` predicate before the task is about
+         * to run, so the module must use `enabled = false` instead.
+         */
+        @Test
+        fun `expect a publication with uploads skipped by 'onlyIf'`() {
+            val runner = runner()
+
+            val output = runner
+                .withArguments(runner.arguments + "-P$skipWithOnlyIf")
+                .buildAndFail()
+                .output
+
+            output shouldContain "The version is partially published"
+            output shouldContain "`$fixtures:$version`: the whole publication"
         }
     }
 
@@ -306,7 +347,7 @@ internal class PublicationStateIgTest {
     }
 
     private fun writeBuild() {
-        listOf("api", "backend", "docs").forEach { module ->
+        listOf("api", "backend", "fixtures", "docs").forEach { module ->
             project.resolve("$module/src/main/java/sample/$module/Stub.java").apply {
                 parentFile.mkdirs()
                 writeText("package sample.$module;\npublic class Stub {}\n")
@@ -315,7 +356,29 @@ internal class PublicationStateIgTest {
         project.resolve("settings.gradle.kts").writeText(
             """
             rootProject.name = "state-sample"
-            include("api", "backend", "docs")
+            include("api", "backend", "fixtures", "docs")
+            """.trimIndent()
+        )
+        project.resolve("backend/build.gradle.kts").writeText(
+            """
+            tasks.withType<PublishToMavenRepository>().configureEach {
+                // The `repository` of the task is not set yet when this action runs.
+                if ("CloudArtifactRegistry" in name) {
+                    enabled = false
+                }
+            }
+            """.trimIndent()
+        )
+        project.resolve("fixtures/build.gradle.kts").writeText(
+            """
+            val skipWithOnlyIf = providers.gradleProperty("$skipWithOnlyIf").isPresent
+            tasks.withType<PublishToMavenRepository>().configureEach {
+                if (skipWithOnlyIf) {
+                    onlyIf { false }
+                } else {
+                    enabled = false
+                }
+            }
             """.trimIndent()
         )
         project.resolve("build.gradle.kts").writeText(
@@ -342,7 +405,7 @@ internal class PublicationStateIgTest {
             }
 
             spinePublishing {
-                modules = setOf("api", "backend")
+                modules = setOf("api", "backend", "fixtures")
                 destinations = emptySet()
             }
 
@@ -371,8 +434,15 @@ internal class PublicationStateIgTest {
                 toLocal()
             }
 
-            // GitHub Packages only, so that the SBOM is read from there, through a redirect.
+            // Uploads to GitHub Packages only, so that the SBOM is read from there, through
+            // a redirect.
             project("backend").the<PublishingExtension>().apply {
+                toRegistry()
+                toGitHub()
+            }
+
+            project("fixtures").the<PublishingExtension>().apply {
+                toRegistry()
                 toGitHub()
             }
 
@@ -412,9 +482,16 @@ internal class PublicationStateIgTest {
         const val otherCommit = "2b98e1801a0b3c4d5e6f708192a3b4c5d6e7f809"
         const val token = "test-token"
 
-        /** The artifacts of `api` and `backend`, named with the default prefix. */
+        /** The artifacts of the modules of `spinePublishing`, named with the default prefix. */
         const val api = "io/spine/sample/spine-api"
         const val backend = "io/spine/sample/spine-backend"
+        const val fixtures = "io/spine/sample/spine-fixtures"
+
+        /**
+         * The Gradle property that makes `fixtures` skip its uploads with `onlyIf`
+         * instead of disabling them.
+         */
+        const val skipWithOnlyIf = "skipWithOnlyIf"
 
         /** The artifact of `docs`, named after the project by `maven-publish`. */
         const val docs = "io/spine/sample/docs"

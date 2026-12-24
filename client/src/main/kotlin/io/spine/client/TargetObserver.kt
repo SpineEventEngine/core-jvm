@@ -16,10 +16,10 @@ package io.spine.client
 
 import io.grpc.stub.StreamObserver
 import io.spine.base.EntityState
+import io.spine.base.EventMessage
 import io.spine.client.EntityStateUpdate.KindCase.KIND_NOT_SET
 import io.spine.client.EntityStateUpdate.KindCase.NO_LONGER_MATCHING
 import io.spine.client.EntityStateUpdate.KindCase.STATE
-import io.spine.core.Event
 import io.spine.logging.WithLogging
 import io.spine.protobuf.AnyPacker
 
@@ -58,16 +58,21 @@ internal sealed class TargetObserver(
 }
 
 /**
- * Passes the events that match an event target to its consumers.
+ * Passes the messages of the events that match an event target to its consumers.
+ *
+ * @param E The type of the events.
  */
-internal class EventTargetObserver(
+internal class EventTargetObserver<E : EventMessage>(
     target: Target,
-    private val observer: StreamObserver<Event>
+    private val type: Class<E>,
+    private val observer: StreamObserver<E>
 ) : TargetObserver(target) {
 
     override fun onUpdate(update: SubscriptionUpdate) {
         checkCase(update, SubscriptionUpdate.UpdateCase.EVENT_UPDATES)
-        update.eventUpdates.eventList.forEach(observer::onNext)
+        update.eventUpdates.messageList.forEach {
+            observer.onNext(AnyPacker.unpack(it, type))
+        }
     }
 }
 

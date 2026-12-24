@@ -20,6 +20,7 @@ import io.spine.client.EntityStateWithVersion
 import io.spine.client.Query
 import io.spine.client.QueryResponse
 import io.spine.core.BoundedContextName
+import io.spine.core.EventContext
 import io.spine.protobuf.AnyPacker
 import io.spine.validation.NonValidated
 import com.google.protobuf.Any as AnyProto
@@ -37,9 +38,6 @@ import com.google.protobuf.Any as AnyProto
  * holds are then filtered too, depth-first: the fields in the order of their numbers,
  * the items of a repeated field in the order of their indexes, and the values of a map in
  * the order of their keys. A held message goes only to the filters that handle held messages.
- *
- * A message that the reader gets beside the returned one, such as the context of an event,
- * is filtered as a held message.
  *
  * The class is `internal`, and its members are public for the Java code of the framework.
  */
@@ -69,12 +67,20 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
     /**
      * Applies the filters to the given message that the given read returns.
      *
+     * @param message The message to filter.
+     * @param operation The read that returns the message.
+     * @param eventContext The context of the event if the message is the message of an event,
+     *   `null` otherwise.
      * @return The message for the reader, or `null` if a filter removed the message.
      * @throws IllegalStateException If a filter throws.
      */
-    fun applyTo(message: Message, operation: ReadSideOperation): @NonValidated Message? =
+    fun applyTo(
+        message: Message,
+        operation: ReadSideOperation,
+        eventContext: EventContext?
+    ): @NonValidated Message? =
         stages.fold<FilterStage, Message?>(message) { current, stage ->
-            current?.let { stage.applyTo(it, operation) }
+            current?.let { stage.applyTo(it, operation, eventContext) }
         }
 
     /**
@@ -83,46 +89,30 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
      * The message is unpacked only if there are filters for its type, or for the messages
      * that a returned one may hold.
      *
+     * @param packed The packed message to filter.
+     * @param operation The read that returns the message.
+     * @param eventContext The context of the event if the message is the message of an event,
+     *   `null` otherwise.
      * @return The given `Any` if the filters changed nothing, the `Any` with the changed
      *   message, or `null` if a filter removed the message.
      * @throws IllegalStateException If a filter throws.
      */
-    fun applyToPacked(packed: AnyProto, operation: ReadSideOperation): AnyProto? {
+    fun applyToPacked(
+        packed: AnyProto,
+        operation: ReadSideOperation,
+        eventContext: EventContext?
+    ): AnyProto? {
         val typeName = packed.typeUrl.substringAfterLast(TYPE_URL_SEPARATOR)
         if (stages.none { it.concerns(typeName) }) {
             return packed
         }
         val message = AnyPacker.unpack(packed)
-        val result = applyTo(message, operation)
+        val result = applyTo(message, operation, eventContext)
         return when {
             result == null -> null
             result === message -> packed
             else -> packed.withPayload(result)
         }
-    }
-
-    /**
-     * Applies the filters that handle held messages to the given message, which the reader
-     * gets beside the returned one: the given parent holds it in the given field.
-     *
-     * This is how the context of an event is filtered. A subscription returns the message
-     * of the event, and the event holds the context beside the message.
-     *
-     * @return The given message if the filters changed nothing, its changed copy, or `null`
-     *   if a filter removed the message.
-     * @throws IllegalStateException If a filter throws.
-     */
-    fun <M : Message> applyToHeld(
-        message: M,
-        parent: Message,
-        field: ReadSideField,
-        operation: ReadSideOperation
-    ): @NonValidated M? {
-        val result = stages.fold<FilterStage, Message?>(message) { current, stage ->
-            current?.let { stage.applyToHeld(it, parent, field, operation) }
-        }
-        @Suppress("UNCHECKED_CAST") // A filter returns a message of the type that it got.
-        return result as M?
     }
 
     /**
@@ -168,7 +158,7 @@ internal class ReadSideFilters private constructor(private val stages: List<Filt
         operation: ReadSideOperation
     ): @NonValidated EntityStateWithVersion? {
         val packed = state.state
-        val result = applyToPacked(packed, operation)
+        val result = applyToPacked(packed, operation, eventContext = null)
         return when {
             result == null -> null
             result === packed -> state

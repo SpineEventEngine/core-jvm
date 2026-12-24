@@ -98,7 +98,7 @@ internal class SubscriptionRecordMultiTargetSpec {
 
         updates.shouldBeSingleton {
             it.targetIndex shouldBe 2
-            it.eventUpdates.eventCount shouldBe 1
+            it.eventUpdates.messageCount shouldBe 1
         }
     }
 

@@ -21,9 +21,9 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.optional.shouldBePresent
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.spine.client.ActorRequestFactory
 import io.spine.client.EntityQueryToProto.transformWith
 import io.spine.client.Query
@@ -325,13 +325,9 @@ internal open class StandSpec : TenantAwareTest() {
             repository.dispatchCommand(cmd)
 
             // Check the callback is called with the correct event.
-            val event = callback.newEvent().shouldNotBeNull()
-            val origin = event.context().pastMessage.messageId()
-            origin.asCommandId() shouldBe cmd.id()
-            origin.typeName shouldBe cmd.command().enclosedTypeName().value()
-            val eventMessage = unpack(event.message, CustomerCreated::class.java)
-            eventMessage.customerId shouldBe customerId
-            eventMessage.customer shouldBe customer
+            val event = callback.newEvent().shouldBeInstanceOf<CustomerCreated>()
+            event.customerId shouldBe customerId
+            event.customer shouldBe customer
         }
 
         @Test
@@ -357,11 +353,10 @@ internal open class StandSpec : TenantAwareTest() {
             context.commandBus().post(command, noOpObserver())
             waiter.ordersPlaced() shouldBe 1
 
-            val observed = callback.newEvent().shouldNotBeNull()
             val expected = OrderPlaced.newBuilder()
                 .setId(orderId)
                 .build()
-            observed.enclosedMessage() shouldBe expected
+            callback.newEvent() shouldBe expected
         }
     }
 
