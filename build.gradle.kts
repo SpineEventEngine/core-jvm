@@ -63,6 +63,12 @@ buildscript {
                     io.spine.dependency.local.Base.format,
                     io.spine.dependency.local.Time.lib,
                     io.spine.dependency.local.Time.javaExtensions,
+                    // The Time plugin, which the CoreJvm Compiler plugin applies, adds
+                    // `spine-time` to modules at the version recorded when the Time
+                    // plugin was built. Without the force, the CoreJvm Compiler plugin
+                    // brings in a snapshot of the Time plugin, and the POMs would
+                    // depend on a `spine-time` snapshot.
+                    io.spine.dependency.local.Time.gradlePlugin,
                     io.spine.dependency.local.Compiler.api,
                     io.spine.dependency.local.Compiler.pluginLib,
                     io.spine.dependency.local.Compiler.gradleApi,
