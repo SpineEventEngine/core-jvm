@@ -131,11 +131,11 @@ The server still applies the filters of a subscription to the whole event, so th
 before:
 
 ```java
-client.onBehalfOf(user)
-      .subscribeToEvent(TaskAssigned.class)
-      .where(eq(EventContext.Field.pastMessage().actorContext().actor(), userId))
-      .observe(event -> show(event))
-      .post();
+var subscription = client.onBehalfOf(user)
+        .subscribeToEvent(TaskAssigned.class)
+        .where(eq(EventContext.Field.pastMessage().actorContext().actor(), userId))
+        .observe(event -> show(event))
+        .post();
 ```
 
 The consumers added to a `CommandRequest` also get only the events that originate from its command,
