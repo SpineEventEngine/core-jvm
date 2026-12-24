@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>ReadSideFilter</title>
+    <link href="../../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../../styles/style.css" rel="Stylesheet">
+<link href="../../../styles/main.css" rel="Stylesheet">
+<link href="../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer="defer"></script>
+<link href="../../../images/logo-icon.svg">
+<link href="../../../styles/custom-styles.css" rel="Stylesheet">
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../../index.html" tabindex="1">
+                    server
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+2.0.0-M1        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":server/main">jvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":server/main"
+                                       data-filter=":server/main"/>
+                                <span class="checkbox--icon"></span>
+                                jvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    server
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageIds="server::io.spine.server.stand/ReadSideFilter///PointingToDeclaration//332232451">
+  <div class="breadcrumbs"><a href="../../../index.html">server</a><span class="delimiter">/</span><a href="../index.html">io.spine.server.stand</a><span class="delimiter">/</span><span class="current">ReadSideFilter</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Read</span><wbr></wbr><span>Side</span><wbr></wbr><span><span>Filter</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":server/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">class </span><a href="index.html">ReadSideFilter</a><span class="token operator">&lt;</span><a href="index.html">M</a><span class="token operator"> : </span><span data-unresolved-link="com.google.protobuf/Message///PointingToDeclaration/">Message</span><span class="token operator">&gt;</span> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>nested<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/SpineEventEngine/core-jvm/tree/master/server/src/main/kotlin/io/spine/server/stand/ReadSideFilter.kt#L146">source</a>)</span></span></div><p class="paragraph">A policy for the messages of one Protobuf type on their way to a reader.</p><p class="paragraph">Before a query, an Application Query, or a subscription returns a message of the type <a href="index.html">M</a>, the filter gets the message and tells what the reader receives:</p><ul><li><p class="paragraph">the same message, to pass it as it is;</p></li><li><p class="paragraph">another message of the same type, for example, one with some fields cleared;</p></li><li><p class="paragraph"><code class="lang-kotlin">null</code>, to remove the message.</p></li></ul><p class="paragraph">In Kotlin:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">class HideDrafts : ReadSideFilter&lt;TaskView&gt;() {<br><br>    override fun filter(message: TaskView, context: ReadSideContext): TaskView? {<br>        val reader = context.actorContext.actor<br>        return if (message.draft &amp;&amp; message.author != reader) null else message<br>    }<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">In Java:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">final class HideDrafts extends ReadSideFilter&lt;TaskView&gt; {<br><br>    @Override<br>    public @Nullable TaskView filter(TaskView message, ReadSideContext context) {<br>        var reader = context.getActorContext().getActor();<br>        var hidden = message.getDraft() &amp;&amp; !message.getAuthor().equals(reader);<br>        return hidden ? null : message;<br>    }<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><h2 class="">Which messages a filter gets</h2><p class="paragraph">A query to an entity type returns the states of entities. A subscription to an entity type delivers the states too, and a subscription to an event type delivers the messages of events. An Application Query returns the <code class="lang-kotlin">Response</code> message that its <a href="../../io.spine.server.query/-app-query-handler/index.html">handler</a> creates. A filter gets those of them that have its type.</p><p class="paragraph">A filter created with <span data-unresolved-link="io.spine.server.stand/ReadSideFilter//#kotlin.Boolean/PointingToCallableParameters(0)/">nested</span> set to <code class="lang-kotlin">true</code> also gets the messages of its type that the returned messages hold: in a field, in a repeated field, as a value of a map, or packed as <code class="lang-kotlin">Any</code>. The <a href="../-read-side-context/index.html">context</a> tells which message holds the filtered one, and in which field.</p><h2 class="">Where a filter is added</h2><p class="paragraph">A filter <a href="../../io.spine.server/-bounded-context-builder/add-read-side-filter.html">added to a Bounded Context</a> handles what the context returns to the queries and the subscriptions of clients. It also handles the entity states that a process manager of the context reads with <a href="../../io.spine.server.procman/-process-manager/select.html">select()</a>, and the entity states that a handler of an Application Query reads from the context.</p><p class="paragraph">A filter <a href="../../io.spine.server/-application/-builder/add-read-side-filter.html">added to an application</a> handles what the gRPC services of the application return, after the filters of the context that served the request. It also handles the response of an Application Query, which no filter of a context gets. It does not handle what a process manager reads, and it does not handle the entity states that a handler of an Application Query reads: the handler gets them as the filters of their context left them.</p><h2 class="">Who the reader is</h2><p class="paragraph">The <a href="../-read-side-context/actor-context.html">actor context</a> of a call tells who reads. For a query or a subscription of a client, it is the actor of the request. For a query of a process manager, it is the actor of the command or the event that the process manager handles. So a process manager gets what this actor may see. For an Application Query, and for each read of its handler, it is the actor of the Application Query. The <a href="../-read-side-context/enclosing-app-query.html">context</a> of a call tells if the read is made by such a handler.</p><h2 class="">Who caused the event</h2><p class="paragraph">A filter of an event message may also need to know about the event itself. If the message goes to a subscriber, the <a href="../-read-side-context/event-context.html">event context</a> of a call is the context of this event. For example, a filter can show an event only to the user who caused it:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">class OwnEventsOnly : ReadSideFilter&lt;TaskAssigned&gt;() {<br><br>    override fun filter(message: TaskAssigned, context: ReadSideContext): TaskAssigned? {<br>        val causedBy = context.eventContext?.actorContext()?.actor<br>        return if (causedBy == context.actorContext.actor) message else null<br>    }<br>}</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><h2 class="">The order of filters</h2><p class="paragraph">The filters of one message type run in the order of adding. Each of them gets the message that the previous filter returned, and the first filter that returns <code class="lang-kotlin">null</code> removes the message.</p><h2 class="">What the reader gets instead of a removed message</h2><ul><li><p class="paragraph">The response to a query does not have the entity state. A handler of an Application     Query does not get this state either.</p></li><li><p class="paragraph">The answer to an Application Query has no <code class="lang-kotlin">Response</code> message.</p></li><li><p class="paragraph">A subscriber to an entity type gets the update telling that the entity matches     the subscription no more. The update has the ID of the entity, so that a subscriber     who got an earlier state can drop it.</p></li><li><p class="paragraph">A subscriber to an event type does not get the event.</p></li><li><p class="paragraph">A message that another one holds is taken out of it: the field is cleared, and     the item of a repeated field or the entry of a map is removed.</p></li></ul><h2 class="">Threads and failures</h2><p class="paragraph">A filter is called on the thread that serves the query or delivers the update of a subscription, so it should return quickly. Several threads may call it at the same time.</p><p class="paragraph">If a filter throws, the reader does not get the message: the query fails, and the update of the subscription is not delivered. If the failed query is a query of a process manager, the process manager fails to handle its signal. An Application Query fails if a filter throws on its response. If a filter throws on a read of its handler, the handler gets <a href="../../io.spine.server.query/-refused-read-exception/index.html">RefusedReadException</a>.</p><p class="paragraph">The message that a filter returns is not validated, so a filter may clear a field that is required.</p><h4 class="tableheader">Type Parameters</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":server/main" data-filterable-set=":server/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>M</span></span></u></div></span></div><div><div class="title"><p class="paragraph">The type of the messages that the filter handles.</p></div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="CONSTRUCTOR">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="-811855196%2FConstructors%2F332232451" anchor-label="ReadSideFilter" id="-811855196%2FConstructors%2F332232451" data-filterable-set=":server/main"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":server/main" data-filterable-set=":server/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-read-side-filter.html"><span>Read</span><wbr></wbr><span>Side</span><wbr></wbr><span><span>Filter</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-811855196%2FConstructors%2F332232451"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":server/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a></div></div><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">nested<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a><span class="token operator"> = </span><span class="token boolean">false</span></span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="PROPERTY">
+        <h2 class="tableheader">Properties</h2>
+        <div class="table"><a data-name="-1039856147%2FProperties%2F332232451" anchor-label="nested" id="-1039856147%2FProperties%2F332232451" data-filterable-set=":server/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":server/main" data-filterable-set=":server/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="nested.html"><span><span>nested</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1039856147%2FProperties%2F332232451"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":server/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@get:</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-name/index.html"><span class="token annotation builtin">JvmName</span></a><span class="token punctuation">(</span><span>name<span class="token operator"> = </span><span class="breakable-word"><span class="token string">&quot;isNested&quot;</span></span></span><wbr></wbr><span class="token punctuation">)</span></div></div><span class="token keyword">val </span><a href="nested.html">nested</a><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Tells if the filter also handles the messages of its type that the returned messages hold.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="683645943%2FFunctions%2F332232451" anchor-label="filter" id="683645943%2FFunctions%2F332232451" data-filterable-set=":server/main"></a>
+          <div class="table-row table-row_content" data-filterable-current=":server/main" data-filterable-set=":server/main">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="filter.html"><span><span>filter</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="683645943%2FFunctions%2F332232451"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":server/main"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">fun </span><a href="filter.html"><span class="token function">filter</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">message<span class="token operator">: </span><a href="index.html">M</a><span class="token punctuation">, </span></span><span class="parameter ">context<span class="token operator">: </span><a href="../-read-side-context/index.html">ReadSideContext</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">M</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Tells in which form the given message reaches the reader.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>Copyright 2026 CodeMatters, Lda.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
