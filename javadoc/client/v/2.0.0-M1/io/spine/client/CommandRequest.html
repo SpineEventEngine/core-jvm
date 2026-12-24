@@ -1,0 +1,753 @@
+<!DOCTYPE HTML>
+<!-- NewPage -->
+<html lang="en"><head>
+    <title>CommandRequest 2.0.0-M1 API </title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="dc.created" content="2020-03-25">
+    <link rel="stylesheet" type="text/css" href="../../../stylesheet.css" title="Style">
+    <link rel="stylesheet" type="text/css" href="../../../dokka-javadoc-stylesheet.css" title="Style">
+    <link rel="stylesheet" type="text/css" href="../../../jquery/jquery-ui.css" title="Style">
+    <script type="text/javascript" src="../../../jquery/jquery-3.6.0.min.js"></script>
+    <script type="text/javascript" src="../../../jquery/jquery-migrate-3.4.0.min.js"></script>
+    <script type="text/javascript" src="../../../jquery/jquery-ui.js"></script>
+
+    <script type="text/javascript" src="../../../search.js"></script>
+    <script async type="text/javascript" src="../../../module-search-index.js"></script>
+    <script async type="text/javascript" src="../../../package-search-index.js"></script>
+    <script async type="text/javascript" src="../../../type-search-index.js"></script>
+    <script async type="text/javascript" src="../../../member-search-index.js"></script>
+    <script async type="text/javascript" src="../../../tag-search-index.js"></script>
+</head><body>
+<script type="text/javascript">
+var pathtoroot = "../../../";
+</script>
+<noscript>
+    <div>JavaScript is disabled on your browser.</div>
+</noscript><header role="banner">
+    <nav role="navigation">
+        <div class="fixedNav">
+            <!-- ========= START OF TOP NAVBAR ======= -->
+            <div class="topNav"><a id="navbar.top">
+                <!--   -->
+            </a>
+                <div class="skipNav"><a href="#skip.navbar.top" title="Skip navigation links">Skip navigation links</a>
+                </div>
+                <a id="navbar.top.firstrow">
+                    <!--   -->
+                </a>
+                <ul class="navList" title="Navigation">
+    <li><a href="../../../index.html">Overview</a></li>
+    
+    <li><a href="package-summary.html">Package</a></li>
+    
+    <li class="navBarCell1Rev">Class</li>
+    
+    <li><a href="package-tree.html">Tree</a></li>
+    
+    <li><a href="../../../deprecated.html">Deprecated</a></li>
+    <li><a href="../../../index-files/index-1.html">Index</a></li>
+    <li>Help</li>
+</ul></div>
+            <div class="subNav">
+<ul class="navList" id="allclasses_navbar_top" style="display: block;">
+    <li><a href="../../../allclasses.html">All&nbsp;Classes</a></li>
+</ul>
+
+<ul class="navListSearch">
+<li><label for="search">SEARCH:</label>
+<input type="text" id="search" value="search" class="ui-autocomplete-input" autocomplete="off" placeholder="Search">
+<input type="reset" id="reset" value="reset">
+</li>
+</ul>
+<div>
+<script type="text/javascript"><!--
+  allClassesLink = document.getElementById("allclasses_navbar_top");
+  if(window==top) {
+    allClassesLink.style.display = "block";
+  }
+  else {
+    allClassesLink.style.display = "none";
+  }
+  //-->
+</script>
+<noscript>
+<div>JavaScript is disabled on your browser.</div>
+</noscript>
+</div>
+<a id="skip.navbar.top">
+<!--   -->
+</a></div><!-- ========= END OF TOP NAVBAR ========= -->
+        </div>
+        <div class="navPadding">&nbsp;</div>
+        <script type="text/javascript"><!--
+        $('.navPadding').css('padding-top', $('.fixedNav').css("height"));
+        //-->
+        </script>
+    </nav>
+</header>
+
+<main role="main">
+    <div class="header">
+        <div class="subTitle"><span class="packageLabelInType">Package</span>&nbsp;<a href="package-summary.html">io.spine.client</a></div>
+        <h2 title="Class CommandRequest" class="title">Class CommandRequest</h2>
+    </div>
+    <div class="contentContainer">
+        <!-- <ul class="inheritance">
+            <li>java.lang.Object</li>
+            <li>
+                <ul class="inheritance">
+                    <li>adaptation.Adaptation</li>
+                </ul>
+            </li>
+        </ul> TODO inheritance tree -->
+        <div class="description">
+            <ul class="blockList">
+                <li class="blockList">
+                    
+                    <dl>
+                        <dt>All Implemented Interfaces:</dt>
+                        <dd>
+                            
+                            <code>io.spine.logging.WithLogging</code>
+                            
+                            
+                        </dd>
+                    </dl>
+                    
+                    <hr>
+                    <pre class="wrap-overflow">
+
+public final class <span class="typeNameLabel"><a href=CommandRequest.html>CommandRequest</a></span>
+extends <a href=ClientRequestBase.html>ClientRequestBase</a> implements WithLogging
+                    </pre>
+                    <div class="block"><p>Allows posting a command, and observing its outcome: the events that originate from the command, and the states of the entities that the request names.</p><p>In Kotlin:</p><pre><code>val subscription = client.onBehalfOf(user).command(assignTask) {
+    observe&lt;TaskAssigned&gt; { e -&gt; show(e) }
+    observe&lt;TaskAlreadyAssigned&gt; { rejection -&gt; report(rejection) }
+    observe&lt;Task&gt; { it.byId(taskId).observe { task -&gt; render(task) } }
+}</code></pre><p>In Java:</p><pre><code>Subscription subscription = client.onBehalfOf(user)
+        .command(assignTask)
+        .observe(TaskAssigned.class, e -&gt; show(e))
+        .observe(TaskAlreadyAssigned.class, rejection -&gt; report(rejection))
+        .observe(Task.class, t -&gt; t.byId(taskId).observe(this::render))
+        .post();</code></pre><p>The request makes one subscription for the whole outcome. It should be cancelled to preserve both client-side and server-side resources. The moment of cancelling depends on the nature of the posted command and the outcome expected by the client application.</p><p>A consumer can cancel the subscription if it accepts the subscription as the last parameter. In Kotlin, inside the block of <code>command()</code>:</p><pre><code>observe&lt;TaskAssigned&gt; { e, subscription -&gt;
+    show(e)
+    subscription.cancel()
+}</code></pre><p>In Java:</p><pre><code>.observe(TaskAssigned.class, (e, subscription) -&gt; {
+    show(e);
+    client.subscriptions().cancel(subscription);
+})</code></pre></div>
+
+                    <dl>
+
+                    
+
+                    
+
+                    </dl>
+                </li>
+            </ul>
+        </div>
+        <div class="summary">
+            <ul class="blockList">
+                <li class="blockList">
+                <!-- ======== NESTED CLASS SUMMARY ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="nested.class.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Nested Class Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Nested Classes</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Class</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- =========== FIELD SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="field.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Field Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Fields</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Field</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#logger>logger</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atError>atError</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atSevere>atSevere</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atWarning>atWarning</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atInfo>atInfo</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atConfig>atConfig</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atDebug>atDebug</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atFine>atFine</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atFiner>atFiner</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atTrace>atTrace</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#atFinest>atFinest</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ======== CONSTRUCTOR SUMMARY ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="constructor.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Constructor Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Constructors</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tbody>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Constructor</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+
+                                        
+
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- =========== ENUM CONSTANT SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="enum.constant.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Enum Constant Summary</h3>
+                                <table class="memberSummary">
+                                    <caption><span>Enum Constants</span><span class="tabEnd">&nbsp;</span></caption>
+                                    <tr>
+                                        <th class="colFirst" scope="col">Enum Constant</th>
+                                        <th class="colLast" scope="col">Description</th>
+                                    </tr>
+                                    
+                                </table>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ========== METHOD SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="method.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Method Summary</h3>
+                                <div class="memberSummary">
+                                    <div role="tablist" aria-orientation="horizontal">
+                                        <button role="tab" aria-selected="true" aria-controls="memberSummary_tabpanel" tabindex="0" onkeydown="switchTab(event)" id="t0" class="activeTableTab">All Methods</button>
+                                        <!-- TODO: Instance and Concrete Methods #1118 -->
+                                    </div>
+                                    <div id="memberSummary_tabpanel" role="tabpanel">
+                                    <table aria-labelledby="t0">
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Method</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                        <tr id="i0" class="altColor">
+                                            <td class="colFirst"><code>final &lt;E extends EventMessage&gt; <a href=CommandRequest.html>CommandRequest</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>observe</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>E</a>&gt; type, <a href=EventConsumer.html>EventConsumer</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>E</a>&gt; consumer) </code>
+                                            </th>
+                                            <td class="colLast">Adds the passed consumer to the subscribers of the event of the passed type.</td>
+                                        </tr>
+                                        
+                                        <tr id="i1" class="rowColor">
+                                            <td class="colFirst"><code>final &lt;E extends EventMessage&gt; <a href=CommandRequest.html>CommandRequest</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)>observe</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)>E</a>&gt; type, <a href=SubscribedEventConsumer.html>SubscribedEventConsumer</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)>E</a>&gt; consumer) </code>
+                                            </th>
+                                            <td class="colLast">Adds the passed consumer to the subscribers of the event of the passed type.</td>
+                                        </tr>
+                                        
+                                        <tr id="i2" class="altColor">
+                                            <td class="colFirst"><code>final &lt;S extends EntityState&lt;?&gt;&gt; <a href=CommandRequest.html>CommandRequest</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#observe(java.lang.Class,java.util.function.Consumer)>observe</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,java.util.function.Consumer)>S</a>&gt; type, <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/util/function/Consumer.html>Consumer</a>&lt;<a href=StateTarget.html>StateTarget</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,java.util.function.Consumer)>S</a>&gt;&gt; configure) </code>
+                                            </th>
+                                            <td class="colLast">Adds a target of the states of the entities of the passed type.</td>
+                                        </tr>
+                                        
+                                        <tr id="i3" class="rowColor">
+                                            <td class="colFirst"><code><a href=CommandRequest.html>CommandRequest</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#onStreamingError(io.spine.client.ErrorHandler)>onStreamingError</a>(<a href=ErrorHandler.html>ErrorHandler</a> handler) </code>
+                                            </th>
+                                            <td class="colLast">Assigns a handler for errors that occur when delivering the outcome of the command.</td>
+                                        </tr>
+                                        
+                                        <tr id="i4" class="altColor">
+                                            <td class="colFirst"><code>final <a href=CommandRequest.html>CommandRequest</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#onConsumingError(io.spine.client.ConsumerErrorHandler)>onConsumingError</a>(<a href=ConsumerErrorHandler.html>ConsumerErrorHandler</a>&lt;Message&gt; handler) </code>
+                                            </th>
+                                            <td class="colLast">Assigns a handler for errors that occur in the consumers of events and entity states.</td>
+                                        </tr>
+                                        
+                                        <tr id="i5" class="rowColor">
+                                            <td class="colFirst"><code><a href=CommandRequest.html>CommandRequest</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#onServerError(io.spine.client.ServerErrorHandler)>onServerError</a>(<a href=ServerErrorHandler.html>ServerErrorHandler</a> handler) </code>
+                                            </th>
+                                            <td class="colLast">Assigns a handler for the error case that the server returns in response to posting a command, such as <code>INVALID_REQUEST</code> for an invalid command, or in response to subscribing to the outcome of the command.</td>
+                                        </tr>
+                                        
+                                        <tr id="i6" class="altColor">
+                                            <td class="colFirst"><code>final <a href=Subscription.html>Subscription</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#post()>post</a>() </code>
+                                            </th>
+                                            <td class="colLast">Subscribes the consumers to the outcome of the command, waits until the server activates the subscription, and then sends the command to the server.</td>
+                                        </tr>
+                                        
+                                        <tr id="i7" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html>Unit</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=CommandRequest.html#postAndForget()>postAndForget</a>() </code>
+                                            </th>
+                                            <td class="colLast">Posts the command without subscribing to its outcome.</td>
+                                        </tr>
+                                        
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <ul class="blockList">
+                                
+                                    <li class="blockList"><a id="methods.inherited.from.class.io.spine.logging.WithLogging">
+                                            <!--   -->
+                                        </a>
+                                            <h3>Methods inherited from class&nbsp;io.spine.logging.WithLogging</h3>
+                                            <code>getAtConfig, getAtDebug, getAtError, getAtFine, getAtFiner, getAtFinest, getAtInfo, getAtSevere, getAtTrace, getAtWarning, getLogger, logger</code></li>
+                                 
+                                    <li class="blockList"><a id="methods.inherited.from.class.io.spine.client.ClientRequestBase">
+                                            <!--   -->
+                                        </a>
+                                            <h3>Methods inherited from class&nbsp;io.spine.client.ClientRequestBase</h3>
+                                            <code>client, user</code></li>
+                                 
+                                    <li class="blockList"><a id="methods.inherited.from.class.java.lang.Object">
+                                        <!--   -->
+                                    </a>
+                                        <h3>Methods inherited from class&nbsp;java.lang.Object</h3>
+                                        <code>clone, equals, finalize, getClass, hashCode, notify, notifyAll, toString,
+                                            wait, wait, wait</code></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                </li>
+            </ul>
+        </div>
+        <div class="details">
+            <ul class="blockList">
+                <li class="blockList">
+                    <!-- ========= CONSTRUCTOR DETAIL ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="constructor.detail">
+                                <!--   -->
+                            </a>
+                                <h3>Constructor Detail</h3>
+                                
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ============ METHOD DETAIL ========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="method.detail">
+                                <!--   -->
+                            </a>
+                                <h3>Method Detail</h3>
+                                
+                                <a id="observe(java.lang.Class,io.spine.client.EventConsumer)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>observe</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final &lt;E extends EventMessage&gt; <a href=CommandRequest.html>CommandRequest</a> <a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>observe</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>E</a>&gt; type, <a href=EventConsumer.html>EventConsumer</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>E</a>&gt; consumer)</pre>
+                                        <div class="block"><p>Adds the passed consumer to the subscribers of the event of the passed type.</p><p>The consumers of one event type share the delivery of these events, so each event comes to each consumer once.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>type</code> - The class of the event messages to be received by the consumer.</dd>
+                                            
+                                            
+                                            
+                                            <dd><code>consumer</code> - The consumer.</dd>
+                                            
+                                            
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>This request, for call chaining.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>observe</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final &lt;E extends EventMessage&gt; <a href=CommandRequest.html>CommandRequest</a> <a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)>observe</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)>E</a>&gt; type, <a href=SubscribedEventConsumer.html>SubscribedEventConsumer</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.SubscribedEventConsumer)>E</a>&gt; consumer)</pre>
+                                        <div class="block"><p>Adds the passed consumer to the subscribers of the event of the passed type.</p><p>The consumer also gets the subscription to the outcome of the command, so that it can cancel the subscription when the whole outcome has come.</p><p>The consumers of one event type share the delivery of these events, so each event comes to each consumer once.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>type</code> - The class of the event messages to be received by the consumer.</dd>
+                                            
+                                            
+                                            
+                                            <dd><code>consumer</code> - The consumer of the event message and the subscription.</dd>
+                                            
+                                            
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>This request, for call chaining.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="observe(java.lang.Class,java.util.function.Consumer)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>observe</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final &lt;S extends EntityState&lt;?&gt;&gt; <a href=CommandRequest.html>CommandRequest</a> <a href=CommandRequest.html#observe(java.lang.Class,java.util.function.Consumer)>observe</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,java.util.function.Consumer)>S</a>&gt; type, <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/util/function/Consumer.html>Consumer</a>&lt;<a href=StateTarget.html>StateTarget</a>&lt;<a href=CommandRequest.html#observe(java.lang.Class,java.util.function.Consumer)>S</a>&gt;&gt; configure)</pre>
+                                        <div class="block"><p>Adds a target of the states of the entities of the passed type.</p><p>An entity state does not refer to the command that changed it, so a target without <a href=StateTarget.html#byId(java.lang.Iterable)>IDs</a> or <a href=StateTarget.html#where(io.spine.client.EntityStateFilter)>filters</a> gets every change of the entities of this type. To observe the entities that the command changes, name their IDs.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>type</code> - The class of the entity states.</dd>
+                                            
+                                            
+                                            
+                                            <dd><code>configure</code> - Configures the target: the entities that match it, and the consumers of their states.</dd>
+                                            
+                                            
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>This request, for call chaining.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="onStreamingError(io.spine.client.ErrorHandler)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>onStreamingError</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() <a href=CommandRequest.html>CommandRequest</a> <a href=CommandRequest.html#onStreamingError(io.spine.client.ErrorHandler)>onStreamingError</a>(<a href=ErrorHandler.html>ErrorHandler</a> handler)</pre>
+                                        <div class="block"><p>Assigns a handler for errors that occur when delivering the outcome of the command.</p><p>If such an error occurs, no more events or entity states will be delivered to the consumers.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>This request, for call chaining.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="onConsumingError(io.spine.client.ConsumerErrorHandler)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>onConsumingError</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=CommandRequest.html>CommandRequest</a> <a href=CommandRequest.html#onConsumingError(io.spine.client.ConsumerErrorHandler)>onConsumingError</a>(<a href=ConsumerErrorHandler.html>ConsumerErrorHandler</a>&lt;Message&gt; handler)</pre>
+                                        <div class="block"><p>Assigns a handler for errors that occur in the consumers of events and entity states.</p><p>After the passed handler is called, the remaining consumers will get the messages as usual. If not specified, the default implementation simply logs the error.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>This request, for call chaining.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="onServerError(io.spine.client.ServerErrorHandler)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>onServerError</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() <a href=CommandRequest.html>CommandRequest</a> <a href=CommandRequest.html#onServerError(io.spine.client.ServerErrorHandler)>onServerError</a>(<a href=ServerErrorHandler.html>ServerErrorHandler</a> handler)</pre>
+                                        <div class="block"><p>Assigns a handler for the error case that the server returns in response to posting a command, such as <code>INVALID_REQUEST</code> for an invalid command, or in response to subscribing to the outcome of the command.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>This request, for call chaining.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="post()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>post</h4>
+                                        <pre class="methodSignature"> final <a href=Subscription.html>Subscription</a> <a href=CommandRequest.html#post()>post</a>()</pre>
+                                        <div class="block"><p>Subscribes the consumers to the outcome of the command, waits until the server activates the subscription, and then sends the command to the server.</p><p>The method makes one subscription to all the <a href=CommandRequest.html#observe(java.lang.Class,io.spine.client.EventConsumer)>observed</a> events and entity states. The subscription should be cancelled after the requesting code receives the expected outcome, or after a reasonable timeout.</p><p>The consumers may be called before this method returns, and in another thread. So a consumer that cancels the subscription should accept it as a parameter, rather than use the returned one. Since the subscription serves all the consumers, a consumer should cancel it only when the whole outcome has come. Use the returned subscription to cancel it if the outcome does not come, or is no longer needed.</p><p>If the server refuses the subscription with an error case, the method reports the error case to the <a href=CommandRequest.html#onServerError(io.spine.client.ServerErrorHandler)>server error handler</a>, does not post the command, and returns <code>null</code>. If the subscription fails without an error case, for example, because the server cannot be reached, the method does not post the command, and rethrows the error.</p><p>If the server accepts the subscription, but its activation fails, is cancelled, or is not confirmed in time, the error goes to the <a href=CommandRequest.html#onStreamingError(io.spine.client.ErrorHandler)>streaming error handler</a>. The method then does not post the command, and returns <code>null</code>.</p><p>The method does not check the subscription again after its activation. If the subscription fails later, for example, because the connection is lost, the error also goes to the streaming error handler, but the command may still be posted.</p><p>The server may also refuse the command, for example, because of a validation error. Then the method cancels the subscription, reports the error case to the server error handler, and returns <code>null</code>. If the command cannot be sent at all, the method cancels the subscription, and rethrows the error.</p><p>Subscriptions should be cancelled to free up client and server resources required for their maintenance. The returned subscription cannot be cancelled automatically, because subscriptions are asynchronous and infinite by nature. Even though the client knows the types of the expected outcome, only the client code &quot;knows&quot; how many messages it expects. Also, some messages may not arrive because of communication or business logic reasons. That's why the client code should cancel the returned subscription when it no longer needs it.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>The subscription to the outcome of the command if the command was posted, or <code>null</code> if the server refused the subscription or the command with an error case, or if the subscription could not be activated.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="postAndForget()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockListLast"
+                                          >
+                                    <li class="blockList">
+                                        <h4>postAndForget</h4>
+                                        <pre class="methodSignature"> final <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-unit/index.html>Unit</a> <a href=CommandRequest.html#postAndForget()>postAndForget</a>()</pre>
+                                        <div class="block"><p>Posts the command without subscribing to its outcome.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                            </li>
+                        </ul>
+                    </section>
+                    
+                </li>
+            </ul>
+        </div>
+    </div>
+</main>
+<footer role="contentinfo">
+    <nav role="navigation">
+        <!-- ======= START OF BOTTOM NAVBAR ====== -->
+        <div class="bottomNav"><a id="navbar.bottom">
+            <!--   -->
+        </a>
+            <div class="skipNav"><a href="#skip.navbar.bottom" title="Skip navigation links">Skip navigation links</a>
+            </div>
+            <a id="navbar.bottom.firstrow">
+                <!--   -->
+            </a>
+            <ul class="navList" title="Navigation">
+    <li><a href="../../../index.html">Overview</a></li>
+    
+    <li><a href="package-summary.html">Package</a></li>
+    
+    <li class="navBarCell1Rev">Class</li>
+    
+    <li><a href="package-tree.html">Tree</a></li>
+    
+    <li><a href="../../../deprecated.html">Deprecated</a></li>
+    <li><a href="../../../index-files/index-1.html">Index</a></li>
+    <li>Help</li>
+</ul></div>
+        <a id="skip.navbar.bottom">
+            <!--   -->
+        </a>
+        <div class="subNav">
+<ul class="navList" id="allclasses_navbar_top" style="display: block;">
+    <li><a href="../../../allclasses.html">All&nbsp;Classes</a></li>
+</ul>
+<div>
+<script type="text/javascript"><!--
+  allClassesLink = document.getElementById("allclasses_navbar_top");
+  if(window==top) {
+    allClassesLink.style.display = "block";
+  }
+  else {
+    allClassesLink.style.display = "none";
+  }
+  //-->
+</script>
+<noscript>
+<div>JavaScript is disabled on your browser.</div>
+</noscript>
+</div>
+<a id="skip.navbar.top">
+<!--   -->
+</a></div><!-- ======== END OF BOTTOM NAVBAR ======= -->
+    </nav>
+</footer><ul class="ui-autocomplete ui-front ui-menu ui-widget ui-widget-content" id="ui-id-1" tabindex="0"
+    style="display: none;"></ul>
+<span role="status" aria-live="assertive" aria-relevant="additions" class="ui-helper-hidden-accessible"></span>
+</body>
+</html>
