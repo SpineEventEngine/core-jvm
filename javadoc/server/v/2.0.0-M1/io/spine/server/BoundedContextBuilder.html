@@ -1,0 +1,1162 @@
+<!DOCTYPE HTML>
+<!-- NewPage -->
+<html lang="en"><head>
+    <title>BoundedContextBuilder 2.0.0-M1 API </title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="dc.created" content="2020-03-25">
+    <link rel="stylesheet" type="text/css" href="../../../stylesheet.css" title="Style">
+    <link rel="stylesheet" type="text/css" href="../../../dokka-javadoc-stylesheet.css" title="Style">
+    <link rel="stylesheet" type="text/css" href="../../../jquery/jquery-ui.css" title="Style">
+    <script type="text/javascript" src="../../../jquery/jquery-3.6.0.min.js"></script>
+    <script type="text/javascript" src="../../../jquery/jquery-migrate-3.4.0.min.js"></script>
+    <script type="text/javascript" src="../../../jquery/jquery-ui.js"></script>
+
+    <script type="text/javascript" src="../../../search.js"></script>
+    <script async type="text/javascript" src="../../../module-search-index.js"></script>
+    <script async type="text/javascript" src="../../../package-search-index.js"></script>
+    <script async type="text/javascript" src="../../../type-search-index.js"></script>
+    <script async type="text/javascript" src="../../../member-search-index.js"></script>
+    <script async type="text/javascript" src="../../../tag-search-index.js"></script>
+</head><body>
+<script type="text/javascript">
+var pathtoroot = "../../../";
+</script>
+<noscript>
+    <div>JavaScript is disabled on your browser.</div>
+</noscript><header role="banner">
+    <nav role="navigation">
+        <div class="fixedNav">
+            <!-- ========= START OF TOP NAVBAR ======= -->
+            <div class="topNav"><a id="navbar.top">
+                <!--   -->
+            </a>
+                <div class="skipNav"><a href="#skip.navbar.top" title="Skip navigation links">Skip navigation links</a>
+                </div>
+                <a id="navbar.top.firstrow">
+                    <!--   -->
+                </a>
+                <ul class="navList" title="Navigation">
+    <li><a href="../../../index.html">Overview</a></li>
+    
+    <li><a href="package-summary.html">Package</a></li>
+    
+    <li class="navBarCell1Rev">Class</li>
+    
+    <li><a href="package-tree.html">Tree</a></li>
+    
+    <li><a href="../../../deprecated.html">Deprecated</a></li>
+    <li><a href="../../../index-files/index-1.html">Index</a></li>
+    <li>Help</li>
+</ul></div>
+            <div class="subNav">
+<ul class="navList" id="allclasses_navbar_top" style="display: block;">
+    <li><a href="../../../allclasses.html">All&nbsp;Classes</a></li>
+</ul>
+
+<ul class="navListSearch">
+<li><label for="search">SEARCH:</label>
+<input type="text" id="search" value="search" class="ui-autocomplete-input" autocomplete="off" placeholder="Search">
+<input type="reset" id="reset" value="reset">
+</li>
+</ul>
+<div>
+<script type="text/javascript"><!--
+  allClassesLink = document.getElementById("allclasses_navbar_top");
+  if(window==top) {
+    allClassesLink.style.display = "block";
+  }
+  else {
+    allClassesLink.style.display = "none";
+  }
+  //-->
+</script>
+<noscript>
+<div>JavaScript is disabled on your browser.</div>
+</noscript>
+</div>
+<a id="skip.navbar.top">
+<!--   -->
+</a></div><!-- ========= END OF TOP NAVBAR ========= -->
+        </div>
+        <div class="navPadding">&nbsp;</div>
+        <script type="text/javascript"><!--
+        $('.navPadding').css('padding-top', $('.fixedNav').css("height"));
+        //-->
+        </script>
+    </nav>
+</header>
+
+<main role="main">
+    <div class="header">
+        <div class="subTitle"><span class="packageLabelInType">Package</span>&nbsp;<a href="package-summary.html">io.spine.server</a></div>
+        <h2 title="Class BoundedContextBuilder" class="title">Class BoundedContextBuilder</h2>
+    </div>
+    <div class="contentContainer">
+        <!-- <ul class="inheritance">
+            <li>java.lang.Object</li>
+            <li>
+                <ul class="inheritance">
+                    <li>adaptation.Adaptation</li>
+                </ul>
+            </li>
+        </ul> TODO inheritance tree -->
+        <div class="description">
+            <ul class="blockList">
+                <li class="blockList">
+                    
+                    <dl>
+                        <dt>All Implemented Interfaces:</dt>
+                        <dd>
+                            
+                            <code>io.spine.logging.WithLogging</code>
+                            
+                            
+                        </dd>
+                    </dl>
+                    
+                    <hr>
+                    <pre class="wrap-overflow">
+
+public final class <span class="typeNameLabel"><a href=BoundedContextBuilder.html>BoundedContextBuilder</a></span>
+ implements WithLogging
+                    </pre>
+                    <div class="block"><p>A builder for producing <code>BoundedContext</code> instances.</p><p>The contexts are built by the <a href=Application.html>Application</a> to which the builders are <a href=Application.Builder.html#add(io.spine.server.BoundedContextBuilder)>added</a>. The application gives each context the technologies of its <a href=ServerEnvironment.html>ServerEnvironment</a>.</p><p>A builder created for tests can also build its context by itself, without an <a href=Application.html>Application</a>.</p></div>
+
+                    <dl>
+
+                    
+
+                    
+
+                    </dl>
+                </li>
+            </ul>
+        </div>
+        <div class="summary">
+            <ul class="blockList">
+                <li class="blockList">
+                <!-- ======== NESTED CLASS SUMMARY ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="nested.class.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Nested Class Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Nested Classes</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Class</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- =========== FIELD SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="field.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Field Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Fields</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Field</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a></code></td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#isMultiTenant>isMultiTenant</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#logger>logger</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atError>atError</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atSevere>atSevere</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atWarning>atWarning</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atInfo>atInfo</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atConfig>atConfig</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atDebug>atDebug</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atFine>atFine</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atFiner>atFiner</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atTrace>atTrace</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                        <tr class="rowColor">
+                                            <td class="colFirst"><code>private final Logger.Api</code></td>
+                                            <th class="colSecond" scope="row"><code><a href=procman/ProcessManagerRepository.html#atFinest>atFinest</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ======== CONSTRUCTOR SUMMARY ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="constructor.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Constructor Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Constructors</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tbody>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Constructor</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+
+                                        
+
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- =========== ENUM CONSTANT SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="enum.constant.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Enum Constant Summary</h3>
+                                <table class="memberSummary">
+                                    <caption><span>Enum Constants</span><span class="tabEnd">&nbsp;</span></caption>
+                                    <tr>
+                                        <th class="colFirst" scope="col">Enum Constant</th>
+                                        <th class="colLast" scope="col">Description</th>
+                                    </tr>
+                                    
+                                </table>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ========== METHOD SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="method.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Method Summary</h3>
+                                <div class="memberSummary">
+                                    <div role="tablist" aria-orientation="horizontal">
+                                        <button role="tab" aria-selected="true" aria-controls="memberSummary_tabpanel" tabindex="0" onkeydown="switchTab(event)" id="t0" class="activeTableTab">All Methods</button>
+                                        <!-- TODO: Instance and Concrete Methods #1118 -->
+                                    </div>
+                                    <div id="memberSummary_tabpanel" role="tabpanel">
+                                    <table aria-labelledby="t0">
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Method</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                        <tr id="i0" class="altColor">
+                                            <td class="colFirst"><code>final <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#isMultiTenant()>isMultiTenant</a>() </code>
+                                            </th>
+                                            <td class="colLast">Tells whether this builder is creating a multi-tenant Bounded Context.</td>
+                                        </tr>
+                                        
+                                        <tr id="i1" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=ContextSpec.html>ContextSpec</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#spec()>spec</a>() </code>
+                                            </th>
+                                            <td class="colLast">Obtains the context spec.</td>
+                                        </tr>
+                                        
+                                        <tr id="i2" class="altColor">
+                                            <td class="colFirst"><code>final <a href=../system/server/SystemSettings.html>SystemSettings</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#systemSettings()>systemSettings</a>() </code>
+                                            </th>
+                                            <td class="colLast">Obtains the configuration of the System context.</td>
+                                        </tr>
+                                        
+                                        <tr id="i3" class="rowColor">
+                                            <td class="colFirst"><code>final ImmutableList&lt;<a href=entity/Repository.html>Repository</a>&lt;?, ?&gt;&gt;</code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#repositories()>repositories</a>() </code>
+                                            </th>
+                                            <td class="colLast">Obtains the list of repositories added to the builder by the time of the call.</td>
+                                        </tr>
+                                        
+                                        <tr id="i4" class="altColor">
+                                            <td class="colFirst"><code>final BoundedContextName</code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#name()>name</a>() </code>
+                                            </th>
+                                            <td class="colLast">Returns the name of the resulting context.</td>
+                                        </tr>
+                                        
+                                        <tr id="i5" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addAssignee(io.spine.server.command.AbstractAssignee)>addAssignee</a>(<a href=command/AbstractAssignee.html>AbstractAssignee</a> assignee) </code>
+                                            </th>
+                                            <td class="colLast">Adds the given assignee to the Bounded Context.</td>
+                                        </tr>
+                                        
+                                        <tr id="i6" class="altColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addCommandDispatcher(io.spine.server.commandbus.CommandDispatcher)>addCommandDispatcher</a>(<a href=commandbus/CommandDispatcher.html>CommandDispatcher</a> commandDispatcher) </code>
+                                            </th>
+                                            <td class="colLast">Adds the passed command dispatcher to the dispatcher registration list that will be processed after the Bounded Context is created.</td>
+                                        </tr>
+                                        
+                                        <tr id="i7" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addCommandFilter(io.spine.server.bus.BusFilter)>addCommandFilter</a>(<a href=bus/BusFilter.html>BusFilter</a>&lt;<a href=type/CommandEnvelope.html>CommandEnvelope</a>&gt; filter) </code>
+                                            </th>
+                                            <td class="colLast">Adds a filter for commands.</td>
+                                        </tr>
+                                        
+                                        <tr id="i8" class="altColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addCommandListener(io.spine.server.bus.Listener)>addCommandListener</a>(<a href=bus/Listener.html>Listener</a>&lt;<a href=type/CommandEnvelope.html>CommandEnvelope</a>&gt; listener) </code>
+                                            </th>
+                                            <td class="colLast">Adds a listener for commands posted to the <code>CommandBus</code> of the context being built.</td>
+                                        </tr>
+                                        
+                                        <tr id="i9" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addEventDispatcher(io.spine.server.event.EventDispatcher)>addEventDispatcher</a>(<a href=event/EventDispatcher.html>EventDispatcher</a> eventDispatcher) </code>
+                                            </th>
+                                            <td class="colLast">Adds the passed event dispatcher to the dispatcher registration list that will be processed after the Bounded Context is created.</td>
+                                        </tr>
+                                        
+                                        <tr id="i10" class="altColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addEventFilter(io.spine.server.bus.BusFilter)>addEventFilter</a>(<a href=bus/BusFilter.html>BusFilter</a>&lt;<a href=type/EventEnvelope.html>EventEnvelope</a>&gt; filter) </code>
+                                            </th>
+                                            <td class="colLast">Adds a filter for events.</td>
+                                        </tr>
+                                        
+                                        <tr id="i11" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addReadSideFilter(io.spine.server.stand.ReadSideFilter)>addReadSideFilter</a>(<a href=stand/ReadSideFilter.html>ReadSideFilter</a>&lt;?&gt; filter) </code>
+                                            </th>
+                                            <td class="colLast">Adds a filter for the messages that the context returns to readers.</td>
+                                        </tr>
+                                        
+                                        <tr id="i12" class="altColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#addEventListener(io.spine.server.bus.Listener)>addEventListener</a>(<a href=bus/Listener.html>Listener</a>&lt;<a href=type/EventEnvelope.html>EventEnvelope</a>&gt; listener) </code>
+                                            </th>
+                                            <td class="colLast">Adds a listener of the events posted to the <code>EventBus</code> of the context being built.</td>
+                                        </tr>
+                                        
+                                        <tr id="i13" class="rowColor">
+                                            <td class="colFirst"><code>final &lt;I extends <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html>Any</a>, E extends <a href=entity/Entity.html>Entity</a>&lt;<a href=BoundedContextBuilder.html#add(java.lang.Class)>I</a>, ?&gt;&gt; <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#add(java.lang.Class)>add</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=BoundedContextBuilder.html#add(java.lang.Class)>E</a>&gt; entityClass) </code>
+                                            </th>
+                                            <td class="colLast">Adds the <a href=DefaultRepository.html>default repository</a> for the passed entity class to the repository registration list.</td>
+                                        </tr>
+                                        
+                                        <tr id="i14" class="altColor">
+                                            <td class="colFirst"><code>final &lt;I extends <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html>Any</a>, E extends <a href=entity/Entity.html>Entity</a>&lt;<a href=BoundedContextBuilder.html#add(kotlin.reflect.KClass)>I</a>, ?&gt;&gt; <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#add(kotlin.reflect.KClass)>add</a>(<a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/-k-class/index.html>KClass</a>&lt;<a href=BoundedContextBuilder.html#add(kotlin.reflect.KClass)>E</a>&gt; entityClass) </code>
+                                            </th>
+                                            <td class="colLast">Adds the specified entity class to this <code>BoundedContextBuilder</code>.</td>
+                                        </tr>
+                                        
+                                        <tr id="i15" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#add(io.spine.server.entity.Repository)>add</a>(<a href=entity/Repository.html>Repository</a>&lt;?, ?&gt; repository) </code>
+                                            </th>
+                                            <td class="colLast">Adds the passed repository to the registration list, which will be processed after the Bounded Context is created.</td>
+                                        </tr>
+                                        
+                                        <tr id="i16" class="altColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#removeCommandDispatcher(io.spine.server.commandbus.CommandDispatcher)>removeCommandDispatcher</a>(<a href=commandbus/CommandDispatcher.html>CommandDispatcher</a> commandDispatcher) </code>
+                                            </th>
+                                            <td class="colLast">Removes the passed command dispatcher from the corresponding registration list.</td>
+                                        </tr>
+                                        
+                                        <tr id="i17" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#removeEventDispatcher(io.spine.server.event.EventDispatcher)>removeEventDispatcher</a>(<a href=event/EventDispatcher.html>EventDispatcher</a> eventDispatcher) </code>
+                                            </th>
+                                            <td class="colLast">Removes the passed event dispatcher from the corresponding registration list.</td>
+                                        </tr>
+                                        
+                                        <tr id="i18" class="altColor">
+                                            <td class="colFirst"><code>final &lt;I extends <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html>Any</a>, E extends <a href=entity/Entity.html>Entity</a>&lt;<a href=BoundedContextBuilder.html#remove(java.lang.Class)>I</a>, ?&gt;&gt; <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#remove(java.lang.Class)>remove</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=BoundedContextBuilder.html#remove(java.lang.Class)>E</a>&gt; entityClass) </code>
+                                            </th>
+                                            <td class="colLast">Removes the repository from the registration list by the passed entity class.</td>
+                                        </tr>
+                                        
+                                        <tr id="i19" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#remove(io.spine.server.entity.Repository)>remove</a>(<a href=entity/Repository.html>Repository</a>&lt;?, ?&gt; repository) </code>
+                                            </th>
+                                            <td class="colLast">Removes the passed repository from the registration list.</td>
+                                        </tr>
+                                        
+                                        <tr id="i20" class="altColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#setOnBeforeClose(java.util.function.Consumer)>setOnBeforeClose</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/util/function/Consumer.html>Consumer</a>&lt;<a href=BoundedContext.html>BoundedContext</a>&gt; consumer) </code>
+                                            </th>
+                                            <td class="colLast">Sets the action to be performed before the context is closed.</td>
+                                        </tr>
+                                        
+                                        <tr id="i21" class="rowColor">
+                                            <td class="colFirst"><code>final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=BoundedContextBuilder.html#setAsyncExecution(io.spine.server.async.AsyncExecution)>setAsyncExecution</a>(<a href=async/AsyncExecution.html>AsyncExecution</a> execution) </code>
+                                            </th>
+                                            <td class="colLast">Sets the execution that runs the work of the asynchronous handlers of the context, such as <a href=command/AsyncAssignee.html>AsyncAssignee</a>.</td>
+                                        </tr>
+                                        
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <ul class="blockList">
+                                
+                                    <li class="blockList"><a id="methods.inherited.from.class.io.spine.logging.WithLogging">
+                                            <!--   -->
+                                        </a>
+                                            <h3>Methods inherited from class&nbsp;io.spine.logging.WithLogging</h3>
+                                            <code>getAtConfig, getAtDebug, getAtError, getAtFine, getAtFiner, getAtFinest, getAtInfo, getAtSevere, getAtTrace, getAtWarning, getLogger, logger</code></li>
+                                 
+                                    <li class="blockList"><a id="methods.inherited.from.class.java.lang.Object">
+                                        <!--   -->
+                                    </a>
+                                        <h3>Methods inherited from class&nbsp;java.lang.Object</h3>
+                                        <code>clone, equals, finalize, getClass, hashCode, notify, notifyAll, toString,
+                                            wait, wait, wait</code></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                </li>
+            </ul>
+        </div>
+        <div class="details">
+            <ul class="blockList">
+                <li class="blockList">
+                    <!-- ========= CONSTRUCTOR DETAIL ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="constructor.detail">
+                                <!--   -->
+                            </a>
+                                <h3>Constructor Detail</h3>
+                                
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ============ METHOD DETAIL ========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="method.detail">
+                                <!--   -->
+                            </a>
+                                <h3>Method Detail</h3>
+                                
+                                <a id="isMultiTenant()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>isMultiTenant</h4>
+                                        <pre class="methodSignature"> final <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a> <a href=BoundedContextBuilder.html#isMultiTenant()>isMultiTenant</a>()</pre>
+                                        <div class="block"><p>Tells whether this builder is creating a multi-tenant Bounded Context.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="spec()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>spec</h4>
+                                        <pre class="methodSignature"> final <a href=ContextSpec.html>ContextSpec</a> <a href=BoundedContextBuilder.html#spec()>spec</a>()</pre>
+                                        <div class="block"><p>Obtains the context spec.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="systemSettings()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>systemSettings</h4>
+                                        <pre class="methodSignature"> final <a href=../system/server/SystemSettings.html>SystemSettings</a> <a href=BoundedContextBuilder.html#systemSettings()>systemSettings</a>()</pre>
+                                        <div class="block"><p>Obtains the configuration of the System context.</p><p>With it, users are able to change the behavior of the system context.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="repositories()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>repositories</h4>
+                                        <pre class="methodSignature"> final ImmutableList&lt;<a href=entity/Repository.html>Repository</a>&lt;?, ?&gt;&gt; <a href=BoundedContextBuilder.html#repositories()>repositories</a>()</pre>
+                                        <div class="block"><p>Obtains the list of repositories added to the builder by the time of the call.</p><p>Adding repositories to the builder after this method returns will not update the returned list.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="name()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>name</h4>
+                                        <pre class="methodSignature"> final BoundedContextName <a href=BoundedContextBuilder.html#name()>name</a>()</pre>
+                                        <div class="block"><p>Returns the name of the resulting context.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addAssignee(io.spine.server.command.AbstractAssignee)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addAssignee</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addAssignee(io.spine.server.command.AbstractAssignee)>addAssignee</a>(<a href=command/AbstractAssignee.html>AbstractAssignee</a> assignee)</pre>
+                                        <div class="block"><p>Adds the given assignee to the Bounded Context.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>assignee</code> - The assignee to add.</dd>
+                                            
+                                            
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addCommandDispatcher(io.spine.server.commandbus.CommandDispatcher)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addCommandDispatcher</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addCommandDispatcher(io.spine.server.commandbus.CommandDispatcher)>addCommandDispatcher</a>(<a href=commandbus/CommandDispatcher.html>CommandDispatcher</a> commandDispatcher)</pre>
+                                        <div class="block"><p>Adds the passed command dispatcher to the dispatcher registration list that will be processed after the Bounded Context is created.</p><p>This method is also capable of registering user-defined <a href=entity/Repository.html>repositories</a> that implement <code>CommandDispatcher</code>, but the <a href=BoundedContextBuilder.html#add(java.lang.Class)>add</a> method should be preferred for this purpose. The repositories provided by the framework do not implement <code>CommandDispatcher</code>: those that dispatch commands do so via CommandDispatcherDelegate.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addCommandFilter(io.spine.server.bus.BusFilter)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addCommandFilter</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addCommandFilter(io.spine.server.bus.BusFilter)>addCommandFilter</a>(<a href=bus/BusFilter.html>BusFilter</a>&lt;<a href=type/CommandEnvelope.html>CommandEnvelope</a>&gt; filter)</pre>
+                                        <div class="block"><p>Adds a filter for commands.</p><p>The order of appending the filters to the builder is the order of the filters in the <code>CommandBus</code>.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addCommandListener(io.spine.server.bus.Listener)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addCommandListener</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addCommandListener(io.spine.server.bus.Listener)>addCommandListener</a>(<a href=bus/Listener.html>Listener</a>&lt;<a href=type/CommandEnvelope.html>CommandEnvelope</a>&gt; listener)</pre>
+                                        <div class="block"><p>Adds a listener for commands posted to the <code>CommandBus</code> of the context being built.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addEventDispatcher(io.spine.server.event.EventDispatcher)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addEventDispatcher</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addEventDispatcher(io.spine.server.event.EventDispatcher)>addEventDispatcher</a>(<a href=event/EventDispatcher.html>EventDispatcher</a> eventDispatcher)</pre>
+                                        <div class="block"><p>Adds the passed event dispatcher to the dispatcher registration list that will be processed after the Bounded Context is created.</p><p>This method is also capable of registering <a href=entity/Repository.html>repositories</a> that implement <code>EventDispatcher</code>, but the <a href=BoundedContextBuilder.html#add(java.lang.Class)>add</a> method should be preferred for this purpose.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addEventFilter(io.spine.server.bus.BusFilter)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addEventFilter</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addEventFilter(io.spine.server.bus.BusFilter)>addEventFilter</a>(<a href=bus/BusFilter.html>BusFilter</a>&lt;<a href=type/EventEnvelope.html>EventEnvelope</a>&gt; filter)</pre>
+                                        <div class="block"><p>Adds a filter for events.</p><p>The order of appending the filters to the builder is the order of the filters in the <code>EventBus</code>.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>filter</code> - The filter to add.</dd>
+                                            
+                                            
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addReadSideFilter(io.spine.server.stand.ReadSideFilter)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addReadSideFilter</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addReadSideFilter(io.spine.server.stand.ReadSideFilter)>addReadSideFilter</a>(<a href=stand/ReadSideFilter.html>ReadSideFilter</a>&lt;?&gt; filter)</pre>
+                                        <div class="block"><p>Adds a filter for the messages that the context returns to readers.</p><p>The filter handles the entity states that the context returns to the queries of clients, and the entity states and events that it delivers to their subscriptions. It also handles the entity states that a process manager of the context reads with <a href=procman/ProcessManager.html#select(java.lang.Class)>select()</a>, on behalf of the actor of the signal that the process manager handles.</p><p>The filter also handles the entity states that a <a href=query/AppQueryHandler.html>handler</a> of an Application Query reads from the context, on behalf of the actor of that query.</p><p>The filters of one message type run in the order of adding.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>filter</code> - The filter to add.</dd>
+                                            
+                                            
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="addEventListener(io.spine.server.bus.Listener)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>addEventListener</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#addEventListener(io.spine.server.bus.Listener)>addEventListener</a>(<a href=bus/Listener.html>Listener</a>&lt;<a href=type/EventEnvelope.html>EventEnvelope</a>&gt; listener)</pre>
+                                        <div class="block"><p>Adds a listener of the events posted to the <code>EventBus</code> of the context being built.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="add(java.lang.Class)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>add</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final &lt;I extends <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html>Any</a>, E extends <a href=entity/Entity.html>Entity</a>&lt;<a href=BoundedContextBuilder.html#add(java.lang.Class)>I</a>, ?&gt;&gt; <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#add(java.lang.Class)>add</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=BoundedContextBuilder.html#add(java.lang.Class)>E</a>&gt; entityClass)</pre>
+                                        <div class="block"><p>Adds the <a href=DefaultRepository.html>default repository</a> for the passed entity class to the repository registration list.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="add(kotlin.reflect.KClass)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>add</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final &lt;I extends <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html>Any</a>, E extends <a href=entity/Entity.html>Entity</a>&lt;<a href=BoundedContextBuilder.html#add(kotlin.reflect.KClass)>I</a>, ?&gt;&gt; <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#add(kotlin.reflect.KClass)>add</a>(<a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/-k-class/index.html>KClass</a>&lt;<a href=BoundedContextBuilder.html#add(kotlin.reflect.KClass)>E</a>&gt; entityClass)</pre>
+                                        <div class="block"><p>Adds the specified entity class to this <code>BoundedContextBuilder</code>.</p><p>A <a href=DefaultRepository.html>default repository</a> instance will be created for this class. This instance will be added to the repository registration list for the bounded context being built.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="add(io.spine.server.entity.Repository)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>add</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#add(io.spine.server.entity.Repository)>add</a>(<a href=entity/Repository.html>Repository</a>&lt;?, ?&gt; repository)</pre>
+                                        <div class="block"><p>Adds the passed repository to the registration list, which will be processed after the Bounded Context is created.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="removeCommandDispatcher(io.spine.server.commandbus.CommandDispatcher)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>removeCommandDispatcher</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#removeCommandDispatcher(io.spine.server.commandbus.CommandDispatcher)>removeCommandDispatcher</a>(<a href=commandbus/CommandDispatcher.html>CommandDispatcher</a> commandDispatcher)</pre>
+                                        <div class="block"><p>Removes the passed command dispatcher from the corresponding registration list.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="removeEventDispatcher(io.spine.server.event.EventDispatcher)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>removeEventDispatcher</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#removeEventDispatcher(io.spine.server.event.EventDispatcher)>removeEventDispatcher</a>(<a href=event/EventDispatcher.html>EventDispatcher</a> eventDispatcher)</pre>
+                                        <div class="block"><p>Removes the passed event dispatcher from the corresponding registration list.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="remove(java.lang.Class)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>remove</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final &lt;I extends <a href=https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html>Any</a>, E extends <a href=entity/Entity.html>Entity</a>&lt;<a href=BoundedContextBuilder.html#remove(java.lang.Class)>I</a>, ?&gt;&gt; <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#remove(java.lang.Class)>remove</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html>Class</a>&lt;<a href=BoundedContextBuilder.html#remove(java.lang.Class)>E</a>&gt; entityClass)</pre>
+                                        <div class="block"><p>Removes the repository from the registration list by the passed entity class.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="remove(io.spine.server.entity.Repository)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>remove</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#remove(io.spine.server.entity.Repository)>remove</a>(<a href=entity/Repository.html>Repository</a>&lt;?, ?&gt; repository)</pre>
+                                        <div class="block"><p>Removes the passed repository from the registration list.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="setOnBeforeClose(java.util.function.Consumer)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>setOnBeforeClose</h4>
+                                        <pre class="methodSignature"> final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#setOnBeforeClose(java.util.function.Consumer)>setOnBeforeClose</a>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/util/function/Consumer.html>Consumer</a>&lt;<a href=BoundedContext.html>BoundedContext</a>&gt; consumer)</pre>
+                                        <div class="block"><p>Sets the action to be performed before the context is closed.</p><p>The action is performed when <a href=BoundedContext.html#close()>BoundedContext.close</a> is called for the open context, before any of its parts is closed. The action gets the context.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>consumer</code> - The action to perform.</dd>
+                                            
+                                            
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="setAsyncExecution(io.spine.server.async.AsyncExecution)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockListLast"
+                                          >
+                                    <li class="blockList">
+                                        <h4>setAsyncExecution</h4>
+                                        <pre class="methodSignature">@CanIgnoreReturnValue() final <a href=BoundedContextBuilder.html>BoundedContextBuilder</a> <a href=BoundedContextBuilder.html#setAsyncExecution(io.spine.server.async.AsyncExecution)>setAsyncExecution</a>(<a href=async/AsyncExecution.html>AsyncExecution</a> execution)</pre>
+                                        <div class="block"><p>Sets the execution that runs the work of the asynchronous handlers of the context, such as <a href=command/AsyncAssignee.html>AsyncAssignee</a>.</p><p>In Kotlin, the <code>asyncExecution</code> function builds the execution:</p><pre><code>val shipping = singleTenantContext(&quot;Shipping&quot;) {
+    setAsyncExecution(asyncExecution {
+        limit&lt;AcmeRpcHandler&gt;(2)
+    })
+    addAssignee(AcmeRpcHandler(acme))
+}</code></pre><p>In Java:</p><pre><code>var shipping = BoundedContext.singleTenant(&quot;Shipping&quot;)
+        .setAsyncExecution(AsyncExecution.newBuilder()
+                .setLimit(AcmeRpcHandler.class, 2)
+                .build())
+        .addAssignee(new AcmeRpcHandler(acme));</code></pre><p>If no execution is set, the builder gives the context a default one, which depends on the environment in which the context is built:</p><ul><li><p>Under the Tests environment, it is <a href=async/AsyncExecution.Companion.html#onCallingThread()>AsyncExecution.onCallingThread</a>.     A handler works on the thread that posts the signal, so a test sees the results of     the handler as soon as the posting returns.</p></li><li><p>In any other environment, it is the execution that <a href=async/AsyncExecution.Companion.html#newBuilder()>AsyncExecution.newBuilder</a>     builds with its default settings:</p></li></ul><p>The context closes the execution when the context is closed, so each context needs an execution of its own.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>execution</code> - The execution to use.</dd>
+                                            
+                                            
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                            </li>
+                        </ul>
+                    </section>
+                    
+                </li>
+            </ul>
+        </div>
+    </div>
+</main>
+<footer role="contentinfo">
+    <nav role="navigation">
+        <!-- ======= START OF BOTTOM NAVBAR ====== -->
+        <div class="bottomNav"><a id="navbar.bottom">
+            <!--   -->
+        </a>
+            <div class="skipNav"><a href="#skip.navbar.bottom" title="Skip navigation links">Skip navigation links</a>
+            </div>
+            <a id="navbar.bottom.firstrow">
+                <!--   -->
+            </a>
+            <ul class="navList" title="Navigation">
+    <li><a href="../../../index.html">Overview</a></li>
+    
+    <li><a href="package-summary.html">Package</a></li>
+    
+    <li class="navBarCell1Rev">Class</li>
+    
+    <li><a href="package-tree.html">Tree</a></li>
+    
+    <li><a href="../../../deprecated.html">Deprecated</a></li>
+    <li><a href="../../../index-files/index-1.html">Index</a></li>
+    <li>Help</li>
+</ul></div>
+        <a id="skip.navbar.bottom">
+            <!--   -->
+        </a>
+        <div class="subNav">
+<ul class="navList" id="allclasses_navbar_top" style="display: block;">
+    <li><a href="../../../allclasses.html">All&nbsp;Classes</a></li>
+</ul>
+<div>
+<script type="text/javascript"><!--
+  allClassesLink = document.getElementById("allclasses_navbar_top");
+  if(window==top) {
+    allClassesLink.style.display = "block";
+  }
+  else {
+    allClassesLink.style.display = "none";
+  }
+  //-->
+</script>
+<noscript>
+<div>JavaScript is disabled on your browser.</div>
+</noscript>
+</div>
+<a id="skip.navbar.top">
+<!--   -->
+</a></div><!-- ======== END OF BOTTOM NAVBAR ======= -->
+    </nav>
+</footer><ul class="ui-autocomplete ui-front ui-menu ui-widget ui-widget-content" id="ui-id-1" tabindex="0"
+    style="display: none;"></ul>
+<span role="status" aria-live="assertive" aria-relevant="additions" class="ui-helper-hidden-accessible"></span>
+</body>
+</html>

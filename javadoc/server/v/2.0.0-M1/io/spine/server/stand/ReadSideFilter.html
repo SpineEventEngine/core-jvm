@@ -1,0 +1,489 @@
+<!DOCTYPE HTML>
+<!-- NewPage -->
+<html lang="en"><head>
+    <title>ReadSideFilter 2.0.0-M1 API </title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="dc.created" content="2020-03-25">
+    <link rel="stylesheet" type="text/css" href="../../../../stylesheet.css" title="Style">
+    <link rel="stylesheet" type="text/css" href="../../../../dokka-javadoc-stylesheet.css" title="Style">
+    <link rel="stylesheet" type="text/css" href="../../../../jquery/jquery-ui.css" title="Style">
+    <script type="text/javascript" src="../../../../jquery/jquery-3.6.0.min.js"></script>
+    <script type="text/javascript" src="../../../../jquery/jquery-migrate-3.4.0.min.js"></script>
+    <script type="text/javascript" src="../../../../jquery/jquery-ui.js"></script>
+
+    <script type="text/javascript" src="../../../../search.js"></script>
+    <script async type="text/javascript" src="../../../../module-search-index.js"></script>
+    <script async type="text/javascript" src="../../../../package-search-index.js"></script>
+    <script async type="text/javascript" src="../../../../type-search-index.js"></script>
+    <script async type="text/javascript" src="../../../../member-search-index.js"></script>
+    <script async type="text/javascript" src="../../../../tag-search-index.js"></script>
+</head><body>
+<script type="text/javascript">
+var pathtoroot = "../../../../";
+</script>
+<noscript>
+    <div>JavaScript is disabled on your browser.</div>
+</noscript><header role="banner">
+    <nav role="navigation">
+        <div class="fixedNav">
+            <!-- ========= START OF TOP NAVBAR ======= -->
+            <div class="topNav"><a id="navbar.top">
+                <!--   -->
+            </a>
+                <div class="skipNav"><a href="#skip.navbar.top" title="Skip navigation links">Skip navigation links</a>
+                </div>
+                <a id="navbar.top.firstrow">
+                    <!--   -->
+                </a>
+                <ul class="navList" title="Navigation">
+    <li><a href="../../../../index.html">Overview</a></li>
+    
+    <li><a href="package-summary.html">Package</a></li>
+    
+    <li class="navBarCell1Rev">Class</li>
+    
+    <li><a href="package-tree.html">Tree</a></li>
+    
+    <li><a href="../../../../deprecated.html">Deprecated</a></li>
+    <li><a href="../../../../index-files/index-1.html">Index</a></li>
+    <li>Help</li>
+</ul></div>
+            <div class="subNav">
+<ul class="navList" id="allclasses_navbar_top" style="display: block;">
+    <li><a href="../../../../allclasses.html">All&nbsp;Classes</a></li>
+</ul>
+
+<ul class="navListSearch">
+<li><label for="search">SEARCH:</label>
+<input type="text" id="search" value="search" class="ui-autocomplete-input" autocomplete="off" placeholder="Search">
+<input type="reset" id="reset" value="reset">
+</li>
+</ul>
+<div>
+<script type="text/javascript"><!--
+  allClassesLink = document.getElementById("allclasses_navbar_top");
+  if(window==top) {
+    allClassesLink.style.display = "block";
+  }
+  else {
+    allClassesLink.style.display = "none";
+  }
+  //-->
+</script>
+<noscript>
+<div>JavaScript is disabled on your browser.</div>
+</noscript>
+</div>
+<a id="skip.navbar.top">
+<!--   -->
+</a></div><!-- ========= END OF TOP NAVBAR ========= -->
+        </div>
+        <div class="navPadding">&nbsp;</div>
+        <script type="text/javascript"><!--
+        $('.navPadding').css('padding-top', $('.fixedNav').css("height"));
+        //-->
+        </script>
+    </nav>
+</header>
+
+<main role="main">
+    <div class="header">
+        <div class="subTitle"><span class="packageLabelInType">Package</span>&nbsp;<a href="package-summary.html">io.spine.server.stand</a></div>
+        <h2 title="Class ReadSideFilter" class="title">Class ReadSideFilter</h2>
+    </div>
+    <div class="contentContainer">
+        <!-- <ul class="inheritance">
+            <li>java.lang.Object</li>
+            <li>
+                <ul class="inheritance">
+                    <li>adaptation.Adaptation</li>
+                </ul>
+            </li>
+        </ul> TODO inheritance tree -->
+        <div class="description">
+            <ul class="blockList">
+                <li class="blockList">
+                    
+                    <dl>
+                        <dt>All Implemented Interfaces:</dt>
+                        <dd>
+                            
+                        </dd>
+                    </dl>
+                    
+                    <hr>
+                    <pre class="wrap-overflow">
+
+public abstract class <span class="typeNameLabel"><a href=ReadSideFilter.html>ReadSideFilter</a>&lt;M extends Message&gt;</span>
+
+                    </pre>
+                    <div class="block"><p>A policy for the messages of one Protobuf type on their way to a reader.</p><p>Before a query, an Application Query, or a subscription returns a message of the type <a href=ReadSideFilter.html>M</a>, the filter gets the message and tells what the reader receives:</p><ul><li><p>the same message, to pass it as it is;</p></li><li><p>another message of the same type, for example, one with some fields cleared;</p></li><li><p><code>null</code>, to remove the message.</p></li></ul><p>In Kotlin:</p><pre><code>class HideDrafts : ReadSideFilter&lt;TaskView&gt;() {
+
+    override fun filter(message: TaskView, context: ReadSideContext): TaskView? {
+        val reader = context.actorContext.actor
+        return if (message.draft &amp;&amp; message.author != reader) null else message
+    }
+}</code></pre><p>In Java:</p><pre><code>final class HideDrafts extends ReadSideFilter&lt;TaskView&gt; {
+
+    @Override
+    public @Nullable TaskView filter(TaskView message, ReadSideContext context) {
+        var reader = context.getActorContext().getActor();
+        var hidden = message.getDraft() &amp;&amp; !message.getAuthor().equals(reader);
+        return hidden ? null : message;
+    }
+}</code></pre><p>A query to an entity type returns the states of entities. A subscription to an entity type delivers the states too, and a subscription to an event type delivers the messages of events. An Application Query returns the <code>Response</code> message that its <a href=../query/AppQueryHandler.html>handler</a> creates. A filter gets those of them that have its type.</p><p>A filter created with nested set to <code>true</code> also gets the messages of its type that the returned messages hold: in a field, in a repeated field, as a value of a map, or packed as <code>Any</code>. The <a href=ReadSideContext.html>context</a> tells which message holds the filtered one, and in which field.</p><p>A filter <a href=../BoundedContextBuilder.html#addReadSideFilter(io.spine.server.stand.ReadSideFilter)>added to a Bounded Context</a> handles what the context returns to the queries and the subscriptions of clients. It also handles the entity states that a process manager of the context reads with <a href=../procman/ProcessManager.html#select(java.lang.Class)>select()</a>, and the entity states that a handler of an Application Query reads from the context.</p><p>A filter <a href=../Application.Builder.html#addReadSideFilter(io.spine.server.stand.ReadSideFilter)>added to an application</a> handles what the gRPC services of the application return, after the filters of the context that served the request. It also handles the response of an Application Query, which no filter of a context gets. It does not handle what a process manager reads, and it does not handle the entity states that a handler of an Application Query reads: the handler gets them as the filters of their context left them.</p><p>The actor context of a call tells who reads. For a query or a subscription of a client, it is the actor of the request. For a query of a process manager, it is the actor of the command or the event that the process manager handles. So a process manager gets what this actor may see. For an Application Query, and for each read of its handler, it is the actor of the Application Query. The context of a call tells if the read is made by such a handler.</p><p>A filter of an event message may also need to know about the event itself. If the message goes to a subscriber, the event context of a call is the context of this event. For example, a filter can show an event only to the user who caused it:</p><pre><code>class OwnEventsOnly : ReadSideFilter&lt;TaskAssigned&gt;() {
+
+    override fun filter(message: TaskAssigned, context: ReadSideContext): TaskAssigned? {
+        val causedBy = context.eventContext?.actorContext()?.actor
+        return if (causedBy == context.actorContext.actor) message else null
+    }
+}</code></pre><p>The filters of one message type run in the order of adding. Each of them gets the message that the previous filter returned, and the first filter that returns <code>null</code> removes the message.</p><ul><li><p>The response to a query does not have the entity state. A handler of an Application     Query does not get this state either.</p></li><li><p>The answer to an Application Query has no <code>Response</code> message.</p></li><li><p>A subscriber to an entity type gets the update telling that the entity matches     the subscription no more. The update has the ID of the entity, so that a subscriber     who got an earlier state can drop it.</p></li><li><p>A subscriber to an event type does not get the event.</p></li><li><p>A message that another one holds is taken out of it: the field is cleared, and     the item of a repeated field or the entry of a map is removed.</p></li></ul><p>A filter is called on the thread that serves the query or delivers the update of a subscription, so it should return quickly. Several threads may call it at the same time.</p><p>If a filter throws, the reader does not get the message: the query fails, and the update of the subscription is not delivered. If the failed query is a query of a process manager, the process manager fails to handle its signal. An Application Query fails if a filter throws on its response. If a filter throws on a read of its handler, the handler gets <a href=../query/RefusedReadException.html>RefusedReadException</a>.</p><p>The message that a filter returns is not validated, so a filter may clear a field that is required.</p></div>
+
+                    <dl>
+
+                    
+
+                    
+
+                    </dl>
+                </li>
+            </ul>
+        </div>
+        <div class="summary">
+            <ul class="blockList">
+                <li class="blockList">
+                <!-- ======== NESTED CLASS SUMMARY ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="nested.class.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Nested Class Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Nested Classes</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Class</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- =========== FIELD SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="field.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Field Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Fields</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Field</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                        <tr class="altColor">
+                                            <td class="colFirst"><code>private final <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a></code></td>
+                                            <th class="colSecond" scope="row"><code><a href=ReadSideFilter.html#nested>nested</a></code></th>
+                                            <td class="colLast"></td>
+                                        </tr>
+                                        
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ======== CONSTRUCTOR SUMMARY ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="constructor.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Constructor Summary</h3>
+                                <div class="memberSummary">
+                                    <table>
+                                        <caption><span>Constructors</span><span class="tabEnd">&nbsp;</span></caption>
+                                        <tbody>
+                                        <tr>
+                                            <th class="colFirst" scope="col">Constructor</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+
+                                        
+                                            <tr class="altColor">
+                                                <th class="colConstructorName" scope="row"><code><span class="memberNameLink"><a
+                                                        href="#ReadSideFilter(java.lang.Boolean)">ReadSideFilter</a></span>(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a> nested)</code></th>
+                                                <td class="colLast"></td>
+                                            </tr>
+                                        
+                                            <tr class="rowColor">
+                                                <th class="colConstructorName" scope="row"><code><span class="memberNameLink"><a
+                                                        href="#ReadSideFilter()">ReadSideFilter</a></span>()</code></th>
+                                                <td class="colLast"></td>
+                                            </tr>
+                                        
+
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- =========== ENUM CONSTANT SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="enum.constant.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Enum Constant Summary</h3>
+                                <table class="memberSummary">
+                                    <caption><span>Enum Constants</span><span class="tabEnd">&nbsp;</span></caption>
+                                    <tr>
+                                        <th class="colFirst" scope="col">Enum Constant</th>
+                                        <th class="colLast" scope="col">Description</th>
+                                    </tr>
+                                    
+                                </table>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ========== METHOD SUMMARY =========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="method.summary">
+                                <!--   -->
+                            </a>
+                                <h3>Method Summary</h3>
+                                <div class="memberSummary">
+                                    <div role="tablist" aria-orientation="horizontal">
+                                        <button role="tab" aria-selected="true" aria-controls="memberSummary_tabpanel" tabindex="0" onkeydown="switchTab(event)" id="t0" class="activeTableTab">All Methods</button>
+                                        <!-- TODO: Instance and Concrete Methods #1118 -->
+                                    </div>
+                                    <div id="memberSummary_tabpanel" role="tabpanel">
+                                    <table aria-labelledby="t0">
+                                        <tr>
+                                            <th class="colFirst" scope="col">Modifier and Type</th>
+                                            <th class="colSecond" scope="col">Method</th>
+                                            <th class="colLast" scope="col">Description</th>
+                                        </tr>
+                                        
+                                        <tr id="i0" class="altColor">
+                                            <td class="colFirst"><code>final <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=ReadSideFilter.html#isNested()>isNested</a>() </code>
+                                            </th>
+                                            <td class="colLast">Tells if the filter also handles the messages of its type that the returned messages hold.</td>
+                                        </tr>
+                                        
+                                        <tr id="i1" class="rowColor">
+                                            <td class="colFirst"><code>abstract <a href=ReadSideFilter.html>M</a></code>
+                                            </td>
+                                            <th class="colSecond" scope="row"><code><a href=ReadSideFilter.html#filter(M,io.spine.server.stand.ReadSideContext)>filter</a>(<a href=ReadSideFilter.html>M</a> message, <a href=ReadSideContext.html>ReadSideContext</a> context) </code>
+                                            </th>
+                                            <td class="colLast">Tells in which form the given message reaches the reader.</td>
+                                        </tr>
+                                        
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <ul class="blockList">
+                                
+                                    <li class="blockList"><a id="methods.inherited.from.class.java.lang.Object">
+                                        <!--   -->
+                                    </a>
+                                        <h3>Methods inherited from class&nbsp;java.lang.Object</h3>
+                                        <code>clone, equals, finalize, getClass, hashCode, notify, notifyAll, toString,
+                                            wait, wait, wait</code></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </section>
+                    
+                </li>
+            </ul>
+        </div>
+        <div class="details">
+            <ul class="blockList">
+                <li class="blockList">
+                    <!-- ========= CONSTRUCTOR DETAIL ======== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="constructor.detail">
+                                <!--   -->
+                            </a>
+                                <h3>Constructor Detail</h3>
+                                
+                                <a name="ReadSideFilter(java.lang.Boolean)"></a>
+                                <ul class="blockList">
+                                    <li class="blockList">
+                                        <h4>ReadSideFilter</h4>
+                                        <pre>ReadSideFilter(<a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a> nested)</pre>
+                                        <div class="block"></div>
+                                        
+                                    </li>
+                                </ul>
+                                
+                                <a name="ReadSideFilter()"></a>
+                                <ul class="blockList">
+                                    <li class="blockList">
+                                        <h4>ReadSideFilter</h4>
+                                        <pre>ReadSideFilter()</pre>
+                                        <div class="block"></div>
+                                        
+                                    </li>
+                                </ul>
+                                
+                            </li>
+                        </ul>
+                    </section>
+                    
+                    <!-- ============ METHOD DETAIL ========== -->
+                    
+                    <section role="region">
+                        <ul class="blockList">
+                            <li class="blockList"><a id="method.detail">
+                                <!--   -->
+                            </a>
+                                <h3>Method Detail</h3>
+                                
+                                <a id="isNested()">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockList"
+                                          >
+                                    <li class="blockList">
+                                        <h4>isNested</h4>
+                                        <pre class="methodSignature"> final <a href=https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Boolean.html>Boolean</a> <a href=ReadSideFilter.html#isNested()>isNested</a>()</pre>
+                                        <div class="block"><p>Tells if the filter also handles the messages of its type that the returned messages hold.</p></div>
+
+                                        <dl>
+
+                                        
+
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                                <a id="filter(M,io.spine.server.stand.ReadSideContext)">
+                                    <!--   -->
+                                </a>
+                                <ul class=
+                                              "blockListLast"
+                                          >
+                                    <li class="blockList">
+                                        <h4>filter</h4>
+                                        <pre class="methodSignature"> abstract <a href=ReadSideFilter.html>M</a> <a href=ReadSideFilter.html#filter(M,io.spine.server.stand.ReadSideContext)>filter</a>(<a href=ReadSideFilter.html>M</a> message, <a href=ReadSideContext.html>ReadSideContext</a> context)</pre>
+                                        <div class="block"><p>Tells in which form the given message reaches the reader.</p></div>
+
+                                        <dl>
+
+                                        
+                                            <dt><span class="paramLabel">Parameters:</span></dt>
+                                            
+                                            
+                                            <dd><code>message</code> - The message that the read is about to return.</dd>
+                                            
+                                            
+                                            
+                                            <dd><code>context</code> - The read that returns the message, and the place of the message in it.</dd>
+                                            
+                                            
+                                        
+
+                                        
+                                            <dt><span class="returnLabel">Returns:</span></dt>
+                                            <dd><p>The message for the reader, or <code>null</code> to remove the message.</p></dd>
+                                        
+
+                                        
+
+                                        </dl>
+                                    </li>
+                                </ul>
+                                
+                            </li>
+                        </ul>
+                    </section>
+                    
+                </li>
+            </ul>
+        </div>
+    </div>
+</main>
+<footer role="contentinfo">
+    <nav role="navigation">
+        <!-- ======= START OF BOTTOM NAVBAR ====== -->
+        <div class="bottomNav"><a id="navbar.bottom">
+            <!--   -->
+        </a>
+            <div class="skipNav"><a href="#skip.navbar.bottom" title="Skip navigation links">Skip navigation links</a>
+            </div>
+            <a id="navbar.bottom.firstrow">
+                <!--   -->
+            </a>
+            <ul class="navList" title="Navigation">
+    <li><a href="../../../../index.html">Overview</a></li>
+    
+    <li><a href="package-summary.html">Package</a></li>
+    
+    <li class="navBarCell1Rev">Class</li>
+    
+    <li><a href="package-tree.html">Tree</a></li>
+    
+    <li><a href="../../../../deprecated.html">Deprecated</a></li>
+    <li><a href="../../../../index-files/index-1.html">Index</a></li>
+    <li>Help</li>
+</ul></div>
+        <a id="skip.navbar.bottom">
+            <!--   -->
+        </a>
+        <div class="subNav">
+<ul class="navList" id="allclasses_navbar_top" style="display: block;">
+    <li><a href="../../../../allclasses.html">All&nbsp;Classes</a></li>
+</ul>
+<div>
+<script type="text/javascript"><!--
+  allClassesLink = document.getElementById("allclasses_navbar_top");
+  if(window==top) {
+    allClassesLink.style.display = "block";
+  }
+  else {
+    allClassesLink.style.display = "none";
+  }
+  //-->
+</script>
+<noscript>
+<div>JavaScript is disabled on your browser.</div>
+</noscript>
+</div>
+<a id="skip.navbar.top">
+<!--   -->
+</a></div><!-- ======== END OF BOTTOM NAVBAR ======= -->
+    </nav>
+</footer><ul class="ui-autocomplete ui-front ui-menu ui-widget ui-widget-content" id="ui-id-1" tabindex="0"
+    style="display: none;"></ul>
+<span role="status" aria-live="assertive" aria-relevant="additions" class="ui-helper-hidden-accessible"></span>
+</body>
+</html>

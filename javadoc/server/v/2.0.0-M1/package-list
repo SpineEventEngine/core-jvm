@@ -1,0 +1,234 @@
+$dokka.format:javadoc-v1
+$dokka.linkExtension:html
+$dokka.location:io.spine.server.aggregate/AggregateEventRecord.Builder///PointingToDeclaration/io/spine/server/aggregate/AggregateEventRecord.Builder.html
+$dokka.location:io.spine.server.aggregate/AggregateEventRecord.KindCase///PointingToDeclaration/io/spine/server/aggregate/AggregateEventRecord.KindCase.html
+$dokka.location:io.spine.server.aggregate/AggregateEventRecordId.Builder///PointingToDeclaration/io/spine/server/aggregate/AggregateEventRecordId.Builder.html
+$dokka.location:io.spine.server.aggregate/AggregateHistory.Builder///PointingToDeclaration/io/spine/server/aggregate/AggregateHistory.Builder.html
+$dokka.location:io.spine.server.aggregate/Snapshot.Builder///PointingToDeclaration/io/spine/server/aggregate/Snapshot.Builder.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Builder///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Builder.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.ActorContextField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.ActorContextField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.AnyField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.AnyField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.AppQueryField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.AppQueryField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.EmailAddressField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.EmailAddressField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.ErrorField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.ErrorField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.InternetDomainField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.InternetDomainField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.QueryIdField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.QueryIdField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.TenantIdField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.TenantIdField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.TimestampField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.TimestampField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.UserIdField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.UserIdField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field.ZoneIdField///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.ZoneIdField.html
+$dokka.location:io.spine.server.app/AppQueryExecutionFailed.Field///PointingToDeclaration/io/spine/server/app/AppQueryExecutionFailed.Field.html
+$dokka.location:io.spine.server.app/RefusedRequest.Builder///PointingToDeclaration/io/spine/server/app/RefusedRequest.Builder.html
+$dokka.location:io.spine.server.app/RefusedRequest.RequestCase///PointingToDeclaration/io/spine/server/app/RefusedRequest.RequestCase.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Builder///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Builder.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.ActorContextField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.ActorContextField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.AnyField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.AnyField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.AppQueryField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.AppQueryField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.BoundedContextNameField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.BoundedContextNameField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.CommandContextField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.CommandContextField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.CommandField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.CommandField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.CommandIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.CommandIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.EmailAddressField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.EmailAddressField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.FieldMaskField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.FieldMaskField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.IdFilterField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.IdFilterField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.InternetDomainField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.InternetDomainField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.MessageIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.MessageIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.OriginField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.OriginField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.QueryField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.QueryField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.QueryIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.QueryIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.RefusedRequestField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.RefusedRequestField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.ResponseFormatField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.ResponseFormatField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.SubscriptionField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.SubscriptionField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.SubscriptionIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.SubscriptionIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.TargetField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.TargetField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.TargetFiltersField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.TargetFiltersField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.TenantIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.TenantIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.TimestampField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.TimestampField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.TopicField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.TopicField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.TopicIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.TopicIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.UserIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.UserIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.VersionField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.VersionField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field.ZoneIdField///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.ZoneIdField.html
+$dokka.location:io.spine.server.app/RequestOfUnregisteredTenantRejected.Field///PointingToDeclaration/io/spine/server/app/RequestOfUnregisteredTenantRejected.Field.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Builder///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Builder.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.ActorContextField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.ActorContextField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.AnyField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.AnyField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.AppQueryField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.AppQueryField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.BoundedContextNameField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.BoundedContextNameField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.CommandContextField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.CommandContextField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.CommandField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.CommandField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.CommandIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.CommandIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.EmailAddressField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.EmailAddressField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.ErrorField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.ErrorField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.FieldMaskField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.FieldMaskField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.IdFilterField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.IdFilterField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.InternetDomainField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.InternetDomainField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.MessageIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.MessageIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.OriginField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.OriginField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.QueryField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.QueryField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.QueryIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.QueryIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.RefusedRequestField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.RefusedRequestField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.ResponseFormatField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.ResponseFormatField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.SubscriptionField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.SubscriptionField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.SubscriptionIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.SubscriptionIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.TargetField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.TargetField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.TargetFiltersField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.TargetFiltersField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.TenantIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.TenantIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.TimestampField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.TimestampField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.TopicField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.TopicField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.TopicIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.TopicIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.UserIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.UserIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.VersionField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.VersionField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field.ZoneIdField///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.ZoneIdField.html
+$dokka.location:io.spine.server.app/TenantCheckFailed.Field///PointingToDeclaration/io/spine/server/app/TenantCheckFailed.Field.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Builder///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Builder.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.ActorContextField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.ActorContextField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.AnyField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.AnyField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.AppQueryField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.AppQueryField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.CommandContextField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.CommandContextField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.CommandField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.CommandField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.CommandIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.CommandIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.EmailAddressField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.EmailAddressField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.FieldMaskField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.FieldMaskField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.IdFilterField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.IdFilterField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.InternetDomainField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.InternetDomainField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.MessageIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.MessageIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.OriginField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.OriginField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.QueryField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.QueryField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.QueryIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.QueryIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.RefusedRequestField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.RefusedRequestField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.ResponseFormatField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.ResponseFormatField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.SubscriptionField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.SubscriptionField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.SubscriptionIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.SubscriptionIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.TargetField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.TargetField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.TargetFiltersField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.TargetFiltersField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.TenantIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.TenantIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.TimestampField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.TimestampField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.TopicField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.TopicField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.TopicIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.TopicIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.UserIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.UserIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.VersionField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.VersionField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field.ZoneIdField///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.ZoneIdField.html
+$dokka.location:io.spine.server.app/UnsupportedRequestRejected.Field///PointingToDeclaration/io/spine/server/app/UnsupportedRequestRejected.Field.html
+$dokka.location:io.spine.server.async/AsyncExecution.Builder///PointingToDeclaration/io/spine/server/async/AsyncExecution.Builder.html
+$dokka.location:io.spine.server.async/AsyncExecution.Companion///PointingToDeclaration/io/spine/server/async/AsyncExecution.Companion.html
+$dokka.location:io.spine.server.command/DoNothing.Builder///PointingToDeclaration/io/spine/server/command/DoNothing.Builder.html
+$dokka.location:io.spine.server.delivery/CatchUpId.Builder///PointingToDeclaration/io/spine/server/delivery/CatchUpId.Builder.html
+$dokka.location:io.spine.server.delivery/FailedPickUp.Action///PointingToDeclaration/io/spine/server/delivery/FailedPickUp.Action.html
+$dokka.location:io.spine.server.delivery/FailedReception.Action///PointingToDeclaration/io/spine/server/delivery/FailedReception.Action.html
+$dokka.location:io.spine.server.entity.rejection/CannotModifyArchivedEntity.Builder///PointingToDeclaration/io/spine/server/entity/rejection/CannotModifyArchivedEntity.Builder.html
+$dokka.location:io.spine.server.entity.rejection/CannotModifyDeletedEntity.Builder///PointingToDeclaration/io/spine/server/entity/rejection/CannotModifyDeletedEntity.Builder.html
+$dokka.location:io.spine.server.entity.rejection/EntityAlreadyArchived.Builder///PointingToDeclaration/io/spine/server/entity/rejection/EntityAlreadyArchived.Builder.html
+$dokka.location:io.spine.server.entity.rejection/EntityAlreadyDeleted.Builder///PointingToDeclaration/io/spine/server/entity/rejection/EntityAlreadyDeleted.Builder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyArchivedEntity.Builder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyArchivedEntity.Builder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyArchivedEntity.Field.AnyField///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyArchivedEntity.Field.AnyField.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyArchivedEntity.Field///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyArchivedEntity.Field.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyArchivedEntity///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyArchivedEntity.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyArchivedEntityOrBuilder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyArchivedEntityOrBuilder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyDeletedEntity.Builder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyDeletedEntity.Builder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyDeletedEntity.Field.AnyField///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyDeletedEntity.Field.AnyField.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyDeletedEntity.Field///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyDeletedEntity.Field.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyDeletedEntity///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyDeletedEntity.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.CannotModifyDeletedEntityOrBuilder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.CannotModifyDeletedEntityOrBuilder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyArchived.Builder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyArchived.Builder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyArchived.Field.AnyField///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyArchived.Field.AnyField.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyArchived.Field///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyArchived.Field.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyArchived///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyArchived.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyArchivedOrBuilder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyArchivedOrBuilder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyDeleted.Builder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyDeleted.Builder.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyDeleted.Field.AnyField///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyDeleted.Field.AnyField.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyDeleted.Field///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyDeleted.Field.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyDeleted///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyDeleted.html
+$dokka.location:io.spine.server.entity.rejection/StandardRejections.EntityAlreadyDeletedOrBuilder///PointingToDeclaration/io/spine/server/entity/rejection/StandardRejections.EntityAlreadyDeletedOrBuilder.html
+$dokka.location:io.spine.server.entity/Entity.GenericParameter///PointingToDeclaration/io/spine/server/entity/Entity.GenericParameter.html
+$dokka.location:io.spine.server.entity/EntityRecord.Builder///PointingToDeclaration/io/spine/server/entity/EntityRecord.Builder.html
+$dokka.location:io.spine.server.entity/EntityRecordChange.Builder///PointingToDeclaration/io/spine/server/entity/EntityRecordChange.Builder.html
+$dokka.location:io.spine.server.entity/EntityStateKey.Builder///PointingToDeclaration/io/spine/server/entity/EntityStateKey.Builder.html
+$dokka.location:io.spine.server.entity/LifecycleFlags.Builder///PointingToDeclaration/io/spine/server/entity/LifecycleFlags.Builder.html
+$dokka.location:io.spine.server.event/EventFilter.Builder///PointingToDeclaration/io/spine/server/event/EventFilter.Builder.html
+$dokka.location:io.spine.server.event/EventStreamQuery.Builder///PointingToDeclaration/io/spine/server/event/EventStreamQuery.Builder.html
+$dokka.location:io.spine.server.event/EventStreamQuery.Limit.Builder///PointingToDeclaration/io/spine/server/event/EventStreamQuery.Limit.Builder.html
+$dokka.location:io.spine.server.event/EventStreamQuery.Limit///PointingToDeclaration/io/spine/server/event/EventStreamQuery.Limit.html
+$dokka.location:io.spine.server.event/EventStreamQuery.LimitOrBuilder///PointingToDeclaration/io/spine/server/event/EventStreamQuery.LimitOrBuilder.html
+$dokka.location:io.spine.server.event/Just.Companion///PointingToDeclaration/io/spine/server/event/Just.Companion.html
+$dokka.location:io.spine.server.event/NoReaction.Builder///PointingToDeclaration/io/spine/server/event/NoReaction.Builder.html
+$dokka.location:io.spine.server.event/NoReaction.Field///PointingToDeclaration/io/spine/server/event/NoReaction.Field.html
+$dokka.location:io.spine.server.integration/BoundedContextOnline.Builder///PointingToDeclaration/io/spine/server/integration/BoundedContextOnline.Builder.html
+$dokka.location:io.spine.server.integration/ExternalEventType.Builder///PointingToDeclaration/io/spine/server/integration/ExternalEventType.Builder.html
+$dokka.location:io.spine.server.integration/ExternalEventsWanted.Builder///PointingToDeclaration/io/spine/server/integration/ExternalEventsWanted.Builder.html
+$dokka.location:io.spine.server.integration/ExternalMessage.Builder///PointingToDeclaration/io/spine/server/integration/ExternalMessage.Builder.html
+$dokka.location:io.spine.server.model/DeprecatedResultError.Companion///PointingToDeclaration/io/spine/server/model/DeprecatedResultError.Companion.html
+$dokka.location:io.spine.server.model/DoNothing.Builder///PointingToDeclaration/io/spine/server/model/DoNothing.Builder.html
+$dokka.location:io.spine.server.model/MethodNoun.Companion///PointingToDeclaration/io/spine/server/model/MethodNoun.Companion.html
+$dokka.location:io.spine.server.model/Nothing.Builder///PointingToDeclaration/io/spine/server/model/Nothing.Builder.html
+$dokka.location:io.spine.server.model/Nothing.Field///PointingToDeclaration/io/spine/server/model/Nothing.Field.html
+$dokka.location:io.spine.server.model/ReceptorRules.Companion///PointingToDeclaration/io/spine/server/model/ReceptorRules.Companion.html
+$dokka.location:io.spine.server.model/Receptors.Companion///PointingToDeclaration/io/spine/server/model/Receptors.Companion.html
+$dokka.location:io.spine.server.route.setup/CommandRoutingSetup.Companion///PointingToDeclaration/io/spine/server/route/setup/CommandRoutingSetup.Companion.html
+$dokka.location:io.spine.server.route.setup/EventRoutingSetup.Companion///PointingToDeclaration/io/spine/server/route/setup/EventRoutingSetup.Companion.html
+$dokka.location:io.spine.server.route.setup/StateRoutingSetup.Companion///PointingToDeclaration/io/spine/server/route/setup/StateRoutingSetup.Companion.html
+$dokka.location:io.spine.server.route/EventRoute.Companion///PointingToDeclaration/io/spine/server/route/EventRoute.Companion.html
+$dokka.location:io.spine.server.stand/ReadSideOperation.AppQueryExecution///PointingToDeclaration/io/spine/server/stand/ReadSideOperation.AppQueryExecution.html
+$dokka.location:io.spine.server.stand/ReadSideOperation.QueryExecution///PointingToDeclaration/io/spine/server/stand/ReadSideOperation.QueryExecution.html
+$dokka.location:io.spine.server.stand/ReadSideOperation.SubscriptionDelivery///PointingToDeclaration/io/spine/server/stand/ReadSideOperation.SubscriptionDelivery.html
+$dokka.location:io.spine.server.stand/Stand.Builder///PointingToDeclaration/io/spine/server/stand/Stand.Builder.html
+$dokka.location:io.spine.server.storage/RecordSpec.ExtractId///PointingToDeclaration/io/spine/server/storage/RecordSpec.ExtractId.html
+$dokka.location:io.spine.server.transport/ChannelId.Builder///PointingToDeclaration/io/spine/server/transport/ChannelId.Builder.html
+$dokka.location:io.spine.server/Application.Builder///PointingToDeclaration/io/spine/server/Application.Builder.html
+$dokka.location:io.spine.server/BoundedContext.Probe///PointingToDeclaration/io/spine/server/BoundedContext.Probe.html
+$dokka.location:io.spine.server/DefaultRepository.Companion///PointingToDeclaration/io/spine/server/DefaultRepository.Companion.html
+$dokka.location:io.spine.server/EnvSetting.SettingOperation///PointingToDeclaration/io/spine/server/EnvSetting.SettingOperation.html
+$dokka.location:io.spine.server/GrpcContainer.Builder///PointingToDeclaration/io/spine/server/GrpcContainer.Builder.html
+$dokka.location:io.spine.server/GrpcContainer.ConfigureServer///PointingToDeclaration/io/spine/server/GrpcContainer.ConfigureServer.html
+$dokka.location:io.spine.server/NodeId.Builder///PointingToDeclaration/io/spine/server/NodeId.Builder.html
+$dokka.location:io.spine.server/Server.Builder///PointingToDeclaration/io/spine/server/Server.Builder.html
+$dokka.location:io.spine.server/ServerEnvironment.Builder///PointingToDeclaration/io/spine/server/ServerEnvironment.Builder.html
+$dokka.location:io.spine.server/ServerEnvironment.Fn///PointingToDeclaration/io/spine/server/ServerEnvironment.Fn.html
+$dokka.location:io.spine.server/ServerEnvironment.TypeConfigurator///PointingToDeclaration/io/spine/server/ServerEnvironment.TypeConfigurator.html
+$dokka.location:io.spine.system.server/EntityTypeName.Builder///PointingToDeclaration/io/spine/system/server/EntityTypeName.Builder.html
+$dokka.location:io.spine.system.server/EntityTypeName.ImplCase///PointingToDeclaration/io/spine/system/server/EntityTypeName.ImplCase.html
+io.spine.server
+io.spine.server.aggregate
+io.spine.server.aggregate.model
+io.spine.server.app
+io.spine.server.async
+io.spine.server.bus
+io.spine.server.command
+io.spine.server.command.model
+io.spine.server.commandbus
+io.spine.server.delivery
+io.spine.server.delivery.event
+io.spine.server.delivery.memory
+io.spine.server.dispatch
+io.spine.server.entity
+io.spine.server.entity.model
+io.spine.server.entity.rejection
+io.spine.server.entity.storage
+io.spine.server.event
+io.spine.server.event.model
+io.spine.server.event.store
+io.spine.server.integration
+io.spine.server.log
+io.spine.server.model
+io.spine.server.procman
+io.spine.server.procman.migration
+io.spine.server.procman.model
+io.spine.server.projection
+io.spine.server.projection.migration
+io.spine.server.projection.model
+io.spine.server.query
+io.spine.server.route
+io.spine.server.route.setup
+io.spine.server.security
+io.spine.server.stand
+io.spine.server.storage
+io.spine.server.storage.memory
+io.spine.server.storage.system
+io.spine.server.tenant
+io.spine.server.trace
+io.spine.server.transport
+io.spine.server.transport.memory
+io.spine.server.tuple
+io.spine.server.type
+io.spine.system.server
+io.spine.system.server.event
